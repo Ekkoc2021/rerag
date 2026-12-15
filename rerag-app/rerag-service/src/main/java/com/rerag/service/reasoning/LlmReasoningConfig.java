@@ -29,4 +29,11 @@ public class LlmReasoningConfig {
     public EvidenceAssessor llmEvidenceAssessor(ChatClient chatClient) {
         return new LlmEvidenceAssessor(chatClient);
     }
+
+    @Bean
+    @ConditionalOnBean(ChatClient.class)
+    @ConditionalOnMissingBean(AnswerGenerator.class)
+    public AnswerGenerator llmAnswerGenerator(ChatClient chatClient) {
+        return new LlmAnswerGenerator(chatClient);
+    }
 }

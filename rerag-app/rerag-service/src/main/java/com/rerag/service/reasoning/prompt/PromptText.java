@@ -35,4 +35,13 @@ public final class PromptText {
         int end = escaped.offsetByCodePoints(0, maxCodePoints);
         return escaped.substring(0, end) + TRUNCATION_MARKER;
     }
+
+    /**
+     * The exact evidence-body view shown to the answer generator. Verification must use this same
+     * view, otherwise a number that only exists in the truncated tail could appear to be grounded
+     * in evidence the model never saw.
+     */
+    public static String evidenceText(String value) {
+        return data(value, MAX_EVIDENCE_TEXT_LENGTH);
+    }
 }

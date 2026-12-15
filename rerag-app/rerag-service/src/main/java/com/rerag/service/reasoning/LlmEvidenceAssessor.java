@@ -5,8 +5,6 @@ import com.rerag.service.reasoning.prompt.AssessorPrompts;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -46,7 +44,7 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
     @Override
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence) {
         List<EvidenceHit> supplied = List.copyOf(evidence);
-        Map<String, EvidenceHit> byNumber = numberEvidence(supplied);
+        Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
         AssessmentResponse response = request(AssessorPrompts.user(subQuestion, byNumber));
         String verdict = requireText(response.verdict(), "verdict").toUpperCase(Locale.ROOT);
         return switch (verdict) {
@@ -87,39 +85,6 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
         } catch (RuntimeException e) {
             throw new LlmResponseException("Evidence assessor returned malformed JSON", e);
         }
-    }
-
-    /**
-     * Deduplicates identical records, fails hard on conflicting metadata for one identity, then
-     * assigns {@code e1..eN} in a stable order based on the internal {@code chunkId@version} key.
-     */
-    private static Map<String, EvidenceHit> numberEvidence(List<EvidenceHit> evidence) {
-        Map<String, EvidenceHit> unique = new LinkedHashMap<>();
-        for (EvidenceHit hit : evidence) {
-            Objects.requireNonNull(hit, "evidence hit");
-            String key = evidenceKey(hit);
-            EvidenceHit previous = unique.putIfAbsent(key, hit);
-            if (previous != null && !previous.equals(hit)) {
-                // The retriever/index returned two different records for one identity. This is an
-                // upstream data bug, not a model contract violation, so it must fail hard and must
-                // not be degraded into REFLECTION_UNAVAILABLE.
-                throw new IllegalArgumentException(
-                        "Conflicting evidence metadata for the same evidence id: " + key);
-            }
-        }
-        List<EvidenceHit> ordered = new ArrayList<>(unique.values());
-        ordered.sort(Comparator.comparing(LlmEvidenceAssessor::evidenceKey));
-        Map<String, EvidenceHit> byNumber = new LinkedHashMap<>();
-        int number = 1;
-        for (EvidenceHit hit : ordered) {
-            byNumber.put("e" + number++, hit);
-        }
-        return byNumber;
-    }
-
-    /** Internal identity: the same chunk at a different version is a different piece of evidence. */
-    static String evidenceKey(EvidenceHit hit) {
-        return hit.chunkId() + "@" + hit.documentVersion();
     }
 
     private static Assessment sufficient(List<String> citedIds, Map<String, EvidenceHit> byNumber) {

@@ -46,7 +46,7 @@ class ReasoningGraphAcceptanceTest {
                 new Assessment.Gap(shopSearch),
                 new Assessment.Sufficient(List.of(currentShop.hit())));
         var retriever = new MissOnceThenDelegateEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -54,7 +54,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
         assertThat(result.rounds()).isEqualTo(2);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(evidenceIn(state)).containsExactly(currentShop.hit());
         assertThat(state.value(ReasoningStateKeys.OUTCOME, String.class))
                 .contains(ReasoningOutcome.ANSWER_READY.name());
@@ -82,7 +82,7 @@ class ReasoningGraphAcceptanceTest {
                 new Assessment.Gap(shopSearch),
                 new Assessment.Gap(shopSearch));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -90,7 +90,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(2);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(retriever.searchCount()).isEqualTo(2);
         assertThat(planner.callCount()).isEqualTo(2);
@@ -114,13 +114,13 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(retriever.queries()).singleElement().satisfies(query -> {
             assertThat(query.request().productCode()).isEqualTo(ReasoningFixtures.PRODUCT);
             assertThat(query.request().region()).isEqualTo(ReasoningFixtures.REGION);
@@ -144,7 +144,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
         var scope = ReasoningFixtures.scope(null, ReasoningFixtures.REGION, ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.RETAIL);
 
@@ -152,7 +152,7 @@ class ReasoningGraphAcceptanceTest {
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(retriever.queries()).singleElement().satisfies(query -> {
             assertThat(query.request().productCode()).isEqualTo(ReasoningFixtures.PRODUCT);
             assertThat(query.request().region()).isEqualTo(ReasoningFixtures.REGION);
@@ -177,7 +177,7 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(first.hit(), second.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -185,7 +185,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.CONFLICT);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(assessor.evidenceOnCall(1)).containsExactly(first.hit(), second.hit());
     }
@@ -204,7 +204,7 @@ class ReasoningGraphAcceptanceTest {
         // A single hit cannot be a conflict, even when the model says it is.
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(currentShop.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -229,7 +229,7 @@ class ReasoningGraphAcceptanceTest {
         // The web price is not applicable to a shop-scoped question, so it cannot trigger conflict.
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(shopPrice.hit(), webPrice.hit())));
-        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -254,7 +254,7 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(official.hit(), experience.hit())));
-        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -278,7 +278,7 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(first.hit(), second.hit())));
-        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -302,7 +302,7 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Conflict(List.of(earlier.hit(), later.hit())));
-        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -374,14 +374,14 @@ class ReasoningGraphAcceptanceTest {
         // The assessor only ever says Sufficient; the deterministic conflict check must refuse.
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(first.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.CONFLICT);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(assessor.evidenceOnCall(1)).containsExactly(first.hit(), second.hit());
     }
@@ -404,14 +404,14 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(first.hit())),
                 new Assessment.Sufficient(List.of(second.hit())));
-        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.CONFLICT);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
     }
 
@@ -431,14 +431,14 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(official.hit(), experience.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
-        assertThat(result.evidence()).containsExactly(official.hit(), experience.hit());
+        assertThat(result.citations()).containsExactly(official.hit(), experience.hit());
     }
 
     @Test
@@ -458,14 +458,14 @@ class ReasoningGraphAcceptanceTest {
         // Official evidence is available, so an experience-only citation cannot answer.
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(experience.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(result.assessments()).singleElement()
                 .isInstanceOf(Assessment.Unanswerable.class);
@@ -489,14 +489,14 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(current.hit())));
-        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
-        assertThat(result.evidence()).containsExactly(current.hit());
+        assertThat(result.citations()).containsExactly(current.hit());
     }
 
     @Test
@@ -515,14 +515,14 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(first.hit(), second.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
-        assertThat(result.evidence()).containsExactly(first.hit(), second.hit());
+        assertThat(result.citations()).containsExactly(first.hit(), second.hit());
     }
 
     @Test
@@ -544,7 +544,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(official.hit())),
                 new Assessment.Sufficient(List.of(experience.hit())));
-        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -553,7 +553,7 @@ class ReasoningGraphAcceptanceTest {
         // citation is valid even though sq-official retrieved official evidence.
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
-        assertThat(result.evidence()).containsExactly(official.hit(), experience.hit());
+        assertThat(result.citations()).containsExactly(official.hit(), experience.hit());
     }
 
     @Test
@@ -575,14 +575,14 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(official.hit())),
                 new Assessment.Sufficient(List.of(experience.hit())));
-        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.assessments()).hasSize(2);
         assertThat(result.assessments().get(0)).isInstanceOf(Assessment.Sufficient.class);
         assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Unanswerable.class);
@@ -607,7 +607,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Gap(newSearch),
                 new Assessment.Sufficient(List.of(previousEvidence.hit())));
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -615,7 +615,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(2);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.assessments()).singleElement()
                 .isInstanceOf(Assessment.Unanswerable.class);
         assertThat(retriever.searchCount()).isEqualTo(2);
@@ -640,7 +640,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Gap(newSearch),
                 new Assessment.Sufficient(List.of(newEvidence.hit())));
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -650,7 +650,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
         assertThat(result.rounds()).isEqualTo(2);
-        assertThat(result.evidence()).containsExactly(newEvidence.hit());
+        assertThat(result.citations()).containsExactly(newEvidence.hit());
         assertThat(retriever.searchCount()).isEqualTo(2);
     }
 
@@ -669,7 +669,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())),
                 new Assessment.Sufficient(List.of()));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -677,7 +677,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(result.assessments()).hasSize(2);
         assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Unanswerable.class);
@@ -699,7 +699,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())),
                 new Assessment.Sufficient(List.of(forged)));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -707,7 +707,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(result.assessments()).hasSize(2);
         assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Unanswerable.class);
@@ -736,7 +736,7 @@ class ReasoningGraphAcceptanceTest {
                 "sq-a", List.of(new Assessment.Sufficient(List.of(productB.hit()))),
                 "sq-b", List.of(new Assessment.Sufficient(List.of(productB.hit())))));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
         var scope = ReasoningFixtures.scope(null, ReasoningFixtures.REGION, ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.RETAIL);
 
@@ -746,7 +746,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.assessments()).hasSize(2);
         assertThat(result.assessments().get(0)).isInstanceOf(Assessment.Unanswerable.class);
         assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Sufficient.class);
@@ -777,14 +777,14 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(altered)));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.assessments()).singleElement()
                 .isInstanceOf(Assessment.Unanswerable.class);
     }
@@ -812,7 +812,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(first.hit())),
                 new Assessment.Sufficient(List.of(first.hit(), second.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -820,7 +820,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).containsExactly(first.hit(), second.hit());
+        assertThat(result.citations()).containsExactly(first.hit(), second.hit());
         assertThat(evidenceIn(state)).containsExactly(first.hit(), second.hit());
     }
 
@@ -834,7 +834,7 @@ class ReasoningGraphAcceptanceTest {
         var planner = new ScriptedQueryPlannerTestDouble(List.of());
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())));
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         String question = "A 套餐在营业厅办理多少钱？";
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
@@ -843,7 +843,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.refusalReason()).isNull();
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(result.degraded()).isTrue();
         assertThat(result.degradationReason())
                 .isEqualTo(DegradationReason.PLANNER_CONTRACT_VIOLATION.name());
@@ -865,7 +865,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Unanswerable("no evidence"));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -898,7 +898,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Gap(gapSearch),
                 new Assessment.Sufficient(List.of(currentShop.hit())));
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
@@ -907,7 +907,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.degradationReason())
                 .isEqualTo(DegradationReason.PLANNER_CONTRACT_VIOLATION.name());
         assertThat(result.rounds()).isEqualTo(2);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(retriever.queries()).extracting(query -> query.request().question())
                 .containsExactly("first search", "gap-refined search");
         assertThat(planner.supplementalCriteriaOnCall(2)).containsExactly(gapSearch);
@@ -926,13 +926,13 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.citations()).containsExactly(currentShop.hit());
     }
 
     @Test
@@ -945,7 +945,7 @@ class ReasoningGraphAcceptanceTest {
         var planner = new ScriptedQueryPlannerTestDouble(
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble();
-        var graph = new ReasoningGraph(planner, assessor, unavailable);
+        var graph = new ReasoningGraph(planner, assessor, unavailable, ReasoningFixtures.answeringWithAllEvidence());
 
         assertThatThrownBy(() -> graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL)))
                 .isInstanceOf(IllegalStateException.class)
@@ -964,7 +964,7 @@ class ReasoningGraphAcceptanceTest {
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
         var planner = new ScriptedQueryPlannerTestDouble();
         var assessor = new ScriptedEvidenceAssessorTestDouble();
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
@@ -972,7 +972,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ESCALATED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.OUT_OF_SCOPE);
         assertThat(result.rounds()).isZero();
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.subQuestions()).isEmpty();
         assertThat(retriever.searchCount()).isZero();
         assertThat(planner.callCount()).isZero();
@@ -995,7 +995,7 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Unanswerable("no eligible evidence"));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, Set.of()));
         ReasoningResult result = resultOf(state);
@@ -1003,7 +1003,7 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
         assertThat(result.rounds()).isEqualTo(1);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(evidenceIn(state)).isEmpty();
         assertThat(retriever.searchCount()).isEqualTo(1);
         assertThat(retriever.queries())
@@ -1024,13 +1024,13 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(retailPrice.hit())));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
-        var graph = new ReasoningGraph(planner, assessor, retriever);
+        var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
-        assertThat(result.evidence()).containsExactly(retailPrice.hit());
+        assertThat(result.citations()).containsExactly(retailPrice.hit());
         assertThat(retriever.queries()).singleElement()
                 .satisfies(query -> assertThat(query.grantedSpaces()).containsExactly("retail"));
         assertThat(planner.scopes()).singleElement()
@@ -1044,14 +1044,14 @@ class ReasoningGraphAcceptanceTest {
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, criteria)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(evidence)));
-        var graph = new ReasoningGraph(planner, assessor, query -> List.of(evidence));
+        var graph = new ReasoningGraph(planner, assessor, query -> List.of(evidence), ReasoningFixtures.answeringWithAllEvidence());
         return resultOf(execute(graph, new ReasoningRequest(question, scope)));
     }
 
     private static void assertRefusedWithoutEvidence(ReasoningResult result) {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
         assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
-        assertThat(result.evidence()).isEmpty();
+        assertThat(result.citations()).isEmpty();
         assertThat(result.assessments()).singleElement().isInstanceOf(Assessment.Unanswerable.class);
     }
 

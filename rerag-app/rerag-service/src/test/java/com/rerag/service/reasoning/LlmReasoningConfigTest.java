@@ -22,8 +22,11 @@ class LlmReasoningConfigTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(QueryPlanner.class);
                     assertThat(context).hasSingleBean(EvidenceAssessor.class);
+                    assertThat(context).hasSingleBean(AnswerGenerator.class);
                     assertThat(context.getBean(QueryPlanner.class)).isInstanceOf(LlmQueryPlanner.class);
                     assertThat(context.getBean(EvidenceAssessor.class)).isInstanceOf(LlmEvidenceAssessor.class);
+                    assertThat(context.getBean(AnswerGenerator.class))
+                            .isInstanceOf(LlmAnswerGenerator.class);
                 });
     }
 
@@ -40,6 +43,7 @@ class LlmReasoningConfigTest {
                     assertThat(context).hasSingleBean(ChatClient.class);
                     assertThat(context).hasSingleBean(QueryPlanner.class);
                     assertThat(context).hasSingleBean(EvidenceAssessor.class);
+                    assertThat(context).hasSingleBean(AnswerGenerator.class);
                 });
     }
 
@@ -50,6 +54,7 @@ class LlmReasoningConfigTest {
                 .run(context -> {
                     assertThat(context).doesNotHaveBean(QueryPlanner.class);
                     assertThat(context).doesNotHaveBean(EvidenceAssessor.class);
+                    assertThat(context).doesNotHaveBean(AnswerGenerator.class);
                 });
     }
 
@@ -58,17 +63,22 @@ class LlmReasoningConfigTest {
         QueryPlanner customPlanner = (question, scope, supplemental) -> List.of();
         EvidenceAssessor customAssessor =
                 (subQuestion, evidence) -> new Assessment.Unanswerable("custom assessor");
+        AnswerGenerator customGenerator =
+                (question, evidence) -> new AnswerDraft.Refused("custom generator");
 
         new ApplicationContextRunner()
                 .withUserConfiguration(LlmReasoningConfig.class)
                 .withBean(ChatClient.class, () -> mock(ChatClient.class))
                 .withBean(QueryPlanner.class, () -> customPlanner)
                 .withBean(EvidenceAssessor.class, () -> customAssessor)
+                .withBean(AnswerGenerator.class, () -> customGenerator)
                 .run(context -> {
                     assertThat(context).hasSingleBean(QueryPlanner.class);
                     assertThat(context).hasSingleBean(EvidenceAssessor.class);
+                    assertThat(context).hasSingleBean(AnswerGenerator.class);
                     assertThat(context.getBean(QueryPlanner.class)).isSameAs(customPlanner);
                     assertThat(context.getBean(EvidenceAssessor.class)).isSameAs(customAssessor);
+                    assertThat(context.getBean(AnswerGenerator.class)).isSameAs(customGenerator);
                 });
     }
 }

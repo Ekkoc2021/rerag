@@ -20,6 +20,13 @@ public final class ReasoningStateKeys {
     public static final String DEGRADED = "degraded";
     public static final String DEGRADATION_REASON = "degradationReason";
     public static final String REFLECTION_UNAVAILABLE = "reflectionUnavailable";
+    public static final String ANSWER_DRAFT = "answerDraft";
+    public static final String ANSWER = "answer";
+    public static final String CITATIONS = "citations";
+    public static final String GENERATION_UNAVAILABLE = "generationUnavailable";
+    public static final String GENERATION_REFUSED = "generationRefused";
+    public static final String VERIFICATION_FAILED = "verificationFailed";
+    public static final String REFUSAL_DETAIL = "refusalDetail";
     public static final String RESULT = "result";
 
     private ReasoningStateKeys() {
@@ -41,6 +48,13 @@ public final class ReasoningStateKeys {
                 Map.entry(DEGRADED, KeyStrategy.REPLACE),
                 Map.entry(DEGRADATION_REASON, KeyStrategy.REPLACE),
                 Map.entry(REFLECTION_UNAVAILABLE, KeyStrategy.REPLACE),
+                Map.entry(ANSWER_DRAFT, KeyStrategy.REPLACE),
+                Map.entry(ANSWER, KeyStrategy.REPLACE),
+                Map.entry(CITATIONS, KeyStrategy.REPLACE),
+                Map.entry(GENERATION_UNAVAILABLE, KeyStrategy.REPLACE),
+                Map.entry(GENERATION_REFUSED, KeyStrategy.REPLACE),
+                Map.entry(VERIFICATION_FAILED, KeyStrategy.REPLACE),
+                Map.entry(REFUSAL_DETAIL, KeyStrategy.REPLACE),
                 Map.entry(RESULT, KeyStrategy.REPLACE));
     }
 }

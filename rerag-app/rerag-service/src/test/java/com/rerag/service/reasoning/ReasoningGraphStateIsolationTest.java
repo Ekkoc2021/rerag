@@ -25,7 +25,7 @@ class ReasoningGraphStateIsolationTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(currentShop.hit())),
                 new Assessment.Sufficient(List.of(currentShop.hit())));
-        var graph = new ReasoningGraph(planner, assessor, index);
+        var graph = new ReasoningGraph(planner, assessor, index, ReasoningFixtures.answeringWithAllEvidence());
 
         assertThat(graph.compiled().compileConfig.checkpointSaver()).isEmpty();
 
@@ -34,8 +34,8 @@ class ReasoningGraphStateIsolationTest {
 
         assertThat(first.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(second.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
-        assertThat(first.evidence()).containsExactly(currentShop.hit());
-        assertThat(second.evidence()).containsExactly(currentShop.hit());
+        assertThat(first.citations()).containsExactly(currentShop.hit());
+        assertThat(second.citations()).containsExactly(currentShop.hit());
         assertThat(graph.compiled().compileConfig.checkpointSaver()).isEmpty();
     }
 }

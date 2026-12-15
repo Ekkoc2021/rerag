@@ -1,5 +1,7 @@
 package com.rerag.service.reasoning.testsupport;
 
+import com.rerag.service.reasoning.AnswerDraft;
+import com.rerag.service.reasoning.AnswerGenerator;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.RequestScope;
 import com.rerag.service.reasoning.SubQuestion;
@@ -8,6 +10,10 @@ import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Synthetic tariff fixtures shared by the acceptance tests. */
@@ -97,5 +103,25 @@ public final class ReasoningFixtures {
                                   Instant until, String text, TrustLevel trust) {
         return new EvidenceHit(id, 1, "catalog/" + productCode + "#" + id, text,
                 productCode, REGION, channel, from, until, trust);
+    }
+
+    /**
+     * A deterministic generator for tests that only care whether the graph reaches a verified
+     * answer. It cites every eligible hit with the same opaque numbering the production verifier
+     * uses (chunkId@version order) and contains no numeric tokens, so it passes verification.
+     */
+    public static AnswerGenerator answeringWithAllEvidence() {
+        return (question, evidence) -> {
+            List<EvidenceHit> ordered = new ArrayList<>(new LinkedHashSet<>(evidence));
+            ordered.sort(Comparator.comparing(hit -> hit.chunkId() + "@" + hit.documentVersion()));
+            if (ordered.isEmpty()) {
+                return new AnswerDraft.Refused("没有可用证据");
+            }
+            StringBuilder answer = new StringBuilder("根据证据作答");
+            for (int index = 0; index < ordered.size(); index++) {
+                answer.append(" [e").append(index + 1).append(']');
+            }
+            return new AnswerDraft.Answered(answer.append('。').toString(), List.copyOf(ordered));
+        };
     }
 }

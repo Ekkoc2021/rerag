@@ -1,0 +1,872 @@
+package com.rerag.service.reasoning;
+
+import com.rerag.service.reasoning.prompt.PromptText;
+import com.rerag.service.retrieval.EvidenceHit;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Deterministic verification of an answer draft. It never asks a model to judge another model and
+ * fails closed:
+ *
+ * <ol>
+ *   <li>the answer body must contain substantive text besides citations and at least one bracketed
+ *       {@code [eN]} citation marker; an answer such as {@code [e1]。} fails;</li>
+ *   <li>every marker must resolve to the eligible evidence passed to the generator;</li>
+ *   <li>every citation the generator declared must be part of that eligible evidence;</li>
+ *   <li>the answer is split into sentences (periods/semicolons/question and exclamation marks/
+ *       newlines; a decimal point is not a boundary). A citation-only fragment is merged into the
+ *       adjacent sentence. Numbered lists are not stripped: any number, including a list number,
+ *       is verified as written;</li>
+ *   <li>a sentence containing a number, date or time must carry its own {@code [eN]} markers.
+ *       Dates and times are compared as whole tokens (YYYY-MM-DD, YYYY/MM/DD, HH:MM) so components
+ *       cannot be permuted;</li>
+ *   <li>a number is compared together with its sign and unit. Signs accept {@code -}, U+2212 and
+ *       the Chinese "负" (spaces between sign and digits are allowed), including a sign written
+ *       before a prefix unit ({@code -GEL30}). Supported units are the whitelist
+ *       GEL/GB/MB/KB/TB/PB/G/Mbps/Kbps/ms/GHz/MHz and 元/天/月/年/次/小时/工作日/个/条/份/日/周/秒/分钟
+ *       plus the exact currency words 美元/欧元/人民币/日元/英镑. A bare answer number only matches
+ *       a bare evidence number; a number with a unit must match value and unit. A trailing token
+ *       that is a letter, Chinese character, currency symbol or other unit-like symbol but not a
+ *       whitelisted unit refuses the answer. Currency symbols and {@code %} are deliberately not
+ *       whitelisted, and prefix currency checks only accept the exact currency words and
+ *       {@code $€£¥}; other Chinese prefixes are not treated as currency. A whitelisted ASCII unit
+ *       may immediately precede the number with no whitespace (for example {@code GEL30}); a
+ *       non-whitelisted prefix such as {@code USD30} refuses, while whitespace-separated words
+ *       such as {@code 5G 30 GEL} are not prefix units. Chinese/currency suffix units use the
+ *       longest matching word prefix, so 日元 binds to 日元 rather than 日;</li>
+ *   <li>valid grouped numbers (1-3 digits followed by comma-separated 3-digit groups, including
+ *       full-width commas) are one token normalized to the ungrouped value and bound to the unit;
+ *       malformed grouping is refused;</li>
+ *   <li>a citation marker embedded inside a number (for example {@code 3[e1]0}) refuses instead of
+ *       being concatenated or split;</li>
+ *   <li>non-ASCII Unicode decimal digits always refuse. Chinese numeral sequences refuse only when
+ *       immediately followed by a recognized unit (for example 三天, 三百元, 两小时); common
+ *       non-quantity words such as 一次性, 一下, 两者, 十分, 万一, 一样, 一切 and 一致 pass.</li>
+ * </ol>
+ *
+ * <p>Evidence-side borrowability is narrower than answer-side acceptance: only occurrences with a
+ * recognized unit or a truly bare number (followed by sentence punctuation or the end of the
+ * evidence text) enter the borrowable set. Evidence numbers with unknown units or currency symbols
+ * are ignored, and date/time components are verified as whole tokens rather than loose numbers.
+ *
+ * <p>Normalization is deliberately narrow. The answer and every evidence body go through Unicode
+ * NFKC, which turns full-width digits/brackets/letters/commas into ASCII. Citation markers are
+ * stripped before numeric scanning. A numeric token is a run of ASCII digits with an optional
+ * fractional part and an optional sign; whitespace around units is irrelevant ({@code 100 GB} and
+ * {@code 100GB} both yield 100 with unit GB). Tokens are compared by a canonical form that drops
+ * grouping commas, leading zeros and trailing fractional zeros, so {@code 06} matches {@code 6}
+ * and {@code 30.0} matches {@code 30}. Date/time components are compared numerically, so
+ * {@code 2026-6-1} equals {@code 2026-06-01} and {@code 9:05} equals {@code 09:05}, but
+ * {@code 2026-01-06} is not {@code 2026-06-01}. Only bracketed markers are citations: bare text
+ * like {@code e1} is not.
+ *
+ * <p>Known limits, all fail-closed: malformed grouping such as 1234,567 is not collapsed into a
+ * grouped number; non-ASCII digits are refused; unit conversion across languages (days vs 天) is
+ * not performed; a trailing token after a number must be a whitelisted unit, so ordinary Chinese
+ * words immediately after a number also refuse; symbols such as {@code (}, {@code [}, {@code -},
+ * {@code ‰}, {@code °}, {@code ′}, {@code /} immediately after a number are refused while ordinary
+ * sentence punctuation is treated as a separator; a unit written before the number is recognized
+ * only for supported ASCII units or exact currency/symbol checks; the sign is preserved but not
+ * normalized against currency notation; a number only has to occur somewhere in the cited evidence
+ * text, not in the same relation. Evidence bodies are verified against
+ * {@link PromptText#evidenceText(String)}, the same truncated view the generator saw, so a number
+ * that exists only in a truncated tail cannot pass. Answer drafts longer than
+ * {@link AnswerGenerator#MAX_ANSWER_LENGTH} code points are rejected by the generation node before
+ * verification; numeric scanning walks string indices rather than creating large per-match
+ * substrings.
+ */
+final class AnswerVerifier {
+
+    private static final Pattern CITATION = Pattern.compile("\\[e(\\d+)\\]", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SENTENCE_BREAK = Pattern.compile(
+            "[。；;！？!?\\n\\r]+|\\.(?![0-9])");
+    private static final Pattern EMBEDDED_CITATION = Pattern.compile(
+            "(?<=\\d)\\s*(?:\\[e\\d+\\]\\s*)+(?=\\d)", Pattern.CASE_INSENSITIVE);
+    // Grouped number: 1-3 leading digits, then one or more comma + exactly three digits.
+    private static final Pattern NUMBER = Pattern.compile(
+            "(?<![0-9])(?:[+-]\\s*)?(?:[0-9]{1,3}(?:[,，][0-9]{3})+|[0-9]+)(?:\\.[0-9]+)?");
+    private static final Pattern DATE_DASH = Pattern.compile(
+            "(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)");
+    private static final Pattern DATE_SLASH = Pattern.compile(
+            "(?<!\\d)(\\d{4})/(\\d{1,2})/(\\d{1,2})(?!\\d)");
+    private static final Pattern TIME = Pattern.compile(
+            "(?<!\\d)(\\d{1,2}):(\\d{2})(?!\\d)");
+    private static final Set<String> CURRENCY_WORDS = Set.of(
+            "美元", "欧元", "人民币", "日元", "英镑");
+    private static final List<String> HAN_UNITS = List.of(
+            "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
+            "秒");
+    private static final Set<String> SUPPORTED_UNITS = Set.of(
+            "GEL", "GB", "MB", "KB", "TB", "PB", "G", "MBPS", "KBPS", "MS", "GHZ", "MHZ",
+            "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
+            "秒", "美元", "欧元", "人民币", "日元", "英镑");
+    // Chinese numeral sequences only fail when immediately followed by a recognized unit. The
+    // negative lookahead keeps "一次性" (one-time) from matching 一 + 次.
+    private static final Pattern CHINESE_NUMERAL_QUANTITY = Pattern.compile(
+            "(?!一次性)[零〇一二三四五六七八九十百千万亿两壹贰叁肆伍陆柒捌玖拾佰仟萬億廿卅]+\\s*(?:"
+                    + String.join("|", SUPPORTED_UNITS.stream().sorted().toList()) + ")",
+            Pattern.CASE_INSENSITIVE);
+    private static final String SENTENCE_PUNCTUATION = "。，、；：！？.,;:!?)]}）】》」』\"'”’…";
+
+    private AnswerVerifier() {
+    }
+
+    /** Verification outcome: either a violation reason or the citations the answer actually used. */
+    record Verification(Optional<String> violation, List<EvidenceHit> citations) {
+
+        Verification {
+            Objects.requireNonNull(violation, "violation");
+            citations = List.copyOf(Objects.requireNonNull(citations, "citations"));
+            if (violation.isPresent() && !citations.isEmpty()) {
+                throw new IllegalArgumentException("a failed verification must not carry citations");
+            }
+        }
+
+        boolean verified() {
+            return violation.isEmpty();
+        }
+
+        static Verification passed(List<EvidenceHit> citations) {
+            return new Verification(Optional.empty(), citations);
+        }
+
+        static Verification failed(String reason) {
+            return new Verification(Optional.of(reason), List.of());
+        }
+    }
+
+    private record NumberToken(String value, String unit) {
+    }
+
+    private record NumberOccurrence(String value, String unit, String unsupported,
+                                    boolean boundary) {
+        static NumberOccurrence unsupported(String value, String token) {
+            return new NumberOccurrence(value, "", token, false);
+        }
+    }
+
+    private record UnitCandidate(String unit, String unsupported, boolean boundary) {
+        static final UnitCandidate NONE = new UnitCandidate("", "", false);
+        static final UnitCandidate BARE = new UnitCandidate("", "", true);
+
+        static UnitCandidate supported(String unit) {
+            return new UnitCandidate(unit, "", false);
+        }
+
+        static UnitCandidate unsupported(String token) {
+            return new UnitCandidate("", token, false);
+        }
+
+        boolean isSupported() {
+            return !unit.isEmpty();
+        }
+
+        boolean isUnsupported() {
+            return !unsupported.isEmpty();
+        }
+    }
+
+    private record SignResult(String sign, String unsupported) {
+        static final SignResult NONE = new SignResult("", "");
+
+        static SignResult of(String sign) {
+            return new SignResult(sign, "");
+        }
+
+        static SignResult unsupported(String token) {
+            return new SignResult("", token);
+        }
+
+        boolean isUnsupported() {
+            return !unsupported.isEmpty();
+        }
+
+        boolean isNegative() {
+            return "-".equals(sign);
+        }
+    }
+
+    private record DateTimeToken(String key, String display) {
+    }
+
+    private record DateTimeExtraction(String masked, List<DateTimeToken> tokens) {
+    }
+
+    private record ReferenceResolution(List<EvidenceHit> evidence, Optional<String> problem) {
+    }
+
+    static Verification verify(String answer, List<EvidenceHit> declaredCitations,
+                               List<EvidenceHit> eligibleEvidence) {
+        Optional<String> answerProblem = blankAnswerProblem(answer);
+        if (answerProblem.isPresent()) {
+            return Verification.failed(answerProblem.get());
+        }
+        Optional<String> declaredProblem = declaredCitationsProblem(declaredCitations);
+        if (declaredProblem.isPresent()) {
+            return Verification.failed(declaredProblem.get());
+        }
+        List<EvidenceHit> eligible = List.copyOf(Objects.requireNonNull(
+                eligibleEvidence, "eligibleEvidence"));
+        Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(eligible);
+        Optional<String> declaredCitationProblem = verifyDeclaredCitations(
+                declaredCitations, eligible);
+        if (declaredCitationProblem.isPresent()) {
+            return Verification.failed(declaredCitationProblem.get());
+        }
+
+        String normalizedAnswer = Normalizer.normalize(answer, Normalizer.Form.NFKC);
+        Optional<String> contentProblem = contentProblem(normalizedAnswer);
+        if (contentProblem.isPresent()) {
+            return Verification.failed(contentProblem.get());
+        }
+        Set<EvidenceHit> cited = new LinkedHashSet<>();
+        for (String sentence : sentences(normalizedAnswer)) {
+            Optional<String> problem = verifySentence(sentence, byNumber, cited);
+            if (problem.isPresent()) {
+                return Verification.failed(problem.get());
+            }
+        }
+        if (cited.isEmpty()) {
+            return Verification.failed("answer contains no citation");
+        }
+        List<EvidenceHit> ordered = eligible.stream()
+                .distinct()
+                .filter(cited::contains)
+                .toList();
+        return Verification.passed(ordered);
+    }
+
+    private static Optional<String> blankAnswerProblem(String answer) {
+        return answer == null || answer.isBlank()
+                ? Optional.of("answer is blank") : Optional.empty();
+    }
+
+    private static Optional<String> declaredCitationsProblem(List<EvidenceHit> declared) {
+        return declared == null || declared.isEmpty()
+                ? Optional.of("answer declared no citations") : Optional.empty();
+    }
+
+    private static Optional<String> contentProblem(String normalizedAnswer) {
+        if (containsNonAsciiDecimalDigit(normalizedAnswer)) {
+            return Optional.of("answer contains a non-ASCII decimal digit");
+        }
+        if (CHINESE_NUMERAL_QUANTITY.matcher(normalizedAnswer).find()) {
+            return Optional.of("answer contains a Chinese numeral quantity");
+        }
+        if (onlyCitations(normalizedAnswer)) {
+            return Optional.of("answer contains no substantive text besides citations");
+        }
+        return Optional.empty();
+    }
+
+    private static boolean onlyCitations(String normalizedAnswer) {
+        String remainder = CITATION.matcher(normalizedAnswer).replaceAll("");
+        return remainder.codePoints().noneMatch(Character::isLetterOrDigit);
+    }
+
+    private static Optional<String> verifyDeclaredCitations(List<EvidenceHit> declared,
+                                                            List<EvidenceHit> eligible) {
+        for (EvidenceHit hit : declared) {
+            if (!eligible.contains(hit)) {
+                return Optional.of("declared citation is not eligible evidence: "
+                        + EvidenceNumbering.key(hit));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<String> verifySentence(String sentence,
+                                                   Map<String, EvidenceHit> byNumber,
+                                                   Set<EvidenceHit> cited) {
+        if (EMBEDDED_CITATION.matcher(sentence).find()) {
+            return Optional.of("citation marker is embedded inside a number: " + sentence.trim());
+        }
+        ReferenceResolution resolution = resolveReferences(sentence, byNumber, cited);
+        if (resolution.problem().isPresent()) {
+            return resolution.problem();
+        }
+        String withoutCitations = CITATION.matcher(sentence).replaceAll(" ");
+        DateTimeExtraction temporal = extractDateTimes(withoutCitations);
+        List<NumberOccurrence> numbers = occurrencesIn(temporal.masked());
+        if (temporal.tokens().isEmpty() && numbers.isEmpty()) {
+            return Optional.empty();
+        }
+        if (resolution.evidence().isEmpty()) {
+            return Optional.of("sentence contains a number or date/time but no citation: "
+                    + sentence.trim());
+        }
+        Optional<String> temporalProblem = verifyTemporal(temporal.tokens(), resolution.evidence());
+        if (temporalProblem.isPresent()) {
+            return temporalProblem;
+        }
+        return verifyNumbers(numbers, resolution.evidence());
+    }
+
+    private static ReferenceResolution resolveReferences(String sentence,
+                                                         Map<String, EvidenceHit> byNumber,
+                                                         Set<EvidenceHit> cited) {
+        List<EvidenceHit> evidence = new ArrayList<>();
+        for (String reference : citationReferences(sentence)) {
+            EvidenceHit hit = byNumber.get(reference);
+            if (hit == null) {
+                return new ReferenceResolution(List.of(), Optional.of(
+                        "answer cites " + reference + " which is not eligible evidence"));
+            }
+            evidence.add(hit);
+            cited.add(hit);
+        }
+        return new ReferenceResolution(evidence, Optional.empty());
+    }
+
+    private static Optional<String> verifyTemporal(List<DateTimeToken> tokens,
+                                                   List<EvidenceHit> evidence) {
+        if (tokens.isEmpty()) {
+            return Optional.empty();
+        }
+        Set<String> allowed = evidenceDateTimeKeys(evidence);
+        for (DateTimeToken token : tokens) {
+            if (!allowed.contains(token.key())) {
+                return Optional.of("date/time " + token.display()
+                        + " does not appear in the evidence cited by its sentence");
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<String> verifyNumbers(List<NumberOccurrence> numbers,
+                                                  List<EvidenceHit> evidence) {
+        if (numbers.isEmpty()) {
+            return Optional.empty();
+        }
+        Set<NumberToken> allowed = evidenceTokens(evidence);
+        for (NumberOccurrence number : numbers) {
+            if (!number.unsupported().isEmpty()) {
+                return Optional.of("number " + describe(number)
+                        + " has an unsupported unit or currency: " + number.unsupported());
+            }
+            if (!grounded(number, allowed)) {
+                return Optional.of("number " + describe(number)
+                        + " does not appear in the evidence cited by its sentence");
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean containsNonAsciiDecimalDigit(String text) {
+        return text.codePoints().anyMatch(codePoint ->
+                codePoint > 127 && Character.isDigit(codePoint));
+    }
+
+    private static List<String> sentences(String normalizedAnswer) {
+        List<String> fragments = new ArrayList<>();
+        for (String fragment : SENTENCE_BREAK.split(normalizedAnswer)) {
+            if (!fragment.isBlank()) {
+                fragments.add(fragment.trim());
+            }
+        }
+        return mergeCitationOnlyFragments(fragments);
+    }
+
+    private static List<String> mergeCitationOnlyFragments(List<String> fragments) {
+        List<String> merged = new ArrayList<>();
+        String pending = "";
+        for (String fragment : fragments) {
+            if (isCitationOnly(fragment)) {
+                pending = pending.isEmpty() ? fragment : pending + " " + fragment;
+                continue;
+            }
+            if (merged.isEmpty() || pending.isEmpty()) {
+                merged.add(pending.isEmpty() ? fragment : pending + " " + fragment);
+            } else {
+                int last = merged.size() - 1;
+                merged.set(last, merged.get(last) + " " + pending + " " + fragment);
+            }
+            pending = "";
+        }
+        if (!pending.isEmpty()) {
+            if (merged.isEmpty()) {
+                merged.add(pending);
+            } else {
+                int last = merged.size() - 1;
+                merged.set(last, merged.get(last) + " " + pending);
+            }
+        }
+        return merged;
+    }
+
+    private static boolean isCitationOnly(String fragment) {
+        String remainder = CITATION.matcher(fragment).replaceAll("")
+                .replaceAll("[\\s。；;！？!?.,、]", "");
+        return remainder.isEmpty();
+    }
+
+    private static List<String> citationReferences(String sentence) {
+        Matcher matcher = CITATION.matcher(sentence);
+        List<String> references = new ArrayList<>();
+        while (matcher.find()) {
+            references.add("e" + matcher.group(1));
+        }
+        return references;
+    }
+
+    private static DateTimeExtraction extractDateTimes(String text) {
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC);
+        List<DateTimeToken> tokens = new ArrayList<>();
+        String masked = maskDates(DATE_DASH, normalized, tokens);
+        masked = maskDates(DATE_SLASH, masked, tokens);
+        masked = maskTimes(TIME, masked, tokens);
+        return new DateTimeExtraction(masked, List.copyOf(tokens));
+    }
+
+    private static String maskDates(Pattern pattern, String text, List<DateTimeToken> tokens) {
+        Matcher matcher = pattern.matcher(text);
+        StringBuilder masked = new StringBuilder(text);
+        while (matcher.find()) {
+            tokens.add(new DateTimeToken("date:" + Integer.parseInt(matcher.group(1)) + ":"
+                    + Integer.parseInt(matcher.group(2)) + ":"
+                    + Integer.parseInt(matcher.group(3)), matcher.group()));
+            mask(masked, matcher.start(), matcher.end());
+        }
+        return masked.toString();
+    }
+
+    private static String maskTimes(Pattern pattern, String text, List<DateTimeToken> tokens) {
+        Matcher matcher = pattern.matcher(text);
+        StringBuilder masked = new StringBuilder(text);
+        while (matcher.find()) {
+            tokens.add(new DateTimeToken("time:" + Integer.parseInt(matcher.group(1)) + ":"
+                    + Integer.parseInt(matcher.group(2)), matcher.group()));
+            mask(masked, matcher.start(), matcher.end());
+        }
+        return masked.toString();
+    }
+
+    private static void mask(StringBuilder text, int start, int end) {
+        for (int index = start; index < end; index++) {
+            text.setCharAt(index, ' ');
+        }
+    }
+
+    private static Set<String> evidenceDateTimeKeys(List<EvidenceHit> evidence) {
+        Set<String> keys = new HashSet<>();
+        for (EvidenceHit hit : evidence) {
+            for (DateTimeToken token : extractDateTimes(
+                    PromptText.evidenceText(hit.text())).tokens()) {
+                keys.add(token.key());
+            }
+        }
+        return keys;
+    }
+
+    private static List<NumberOccurrence> occurrencesIn(String text) {
+        String normalized = normalizeForScanning(text);
+        Matcher matcher = NUMBER.matcher(normalized);
+        List<NumberOccurrence> occurrences = new ArrayList<>();
+        int malformedUntil = -1;
+        while (matcher.find()) {
+            if (matcher.start() < malformedUntil) {
+                continue;
+            }
+            UnitCandidate prefix = prefixCandidate(normalized, matcher.start());
+            String canonical = canonicalNumber(matcher.group());
+            if (prefix.isSupported()) {
+                SignResult sign = signBeforePrefix(normalized, matcher.start());
+                if (sign.isUnsupported()) {
+                    occurrences.add(NumberOccurrence.unsupported(
+                            canonical, sign.unsupported()));
+                    continue;
+                }
+                if (sign.isNegative()) {
+                    if (canonical.startsWith("-")) {
+                        occurrences.add(NumberOccurrence.unsupported(
+                                canonical, "conflicting signs"));
+                        continue;
+                    }
+                    canonical = "-" + canonical;
+                }
+            }
+            UnitCandidate suffix = suffixCandidate(normalized, matcher.end());
+            int malformedEnd = malformedGroupingEnd(normalized, matcher.end());
+            if (malformedEnd > malformedUntil) {
+                malformedUntil = malformedEnd;
+            }
+            occurrences.add(combine(canonical, prefix, suffix));
+        }
+        return occurrences;
+    }
+
+    private static int malformedGroupingEnd(String text, int index) {
+        if (index < text.length() && Character.isDigit(text.charAt(index))) {
+            int end = index;
+            while (end < text.length() && (Character.isDigit(text.charAt(end))
+                    || text.charAt(end) == ',' || text.charAt(end) == '，')) {
+                end++;
+            }
+            return end;
+        }
+        if (index + 1 < text.length()
+                && (text.charAt(index) == ',' || text.charAt(index) == '，')
+                && Character.isDigit(text.charAt(index + 1))) {
+            int end = index + 1;
+            while (end < text.length() && Character.isDigit(text.charAt(end))) {
+                end++;
+            }
+            return end;
+        }
+        return -1;
+    }
+
+    private static String normalizeForScanning(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFKC)
+                .replace('−', '-')
+                .replaceAll("负(?=\\s*[0-9])", "-");
+    }
+
+    private static NumberOccurrence combine(String value, UnitCandidate prefix,
+                                            UnitCandidate suffix) {
+        if (prefix.isUnsupported()) {
+            return NumberOccurrence.unsupported(value, prefix.unsupported());
+        }
+        if (suffix.isUnsupported()) {
+            return NumberOccurrence.unsupported(value, suffix.unsupported());
+        }
+        if (prefix.isSupported() && suffix.isSupported()
+                && !prefix.unit().equals(suffix.unit())) {
+            return NumberOccurrence.unsupported(value, prefix.unit() + "/" + suffix.unit());
+        }
+        String unit = prefix.isSupported() ? prefix.unit() : suffix.unit();
+        boolean boundary = !prefix.isSupported() && suffix.boundary();
+        return new NumberOccurrence(value, unit, "", boundary);
+    }
+
+    private static SignResult signBeforePrefix(String text, int numberStart) {
+        int end = skipTrailingWhitespace(text, numberStart);
+        int lettersStart = trailingAsciiLettersStart(text, end);
+        if (lettersStart == end) {
+            return SignResult.NONE;
+        }
+        int beforePrefixEnd = skipTrailingWhitespace(text, lettersStart);
+        if (beforePrefixEnd == 0) {
+            return SignResult.NONE;
+        }
+        int signIndex = beforePrefixEnd - 1;
+        char signChar = text.charAt(signIndex);
+        if (signChar != '-' && signChar != '+' && signChar != '负') {
+            return SignResult.NONE;
+        }
+        if (signIndex > 0) {
+            char previous = text.charAt(signIndex - 1);
+            if (!Character.isWhitespace(previous)
+                    && SENTENCE_PUNCTUATION.indexOf(previous) < 0) {
+                return SignResult.unsupported(
+                        "ambiguous sign before " + slice(text, lettersStart, end));
+            }
+        }
+        return SignResult.of(signChar == '+' ? "+" : "-");
+    }
+
+    private static UnitCandidate prefixCandidate(String text, int numberStart) {
+        int end = skipTrailingWhitespace(text, numberStart);
+        if (end == 0) {
+            return UnitCandidate.NONE;
+        }
+        boolean adjacent = end == numberStart;
+        char last = text.charAt(end - 1);
+        if (adjacent) {
+            return adjacentPrefixCandidate(text, end, last);
+        }
+        // Across whitespace only exact Chinese currency words remain currency prefixes; ASCII
+        // words and symbols must touch the number to act as a prefix unit.
+        if (isHan(last)) {
+            String han = slice(text, trailingHanStart(text, end), end);
+            if (CURRENCY_WORDS.contains(han)) {
+                return UnitCandidate.unsupported(han);
+            }
+        }
+        return UnitCandidate.NONE;
+    }
+
+    private static UnitCandidate adjacentPrefixCandidate(String text, int end, char last) {
+        if (isCurrencyOrPercent(last)) {
+            return UnitCandidate.unsupported(String.valueOf(last));
+        }
+        if (isAsciiLetter(last)) {
+            int start = trailingAsciiLettersStart(text, end);
+            return unitCandidate(slice(text, start, end));
+        }
+        if (isHan(last)) {
+            String han = slice(text, trailingHanStart(text, end), end);
+            return CURRENCY_WORDS.contains(han)
+                    ? UnitCandidate.unsupported(han) : UnitCandidate.NONE;
+        }
+        if (Character.isLetter(last)) {
+            int start = trailingLettersStart(text, end);
+            return UnitCandidate.unsupported(slice(text, start, end));
+        }
+        return UnitCandidate.NONE;
+    }
+
+    private static UnitCandidate suffixCandidate(String text, int startIndex) {
+        if (startIndex < text.length() && Character.isDigit(text.charAt(startIndex))) {
+            return UnitCandidate.unsupported(
+                    "malformed grouping near " + slice(text, startIndex, startIndex + 1));
+        }
+        int start = skipLeadingWhitespace(text, startIndex);
+        if (start >= text.length()) {
+            return UnitCandidate.BARE;
+        }
+        char first = text.charAt(start);
+        if (isMalformedGrouping(text, start)) {
+            return UnitCandidate.unsupported(
+                    "malformed grouping near " + slice(text, start, start + 2));
+        }
+        if (isCurrencyOrPercent(first)) {
+            return UnitCandidate.unsupported(String.valueOf(first));
+        }
+        if (Character.isDigit(first)) {
+            return UnitCandidate.NONE;
+        }
+        if (isAsciiLetter(first)) {
+            int end = leadingAsciiLettersEnd(text, start);
+            return unitCandidate(slice(text, start, end));
+        }
+        if (isHan(first)) {
+            return hanUnitCandidate(text, start);
+        }
+        if (Character.isLetter(first)) {
+            int end = leadingLettersEnd(text, start);
+            return UnitCandidate.unsupported(slice(text, start, end));
+        }
+        if (isSentencePunctuation(first)) {
+            return UnitCandidate.BARE;
+        }
+        return UnitCandidate.unsupported(String.valueOf(first));
+    }
+
+    private static boolean isMalformedGrouping(String text, int commaIndex) {
+        char ch = text.charAt(commaIndex);
+        if (ch != ',' && ch != '，') {
+            return false;
+        }
+        return commaIndex + 1 < text.length()
+                && Character.isDigit(text.charAt(commaIndex + 1));
+    }
+
+    private static UnitCandidate hanUnitCandidate(String text, int start) {
+        int end = leadingHanEnd(text, start);
+        String han = slice(text, start, end);
+        String currency = longestCurrencyWordPrefix(han);
+        if (currency != null) {
+            return UnitCandidate.supported(currency);
+        }
+        String unit = supportedHanUnit(han);
+        return unit.isEmpty() ? UnitCandidate.unsupported(han) : UnitCandidate.supported(unit);
+    }
+
+    private static String longestCurrencyWordPrefix(String han) {
+        String best = null;
+        for (String word : CURRENCY_WORDS) {
+            if (han.startsWith(word) && (best == null || word.length() > best.length())) {
+                best = word;
+            }
+        }
+        return best;
+    }
+
+    private static UnitCandidate unitCandidate(String raw) {
+        String unit = normalizeUnit(raw);
+        return SUPPORTED_UNITS.contains(unit)
+                ? UnitCandidate.supported(unit) : UnitCandidate.unsupported(raw);
+    }
+
+    private static String supportedHanUnit(String han) {
+        if (han.startsWith("个工作日")) {
+            return "工作日";
+        }
+        if (han.startsWith("个小时")) {
+            return "小时";
+        }
+        if (han.startsWith("个月")) {
+            return "月";
+        }
+        for (String unit : HAN_UNITS) {
+            if (han.startsWith(unit)) {
+                return unit;
+            }
+        }
+        return "";
+    }
+
+    private static String normalizeUnit(String unit) {
+        if (unit.isEmpty() || unit.charAt(0) < 128) {
+            return unit.toUpperCase(Locale.ROOT);
+        }
+        return unit;
+    }
+
+    private static boolean grounded(NumberOccurrence number, Set<NumberToken> allowed) {
+        for (NumberToken candidate : allowed) {
+            if (number.value().equals(candidate.value())
+                    && number.unit().equals(candidate.unit())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<NumberToken> evidenceTokens(List<EvidenceHit> evidence) {
+        Set<NumberToken> allowed = new HashSet<>();
+        for (EvidenceHit hit : evidence) {
+            // Date/time components are verified as whole tokens, not as loose numbers.
+            DateTimeExtraction temporal = extractDateTimes(
+                    PromptText.evidenceText(hit.text()));
+            for (NumberOccurrence occurrence : occurrencesIn(temporal.masked())) {
+                if (!occurrence.unsupported().isEmpty()) {
+                    continue;
+                }
+                if (occurrence.unit().isEmpty() && !occurrence.boundary()) {
+                    continue;
+                }
+                allowed.add(new NumberToken(occurrence.value(), occurrence.unit()));
+            }
+        }
+        return allowed;
+    }
+
+    private static String canonicalNumber(String token) {
+        String compact = token.replaceAll("\\s+", "");
+        String sign = compact.startsWith("-") ? "-" : "";
+        String unsigned = compact.startsWith("-") || compact.startsWith("+")
+                ? compact.substring(1) : compact;
+        String value = sign + canonicalMagnitude(unsigned);
+        return "-0".equals(value) ? "0" : value;
+    }
+
+    private static String canonicalMagnitude(String token) {
+        int dot = token.indexOf('.');
+        String integerPart = dot < 0 ? token : token.substring(0, dot);
+        String integer = stripLeadingZeros(integerPart.replace(",", "").replace("，", ""));
+        if (dot < 0) {
+            return integer;
+        }
+        String fraction = stripTrailingZeros(token.substring(dot + 1));
+        return fraction.isEmpty() ? integer : integer + "." + fraction;
+    }
+
+    private static String stripLeadingZeros(String digits) {
+        int start = 0;
+        while (start < digits.length() - 1 && digits.charAt(start) == '0') {
+            start++;
+        }
+        return digits.substring(start);
+    }
+
+    private static String stripTrailingZeros(String digits) {
+        int end = digits.length();
+        while (end > 0 && digits.charAt(end - 1) == '0') {
+            end--;
+        }
+        return digits.substring(0, end);
+    }
+
+    private static int skipLeadingWhitespace(String text, int start) {
+        int index = start;
+        while (index < text.length() && Character.isWhitespace(text.charAt(index))) {
+            index++;
+        }
+        return index;
+    }
+
+    private static int skipTrailingWhitespace(String text, int end) {
+        int index = end;
+        while (index > 0 && Character.isWhitespace(text.charAt(index - 1))) {
+            index--;
+        }
+        return index;
+    }
+
+    private static int leadingAsciiLettersEnd(String text, int start) {
+        int end = start;
+        while (end < text.length() && isAsciiLetter(text.charAt(end))) {
+            end++;
+        }
+        return end;
+    }
+
+    private static int trailingAsciiLettersStart(String text, int end) {
+        int start = end;
+        while (start > 0 && isAsciiLetter(text.charAt(start - 1))) {
+            start--;
+        }
+        return start;
+    }
+
+    private static int leadingHanEnd(String text, int start) {
+        int end = start;
+        while (end < text.length() && isHan(text.charAt(end))) {
+            end++;
+        }
+        return end;
+    }
+
+    private static int trailingHanStart(String text, int end) {
+        int start = end;
+        while (start > 0 && isHan(text.charAt(start - 1))) {
+            start--;
+        }
+        return start;
+    }
+
+    private static int leadingLettersEnd(String text, int start) {
+        int end = start;
+        while (end < text.length() && Character.isLetter(text.charAt(end))) {
+            end++;
+        }
+        return end;
+    }
+
+    private static int trailingLettersStart(String text, int end) {
+        int start = end;
+        while (start > 0 && Character.isLetter(text.charAt(start - 1))) {
+            start--;
+        }
+        return start;
+    }
+
+    private static String slice(String text, int start, int end) {
+        return start >= end ? "" : text.substring(start, end);
+    }
+
+    private static boolean isAsciiLetter(char value) {
+        return (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
+    }
+
+    private static boolean isHan(char value) {
+        return Character.UnicodeScript.of(value) == Character.UnicodeScript.HAN;
+    }
+
+    private static boolean isCurrencyOrPercent(char value) {
+        return value == '%' || Character.getType(value) == Character.CURRENCY_SYMBOL;
+    }
+
+    private static boolean isSentencePunctuation(char value) {
+        return SENTENCE_PUNCTUATION.indexOf(value) >= 0;
+    }
+
+    private static String describe(NumberOccurrence number) {
+        return number.unit().isEmpty()
+                ? number.value()
+                : number.value() + " " + number.unit();
+    }
+}
