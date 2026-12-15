@@ -5,10 +5,12 @@ import static com.alibaba.cloud.ai.graph.StateGraph.START;
 import static com.alibaba.cloud.ai.graph.action.AsyncEdgeAction.edge_async;
 import static com.alibaba.cloud.ai.graph.action.AsyncNodeAction.node_async;
 
+import com.alibaba.cloud.ai.graph.CompileConfig;
 import com.alibaba.cloud.ai.graph.CompiledGraph;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.RunnableConfig;
 import com.alibaba.cloud.ai.graph.StateGraph;
+import com.alibaba.cloud.ai.graph.checkpoint.config.SaverConfig;
 import com.alibaba.cloud.ai.graph.exception.GraphStateException;
 import com.rerag.service.retrieval.EvidenceRetriever;
 import java.util.LinkedHashMap;
@@ -48,6 +50,12 @@ public final class ReasoningGraph {
         Objects.requireNonNull(assessor, "assessor");
         Objects.requireNonNull(retriever, "retriever");
         try {
+            // No checkpoint saver: this slice never resumes a run, so any saver would only retain
+            // one full state per request forever. When resume/restart is introduced, register a
+            // Redis (or database) saver here instead of the framework's default in-memory one.
+            CompileConfig compileConfig = CompileConfig.builder()
+                    .saverConfig(SaverConfig.builder().build())
+                    .build();
             this.compiled = new StateGraph("rerag-reasoning", ReasoningStateKeys::strategies)
                     .addNode(ANALYZE, node_async(new AnalyzeNode()))
                     .addNode(PLAN, node_async(new PlanNode(planner)))
@@ -64,7 +72,7 @@ public final class ReasoningGraph {
                     .addConditionalEdges(REFLECT, edge_async(ReasoningGraph::routeAfterReflection),
                             Map.of("replan", PLAN, "finalize", FINALIZE))
                     .addEdge(FINALIZE, END)
-                    .compile();
+                    .compile(compileConfig);
         } catch (GraphStateException e) {
             throw new IllegalStateException("Failed to compile the reasoning graph", e);
         }
@@ -103,10 +111,15 @@ public final class ReasoningGraph {
         initial.put(ReasoningStateKeys.ELIGIBLE_EVIDENCE, List.of());
         initial.put(ReasoningStateKeys.ROUND, 0);
         initial.put(ReasoningStateKeys.ESCALATED, false);
+        initial.put(ReasoningStateKeys.DEGRADED, false);
+        initial.put(ReasoningStateKeys.REFLECTION_UNAVAILABLE, false);
         return Map.copyOf(initial);
     }
 
     static String routeAfterReflection(OverAllState state) {
+        if (state.value(ReasoningStateKeys.REFLECTION_UNAVAILABLE, false)) {
+            return "finalize";
+        }
         List<Assessment> assessments = StateAccess.list(state, ReasoningStateKeys.ASSESSMENTS);
         int round = state.value(ReasoningStateKeys.ROUND, 0);
         boolean blocked = assessments.stream()

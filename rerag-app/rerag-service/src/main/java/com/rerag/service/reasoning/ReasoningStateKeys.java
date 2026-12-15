@@ -17,6 +17,9 @@ public final class ReasoningStateKeys {
     public static final String OUTCOME = "outcome";
     public static final String REFUSAL_REASON = "refusalReason";
     public static final String ELIGIBLE_EVIDENCE = "eligibleEvidence";
+    public static final String DEGRADED = "degraded";
+    public static final String DEGRADATION_REASON = "degradationReason";
+    public static final String REFLECTION_UNAVAILABLE = "reflectionUnavailable";
     public static final String RESULT = "result";
 
     private ReasoningStateKeys() {
@@ -35,6 +38,9 @@ public final class ReasoningStateKeys {
                 Map.entry(OUTCOME, KeyStrategy.REPLACE),
                 Map.entry(REFUSAL_REASON, KeyStrategy.REPLACE),
                 Map.entry(ELIGIBLE_EVIDENCE, KeyStrategy.REPLACE),
+                Map.entry(DEGRADED, KeyStrategy.REPLACE),
+                Map.entry(DEGRADATION_REASON, KeyStrategy.REPLACE),
+                Map.entry(REFLECTION_UNAVAILABLE, KeyStrategy.REPLACE),
                 Map.entry(RESULT, KeyStrategy.REPLACE));
     }
 }

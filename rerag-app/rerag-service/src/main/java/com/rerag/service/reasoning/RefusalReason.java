@@ -7,5 +7,6 @@ package com.rerag.service.reasoning;
 public enum RefusalReason {
     NO_EVIDENCE,
     CONFLICT,
-    OUT_OF_SCOPE
+    OUT_OF_SCOPE,
+    REFLECTION_UNAVAILABLE
 }

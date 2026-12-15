@@ -9,6 +9,11 @@ public class ReragException extends RuntimeException {
         this.code = code;
     }
 
+    public ReragException(String code, String message, Throwable cause) {
+        super(message, cause);
+        this.code = code;
+    }
+
     public String getCode() {
         return code;
     }

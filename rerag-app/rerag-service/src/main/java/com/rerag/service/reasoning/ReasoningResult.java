@@ -6,11 +6,15 @@ import java.util.Objects;
 
 /**
  * Trace and result of one reasoning run. Refused and escalated runs carry no evidence so callers
- * cannot mistake unrelated retrieval candidates for a supported answer.
+ * cannot mistake unrelated retrieval candidates for a supported answer. A degraded run may still
+ * answer through a deterministic fallback, or it may refuse (for example when reflection is
+ * unavailable); the degradation reason is recorded for operations without being surfaced as part
+ * of the business answer.
  */
 public record ReasoningResult(ReasoningOutcome outcome, RefusalReason refusalReason, int rounds,
                               List<SubQuestion> subQuestions, List<Assessment> assessments,
-                              List<EvidenceHit> evidence) {
+                              List<EvidenceHit> evidence, boolean degraded,
+                              String degradationReason) {
 
     public ReasoningResult {
         Objects.requireNonNull(outcome, "outcome");
@@ -21,6 +25,18 @@ public record ReasoningResult(ReasoningOutcome outcome, RefusalReason refusalRea
         assessments = List.copyOf(Objects.requireNonNull(assessments, "assessments"));
         evidence = List.copyOf(Objects.requireNonNull(evidence, "evidence"));
         requireConsistentOutcome(outcome, refusalReason, evidence);
+        if (degraded) {
+            if (degradationReason == null || degradationReason.isBlank()) {
+                throw new IllegalArgumentException("a degraded result requires a degradation reason");
+            }
+        } else if (degradationReason != null) {
+            throw new IllegalArgumentException("a non-degraded result must not carry a degradation reason");
+        }
+        if (outcome == ReasoningOutcome.REFUSED
+                && refusalReason == RefusalReason.REFLECTION_UNAVAILABLE
+                && !degraded) {
+            throw new IllegalArgumentException("REFLECTION_UNAVAILABLE requires degraded=true");
+        }
     }
 
     private static void requireConsistentOutcome(ReasoningOutcome outcome, RefusalReason reason,

@@ -26,8 +26,7 @@ final class ConflictDetector {
             for (int right = left + 1; right < official.size(); right++) {
                 EvidenceHit first = official.get(left);
                 EvidenceHit second = official.get(right);
-                if (sameApplicability(first, second) && windowsOverlap(first, second)
-                        && !first.text().equals(second.text())) {
+                if (isConflictPair(first, second)) {
                     return Optional.of(List.of(first, second));
                 }
             }
@@ -35,7 +34,20 @@ final class ConflictDetector {
         return Optional.empty();
     }
 
-    private static boolean sameApplicability(EvidenceHit first, EvidenceHit second) {
+    /**
+     * Whether two hits describe a genuine contradiction. Both hits must have equal authority, come
+     * from different chunks (a version upgrade of the same chunk is not a contradiction), share
+     * product/region/channel, overlap in validity, and disagree in text.
+     */
+    static boolean isConflictPair(EvidenceHit first, EvidenceHit second) {
+        return first.trust() == second.trust()
+                && !first.chunkId().equals(second.chunkId())
+                && sameApplicability(first, second)
+                && windowsOverlap(first, second)
+                && !first.text().equals(second.text());
+    }
+
+    static boolean sameApplicability(EvidenceHit first, EvidenceHit second) {
         return first.productCode().equals(second.productCode())
                 && first.region().equals(second.region())
                 && first.channel().equals(second.channel());

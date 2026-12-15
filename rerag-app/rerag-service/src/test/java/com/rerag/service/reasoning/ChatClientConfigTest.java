@@ -25,4 +25,17 @@ class ChatClientConfigTest {
                     assertThat(context.getBean(ChatClient.class)).isNotNull();
                 });
     }
+
+    @Test
+    void aCustomChatClientIsNotReplaced() {
+        ChatClient custom = mock(ChatClient.class);
+
+        new ApplicationContextRunner()
+                .withUserConfiguration(ChatClientConfig.class)
+                .withBean(ChatClient.class, () -> custom)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(ChatClient.class);
+                    assertThat(context.getBean(ChatClient.class)).isSameAs(custom);
+                });
+    }
 }

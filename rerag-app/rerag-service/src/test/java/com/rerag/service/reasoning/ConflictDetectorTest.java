@@ -32,10 +32,48 @@ class ConflictDetectorTest {
 
         assertThat(ConflictDetector.windowsOverlap(earlier, later)).isFalse();
         assertThat(ConflictDetector.windowsOverlap(later, earlier)).isFalse();
+        assertThat(ConflictDetector.isConflictPair(earlier, later)).isFalse();
+        assertThat(ConflictDetector.findConflict(List.of(earlier, later), SCOPE)).isEmpty();
+    }
+
+    @Test
+    void theSameChunkAtDifferentVersionsIsAVersionUpgradeNotAConflict() {
+        var versionOne = official("shared", 1, YESTERDAY, TOMORROW, "30 GEL");
+        var versionTwo = official("shared", 2, YESTERDAY, TOMORROW, "40 GEL");
+
+        assertThat(ConflictDetector.isConflictPair(versionOne, versionTwo)).isFalse();
+        assertThat(ConflictDetector.findConflict(List.of(versionOne, versionTwo), SCOPE)).isEmpty();
+    }
+
+    @Test
+    void mixedAuthorityIsNotAConflictPair() {
+        var official = official("official", YESTERDAY, TOMORROW, "30 GEL");
+        var experience = experience("experience", YESTERDAY, TOMORROW, "40 GEL");
+
+        assertThat(ConflictDetector.isConflictPair(official, experience)).isFalse();
+    }
+
+    @Test
+    void identicalTextIsNotAConflictPair() {
+        var first = official("first", YESTERDAY, TOMORROW, "30 GEL");
+        var second = official("second", YESTERDAY, TOMORROW, "30 GEL");
+
+        assertThat(ConflictDetector.isConflictPair(first, second)).isFalse();
+        assertThat(ConflictDetector.findConflict(List.of(first, second), SCOPE)).isEmpty();
     }
 
     private static EvidenceHit official(String id, Instant from, Instant until, String text) {
-        return new EvidenceHit(id, 1, "catalog/A#" + id, text,
+        return official(id, 1, from, until, text);
+    }
+
+    private static EvidenceHit official(String id, long version, Instant from, Instant until,
+                                        String text) {
+        return new EvidenceHit(id, version, "catalog/A#" + id, text,
                 "A", "GE", "shop", from, until, TrustLevel.OFFICIAL);
+    }
+
+    private static EvidenceHit experience(String id, Instant from, Instant until, String text) {
+        return new EvidenceHit(id, 1, "catalog/A#" + id, text,
+                "A", "GE", "shop", from, until, TrustLevel.EXPERIENCE);
     }
 }

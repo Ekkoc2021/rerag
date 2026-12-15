@@ -17,8 +17,9 @@ import java.util.Objects;
  * falls back to the planner's product when scope has none. Per-sub-question results are stored
  * for citation isolation and trimmed to the current plan's IDs each round, so a re-plan that
  * replaces a sub-question ID cannot leave stale evidence for the final conflict check. The
- * accumulated list remains the reflection input and trace. Retrieval exceptions propagate; they
- * are not converted into a refusal.
+ * accumulated list is kept for the trace and the cross-sub-question conflict check; reflection
+ * reads only each sub-question's latest-round evidence. Retrieval exceptions propagate; they are
+ * not converted into a refusal.
  */
 final class RetrieveNode implements NodeAction {
 
@@ -38,13 +39,6 @@ final class RetrieveNode implements NodeAction {
                 StateAccess.<EvidenceHit>list(state, ReasoningStateKeys.RETRIEVED_EVIDENCE));
         // Rebuild from the current plan only: IDs dropped by a re-plan must not survive.
         Map<String, List<EvidenceHit>> bySubQuestion = new LinkedHashMap<>();
-        if (subQuestions.isEmpty()) {
-            // An empty plan performs no search, so it must not consume one of the two rounds.
-            return Map.of(
-                    ReasoningStateKeys.ROUND, round,
-                    ReasoningStateKeys.RETRIEVED_EVIDENCE, distinct(accumulated),
-                    ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION, Map.copyOf(bySubQuestion));
-        }
         for (SubQuestion subQuestion : subQuestions) {
             EvidenceQuery query = new EvidenceQuery(
                     effectiveRequest(subQuestion.criteria(), scope), scope.grantedSpaces());

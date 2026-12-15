@@ -13,20 +13,26 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Asks the assessor about each sub-question. The assessor receives the accumulated evidence from
- * all rounds as reflection input, but a {@code Sufficient} verdict may cite only evidence that the
- * same sub-question ID retrieved in the most recent round. Re-planning replaces that sub-question's
- * evidence, so an earlier round's hit cannot be cited. Citations are matched as whole
- * {@link EvidenceHit} records
- * (identity, text and applicability metadata), and the trace keeps the canonical retrieved hit.
- * An empty or unsupported citation makes the verdict {@code Unanswerable}, so one unsupported
- * sub-question fails the whole run closed instead of letting another sub-question's evidence
- * carry an answer. A citation for another region, channel or product, or one that is expired at
- * the server's applicability time, is unsupported even when the assessor said {@code Sufficient}.
- * When applicable official evidence exists for the sub-question, an experience-only citation is
- * also unsupported: official authority must be part of the answer, not overridden by experience.
- * Applicable official hits that disagree are surfaced as {@code Conflict} without asking the
- * assessor to choose a side.
+ * Asks the assessor about each sub-question. The assessor receives only the evidence retrieved for
+ * that sub-question in the most recent round, so it cannot see or borrow another sub-question's
+ * evidence. Re-planning replaces that sub-question's evidence, so an earlier round's hit cannot be
+ * cited either. Citations are matched as whole {@link EvidenceHit} records (identity, text and
+ * applicability metadata), and the trace keeps the canonical retrieved hit.
+ *
+ * <p>An empty citation from a custom assessor makes the verdict {@code Unanswerable}; the LLM
+ * adapter itself treats an empty citation as a contract violation, so with the real adapter the
+ * whole reflection becomes {@code REFLECTION_UNAVAILABLE}. A model-declared {@code Conflict} is
+ * honored only when it cites at least two distinct hits retrieved for that sub-question and
+ * applicable to the server scope, of equal authority, from different chunks, with overlapping
+ * validity windows, the same product/region/channel and non-identical text; otherwise it is
+ * treated as {@code Unanswerable}, so one hit, an inapplicable hit, a version upgrade or
+ * official-plus-experience evidence cannot trigger a conflict. Deterministic official-evidence
+ * conflicts are still detected here, and cross-sub-question conflicts are left to
+ * {@link FinalizeNode}.
+ *
+ * <p>A contract violation from the assessor makes the whole reflection unavailable: the node marks
+ * the run degraded and the graph refuses with {@link RefusalReason#REFLECTION_UNAVAILABLE}. Model
+ * invocation failures are not caught and propagate.
  */
 final class ReflectNode implements NodeAction {
 
@@ -41,15 +47,27 @@ final class ReflectNode implements NodeAction {
         RequestScope scope = state.value(ReasoningStateKeys.SCOPE, RequestScope.class)
                 .orElseThrow(() -> new IllegalStateException("Reasoning scope is missing"));
         List<SubQuestion> subQuestions = StateAccess.list(state, ReasoningStateKeys.SUB_QUESTIONS);
-        List<EvidenceHit> accumulated = StateAccess.list(state, ReasoningStateKeys.RETRIEVED_EVIDENCE);
         Map<String, List<EvidenceHit>> bySubQuestion = StateAccess.map(
                 state, ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION);
         List<Assessment> assessments = new ArrayList<>();
-        for (SubQuestion subQuestion : subQuestions) {
-            Assessment assessed = Objects.requireNonNull(
-                    assessor.assess(subQuestion, List.copyOf(accumulated)), "assessor returned null");
-            List<EvidenceHit> ownEvidence = bySubQuestion.getOrDefault(subQuestion.id(), List.of());
-            assessments.add(validate(assessed, subQuestion.id(), ownEvidence, scope));
+        try {
+            for (SubQuestion subQuestion : subQuestions) {
+                List<EvidenceHit> ownEvidence =
+                        bySubQuestion.getOrDefault(subQuestion.id(), List.of());
+                Assessment assessed = assessor.assess(subQuestion, List.copyOf(ownEvidence));
+                if (assessed == null) {
+                    throw new LlmResponseException("Evidence assessor returned null");
+                }
+                assessments.add(validate(assessed, subQuestion.id(), ownEvidence, scope));
+            }
+        } catch (LlmResponseException e) {
+            return Map.of(
+                    ReasoningStateKeys.ASSESSMENTS, List.of(),
+                    ReasoningStateKeys.ELIGIBLE_EVIDENCE, List.of(),
+                    ReasoningStateKeys.REFLECTION_UNAVAILABLE, true,
+                    ReasoningStateKeys.DEGRADED, true,
+                    ReasoningStateKeys.DEGRADATION_REASON,
+                    DegradationReason.REFLECTION_CONTRACT_VIOLATION.name());
         }
         return Map.of(
                 ReasoningStateKeys.ASSESSMENTS, List.copyOf(assessments),
@@ -58,8 +76,8 @@ final class ReflectNode implements NodeAction {
 
     private static Assessment validate(Assessment assessment, String subQuestionId,
                                        List<EvidenceHit> ownEvidence, RequestScope scope) {
-        if (assessment instanceof Assessment.Conflict) {
-            return assessment;
+        if (assessment instanceof Assessment.Conflict conflict) {
+            return validateDeclaredConflict(conflict, subQuestionId, ownEvidence, scope);
         }
         Optional<List<EvidenceHit>> conflict = ConflictDetector.findConflict(ownEvidence, scope);
         if (conflict.isPresent()) {
@@ -90,6 +108,52 @@ final class ReflectNode implements NodeAction {
                     + " cited only experience evidence while official evidence is available");
         }
         return new Assessment.Sufficient(List.copyOf(canonical));
+    }
+
+    private static Assessment validateDeclaredConflict(Assessment.Conflict conflict,
+                                                       String subQuestionId,
+                                                       List<EvidenceHit> ownEvidence,
+                                                       RequestScope scope) {
+        Set<EvidenceHit> canonical = new LinkedHashSet<>();
+        for (EvidenceHit cited : conflict.conflictingEvidence()) {
+            EvidenceHit retrieved = exactMatch(ownEvidence, cited);
+            if (retrieved == null) {
+                return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
+                        + " cited evidence not retrieved for that sub-question: " + cited.chunkId());
+            }
+            if (!EvidenceApplicability.appliesToScope(retrieved, scope)) {
+                return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
+                        + " cited evidence not applicable to the request scope: " + cited.chunkId());
+            }
+            canonical.add(retrieved);
+        }
+        if (canonical.size() < 2) {
+            return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
+                    + " requires at least two distinct applicable evidence records");
+        }
+        List<EvidenceHit> records = List.copyOf(canonical);
+        TrustLevel authority = records.get(0).trust();
+        if (records.stream().anyMatch(hit -> hit.trust() != authority)) {
+            return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
+                    + " requires evidence of equal authority");
+        }
+        if (!hasConflictPair(records)) {
+            return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
+                    + " requires a same-product/region/channel pair with overlapping validity,"
+                    + " different chunks and different text");
+        }
+        return new Assessment.Conflict(records);
+    }
+
+    private static boolean hasConflictPair(List<EvidenceHit> evidence) {
+        for (int left = 0; left < evidence.size(); left++) {
+            for (int right = left + 1; right < evidence.size(); right++) {
+                if (ConflictDetector.isConflictPair(evidence.get(left), evidence.get(right))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean hasApplicableOfficial(List<EvidenceHit> ownEvidence, RequestScope scope) {

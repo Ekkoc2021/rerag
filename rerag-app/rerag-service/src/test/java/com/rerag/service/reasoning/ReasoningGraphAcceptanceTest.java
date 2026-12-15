@@ -191,6 +191,128 @@ class ReasoningGraphAcceptanceTest {
     }
 
     @Test
+    void aModelDeclaredConflictWithOnlyOneCitationIsTreatedAsUnanswerable() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        index.upsert(currentShop);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        // A single hit cannot be a conflict, even when the model says it is.
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Conflict(List.of(currentShop.hit())));
+        var graph = new ReasoningGraph(planner, assessor, index);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
+    void aModelDeclaredConflictWithInapplicableEvidenceIsTreatedAsUnanswerable() {
+        var shopPrice = ReasoningFixtures.tariff("shop-price", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var webPrice = ReasoningFixtures.tariff("web-price", ReasoningFixtures.WEB,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL");
+        EvidenceRetriever returnsBoth = query -> List.of(shopPrice.hit(), webPrice.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        // The web price is not applicable to a shop-scoped question, so it cannot trigger conflict.
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Conflict(List.of(shopPrice.hit(), webPrice.hit())));
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
+    void aModelDeclaredConflictMixingOfficialAndExperienceIsTreatedAsUnanswerable() {
+        var official = ReasoningFixtures.tariff("official", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var experience = ReasoningFixtures.tariff("experience", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL",
+                TrustLevel.EXPERIENCE);
+        EvidenceRetriever returnsBoth = query -> List.of(official.hit(), experience.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Conflict(List.of(official.hit(), experience.hit())));
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
+    void aModelDeclaredConflictWithIdenticalTextIsTreatedAsUnanswerable() {
+        var first = ReasoningFixtures.tariff("shop-a", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var second = ReasoningFixtures.tariff("shop-b", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        EvidenceRetriever returnsBoth = query -> List.of(first.hit(), second.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Conflict(List.of(first.hit(), second.hit())));
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
+    void aModelDeclaredConflictWithNonOverlappingWindowsIsTreatedAsUnanswerable() {
+        var earlier = ReasoningFixtures.tariff("earlier", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TODAY, "30 GEL");
+        var later = ReasoningFixtures.tariff("later", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL");
+        EvidenceRetriever returnsBoth = query -> List.of(earlier.hit(), later.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Conflict(List.of(earlier.hit(), later.hit())));
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
     void aSufficientVerdictCitingEvidenceFromAnotherChannelIsRefused() {
         var webPrice = ReasoningFixtures.tariff("web-price", ReasoningFixtures.WEB,
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "20 GEL");
@@ -629,7 +751,10 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.assessments().get(0)).isInstanceOf(Assessment.Unanswerable.class);
         assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Sufficient.class);
         assertThat(assessor.subQuestionIds()).containsExactly("sq-a", "sq-b");
-        assertThat(assessor.evidenceOnCall(1)).containsExactly(productA.hit(), productB.hit());
+        // Each assessment sees only the evidence retrieved for its own sub-question, so the
+        // opportunity to borrow another sub-question's evidence no longer exists.
+        assertThat(assessor.evidenceOnCall(1)).containsExactly(productA.hit());
+        assertThat(assessor.evidenceOnCall(2)).containsExactly(productB.hit());
         assertThat(retriever.queries()).extracting(query -> query.request().productCode())
                 .containsExactly(ReasoningFixtures.PRODUCT, "B");
         assertThat(planner.subQuestionIdsOnCall(1)).containsExactly("sq-a", "sq-b");
@@ -700,31 +825,37 @@ class ReasoningGraphAcceptanceTest {
     }
 
     @Test
-    void anEmptyPlanDoesNotConsumeARetrievalRound() {
+    void anEmptyPlanDegradesToTheOriginalQuestionInsteadOfConsumingNoRound() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        index.upsert(ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
-                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL"));
+        var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        index.upsert(currentShop);
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
         var planner = new ScriptedQueryPlannerTestDouble(List.of());
-        var assessor = new ScriptedEvidenceAssessorTestDouble();
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(currentShop.hit())));
         var graph = new ReasoningGraph(planner, assessor, retriever);
 
         String question = "A 套餐在营业厅办理多少钱？";
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
         ReasoningResult result = resultOf(state);
 
-        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
-        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
-        assertThat(result.rounds()).isZero();
-        assertThat(result.evidence()).isEmpty();
-        assertThat(retriever.searchCount()).isZero();
-        assertThat(planner.callCount()).isEqualTo(1);
-        assertThat(assessor.callCount()).isZero();
-        assertThat(state.value(ReasoningStateKeys.ROUND, 0)).isZero();
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.rounds()).isEqualTo(1);
+        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(result.degraded()).isTrue();
+        assertThat(result.degradationReason())
+                .isEqualTo(DegradationReason.PLANNER_CONTRACT_VIOLATION.name());
+        assertThat(retriever.searchCount()).isEqualTo(1);
+        assertThat(retriever.queries()).singleElement().satisfies(query ->
+                assertThat(query.request().question()).isEqualTo(question));
+        assertThat(assessor.callCount()).isEqualTo(1);
+        assertThat(state.value(ReasoningStateKeys.DEGRADED, false)).isTrue();
     }
 
     @Test
-    void aPlanWithDuplicateSubQuestionIdsIsRejectedInsteadOfOverwritingEvidence() {
+    void aPlanWithDuplicateSubQuestionIdsDegradesToTheOriginalQuestion() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         String question = "A 套餐在营业厅办理多少钱？";
         var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
@@ -732,15 +863,54 @@ class ReasoningGraphAcceptanceTest {
                 ReasoningFixtures.subQuestion("sq-a", question, shopSearch),
                 ReasoningFixtures.subQuestion("sq-a", question, shopSearch)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
-                new Assessment.Unanswerable("no evidence"),
                 new Assessment.Unanswerable("no evidence"));
         var retriever = new RecordingEvidenceRetrieverTestDouble(index);
         var graph = new ReasoningGraph(planner, assessor, retriever);
 
-        assertThatThrownBy(() -> graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("sq-a");
-        assertThat(retriever.searchCount()).isZero();
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.degraded()).isTrue();
+        assertThat(result.degradationReason())
+                .isEqualTo(DegradationReason.PLANNER_CONTRACT_VIOLATION.name());
+        assertThat(planner.callCount()).isEqualTo(1);
+        assertThat(retriever.searchCount()).isEqualTo(1);
+        assertThat(retriever.queries()).singleElement().satisfies(query ->
+                assertThat(query.request().question()).isEqualTo(question));
+        assertThat(assessor.callCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aSecondRoundPlannerViolationDegradesToTheGapCriteriaInsteadOfTheOriginalQuestion() {
+        var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        EvidenceRetriever byQuestion = query -> "first search".equals(query.request().question())
+                ? List.of() : List.of(currentShop.hit());
+        var retriever = new RecordingEvidenceRetrieverTestDouble(byQuestion);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var firstSearch = ReasoningFixtures.criteria("first search", ReasoningFixtures.SHOP);
+        var gapSearch = ReasoningFixtures.criteria("gap-refined search", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, firstSearch)),
+                List.of());
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Gap(gapSearch),
+                new Assessment.Sufficient(List.of(currentShop.hit())));
+        var graph = new ReasoningGraph(planner, assessor, retriever);
+
+        ReasoningResult result = graph.run(ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.degraded()).isTrue();
+        assertThat(result.degradationReason())
+                .isEqualTo(DegradationReason.PLANNER_CONTRACT_VIOLATION.name());
+        assertThat(result.rounds()).isEqualTo(2);
+        assertThat(result.evidence()).containsExactly(currentShop.hit());
+        assertThat(retriever.queries()).extracting(query -> query.request().question())
+                .containsExactly("first search", "gap-refined search");
+        assertThat(planner.supplementalCriteriaOnCall(2)).containsExactly(gapSearch);
     }
 
     @Test
