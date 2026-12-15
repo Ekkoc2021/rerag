@@ -1,0 +1,51 @@
+package com.rerag.service.reasoning;
+
+import com.rerag.service.retrieval.EvidenceHit;
+import com.rerag.service.retrieval.TrustLevel;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Deterministic conflict detection. Two applicable official hits for the same product, region and
+ * channel whose validity windows overlap but whose text differs are a conflict: the answer must
+ * refuse instead of picking a winner. Experience notes never conflict with official evidence, so
+ * an official answer stands even when a different experience note is retrieved alongside it.
+ */
+final class ConflictDetector {
+
+    private ConflictDetector() {
+    }
+
+    static Optional<List<EvidenceHit>> findConflict(List<EvidenceHit> evidence, RequestScope scope) {
+        List<EvidenceHit> official = evidence.stream()
+                .filter(hit -> hit.trust() == TrustLevel.OFFICIAL)
+                .filter(hit -> EvidenceApplicability.appliesToScope(hit, scope))
+                .toList();
+        for (int left = 0; left < official.size(); left++) {
+            for (int right = left + 1; right < official.size(); right++) {
+                EvidenceHit first = official.get(left);
+                EvidenceHit second = official.get(right);
+                if (sameApplicability(first, second) && windowsOverlap(first, second)
+                        && !first.text().equals(second.text())) {
+                    return Optional.of(List.of(first, second));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean sameApplicability(EvidenceHit first, EvidenceHit second) {
+        return first.productCode().equals(second.productCode())
+                && first.region().equals(second.region())
+                && first.channel().equals(second.channel());
+    }
+
+    static boolean windowsOverlap(EvidenceHit first, EvidenceHit second) {
+        Instant firstStart = first.validFrom() == null ? Instant.MIN : first.validFrom();
+        Instant firstEnd = first.validUntil() == null ? Instant.MAX : first.validUntil();
+        Instant secondStart = second.validFrom() == null ? Instant.MIN : second.validFrom();
+        Instant secondEnd = second.validUntil() == null ? Instant.MAX : second.validUntil();
+        return firstStart.isBefore(secondEnd) && secondStart.isBefore(firstEnd);
+    }
+}

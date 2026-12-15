@@ -69,17 +69,35 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
 
     @Test
     void malformedEvidenceAndWithdrawalAreRejected() {
-        var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL");
-        assertThatThrownBy(() -> new IndexedChunk(hit, "retail", "A", "GE", "shop", TODAY, TODAY))
+        var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
+                "A", "GE", "shop", TODAY, TOMORROW, TrustLevel.OFFICIAL);
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
+                "A", "GE", "shop", TODAY, TODAY, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new IndexedChunk(hit, "retail", "A", "GE", "shop", TODAY, YESTERDAY))
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
+                "A", "GE", "shop", TODAY, YESTERDAY, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EvidenceHit("row", -1, "source", "30 GEL"))
+        assertThatThrownBy(() -> new EvidenceHit("row", -1, "source", "30 GEL",
+                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EvidenceHit("row", 1, "  ", "30 GEL"))
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "  ", "30 GEL",
+                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
+                "A", "GE", "shop", null, null, null))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new IndexedChunk(hit, " "))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> index.withdraw("row", 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> index.withdraw("", 1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void returnedHitsCarryTheirApplicabilityMetadata() {
+        var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
+                "A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
+        index.upsert(new IndexedChunk(hit, "retail"));
+        assertThat(index.search(query(RETAIL, TODAY, 1))).containsExactly(hit);
     }
 
     @Test

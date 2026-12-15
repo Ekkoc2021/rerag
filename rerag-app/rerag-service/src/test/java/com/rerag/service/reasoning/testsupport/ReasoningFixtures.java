@@ -6,6 +6,7 @@ import com.rerag.service.reasoning.SubQuestion;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.IndexedChunk;
+import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.Set;
 
@@ -62,17 +63,26 @@ public final class ReasoningFixtures {
     }
 
     public static IndexedChunk tariff(String id, String channel, Instant from, Instant until, String price) {
-        return tariff(PRODUCT, id, channel, from, until, price);
+        return tariff(PRODUCT, id, channel, from, until, price, TrustLevel.OFFICIAL);
+    }
+
+    public static IndexedChunk tariff(String id, String channel, Instant from, Instant until, String price,
+                                      TrustLevel trust) {
+        return tariff(PRODUCT, id, channel, from, until, price, trust);
     }
 
     public static IndexedChunk tariff(String productCode, String id, String channel, Instant from,
                                       Instant until, String price) {
-        return new IndexedChunk(hit(productCode, id, price), "retail", productCode, REGION, channel,
-                from, until);
+        return tariff(productCode, id, channel, from, until, price, TrustLevel.OFFICIAL);
+    }
+
+    public static IndexedChunk tariff(String productCode, String id, String channel, Instant from,
+                                      Instant until, String price, TrustLevel trust) {
+        return new IndexedChunk(hit(productCode, id, channel, from, until, price, trust), "retail");
     }
 
     public static IndexedChunk chunk(String id, String space, String text) {
-        return new IndexedChunk(hit(id, text), space, PRODUCT, REGION, SHOP, YESTERDAY, null);
+        return new IndexedChunk(hit(PRODUCT, id, SHOP, YESTERDAY, null, text, TrustLevel.OFFICIAL), space);
     }
 
     public static EvidenceHit hit(String id, String text) {
@@ -80,6 +90,12 @@ public final class ReasoningFixtures {
     }
 
     public static EvidenceHit hit(String productCode, String id, String text) {
-        return new EvidenceHit(id, 1, "catalog/" + productCode + "#" + id, text);
+        return hit(productCode, id, SHOP, YESTERDAY, null, text, TrustLevel.OFFICIAL);
+    }
+
+    public static EvidenceHit hit(String productCode, String id, String channel, Instant from,
+                                  Instant until, String text, TrustLevel trust) {
+        return new EvidenceHit(id, 1, "catalog/" + productCode + "#" + id, text,
+                productCode, REGION, channel, from, until, trust);
     }
 }

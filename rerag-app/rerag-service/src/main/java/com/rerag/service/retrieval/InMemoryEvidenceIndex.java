@@ -5,7 +5,7 @@ import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.TreeMap;
 
-/** Process-local exact-lookup reference. Each instance starts empty and orders ties by chunk ID. */
+/** Process-local exact-lookup reference. Each instance starts empty. */
 public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkIndexWriter {
     private final NavigableMap<String, Entry> byChunkId = new TreeMap<>();
 
@@ -49,17 +49,17 @@ public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkInde
                 .map(Entry::chunk)
                 .filter(Objects::nonNull)
                 .filter(chunk -> query.grantedSpaces().contains(chunk.space()))
-                .filter(chunk -> applies(chunk, request))
+                .filter(chunk -> applies(chunk.hit(), request))
                 .limit(request.limit())
                 .map(IndexedChunk::hit)
                 .toList();
     }
 
-    private static boolean applies(IndexedChunk chunk, EvidenceQuery.Request request) {
-        return chunk.productCode().equals(request.productCode())
-                && chunk.region().equals(request.region())
-                && chunk.channel().equals(request.channel())
-                && !request.asOf().isBefore(chunk.validFrom())
-                && (chunk.validUntil() == null || request.asOf().isBefore(chunk.validUntil()));
+    private static boolean applies(EvidenceHit hit, EvidenceQuery.Request request) {
+        return hit.productCode().equals(request.productCode())
+                && hit.region().equals(request.region())
+                && hit.channel().equals(request.channel())
+                && (hit.validFrom() == null || !request.asOf().isBefore(hit.validFrom()))
+                && (hit.validUntil() == null || request.asOf().isBefore(hit.validUntil()));
     }
 }

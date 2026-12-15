@@ -1,0 +1,41 @@
+package com.rerag.service.reasoning;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.rerag.service.retrieval.EvidenceHit;
+import com.rerag.service.retrieval.TrustLevel;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class ConflictDetectorTest {
+
+    private static final Instant TODAY = Instant.parse("2026-06-01T00:00:00Z");
+    private static final Instant YESTERDAY = TODAY.minusSeconds(86_400);
+    private static final Instant TOMORROW = TODAY.plusSeconds(86_400);
+    private static final RequestScope SCOPE = new RequestScope(
+            "A", "GE", "shop", TODAY, Set.of("retail"));
+
+    @Test
+    void aNullStartWindowOverlapsABoundedWindow() {
+        var openStart = official("open", null, TOMORROW, "30 GEL");
+        var bounded = official("bounded", YESTERDAY, TOMORROW, "40 GEL");
+
+        assertThat(ConflictDetector.findConflict(List.of(openStart, bounded), SCOPE)).isPresent();
+    }
+
+    @Test
+    void windowsTouchingAtTheBoundaryDoNotOverlap() {
+        var earlier = official("earlier", YESTERDAY, TODAY, "30 GEL");
+        var later = official("later", TODAY, TOMORROW, "40 GEL");
+
+        assertThat(ConflictDetector.windowsOverlap(earlier, later)).isFalse();
+        assertThat(ConflictDetector.windowsOverlap(later, earlier)).isFalse();
+    }
+
+    private static EvidenceHit official(String id, Instant from, Instant until, String text) {
+        return new EvidenceHit(id, 1, "catalog/A#" + id, text,
+                "A", "GE", "shop", from, until, TrustLevel.OFFICIAL);
+    }
+}

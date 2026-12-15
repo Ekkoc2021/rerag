@@ -15,8 +15,10 @@ import java.util.Objects;
  * Runs every planned sub-question through the retrieval port. Server-resolved scope always wins
  * for region, channel and applicability time; product comes from scope when present and only
  * falls back to the planner's product when scope has none. Per-sub-question results are stored
- * for citation isolation, while the accumulated list remains the reflection input and trace.
- * Retrieval exceptions propagate; they are not converted into a refusal.
+ * for citation isolation and trimmed to the current plan's IDs each round, so a re-plan that
+ * replaces a sub-question ID cannot leave stale evidence for the final conflict check. The
+ * accumulated list remains the reflection input and trace. Retrieval exceptions propagate; they
+ * are not converted into a refusal.
  */
 final class RetrieveNode implements NodeAction {
 
@@ -34,9 +36,8 @@ final class RetrieveNode implements NodeAction {
         int round = state.value(ReasoningStateKeys.ROUND, 0);
         List<EvidenceHit> accumulated = new ArrayList<>(
                 StateAccess.<EvidenceHit>list(state, ReasoningStateKeys.RETRIEVED_EVIDENCE));
-        Map<String, List<EvidenceHit>> bySubQuestion = new LinkedHashMap<>(
-                StateAccess.<String, List<EvidenceHit>>map(state,
-                        ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION));
+        // Rebuild from the current plan only: IDs dropped by a re-plan must not survive.
+        Map<String, List<EvidenceHit>> bySubQuestion = new LinkedHashMap<>();
         if (subQuestions.isEmpty()) {
             // An empty plan performs no search, so it must not consume one of the two rounds.
             return Map.of(
@@ -50,8 +51,8 @@ final class RetrieveNode implements NodeAction {
             List<EvidenceHit> hits = distinct(Objects.requireNonNull(
                     retriever.search(query), "retriever returned null"));
             accumulated.addAll(hits);
-            // Replace this sub-question's entry so a re-planned sub-question cannot cite evidence
-            // gathered under its old criteria.
+            // The fresh map holds only this round's evidence for the current ID, so a re-planned
+            // sub-question cannot cite evidence gathered under its old criteria.
             bySubQuestion.put(subQuestion.id(), hits);
         }
         return Map.of(

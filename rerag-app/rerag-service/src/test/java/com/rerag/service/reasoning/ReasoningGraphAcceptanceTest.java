@@ -13,6 +13,7 @@ import com.rerag.service.reasoning.testsupport.ScriptedQueryPlannerTestDouble;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceRetriever;
 import com.rerag.service.retrieval.InMemoryEvidenceIndex;
+import com.rerag.service.retrieval.TrustLevel;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -190,6 +191,348 @@ class ReasoningGraphAcceptanceTest {
     }
 
     @Test
+    void aSufficientVerdictCitingEvidenceFromAnotherChannelIsRefused() {
+        var webPrice = ReasoningFixtures.tariff("web-price", ReasoningFixtures.WEB,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "20 GEL");
+
+        ReasoningResult result = runWithFixedEvidence(webPrice.hit(),
+                ReasoningFixtures.shopScope(ReasoningFixtures.RETAIL));
+
+        assertRefusedWithoutEvidence(result);
+    }
+
+    @Test
+    void aSufficientVerdictCitingEvidenceFromAnotherRegionIsRefused() {
+        var otherRegion = new EvidenceHit("us-price", 1, "catalog/A#us-price", "20 GEL",
+                ReasoningFixtures.PRODUCT, "US", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, TrustLevel.OFFICIAL);
+
+        ReasoningResult result = runWithFixedEvidence(otherRegion,
+                ReasoningFixtures.shopScope(ReasoningFixtures.RETAIL));
+
+        assertRefusedWithoutEvidence(result);
+    }
+
+    @Test
+    void aSufficientVerdictCitingExpiredEvidenceIsRefused() {
+        var expired = ReasoningFixtures.tariff("expired-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TODAY, "20 GEL");
+
+        ReasoningResult result = runWithFixedEvidence(expired.hit(),
+                ReasoningFixtures.shopScope(ReasoningFixtures.RETAIL));
+
+        assertRefusedWithoutEvidence(result);
+    }
+
+    @Test
+    void aSufficientVerdictCitingEvidenceForAnotherProductIsRefused() {
+        var productB = ReasoningFixtures.tariff("B", "b-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL");
+
+        ReasoningResult result = runWithFixedEvidence(productB.hit(),
+                ReasoningFixtures.shopScope(ReasoningFixtures.RETAIL));
+
+        assertRefusedWithoutEvidence(result);
+    }
+
+    @Test
+    void conflictingOfficialPricesRefuseWithoutAScriptedConflictVerdict() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        var first = ReasoningFixtures.tariff("shop-a", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var second = ReasoningFixtures.tariff("shop-b", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL");
+        index.upsert(first);
+        index.upsert(second);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        // The assessor only ever says Sufficient; the deterministic conflict check must refuse.
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(first.hit())));
+        var graph = new ReasoningGraph(planner, assessor, index);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.CONFLICT);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(evidenceIn(state)).isEmpty();
+        assertThat(assessor.evidenceOnCall(1)).containsExactly(first.hit(), second.hit());
+    }
+
+    @Test
+    void overlappingOfficialPricesCitedByDifferentSubQuestionsStillRefuse() {
+        var first = ReasoningFixtures.tariff("shop-a", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var second = ReasoningFixtures.tariff("shop-b", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL");
+        EvidenceRetriever splitByQuestion = query -> "price?".equals(query.request().question())
+                ? List.of(first.hit()) : List.of(second.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var priceSearch = ReasoningFixtures.criteria("price?", ReasoningFixtures.SHOP);
+        var taxSearch = ReasoningFixtures.criteria("tax included?", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(List.of(
+                ReasoningFixtures.subQuestion("sq-price", "price in shop?", priceSearch),
+                ReasoningFixtures.subQuestion("sq-tax", "tax included?", taxSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(first.hit())),
+                new Assessment.Sufficient(List.of(second.hit())));
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.CONFLICT);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(evidenceIn(state)).isEmpty();
+    }
+
+    @Test
+    void experienceEvidenceDoesNotConflictWithAnOfficialAnswer() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        var official = ReasoningFixtures.tariff("official-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var experience = ReasoningFixtures.tariff("experience-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL", TrustLevel.EXPERIENCE);
+        index.upsert(official);
+        index.upsert(experience);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(official.hit(), experience.hit())));
+        var graph = new ReasoningGraph(planner, assessor, index);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.evidence()).containsExactly(official.hit(), experience.hit());
+    }
+
+    @Test
+    void experienceOnlyCitationIsRefusedWhenApplicableOfficialEvidenceExists() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        var official = ReasoningFixtures.tariff("official-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var experience = ReasoningFixtures.tariff("experience-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "40 GEL", TrustLevel.EXPERIENCE);
+        index.upsert(official);
+        index.upsert(experience);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        // Official evidence is available, so an experience-only citation cannot answer.
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(experience.hit())));
+        var graph = new ReasoningGraph(planner, assessor, index);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(evidenceIn(state)).isEmpty();
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+        assertThat(assessor.evidenceOnCall(1))
+                .containsExactlyInAnyOrder(official.hit(), experience.hit());
+    }
+
+    @Test
+    void anExpiredOfficialPriceDoesNotConflictWithTheCurrentOfficialPrice() {
+        var expired = ReasoningFixtures.tariff("old-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TODAY, "20 GEL");
+        // The windows still overlap, so only applicability filtering can keep the expired hit out
+        // of conflict detection; removing that filter would turn this into a conflict.
+        var current = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        EvidenceRetriever returnsBoth = query -> List.of(expired.hit(), current.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(current.hit())));
+        var graph = new ReasoningGraph(planner, assessor, returnsBoth);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.evidence()).containsExactly(current.hit());
+    }
+
+    @Test
+    void twoOfficialHitsWithIdenticalTextDoNotConflict() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        var first = ReasoningFixtures.tariff("shop-a", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var second = ReasoningFixtures.tariff("shop-b", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        index.upsert(first);
+        index.upsert(second);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, shopSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(first.hit(), second.hit())));
+        var graph = new ReasoningGraph(planner, assessor, index);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.evidence()).containsExactly(first.hit(), second.hit());
+    }
+
+    @Test
+    void officialCitationRequirementIsIsolatedPerSubQuestion() {
+        var official = ReasoningFixtures.tariff("official-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var experience = ReasoningFixtures.tariff("experience-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "40 GEL",
+                TrustLevel.EXPERIENCE);
+        EvidenceRetriever splitByQuestion = query -> "official?".equals(query.request().question())
+                ? List.of(official.hit()) : List.of(experience.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var officialSearch = ReasoningFixtures.criteria("official?", ReasoningFixtures.SHOP);
+        var experienceSearch = ReasoningFixtures.criteria("experience-only?", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(List.of(
+                ReasoningFixtures.subQuestion("sq-official", "official price?", officialSearch),
+                ReasoningFixtures.subQuestion("sq-experience", "experience note?", experienceSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(official.hit())),
+                new Assessment.Sufficient(List.of(experience.hit())));
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        // sq-experience has no applicable official evidence of its own, so its experience-only
+        // citation is valid even though sq-official retrieved official evidence.
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.evidence()).containsExactly(official.hit(), experience.hit());
+    }
+
+    @Test
+    void aSubQuestionWithItsOwnOfficialEvidenceMustCiteIt() {
+        var official = ReasoningFixtures.tariff("official-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        var experience = ReasoningFixtures.tariff("experience-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "40 GEL",
+                TrustLevel.EXPERIENCE);
+        EvidenceRetriever splitByQuestion = query -> "official?".equals(query.request().question())
+                ? List.of(official.hit()) : List.of(official.hit(), experience.hit());
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var officialSearch = ReasoningFixtures.criteria("official?", ReasoningFixtures.SHOP);
+        var mixedSearch = ReasoningFixtures.criteria("mixed?", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(List.of(
+                ReasoningFixtures.subQuestion("sq-official", "official price?", officialSearch),
+                ReasoningFixtures.subQuestion("sq-mixed", "official and experience?", mixedSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(official.hit())),
+                new Assessment.Sufficient(List.of(experience.hit())));
+        var graph = new ReasoningGraph(planner, assessor, splitByQuestion);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(result.assessments()).hasSize(2);
+        assertThat(result.assessments().get(0)).isInstanceOf(Assessment.Sufficient.class);
+        assertThat(result.assessments().get(1)).isInstanceOf(Assessment.Unanswerable.class);
+    }
+
+    @Test
+    void aReplannedSubQuestionCannotCiteEvidenceFromItsPreviousRound() {
+        var previousEvidence = ReasoningFixtures.tariff("old-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "20 GEL");
+        var currentEvidence = ReasoningFixtures.tariff("new-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        EvidenceRetriever splitByQuestion = query -> "old?".equals(query.request().question())
+                ? List.of(previousEvidence.hit()) : List.of(currentEvidence.hit());
+        var retriever = new RecordingEvidenceRetrieverTestDouble(splitByQuestion);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var oldSearch = ReasoningFixtures.criteria("old?", ReasoningFixtures.SHOP);
+        var newSearch = ReasoningFixtures.criteria("new?", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", "old price?", oldSearch)),
+                List.of(ReasoningFixtures.subQuestion("sq-1", "new price?", newSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Gap(newSearch),
+                new Assessment.Sufficient(List.of(previousEvidence.hit())));
+        var graph = new ReasoningGraph(planner, assessor, retriever);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.rounds()).isEqualTo(2);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(result.assessments()).singleElement()
+                .isInstanceOf(Assessment.Unanswerable.class);
+        assertThat(retriever.searchCount()).isEqualTo(2);
+    }
+
+    @Test
+    void aReplanWithANewSubQuestionIdDoesNotCarryTheOldIdIntoConflictChecks() {
+        var oldEvidence = ReasoningFixtures.tariff("old-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "20 GEL");
+        var newEvidence = ReasoningFixtures.tariff("new-shop", ReasoningFixtures.SHOP,
+                ReasoningFixtures.YESTERDAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        EvidenceRetriever splitByQuestion = query -> "old?".equals(query.request().question())
+                ? List.of(oldEvidence.hit()) : List.of(newEvidence.hit());
+        var retriever = new RecordingEvidenceRetrieverTestDouble(splitByQuestion);
+
+        String question = "A 套餐在营业厅办理多少钱？";
+        var oldSearch = ReasoningFixtures.criteria("old?", ReasoningFixtures.SHOP);
+        var newSearch = ReasoningFixtures.criteria("new?", ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-old", "old price?", oldSearch)),
+                List.of(ReasoningFixtures.subQuestion("sq-new", "new price?", newSearch)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Gap(newSearch),
+                new Assessment.Sufficient(List.of(newEvidence.hit())));
+        var graph = new ReasoningGraph(planner, assessor, retriever);
+
+        OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
+        ReasoningResult result = resultOf(state);
+
+        // sq-old is no longer part of the current plan, so its evidence must not make the two
+        // overlapping official prices look like a conflict.
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
+        assertThat(result.refusalReason()).isNull();
+        assertThat(result.rounds()).isEqualTo(2);
+        assertThat(result.evidence()).containsExactly(newEvidence.hit());
+        assertThat(retriever.searchCount()).isEqualTo(2);
+    }
+
+    @Test
     void aSufficientVerdictWithNoCitationRefusesInsteadOfAnsweringFromOtherSubQuestions() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
@@ -224,7 +567,7 @@ class ReasoningGraphAcceptanceTest {
         var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
         index.upsert(currentShop);
-        var forged = new EvidenceHit("forged", 1, "catalog/A#forged", "99 GEL");
+        var forged = ReasoningFixtures.hit("forged", "99 GEL");
 
         String question = "A 套餐在营业厅办理多少钱？";
         var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
@@ -298,8 +641,10 @@ class ReasoningGraphAcceptanceTest {
         var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
         index.upsert(currentShop);
-        var altered = new EvidenceHit(currentShop.hit().chunkId(), currentShop.hit().documentVersion(),
-                currentShop.hit().sourceAnchor(), "999 GEL");
+        var original = currentShop.hit();
+        var altered = new EvidenceHit(original.chunkId(), original.documentVersion(),
+                original.sourceAnchor(), "999 GEL", original.productCode(), original.region(),
+                original.channel(), original.validFrom(), original.validUntil(), original.trust());
 
         String question = "A 套餐在营业厅办理多少钱？";
         var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
@@ -324,8 +669,11 @@ class ReasoningGraphAcceptanceTest {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         var first = ReasoningFixtures.tariff("shop-a", ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
+        // A second official hit with a different text would now be a real conflict, so the
+        // complementary note is experience-level: it supplements the official answer.
         var second = ReasoningFixtures.tariff("shop-b", ReasoningFixtures.SHOP,
-                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL incl. tax");
+                ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL incl. tax",
+                TrustLevel.EXPERIENCE);
         index.upsert(first);
         index.upsert(second);
 
@@ -334,9 +682,11 @@ class ReasoningGraphAcceptanceTest {
         var planner = new ScriptedQueryPlannerTestDouble(List.of(
                 ReasoningFixtures.subQuestion("sq-price", question, shopSearch),
                 ReasoningFixtures.subQuestion("sq-eligibility", question, shopSearch)));
+        // Official evidence is available for both sub-questions, so each citation set includes it;
+        // the second sub-question also cites the experience note, preserving "all cited evidence".
         var assessor = new ScriptedEvidenceAssessorTestDouble(
                 new Assessment.Sufficient(List.of(first.hit())),
-                new Assessment.Sufficient(List.of(second.hit())));
+                new Assessment.Sufficient(List.of(first.hit(), second.hit())));
         var graph = new ReasoningGraph(planner, assessor, index);
 
         OverAllState state = execute(graph, ReasoningFixtures.request(question, ReasoningFixtures.RETAIL));
@@ -515,6 +865,24 @@ class ReasoningGraphAcceptanceTest {
                 .satisfies(query -> assertThat(query.grantedSpaces()).containsExactly("retail"));
         assertThat(planner.scopes()).singleElement()
                 .satisfies(scope -> assertThat(scope.grantedSpaces()).containsExactly("retail"));
+    }
+
+    private static ReasoningResult runWithFixedEvidence(EvidenceHit evidence, RequestScope scope) {
+        String question = "A 套餐在营业厅办理多少钱？";
+        var criteria = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);
+        var planner = new ScriptedQueryPlannerTestDouble(
+                List.of(ReasoningFixtures.subQuestion("sq-1", question, criteria)));
+        var assessor = new ScriptedEvidenceAssessorTestDouble(
+                new Assessment.Sufficient(List.of(evidence)));
+        var graph = new ReasoningGraph(planner, assessor, query -> List.of(evidence));
+        return resultOf(execute(graph, new ReasoningRequest(question, scope)));
+    }
+
+    private static void assertRefusedWithoutEvidence(ReasoningResult result) {
+        assertThat(result.outcome()).isEqualTo(ReasoningOutcome.REFUSED);
+        assertThat(result.refusalReason()).isEqualTo(RefusalReason.NO_EVIDENCE);
+        assertThat(result.evidence()).isEmpty();
+        assertThat(result.assessments()).singleElement().isInstanceOf(Assessment.Unanswerable.class);
     }
 
     private static OverAllState execute(ReasoningGraph graph, ReasoningRequest request) {

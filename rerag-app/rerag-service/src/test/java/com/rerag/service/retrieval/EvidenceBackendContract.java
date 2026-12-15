@@ -26,7 +26,8 @@ public abstract class EvidenceBackendContract {
         writer().upsert(tariff("current-shop", "shop", TODAY, TOMORROW, "30 GEL"));
 
         assertThat(shopQuotes()).containsExactly(new EvidenceHit("current-shop", 1,
-                "catalog/A#current-shop", "30 GEL"));
+                "catalog/A#current-shop", "30 GEL", "A", "GE", "shop", TODAY, TOMORROW,
+                TrustLevel.OFFICIAL));
         writer().withdraw("current-shop", 1);
         assertThat(shopQuotes()).isEmpty();
     }
@@ -70,7 +71,8 @@ public abstract class EvidenceBackendContract {
         writer().upsert(revised);
         writer().upsert(initial);
         writer().withdraw("row", 1);
-        assertThat(shopQuotes()).containsExactly(new EvidenceHit("row", 2, "catalog/A#row", "30 GEL"));
+        assertThat(shopQuotes()).containsExactly(new EvidenceHit("row", 2, "catalog/A#row",
+                "30 GEL", "A", "GE", "shop", YESTERDAY, null, TrustLevel.OFFICIAL));
     }
 
     @Test
@@ -142,12 +144,74 @@ public abstract class EvidenceBackendContract {
     }
 
     @Test
+    void validityFilteringPrecedesTheCandidateLimit() {
+        // "a-expired" sorts before "z-current", so truncating before the validity filter would
+        // return the expired candidate.
+        writer().upsert(tariff("a-expired", "shop", YESTERDAY, TODAY, "20 GEL"));
+        var current = tariff("z-current", "shop", TODAY, TOMORROW, "30 GEL");
+        writer().upsert(current);
+
+        assertThat(reader().search(query(RETAIL, TODAY, 1))).containsExactly(current.hit());
+    }
+
+    @Test
     void changingOnlyBodyAtTheSameVersionIsRejectedAndPreservesOriginal() {
         var original = tariff("row", "shop", TODAY, TOMORROW, "10 GEL");
         writer().upsert(original);
         assertThatIllegalArgumentException().isThrownBy(() -> writer().upsert(
                 tariff("row", "shop", TODAY, TOMORROW, "30 GEL")));
         assertThat(shopQuotes()).containsExactly(original.hit());
+    }
+
+    @Test
+    void experienceLevelMetadataSurvivesTheRoundTrip() {
+        var hit = new EvidenceHit("experience", 1, "catalog/A#experience", "30 GEL",
+                "A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
+        writer().upsert(new IndexedChunk(hit, "retail"));
+        assertThat(shopQuotes()).containsExactly(hit);
+    }
+
+    @Test
+    void changingOnlyTrustAtTheSameVersionIsRejected() {
+        assertSameVersionChangeRejected(new IndexedChunk(
+                rowHit("A", "GE", "shop", TODAY, TOMORROW, TrustLevel.EXPERIENCE), "retail"));
+    }
+
+    @Test
+    void changingOnlyValidityAtTheSameVersionIsRejected() {
+        assertSameVersionChangeRejected(new IndexedChunk(
+                rowHit("A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.OFFICIAL), "retail"));
+    }
+
+    @Test
+    void changingOnlyProductAtTheSameVersionIsRejected() {
+        assertSameVersionChangeRejected(new IndexedChunk(
+                rowHit("B", "GE", "shop", TODAY, TOMORROW, TrustLevel.OFFICIAL), "retail"));
+    }
+
+    @Test
+    void changingOnlyRegionAtTheSameVersionIsRejected() {
+        assertSameVersionChangeRejected(new IndexedChunk(
+                rowHit("A", "US", "shop", TODAY, TOMORROW, TrustLevel.OFFICIAL), "retail"));
+    }
+
+    @Test
+    void changingOnlyChannelAtTheSameVersionIsRejected() {
+        assertSameVersionChangeRejected(new IndexedChunk(
+                rowHit("A", "GE", "web", TODAY, TOMORROW, TrustLevel.OFFICIAL), "retail"));
+    }
+
+    private void assertSameVersionChangeRejected(IndexedChunk changed) {
+        var original = tariff("row", "shop", TODAY, TOMORROW, "10 GEL");
+        writer().upsert(original);
+        assertThatIllegalArgumentException().isThrownBy(() -> writer().upsert(changed));
+        assertThat(shopQuotes()).containsExactly(original.hit());
+    }
+
+    private static EvidenceHit rowHit(String product, String region, String channel, Instant from,
+                                      Instant until, TrustLevel trust) {
+        return new EvidenceHit("row", 1, "catalog/A#row", "10 GEL", product, region, channel,
+                from, until, trust);
     }
 
     private List<EvidenceHit> shopQuotes() {
@@ -160,12 +224,12 @@ public abstract class EvidenceBackendContract {
 
     static IndexedChunk chunk(String id, long version, String space, String product, String region,
                               String channel, String text) {
-        return new IndexedChunk(new EvidenceHit(id, version, "catalog/" + product + "#" + id, text),
-                space, product, region, channel, YESTERDAY, null);
+        return new IndexedChunk(new EvidenceHit(id, version, "catalog/" + product + "#" + id, text,
+                product, region, channel, YESTERDAY, null, TrustLevel.OFFICIAL), space);
     }
 
     private static IndexedChunk tariff(String id, String channel, Instant from, Instant until, String price) {
-        return new IndexedChunk(new EvidenceHit(id, 1, "catalog/A#" + id, price),
-                "retail", "A", "GE", channel, from, until);
+        return new IndexedChunk(new EvidenceHit(id, 1, "catalog/A#" + id, price,
+                "A", "GE", channel, from, until, TrustLevel.OFFICIAL), "retail");
     }
 }
