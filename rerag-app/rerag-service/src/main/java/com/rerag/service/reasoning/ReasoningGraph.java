@@ -1,0 +1,118 @@
+package com.rerag.service.reasoning;
+
+import static com.alibaba.cloud.ai.graph.StateGraph.END;
+import static com.alibaba.cloud.ai.graph.StateGraph.START;
+import static com.alibaba.cloud.ai.graph.action.AsyncEdgeAction.edge_async;
+import static com.alibaba.cloud.ai.graph.action.AsyncNodeAction.node_async;
+
+import com.alibaba.cloud.ai.graph.CompiledGraph;
+import com.alibaba.cloud.ai.graph.OverAllState;
+import com.alibaba.cloud.ai.graph.RunnableConfig;
+import com.alibaba.cloud.ai.graph.StateGraph;
+import com.alibaba.cloud.ai.graph.exception.GraphStateException;
+import com.rerag.service.retrieval.EvidenceRetriever;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Wires the evidence-sufficiency slice with the real Spring AI Alibaba Graph API:
+ *
+ * <pre>
+ * START -> analyze --escalate--> finalize -> END
+ *              \--plan--> plan -> retrieve -> reflect --replan--> plan (gap, round 1)
+ *                                                \--finalize--> finalize (enough/limit/blocked)
+ * </pre>
+ *
+ * The graph structure lives only here; nodes read and write only {@link ReasoningStateKeys}.
+ * A compiled instance can be shared, but concurrent {@link #run(ReasoningRequest)} calls require
+ * the supplied planner, assessor and retriever to be thread-safe; the graph keeps no per-run
+ * mutable fields.
+ */
+public final class ReasoningGraph {
+
+    public static final int MAX_RETRIEVAL_ROUNDS = 2;
+
+    private static final String ANALYZE = "analyze";
+    private static final String PLAN = "plan";
+    private static final String RETRIEVE = "retrieve";
+    private static final String REFLECT = "reflect";
+    private static final String FINALIZE = "finalize";
+
+    private final CompiledGraph compiled;
+
+    public ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever) {
+        Objects.requireNonNull(planner, "planner");
+        Objects.requireNonNull(assessor, "assessor");
+        Objects.requireNonNull(retriever, "retriever");
+        try {
+            this.compiled = new StateGraph("rerag-reasoning", ReasoningStateKeys::strategies)
+                    .addNode(ANALYZE, node_async(new AnalyzeNode()))
+                    .addNode(PLAN, node_async(new PlanNode(planner)))
+                    .addNode(RETRIEVE, node_async(new RetrieveNode(retriever)))
+                    .addNode(REFLECT, node_async(new ReflectNode(assessor)))
+                    .addNode(FINALIZE, node_async(new FinalizeNode()))
+                    .addEdge(START, ANALYZE)
+                    .addConditionalEdges(ANALYZE,
+                            edge_async(state -> state.value(ReasoningStateKeys.ESCALATED, false)
+                                    ? "escalate" : "plan"),
+                            Map.of("escalate", FINALIZE, "plan", PLAN))
+                    .addEdge(PLAN, RETRIEVE)
+                    .addEdge(RETRIEVE, REFLECT)
+                    .addConditionalEdges(REFLECT, edge_async(ReasoningGraph::routeAfterReflection),
+                            Map.of("replan", PLAN, "finalize", FINALIZE))
+                    .addEdge(FINALIZE, END)
+                    .compile();
+        } catch (GraphStateException e) {
+            throw new IllegalStateException("Failed to compile the reasoning graph", e);
+        }
+    }
+
+    /**
+     * Runs one reasoning request to completion. Retrieval failure is not swallowed or converted
+     * into a refusal: an exception from {@link EvidenceRetriever#search} (or any other node)
+     * propagates to the caller, matching the design's "retrieval unavailable fails the request"
+     * policy. Concurrent calls are allowed only when the supplied planner, assessor and retriever
+     * are thread-safe.
+     *
+     * @throws RuntimeException when retrieval or any other node fails
+     */
+    public ReasoningResult run(ReasoningRequest request) {
+        OverAllState state = compiled.invoke(initialState(request),
+                        RunnableConfig.builder().threadId("rerag-" + UUID.randomUUID()).build())
+                .orElseThrow(() -> new IllegalStateException("Reasoning graph produced no state"));
+        return state.value(ReasoningStateKeys.RESULT, ReasoningResult.class)
+                .orElseThrow(() -> new IllegalStateException("Reasoning graph produced no result"));
+    }
+
+    CompiledGraph compiled() {
+        return compiled;
+    }
+
+    static Map<String, Object> initialState(ReasoningRequest request) {
+        Objects.requireNonNull(request, "request");
+        Map<String, Object> initial = new LinkedHashMap<>();
+        initial.put(ReasoningStateKeys.QUESTION, request.question());
+        initial.put(ReasoningStateKeys.SCOPE, request.scope());
+        initial.put(ReasoningStateKeys.SUB_QUESTIONS, List.of());
+        initial.put(ReasoningStateKeys.RETRIEVED_EVIDENCE, List.of());
+        initial.put(ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION, Map.of());
+        initial.put(ReasoningStateKeys.ASSESSMENTS, List.of());
+        initial.put(ReasoningStateKeys.ELIGIBLE_EVIDENCE, List.of());
+        initial.put(ReasoningStateKeys.ROUND, 0);
+        initial.put(ReasoningStateKeys.ESCALATED, false);
+        return Map.copyOf(initial);
+    }
+
+    static String routeAfterReflection(OverAllState state) {
+        List<Assessment> assessments = StateAccess.list(state, ReasoningStateKeys.ASSESSMENTS);
+        int round = state.value(ReasoningStateKeys.ROUND, 0);
+        boolean blocked = assessments.stream()
+                .anyMatch(assessment -> assessment instanceof Assessment.Unanswerable
+                        || assessment instanceof Assessment.Conflict);
+        boolean gap = assessments.stream().anyMatch(Assessment.Gap.class::isInstance);
+        return !blocked && gap && round < MAX_RETRIEVAL_ROUNDS ? "replan" : "finalize";
+    }
+}

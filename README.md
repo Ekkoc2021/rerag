@@ -13,8 +13,9 @@
 1. [GraphApiBaselineTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/GraphApiBaselineTest.java)：沿 `START → increment` 读条件边。计数不足 3 就回到同一节点，到 3 就结束；这是图 API 的验证，并非资费补检索。
 2. [ChatClientConfig](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ChatClientConfig.java) → [ChatClientConfigTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ChatClientConfigTest.java)：看 `ChatClient` 如何由框架提供的 builder 构建，再看测试如何用模拟的 `ChatModel` 验证装配，不发送提示词。
 3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存替身如何满足；ES/Milvus 适配器尚未实现。
-4. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
-5. [Python 应用](rerag-parser/app/main.py) → [健康接口测试](rerag-parser/tests/test_health.py)：当前只实现了 `GET /health`；测试在进程内检查状态码和响应体，不监听端口。
+4. [ReasoningGraph](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java) → [ReasoningGraphAcceptanceTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ReasoningGraphAcceptanceTest.java)：真实 Graph 编排“规划 → 检索 → 反思 → 补查 → 收尾”。读测试里的五个场景：补查拿到营业厅资费、两轮仍无依据拒答、同渠道冲突拒答、禁答类转人工、空授权拒绝。规划器和反思器目前是测试替身，渠道与冲突判断还不是生产能力。
+5. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
+6. [Python 应用](rerag-parser/app/main.py) → [健康接口测试](rerag-parser/tests/test_health.py)：当前只实现了 `GET /health`；测试在进程内检查状态码和响应体，不监听端口。
 
 ## 复现验证（Windows Git Bash）
 
