@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: rerag-app
+  ai:
+    openai:
+      base-url: ${RERAG_LLM_BASE_URL}
+      api-key: ${RERAG_LLM_API_KEY}
+      chat:
+        options:
+          model: ${RERAG_LLM_CHAT_MODEL}
+          temperature: 0.1
+      embedding:
+        options:
+          model: ${RERAG_LLM_EMBEDDING_MODEL}
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

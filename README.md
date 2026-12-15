@@ -1,0 +1,55 @@
+# ReRAG 源码阅读入口
+
+用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
+
+**这个资费场景尚未实现。** 当前可构建的是 Java 工程骨架和 Python 健康接口：有图的条件循环、模型客户端装配和应用上下文测试；没有真正的 RAG 问答链路、文档解析与切分、索引与检索、访问权限过滤（ACL）或证据判断。阅读和测试都不需要启动服务。[总体设计 §3.4.1](docs/ReRAG-总体设计.md#341-可替换的检索边界设计约定尚未实现)计划首版使用 Elasticsearch（ES），未来可选 Milvus；当前两种检索后端均未实现，阅读源码无需安装任一后端。
+
+## 建议阅读顺序
+
+先读[源码阅读与设计约定](docs/源码阅读与设计约定.md)，了解为什么要区分「召回了价格」和「价格能作证」。[总体设计](docs/ReRAG-总体设计.md)说明目标系统，[骨架实施计划](docs/plans/2026-12-14-01-project-skeleton.md)说明本阶段范围。再按下面的顺序对照代码：
+
+1. [GraphApiBaselineTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/GraphApiBaselineTest.java)：沿 `START → increment` 读条件边。计数不足 3 就回到同一节点，到 3 就结束；这是图 API 的验证，并非资费补检索。
+2. [ChatClientConfig](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ChatClientConfig.java) → [ChatClientConfigTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ChatClientConfigTest.java)：看 `ChatClient` 如何由框架提供的 builder 构建，再看测试如何用模拟的 `ChatModel` 验证装配，不发送提示词。
+3. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
+4. [Python 应用](rerag-parser/app/main.py) → [健康接口测试](rerag-parser/tests/test_health.py)：当前只实现了 `GET /health`；测试在进程内检查状态码和响应体，不监听端口。
+
+## 复现验证（Windows Git Bash）
+
+从项目根目录 `E:/workspace/my/rerag` 执行。需要 JDK 21、Maven 3.6.3、Python 3.10+ 和 uv；首次拉取依赖需要访问阿里云镜像，不需要公司仓库、模型密钥或中间件。
+
+**Java**：全局与用户设置都指向[项目镜像配置](rerag-app/.mvn/settings-aliyun.xml)，依赖只进本项目的 `.m2/repository`，不复用公司 Maven 缓存。`verify` 会运行测试并打包。
+
+```bash
+cd E:/workspace/my/rerag && \
+JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
+E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
+  -gs rerag-app/.mvn/settings-aliyun.xml \
+  -s rerag-app/.mvn/settings-aliyun.xml \
+  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
+  -f rerag-app/pom.xml verify
+```
+
+**Python**：使用 [pyproject.toml](rerag-parser/pyproject.toml) 配置的唯一默认索引（阿里云 PyPI）和 [uv.lock](rerag-parser/uv.lock)。子 shell 中清除索引覆盖，不复用共享 uv 缓存；`--locked` 保证命令不会改写锁文件。
+
+```bash
+(
+  cd E:/workspace/my/rerag/rerag-parser || exit 1
+  unset UV_INDEX UV_INDEX_URL UV_DEFAULT_INDEX UV_EXTRA_INDEX_URL UV_FIND_LINKS
+  export UV_NO_CACHE=1
+  uv sync --locked && uv run --locked pytest && uv run --locked ruff check app tests
+)
+```
+
+## 可选：本地启动
+
+只读源码或验证骨架可跳过这一步，不必启动后台进程或手动请求健康接口。若要启动 Java，先为[运行配置](rerag-app/rerag-boot/src/main/resources/application.yml)设置 `RERAG_LLM_BASE_URL`、`RERAG_LLM_API_KEY`、`RERAG_LLM_CHAT_MODEL`、`RERAG_LLM_EMBEDDING_MODEL`。然后在根目录运行已打包的 JAR：
+
+```bash
+D:/ProgramFile/java/jdk-21.0.9/bin/java -jar rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1
+```
+
+Python 可单独启动。完成上面的同步后，从根目录运行（仅监听本机，`Ctrl+C` 退出）：
+
+```bash
+(cd rerag-parser && uv run --locked --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8081)
+```
