@@ -2,7 +2,9 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**这个资费场景尚未实现。** 当前可构建的是 Java 工程骨架和 Python 健康接口：有图的条件循环、模型客户端装配和应用上下文测试；没有真正的 RAG 问答链路、文档解析与切分、索引与检索、访问权限过滤（ACL）或证据判断。阅读和测试都不需要启动服务。[总体设计 §3.4.1](docs/ReRAG-总体设计.md#341-可替换的检索边界设计约定尚未实现)计划首版使用 Elasticsearch（ES），未来可选 Milvus；当前两种检索后端均未实现，阅读源码无需安装任一后端。
+**资费场景的检索边界已有内存参考实现。** Java 工程里已有 `EvidenceRetriever`/`ChunkIndexWriter` 端口、不可变的查询与证据值对象，以及进程内 `InMemoryEvidenceIndex`：它按服务端授权范围、精确产品/地区/渠道和生效时点过滤，并由共享契约测试约束版本、撤回、冲突和空授权语义。真正的 RAG 问答链路、文档解析与切分、ES/Milvus 适配器仍未实现。阅读和测试都不需要启动服务。
+
+首版计划使用 Elasticsearch，未来可选 Milvus；两种检索后端目前都未实现，阅读源码无需安装。取舍和迁移步骤见[总体设计 3.4 节](docs/ReRAG-总体设计.md#34-检索边界代码不许认识具体引擎)。
 
 ## 建议阅读顺序
 
@@ -10,8 +12,9 @@
 
 1. [GraphApiBaselineTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/GraphApiBaselineTest.java)：沿 `START → increment` 读条件边。计数不足 3 就回到同一节点，到 3 就结束；这是图 API 的验证，并非资费补检索。
 2. [ChatClientConfig](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ChatClientConfig.java) → [ChatClientConfigTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ChatClientConfigTest.java)：看 `ChatClient` 如何由框架提供的 builder 构建，再看测试如何用模拟的 `ChatModel` 验证装配，不发送提示词。
-3. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
-4. [Python 应用](rerag-parser/app/main.py) → [健康接口测试](rerag-parser/tests/test_health.py)：当前只实现了 `GET /health`；测试在进程内检查状态码和响应体，不监听端口。
+3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存替身如何满足；ES/Milvus 适配器尚未实现。
+4. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
+5. [Python 应用](rerag-parser/app/main.py) → [健康接口测试](rerag-parser/tests/test_health.py)：当前只实现了 `GET /health`；测试在进程内检查状态码和响应体，不监听端口。
 
 ## 复现验证（Windows Git Bash）
 

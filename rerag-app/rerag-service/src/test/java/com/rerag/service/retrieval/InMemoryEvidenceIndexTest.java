@@ -1,0 +1,93 @@
+package com.rerag.service.retrieval;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
+    private final InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+
+    @Override protected EvidenceRetriever reader() { return index; }
+    @Override protected ChunkIndexWriter writer() { return index; }
+
+    @Test
+    void exactLookupUsesStableChunkIdOrderNotInsertionOrderOrPrice() {
+        for (String id : new String[]{"z", "a", "m"}) {
+            index.upsert(chunk(id, 1, "retail", "A", "GE", "shop", priceOutOfIdOrder(id)));
+        }
+        assertThat(index.search(query(RETAIL, TODAY, 2))).extracting(EvidenceHit::chunkId).containsExactly("a", "m");
+    }
+
+    // Both price orders differ from the expected chunk ID order a, m, z:
+    // ascending is z, a, m and descending is m, a, z.
+    private static String priceOutOfIdOrder(String id) {
+        return switch (id) {
+            case "z" -> "1 GEL";
+            case "a" -> "2 GEL";
+            default -> "3 GEL";
+        };
+    }
+
+    @Test
+    void freeTextAloneIsExplicitlyUnsupported() {
+        var request = new EvidenceQuery.Request("A in shop", null, "GE", "shop", TODAY, 5);
+        assertThatThrownBy(() -> index.search(new EvidenceQuery(request, RETAIL)))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void queryScopeAndReturnedHitsAreReadOnlySnapshots() {
+        var grants = new HashSet<>(RETAIL);
+        var query = query(grants, TODAY, 5);
+        grants.clear();
+        assertThatThrownBy(() -> query.grantedSpaces().add("private"))
+                .isInstanceOf(UnsupportedOperationException.class);
+        var row = chunk("row", 1, "retail", "A", "GE", "shop", "30 GEL");
+        index.upsert(row);
+        var result = index.search(query);
+        index.withdraw("row", 1);
+        assertThat(result).containsExactly(row.hit());
+        assertThatThrownBy(result::clear).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void malformedRequestsAndGrantsCannotBroadenTheSearch() {
+        var request = new EvidenceQuery.Request("quote?", "A", "GE", "shop", TODAY, 1);
+        assertThatThrownBy(() -> new EvidenceQuery(request, null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new EvidenceQuery(request, Set.of(" "))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", " ", "GE", "shop", TODAY, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", "A", "", "shop", TODAY, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> query(RETAIL, TODAY, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> query(RETAIL, null, 1)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void malformedEvidenceAndWithdrawalAreRejected() {
+        var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL");
+        assertThatThrownBy(() -> new IndexedChunk(hit, "retail", "A", "GE", "shop", TODAY, TODAY))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new IndexedChunk(hit, "retail", "A", "GE", "shop", TODAY, YESTERDAY))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new EvidenceHit("row", -1, "source", "30 GEL"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "  ", "30 GEL"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> index.withdraw("row", 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> index.withdraw("", 1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void authorizationSnapshotCannotBeWidenedByMutatingTheOriginalSet() {
+        var grants = new HashSet<>(Set.of("retail"));
+        var query = query(grants, TODAY, 1);
+        grants.add("private");
+        index.upsert(chunk("sealed", 1, "private", "A", "GE", "shop", "private price"));
+        assertThat(index.search(query)).isEmpty();
+    }
+}
