@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -84,7 +85,7 @@ def question_answer(body, i, heading, path):
     return None
 
 
-def section_pieces(heading: Heading | None, body, path, limit):
+def section_pieces(heading: Heading | None, body, path, limit, allow_qa):
     i = 0
     context = []
     while i < len(body):
@@ -92,32 +93,16 @@ def section_pieces(heading: Heading | None, body, path, limit):
         if isinstance(block, Table):
             prefix = "\n".join((*path, *context))
             if block.rows:
-                pieces = [
-                    Piece(
-                        "TABLE_ROW",
-                        path,
-                        f"{prefix}\n{'; '.join(f'{k}: {v}' for k, v in zip(block.headers, row))}"
-                        if prefix
-                        else "; ".join(f"{k}: {v}" for k, v in zip(block.headers, row)),
-                        line,
-                        line,
-                    )
-                    for line, row in enumerate(block.rows, block.line + 2)
-                ]
+                for line, row in enumerate(block.rows, block.line + 1 + block.has_separator):
+                    fields = "; ".join(f"{k}: {v}" for k, v in zip(block.headers, row))
+                    yield Piece("TABLE_ROW", path, f"{prefix}\n{fields}" if prefix else fields,
+                                line, line)
             else:
                 headers = "表头: " + "; ".join(block.headers)
-                pieces = [
-                    Piece(
-                        "TABLE_HEADER",
-                        path,
-                        f"{prefix}\n{headers}" if prefix else headers,
-                        block.line,
-                        block.line + 1,
-                    )
-                ]
-            yield from pieces
+                yield Piece("TABLE_HEADER", path, f"{prefix}\n{headers}" if prefix else headers,
+                            block.line, block.line + block.has_separator)
             context.clear()
-        elif qa := question_answer(body, i, heading, path):
+        elif allow_qa and (qa := question_answer(body, i, heading, path)):
             piece, i = qa
             yield piece
             context.clear()
@@ -176,6 +161,7 @@ def chunk_blocks(
     *,
     max_chars: int = MAX_CHARS,
     short_chars: int = SHORT_SECTION_CHARS,
+    page_line: Callable[[int], tuple[int, int]] | None = None,
 ) -> list[Chunk]:
     if max_chars <= 0:
         raise ValueError("max_chars must be positive")
@@ -195,7 +181,7 @@ def chunk_blocks(
         if isinstance(heading, Heading):
             while stack and stack[-1].level >= heading.level:
                 stack.pop()
-            qa = heading_qa(blocks, i)
+            qa = heading_qa(blocks, i) if page_line is None else None
             if qa:
                 (parts, end), i = qa
                 path = (*(h.title for h in stack), heading.title)
@@ -207,22 +193,27 @@ def chunk_blocks(
             continue
         # Collect paragraphs and tables until the next heading.
         body = []
+        page = page_line(blocks[i].line)[0] if page_line else None
         while i < len(blocks) and not isinstance(blocks[i], Heading):
+            if page_line and page_line(blocks[i].line)[0] != page:
+                break
             body.append(blocks[i])
             i += 1
         path = tuple(h.title for h in stack)
         heading = stack[-1] if stack else None
-        section = list(section_pieces(heading, body, path, max_chars))
+        section = section_pieces(heading, body, path, max_chars, allow_qa=page_line is None)
         # Only prose directly under this heading can merge into the parent section.
         if (
             len(path) > 1
             and pieces
+            and (not page_line or page_line(pieces[-1].end)[0] == page)
             and pieces[-1].start > stack[-2].line
             and pieces[-1].kind == "PARAGRAPH"
             and pieces[-1].path == path[:-1]
             and all(isinstance(b, Paragraph) for b in body)
             and sum(len(b.text) + 2 for b in body) <= short_chars
         ):
+            section = list(section)
             combined = "\n\n".join([pieces[-1].text, heading.title, *(b.text for b in body)])
             if all(p.kind == "PARAGRAPH" for p in section) and len(combined) <= max_chars:
                 charge(len(combined) - len(pieces[-1].text))
@@ -257,10 +248,18 @@ def chunk_blocks(
                 piece.path,
                 piece.kind,
                 piece.text,
-                f"L{piece.start}-L{piece.end}",
+                source_anchor(piece, page_line),
             )
         )
     return result
+
+
+def source_anchor(piece, page_line):
+    if page_line is None:
+        return f"L{piece.start}-L{piece.end}"
+    page, start = page_line(piece.start)
+    _, end = page_line(piece.end)
+    return f"p{page}-L{start}" + (f"-L{end}" if end != start else "")
 
 
 def normalize_text(text: str) -> str:

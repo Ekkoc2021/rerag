@@ -43,6 +43,8 @@ class Table:
     line: int
     headers: tuple[str, ...]
     rows: list[tuple[str, ...]]
+    # Markdown has a separator line; a PDF grid starts its data on the next logical line.
+    has_separator: bool = True
 
 
 Block = Heading | Paragraph | Table

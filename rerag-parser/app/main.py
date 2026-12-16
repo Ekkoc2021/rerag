@@ -1,4 +1,7 @@
+import base64
+import binascii
 import os
+from pathlib import PurePath
 from secrets import compare_digest
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -6,6 +9,7 @@ from pydantic import BaseModel
 
 from .chunker import Chunk, ChunkLimitExceeded, chunk_blocks
 from .parser import parse
+from .pdf_parser import InvalidPDF, chunk_pdf
 
 app = FastAPI(title="rerag-parser")
 
@@ -56,4 +60,39 @@ def chunk(request: ChunkRequest) -> ChunkResponse:
         chunks = chunk_blocks(request.documentId, blocks)
     except ChunkLimitExceeded as exc:
         raise HTTPException(413, str(exc)) from exc
+    return ChunkResponse(documentId=request.documentId, chunks=chunks)
+
+
+class PDFRequest(BaseModel):
+    documentId: str
+    filename: str
+    contentBase64: str
+
+
+@app.post('/internal/v1/chunk-pdf', dependencies=[Depends(require_token)])
+def pdf(request: PDFRequest) -> ChunkResponse:
+    """Parse text PDFs and ruled tables (2 MiB decoded, 100 pages). Same token as /chunk.
+
+    No OCR: image-only pages require a different ingestion path. Page-local anchors use
+    logical lines; a table row counts as one line. Embedded Chinese text does not need
+    a system font at runtime; SimSun is used only to generate a Chinese test fixture.
+    """
+    if not all(v.strip() for v in (request.documentId, request.filename, request.contentBase64)):
+        raise HTTPException(400, 'documentId, filename and contentBase64 must not be blank')
+    if PurePath(request.filename).suffix.lower() != '.pdf':
+        raise HTTPException(415, 'Expected a .pdf filename')
+    if len(request.contentBase64) > 4 * ((MAX_CONTENT_BYTES + 2) // 3):
+        raise HTTPException(413, 'PDF exceeds the decoded content limit')
+    try:
+        data = base64.b64decode(request.contentBase64, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(400, 'Invalid PDF base64') from exc
+    if len(data) > MAX_CONTENT_BYTES:
+        raise HTTPException(413, 'PDF exceeds the decoded content limit')
+    try:
+        chunks = chunk_pdf(request.documentId, data)
+    except ChunkLimitExceeded as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except InvalidPDF as exc:
+        raise HTTPException(400, str(exc)) from exc
     return ChunkResponse(documentId=request.documentId, chunks=chunks)
