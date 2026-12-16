@@ -602,9 +602,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第十四个提交：Java 上传入口接入 PDF。`content` 与 `contentBase64` 二选一，PDF 走 `/internal/v1/chunk-pdf`，严格 Base64；文本和 PDF 超过 2 MiB 统一 413；不支持 PDF 的解析客户端返回 503；PDF 版本替代、删除、撤回重传语义与文本一致；引用锚点带章节前缀和页码。
 
-第十五个功能（待提交）：PostgreSQL 持久化适配器（MyBatis-Plus）。文档版本、文档目录、问答轨迹三组存储改用 MyBatis-Plus 3.5.19（Spring Boot 4 专用 starter）实现，SQL 保持 PostgreSQL/H2 可移植；建表脚本放在 `db/schema-postgresql.sql`，启动时幂等初始化。开关 `rerag.persistence.mode=jdbc` 后由 `spring.datasource.*` 构建 Hikari 数据源并启用事务；内存与 JDBC 存储互斥。版本、目录、轨迹共用同一套契约测试，H2 的 PostgreSQL 模式离线验证；首次并发插入用保存点回滚后重试，避免 PostgreSQL 事务中止；时间截断到微秒，文本列不限长并拒绝 NUL；轨迹保留条数可配。真实 PostgreSQL 集成测试需设置 `RERAG_PG_URL`，否则跳过。当前 Java 677 个测试（648 通过、29 跳过）。
+第十五个提交：PostgreSQL 持久化适配器（MyBatis-Plus）。文档版本、文档目录、问答轨迹三组存储改用 MyBatis-Plus 3.5.19（Spring Boot 4 专用 starter）实现，SQL 保持 PostgreSQL/H2 可移植；建表脚本放在 `db/schema-postgresql.sql`，启动时幂等初始化。开关 `rerag.persistence.mode=jdbc` 后由 `spring.datasource.*` 构建 Hikari 数据源并启用事务；内存与 JDBC 存储互斥。版本、目录、轨迹共用同一套契约测试，H2 的 PostgreSQL 模式离线验证；首次并发插入用保存点回滚后重试，避免 PostgreSQL 事务中止；时间截断到微秒，文本列不限长并拒绝 NUL；轨迹保留条数可配。真实 PostgreSQL 集成测试需设置 `RERAG_PG_URL`，否则跳过。
 
-还没做：Office 解析、Elasticsearch 适配器与向量化、跨实例共享缓存与轨迹、业务库/Wiki/工单连接器、评测集与评测接口、调试页面、真实 PostgreSQL 与模型网关验证。
+第十六个功能（待提交）：Elasticsearch 检索与索引适配器。`rerag.retrieval.mode=elasticsearch` 启用，同一套契约语义：产品/地区/渠道、授权空间、未撤回、生效期左闭右开全部在 ES 过滤条件中先于数量执行，按切片 ID 稳定排序；整批发布先 `_mget` 校验再 `_bulk`，同版本冲突、旧版本、撤回重发与内存版一致；写入使用 `if_seq_no`/`if_primary_term` 乐观并发并在 409 时重新读取、重新评估、最多重试 3 次；生效时间用 `date_nanos` 保留纳秒；密钥不出现在配置字符串和错误消息；有状态本地假 ES 离线跑完整共享契约，真实 ES 契约测试由 `RERAG_ES_URL` 开关控制。当前范围只做精确适用性检索，语义/向量打分未做；ES bulk 非事务。当前 Java 764 个测试（712 通过、52 跳过）。
+
+还没做：Office 解析、语义/向量检索与重排、跨实例共享缓存与轨迹、业务库/Wiki/工单连接器、评测集与评测接口、调试页面、真实 PostgreSQL/ES/模型网关验证。
 
 ## 13. 风险和待定事项
 
