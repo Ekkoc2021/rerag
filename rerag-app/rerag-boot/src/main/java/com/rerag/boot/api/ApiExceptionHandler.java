@@ -1,0 +1,94 @@
+package com.rerag.boot.api;
+
+import com.rerag.service.reasoning.ModelInvocationException;
+import com.rerag.service.retrieval.RetrievalUnavailableException;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/**
+ * Converts internal failures into the stable public error envelope. Validation details are kept
+ * because the caller can fix them; backend, transport and unexpected failures are reduced to a
+ * generic message so no internal detail leaks.
+ */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException failure,
+                                                             HttpServletRequest request) {
+        String message = failure.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .distinct()
+                .collect(Collectors.joining("; "));
+        return error(HttpStatus.BAD_REQUEST, ApiErrorCodes.REQUEST_INVALID, message, request);
+    }
+
+    @ExceptionHandler(InvalidRequestFieldException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidField(InvalidRequestFieldException failure,
+                                                               HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException failure,
+                                                                 HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, ApiErrorCodes.REQUEST_INVALID,
+                "Request body is missing or malformed", request);
+    }
+
+    @ExceptionHandler(UserNotAuthorizedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UserNotAuthorizedException failure,
+                                                               HttpServletRequest request) {
+        return error(HttpStatus.FORBIDDEN, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(ModelInvocationException.class)
+    public ResponseEntity<ApiErrorResponse> handleModelUnavailable(ModelInvocationException failure,
+                                                                  HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, failure.getCode(),
+                "The reasoning model is temporarily unavailable", request);
+    }
+
+    @ExceptionHandler(RetrievalUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleRetrievalUnavailable(
+            RetrievalUnavailableException failure, HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, failure.getCode(),
+                "Evidence retrieval is temporarily unavailable", request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception failure,
+                                                              HttpServletRequest request) {
+        // Preserve framework-generated HTTP semantics (for example 404 or 415) instead of
+        // converting every Spring MVC exception into a 500.
+        if (failure instanceof ErrorResponse errorResponse) {
+            HttpStatusCode status = errorResponse.getStatusCode();
+            return error(status, "RERAG_HTTP_" + status.value(),
+                    "Request could not be processed", request);
+        }
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, ApiErrorCodes.INTERNAL_ERROR,
+                "Internal server error", request);
+    }
+
+    private static ResponseEntity<ApiErrorResponse> error(HttpStatusCode status, String code,
+                                                          String message, HttpServletRequest request) {
+        return ResponseEntity.status(status)
+                .body(new ApiErrorResponse(code, message, traceId(request)));
+    }
+
+    private static String traceId(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String traceId = request.getHeader("X-Trace-Id");
+        return traceId == null || traceId.isBlank() ? null : traceId;
+    }
+}

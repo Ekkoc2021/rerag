@@ -13,7 +13,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         "RERAG_LLM_BASE_URL=http://127.0.0.1:1",
         "RERAG_LLM_API_KEY=synthetic-test-key",
         "RERAG_LLM_CHAT_MODEL=synthetic-chat",
-        "RERAG_LLM_EMBEDDING_MODEL=synthetic-embedding"
+        "RERAG_LLM_EMBEDDING_MODEL=synthetic-embedding",
+        "rerag.retrieval.mode=memory"
 })
 class ReragApplicationTests {
 

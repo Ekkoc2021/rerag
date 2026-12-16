@@ -17,6 +17,7 @@
 5. [AnswerVerifier](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java) → [AnswerVerifierTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/AnswerVerifierTest.java)：确定性核验。重点读按句绑定引用、数字带单位和正负号、千分位整体识别、日期整体比对，以及畸形写法一律拒答的用例。
 6. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
 7. [Python 应用](rerag-parser/app/main.py) → [parser.py](rerag-parser/app/parser.py) → [chunker.py](rerag-parser/app/chunker.py)：`/health` 与内部 `POST /internal/v1/chunk`。支持 Markdown 和纯文本，按标题路径、表格按行带表头和适用条件、问答对不拆；[结构测试](rerag-parser/tests/test_structure.py) 覆盖这些规则。PDF、Office 尚未支持。
+8. [AnswerController](rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java) → [AnswerApiIntegrationTest](rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerApiIntegrationTest.java)：问答 HTTP 接口。身份只从 `X-User-Id` 由服务端映射权限；答案引用编号按返回列表重新编号；核验失败详情对外脱敏。测试用模拟 `ChatModel` 和预置证据走真实 Graph。
 
 ## 复现验证（Windows Git Bash）
 
@@ -47,10 +48,19 @@ E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
 
 ## 可选：本地启动
 
-只读源码或验证骨架可跳过这一步，不必启动后台进程或手动请求健康接口。若要启动 Java，先为[运行配置](rerag-app/rerag-boot/src/main/resources/application.yml)设置 `RERAG_LLM_BASE_URL`、`RERAG_LLM_API_KEY`、`RERAG_LLM_CHAT_MODEL`、`RERAG_LLM_EMBEDDING_MODEL`。然后在根目录运行已打包的 JAR：
+只读源码或验证骨架可跳过这一步，不必启动后台进程或手动请求健康接口。若要启动 Java，先为[运行配置](rerag-app/rerag-boot/src/main/resources/application.yml)设置 `RERAG_LLM_BASE_URL`、`RERAG_LLM_API_KEY`、`RERAG_LLM_CHAT_MODEL`、`RERAG_LLM_EMBEDDING_MODEL`，并设置 `RERAG_RETRIEVAL_MODE=memory` 使用进程内检索栈（不设置则需要自行提供读写适配器，只提供一个会启动失败）。身份映射是开发用的：在 `application.yml` 或环境变量中配置 `rerag.identity.users.<userId>=space1,space2`，未配置时所有请求返回 403。然后在根目录运行已打包的 JAR：
 
 ```bash
 D:/ProgramFile/java/jdk-21.0.9/bin/java -jar rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1
+```
+
+问答接口（需要先通过 `IngestService` 或测试把证据写入内存索引；当前没有上传文件的 HTTP 入口）：
+
+```bash
+curl -s http://127.0.0.1:8080/api/v1/answers \
+  -H 'Content-Type: application/json' \
+  -H 'X-User-Id: agent-1' \
+  -d '{"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE","channel":"shop"}'
 ```
 
 Python 可单独启动。完成上面的同步后，从根目录运行（仅监听本机，`Ctrl+C` 退出）：

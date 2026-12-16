@@ -3,9 +3,10 @@ package com.rerag.service.reasoning.prompt;
 /**
  * Hardening for prompt data blocks. User questions, sub-question text and evidence text are
  * untrusted: they can contain the block delimiters or be extremely long. Every untrusted value
- * goes through {@link #data(String, int)}, which breaks literal {@code <<<}/{@code >>>} sequences
- * with invisible zero-width spaces and truncates on code-point boundaries. A truncated value gets a
- * marker suffix, so the returned string may be a few code points longer than the requested limit.
+ * goes through {@link #data(String, int)}, which breaks any run of three or more {@code <} or
+ * {@code >} characters with invisible zero-width spaces and truncates on code-point boundaries. A
+ * truncated value gets a marker suffix, so the returned string may be a few code points longer than
+ * the requested limit.
  */
 public final class PromptText {
 
@@ -13,10 +14,7 @@ public final class PromptText {
     public static final int MAX_SUB_QUESTION_LENGTH = 2_000;
     public static final int MAX_EVIDENCE_TEXT_LENGTH = 8_000;
 
-    private static final String LEFT_DELIMITER = "<<<";
-    private static final String RIGHT_DELIMITER = ">>>";
-    private static final String SAFE_LEFT_DELIMITER = "<​<​<";
-    private static final String SAFE_RIGHT_DELIMITER = ">​>​>";
+    private static final char ZERO_WIDTH_SPACE = '​';
     private static final String TRUNCATION_MARKER = "…[截断]";
 
     private PromptText() {
@@ -27,13 +25,40 @@ public final class PromptText {
         if (value == null) {
             return "";
         }
-        String escaped = value.replace(LEFT_DELIMITER, SAFE_LEFT_DELIMITER)
-                .replace(RIGHT_DELIMITER, SAFE_RIGHT_DELIMITER);
+        String escaped = escapeDelimiterRuns(value);
         if (escaped.codePointCount(0, escaped.length()) <= maxCodePoints) {
             return escaped;
         }
         int end = escaped.offsetByCodePoints(0, maxCodePoints);
         return escaped.substring(0, end) + TRUNCATION_MARKER;
+    }
+
+    /**
+     * Breaks every run of at least three identical angle brackets in one linear pass. Single and
+     * double brackets are left untouched; a long run such as {@code >>>>>} becomes
+     * {@code >​>​>​>​>}, so no literal {@code <<<} or {@code >>>} can remain
+     * regardless of run length or replacement order.
+     */
+    private static String escapeDelimiterRuns(String value) {
+        StringBuilder escaped = new StringBuilder(value.length());
+        int index = 0;
+        while (index < value.length()) {
+            char current = value.charAt(index);
+            int runEnd = index + 1;
+            while (runEnd < value.length() && value.charAt(runEnd) == current) {
+                runEnd++;
+            }
+            int runLength = runEnd - index;
+            escaped.append(current);
+            for (int offset = 1; offset < runLength; offset++) {
+                if (runLength >= 3 && (current == '<' || current == '>')) {
+                    escaped.append(ZERO_WIDTH_SPACE);
+                }
+                escaped.append(current);
+            }
+            index = runEnd;
+        }
+        return escaped.toString();
     }
 
     /**

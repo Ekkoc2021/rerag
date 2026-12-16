@@ -446,11 +446,38 @@ Wiki 同步  ──►  ②解析与切分 ───────────► 
 
 ## 7. 接口
 
-对外 HTTP + JSON，前缀 `/api/v1`，回答用服务器推送事件（SSE）。
+对外 HTTP + JSON，前缀 `/api/v1`。当前实现同步返回完整答案，流式输出（SSE）留到业务方确认后再做。
 
-问答：
+问答：`POST /api/v1/answers`。
 
-- `POST /answers`：提交问题，流式返回。事件有 `stage`（当前节点）、`answer_delta`（答案片段）、`citation`（文档、章节、生效日期、切片编号）、`done`（已回答、已拒答、已转人工，是否通过核验，拒答原因）。
+请求头：`X-User-Id`（服务端映射权限，缺失或未知返回 403）、可选的 `X-Trace-Id`（错误响应回显）。
+
+请求体：
+
+```json
+{"question": "A 套餐在营业厅办理多少钱？", "productCode": "A", "region": "GE", "channel": "shop", "asOf": "2026-12-16T10:00:00+08:00"}
+```
+
+- `question` 必填，最多 2000 字；`productCode`、`region`、`channel` 必填，1 到 64 位，只允许字母、数字、下划线和连字符。
+- `asOf` 可选，默认服务端当前时间。
+- 权限凭证不接受请求体声明，只由服务端按身份计算。
+
+成功响应 200：
+
+```json
+{"outcome": "ANSWER_READY", "answer": "营业厅月费 30 GEL [1]。", "citations": [{"chunkId": "...", "documentVersion": 1, "sourceAnchor": "营业厅资费#L12", "text": "..."}], "refusalReason": null, "refusalDetail": null, "degraded": false, "degradationReason": null, "rounds": 2}
+```
+
+- 答案里的引用编号按返回的 `citations` 顺序编号；原始模型标记只保留在服务端。
+- `citations[].text` 是生成与核验时使用的同一份截断正文。
+- 拒答或转人工时 `answer` 为 null、`citations` 为空，`refusalReason` 说明原因；`refusalDetail` 对外只给稳定短码。
+
+错误：400 `RERAG_REQUEST_INVALID`（字段明细在 message）、403 `RERAG_USER_NOT_AUTHORIZED`、503 `RERAG_MODEL_INVOCATION_FAILED`、503 `RERAG_RETRIEVAL_UNAVAILABLE`、500 `RERAG_INTERNAL_ERROR`。错误体为 `{code, message, traceId?}`，不返回内部异常。
+
+本地装配：设置 `rerag.retrieval.mode=memory` 使用进程内检索栈；不设置时需要提供自定义的写入和检索适配器，只提供其中一个会在启动时失败。生产必须换成持久化存储。
+
+规划中的接口：
+
 - `POST /conversations`、`GET /conversations/{id}/messages`：会话。
 - `POST /feedback`：坐席点赞点踩。
 - `GET /citations/{chunkId}/preview`：引用原文位置，用于高亮。
@@ -552,11 +579,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第六个提交：文档解析与切分（Python）。`POST /internal/v1/chunk` 接收 Markdown 或纯文本，返回确定性切片：按标题层级带章节路径，普通正文约 500 码点一片（短章节并回父级），Markdown 表格每行一片并带上表头、表名和适用条件，问答对不拆；只有表头的表格保留 `TABLE_HEADER` 切片。内部令牌未配置时拒绝请求。当前 46 个 Python 测试通过。
 
-第七个功能（待提交）：Java 文档接入管线。`IngestService` 校验元数据、扩展名和 2 MiB 上限后调用 Python 解析，把切片映射成带版本和适用性元数据的证据，以版本为单位原子发布；新版本删除的行自动撤回，未改行跨版本保持稳定；同版本内容变化拒绝，低版本重试拒绝；发布失败整批不落地、旧版本不受影响；撤回从版本快照查真实切片编号。版本存储目前是内存实现，生产要换成 PostgreSQL。当前 Java 341 个测试通过。
+第七个提交：Java 文档接入管线。`IngestService` 校验元数据、扩展名和 2 MiB 上限后调用 Python 解析，把切片映射成带版本和适用性元数据的证据，以版本为单位原子发布；新版本删除的行自动撤回，未改行跨版本保持稳定；同版本内容变化拒绝，低版本重试拒绝；发布失败整批不落地、旧版本不受影响；撤回从版本快照查真实切片编号。版本存储目前是内存实现，生产要换成 PostgreSQL。
 
-还没做：PDF/Office 解析、版本存储持久化、向量化、ES 适配器、问答接口、缓存、轨迹、评测、调试页面。
+第八个功能（待提交）：问答 HTTP 接口。`POST /api/v1/answers` 用服务端身份映射权限，返回答案和引用或明确拒答；答案引用编号与返回列表对齐；核验失败详情对外脱敏；内存检索栈需显式开启，读写适配器不同源时启动失败；提示词分隔符按字符逐段打断，任意长度的连续尖括号都无法闭合数据块。当前 Java 388 个测试通过。
 
-下一步按功能推进：先做「证据不足时补检索或拒答」的推理节点，再做文档上传到索引的链路，然后接真实 ES 和问答接口。
+还没做：PDF/Office 解析、版本存储持久化、向量化、ES 适配器、缓存、轨迹、评测、调试页面。
 
 ## 13. 风险和待定事项
 

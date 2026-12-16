@@ -16,6 +16,12 @@ spring:
 server:
   port: 8080
 
+# Process-local retrieval adapters are opt-in. Set RERAG_RETRIEVAL_MODE=memory for development;
+# a production deployment provides its own writer/retriever beans instead.
+rerag:
+  retrieval:
+    mode: ${RERAG_RETRIEVAL_MODE:}
+
 management:
   endpoints:
     web:
