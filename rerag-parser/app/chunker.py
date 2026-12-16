@@ -235,12 +235,24 @@ def chunk_blocks(
             pieces.append(piece)
 
     result = []
-    doc_key = hashlib.sha256(document_id.encode()).hexdigest()
+    # Identical normalized chunks under the same document/path/type are told apart by
+    # their position among those identical siblings. Adding or removing an identical
+    # earlier sibling renumbers the later ones, so their ids shift; content edits or
+    # edits elsewhere in the section change only the affected chunk ids.
+    occurrences: dict[tuple[str, tuple[str, ...], str, str], int] = {}
     for ordinal, piece in enumerate(pieces, 1):
-        key = json.dumps([doc_key, ordinal, piece.path], separators=(",", ":"))
+        normalized = normalize_text(piece.text)
+        occurrence_key = (document_id, piece.path, piece.kind, normalized)
+        occurrence = occurrences.get(occurrence_key, 0)
+        occurrences[occurrence_key] = occurrence + 1
+        key = json.dumps(
+            [document_id, list(piece.path), piece.kind, normalized, occurrence],
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
         result.append(
             Chunk(
-                hashlib.sha256(key.encode()).hexdigest(),
+                hashlib.sha256(key.encode("utf-8")).hexdigest(),
                 ordinal,
                 piece.path,
                 piece.kind,
@@ -249,3 +261,8 @@ def chunk_blocks(
             )
         )
     return result
+
+
+def normalize_text(text: str) -> str:
+    """Whitespace-insensitive content identity; line moves keep the same chunk id."""
+    return " ".join(text.split())

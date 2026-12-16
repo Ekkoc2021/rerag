@@ -89,6 +89,57 @@ public abstract class EvidenceBackendContract {
     }
 
     @Test
+    void upsertReportsCreatedReplacedAndUnchanged() {
+        var initial = chunk("outcome", 1, "retail", "A", "GE", "shop", "10 GEL");
+        var revised = chunk("outcome", 2, "retail", "A", "GE", "shop", "30 GEL");
+
+        assertThat(writer().upsert(initial)).isEqualTo(UpsertOutcome.CREATED);
+        assertThat(writer().upsert(initial)).isEqualTo(UpsertOutcome.UNCHANGED);
+        assertThat(writer().upsert(revised)).isEqualTo(UpsertOutcome.REPLACED);
+        assertThat(writer().upsert(initial)).isEqualTo(UpsertOutcome.UNCHANGED);
+        writer().withdraw("outcome", 2);
+        assertThat(writer().upsert(revised)).isEqualTo(UpsertOutcome.UNCHANGED);
+    }
+
+    @Test
+    void publishVersionWritesEveryChunkOnlyWhenTheWholeBatchIsConflictFree() {
+        var base = chunk("batch-base", 1, "retail", "A", "GE", "shop", "base price");
+        var upgrade = chunk("batch-upgrade", 1, "retail", "A", "GE", "shop", "upgrade price");
+
+        writer().publishVersion(List.of(base, upgrade));
+
+        assertThat(shopQuotes()).containsExactlyInAnyOrder(base.hit(), upgrade.hit());
+    }
+
+    @Test
+    void publishVersionWithAMidBatchConflictWritesNothingAndKeepsOldData() {
+        var oldBase = chunk("batch-base", 1, "retail", "A", "GE", "shop", "base price");
+        var oldUpgrade = chunk("batch-upgrade", 1, "retail", "A", "GE", "shop", "upgrade price");
+        writer().upsert(oldBase);
+        writer().upsert(oldUpgrade);
+        var newChunk = chunk("batch-new", 1, "retail", "A", "GE", "shop", "new price");
+        var conflicting = chunk("batch-base", 1, "retail", "A", "GE", "shop", "changed base");
+
+        assertThatIllegalArgumentException().isThrownBy(
+                () -> writer().publishVersion(List.of(newChunk, conflicting)));
+
+        assertThat(shopQuotes()).containsExactlyInAnyOrder(oldBase.hit(), oldUpgrade.hit());
+    }
+
+    @Test
+    void withdrawnVersionsOnlyAllowAHigherAtomicRepublish() {
+        writer().withdraw("batch-gone", 2);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> writer().publishVersion(
+                List.of(chunk("batch-gone", 2, "retail", "A", "GE", "shop", "replay"))));
+        assertThat(shopQuotes()).isEmpty();
+
+        var republished = chunk("batch-gone", 3, "retail", "A", "GE", "shop", "new price");
+        writer().publishVersion(List.of(republished));
+        assertThat(shopQuotes()).containsExactly(republished.hit());
+    }
+
+    @Test
     void sameVersionCannotSilentlyReplaceContentOrVisibility() {
         writer().upsert(chunk("row", 1, "private", "A", "GE", "shop", "10 GEL"));
         assertThatIllegalArgumentException().isThrownBy(() -> writer().upsert(

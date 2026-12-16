@@ -86,6 +86,12 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
                 "A", "GE", "shop", null, null, null))
                 .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
+                null, "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
+                " ", "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new IndexedChunk(hit, " "))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> index.withdraw("row", 0)).isInstanceOf(IllegalArgumentException.class);

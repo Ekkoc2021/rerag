@@ -1,0 +1,165 @@
+package com.rerag.service.ingest;
+
+import com.rerag.service.retrieval.ChunkIndexWriter;
+import com.rerag.service.retrieval.EvidenceHit;
+import com.rerag.service.retrieval.IndexedChunk;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Parses a document and publishes one version as a set of evidence chunks. The parser assigns
+ * content-addressed chunk ids, so an unchanged row keeps its id across versions. The previous
+ * version snapshot is used after a successful publish to withdraw rows that disappeared.
+ *
+ * <p>The index publishes the whole version atomically: any conflict leaves every previous chunk
+ * untouched. After a successful publish, chunks that disappeared from the previous version are
+ * withdrawn through the new version; if the version store rejects a changed same-version replay,
+ * nothing is written. Document-version snapshots remain process-local until PostgreSQL persistence
+ * is implemented.
+ */
+public final class IngestService {
+
+    private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".md", ".markdown", ".txt");
+    private static final int MAX_CONTENT_BYTES = 2 * 1024 * 1024;
+
+    private final ParserClient parserClient;
+    private final ChunkIndexWriter indexWriter;
+    private final DocumentVersionStore versionStore;
+
+    public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter) {
+        this(parserClient, indexWriter, new InMemoryDocumentVersionStore());
+    }
+
+    public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
+                         DocumentVersionStore versionStore) {
+        this.parserClient = Objects.requireNonNull(parserClient, "parserClient");
+        this.indexWriter = Objects.requireNonNull(indexWriter, "indexWriter");
+        this.versionStore = Objects.requireNonNull(versionStore, "versionStore");
+    }
+
+    public void ingest(DocumentMetadata metadata, String filename, String content) {
+        Objects.requireNonNull(metadata, "metadata");
+        // Product-scoped retrieval is the only supported search mode today; documents without a
+        // product code can be accepted once free-text/general-knowledge retrieval is implemented.
+        if (metadata.productCode() == null) {
+            throw new IllegalArgumentException(
+                    "productCode is required for ingestion until general retrieval is supported");
+        }
+        requireText(filename, "filename");
+        requireText(content, "content");
+        requireSupportedExtension(filename);
+        requireContentSize(content);
+        long latestVersion = versionStore.latestVersion(metadata.documentId()).orElse(0);
+        if (metadata.version() < latestVersion) {
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_STALE,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " is older than the latest recorded version " + latestVersion);
+        }
+
+        List<ParsedChunk> parsed = validateChunks(parserClient.parse(
+                metadata.documentId(), filename, content));
+        List<IndexedChunk> chunks = parsed.stream()
+                .map(chunk -> toIndexedChunk(metadata, chunk))
+                .toList();
+        Set<String> currentChunkIds = chunks.stream()
+                .map(chunk -> chunk.hit().chunkId())
+                .collect(LinkedHashSet::new, Set::add, Set::addAll);
+
+        Optional<Set<String>> recordedSnapshot = versionStore.chunkIds(
+                metadata.documentId(), metadata.version());
+        if (recordedSnapshot.isPresent() && !recordedSnapshot.get().equals(currentChunkIds)) {
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_CONFLICT,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " was already published with a different chunk set");
+        }
+        Set<String> previousChunkIds = recordedSnapshot.isPresent() ? Set.of()
+                : versionStore.chunkIdsBefore(metadata.documentId(), metadata.version())
+                        .orElse(Set.of());
+        Set<String> removedChunkIds = new LinkedHashSet<>(previousChunkIds);
+        removedChunkIds.removeAll(currentChunkIds);
+
+        indexWriter.publishVersion(chunks);
+        for (String chunkId : removedChunkIds) {
+            indexWriter.withdraw(chunkId, metadata.version());
+        }
+        versionStore.record(metadata.documentId(), metadata.version(), currentChunkIds);
+    }
+
+    public void withdraw(String documentId, long version) {
+        requireText(documentId, "documentId");
+        if (version <= 0) {
+            throw new IllegalArgumentException("version must be positive");
+        }
+        Set<String> chunkIds = versionStore.chunkIds(documentId, version)
+                .orElseThrow(() -> new IngestException(
+                        IngestException.ERROR_CODE_VERSION_NOT_FOUND,
+                        "No recorded chunk snapshot for document " + documentId
+                                + " version " + version));
+        for (String chunkId : chunkIds) {
+            indexWriter.withdraw(chunkId, version);
+        }
+    }
+
+    private static void requireSupportedExtension(String filename) {
+        String name = filename.substring(Math.max(filename.lastIndexOf('/'),
+                filename.lastIndexOf('\\')) + 1);
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot).toLowerCase(Locale.ROOT);
+        if (!SUPPORTED_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("Supported extensions: .md, .markdown, .txt");
+        }
+    }
+
+    private static void requireContentSize(String content) {
+        if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CONTENT_BYTES) {
+            throw new IllegalArgumentException("Document exceeds the 2 MiB UTF-8 content limit");
+        }
+    }
+
+    private static List<ParsedChunk> validateChunks(List<ParsedChunk> chunks) {
+        if (chunks == null || chunks.isEmpty()) {
+            throw new IllegalArgumentException("Parser returned no chunks");
+        }
+        Set<String> ids = new HashSet<>();
+        for (ParsedChunk chunk : chunks) {
+            if (chunk == null) {
+                throw new IllegalArgumentException("Parser returned a null chunk");
+            }
+            requireText(chunk.chunkId(), "chunkId");
+            requireText(chunk.chunkType(), "chunkType");
+            requireText(chunk.sourceAnchor(), "sourceAnchor");
+            requireText(chunk.text(), "text");
+            if (!ids.add(chunk.chunkId())) {
+                throw new IllegalArgumentException("Duplicate chunk id: " + chunk.chunkId());
+            }
+        }
+        return chunks;
+    }
+
+    private static IndexedChunk toIndexedChunk(DocumentMetadata metadata, ParsedChunk chunk) {
+        String chunkId = metadata.documentId() + ":" + chunk.chunkId();
+        String anchor = sourceAnchor(chunk);
+        EvidenceHit hit = new EvidenceHit(chunkId, metadata.version(), anchor, chunk.text(),
+                metadata.productCode(), metadata.region(), metadata.channel(),
+                metadata.validFrom(), metadata.validUntil(), metadata.trustLevel());
+        return new IndexedChunk(hit, metadata.knowledgeSpace());
+    }
+
+    private static String sourceAnchor(ParsedChunk chunk) {
+        String headingPath = String.join("/", chunk.headingPath());
+        return headingPath.isBlank() ? chunk.sourceAnchor()
+                : headingPath + "#" + chunk.sourceAnchor();
+    }
+
+    private static void requireText(String value, String name) {
+        if (Objects.requireNonNull(value, name).isBlank()) {
+            throw new IllegalArgumentException(name + " must not be blank");
+        }
+    }
+}

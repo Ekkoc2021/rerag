@@ -112,16 +112,70 @@ def test_fenced_code_is_not_indexed(client):
     assert (chunk["headingPath"], chunk["text"]) == (["正文"], "规则")
 
 
-def test_chunk_ids_identify_document_path_and_position_not_version_or_text(client):
+def test_chunk_ids_track_content_across_versions_not_ordinal(client):
     def ids(text, doc="文档"):
         return [c["chunkId"] for c in chunks(client, text, document_id=doc)]
 
-    text = "# 手册\n说明\n\n说明"
-    original = ids(text)
-    assert len(set(original)) == 2
-    assert original == ids(text.replace("\n", "\r\n")) == ids(text.replace("说明", "正文"))
-    assert set(original).isdisjoint(ids(text, "另一个文档"))
-    assert set(original).isdisjoint(ids(text.replace("手册", "规则")))
+    v1 = "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL\n升级 | 45 GEL"
+    removed = "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL"
+    modified = "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL\n升级 | 60 GEL"
+    added = "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL\n升级 | 45 GEL\n新增 | 90 GEL"
+
+    v1_ids = ids(v1)
+    assert len(v1_ids) == len(set(v1_ids)) == 2
+    assert ids(v1.replace("\n", "\r\n")) == v1_ids
+    assert ids(removed) == [v1_ids[0]]
+    assert ids(modified)[0] == v1_ids[0] and ids(modified)[1] != v1_ids[1]
+    assert ids(added)[:2] == v1_ids and len(ids(added)) == 3
+    assert set(v1_ids).isdisjoint(ids(v1, "另一个文档"))
+    assert set(v1_ids).isdisjoint(ids(v1.replace("资费", "规则")))
+
+
+def test_chunk_id_normalizes_whitespace(client):
+    def ids(text):
+        return [c["chunkId"] for c in chunks(client, text, document_id="doc")]
+
+    assert ids("# 手册\n一行  两行") == ids("# 手册\n一行 两行")
+
+
+def test_duplicate_identical_chunks_get_unique_stable_occurrence_ids(client):
+    def chunks_for(text, filename="manual.md"):
+        return chunks(client, text, filename=filename)
+
+    duplicate_paragraphs = chunks_for("# 手册\n说明\n\n说明")
+    assert len(duplicate_paragraphs) == 2
+    assert [c["text"] for c in duplicate_paragraphs] == ["说明", "说明"]
+    assert len({c["chunkId"] for c in duplicate_paragraphs}) == 2
+    assert [c["chunkId"] for c in chunks_for("# 手册\n说明\n\n说明")] == [
+        c["chunkId"] for c in duplicate_paragraphs
+    ]
+
+    duplicate_rows = [
+        c for c in chunks_for(
+            "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL\n基础 | 30 GEL"
+        ) if c["chunkType"] == "TABLE_ROW"
+    ]
+    assert len(duplicate_rows) == 2
+    assert duplicate_rows[0]["text"] == duplicate_rows[1]["text"]
+    assert duplicate_rows[0]["chunkId"] != duplicate_rows[1]["chunkId"]
+
+    duplicate_qa = chunks_for(
+        "Q: 办理？\nA: 30 GEL\n\nQ: 办理？\nA: 30 GEL", filename="faq.txt"
+    )
+    assert len(duplicate_qa) == 2
+    assert duplicate_qa[0]["text"] == duplicate_qa[1]["text"]
+    assert duplicate_qa[0]["chunkId"] != duplicate_qa[1]["chunkId"]
+    assert [c["chunkId"] for c in chunks_for(
+        "Q: 办理？\nA: 30 GEL\n\nQ: 办理？\nA: 30 GEL", filename="faq.txt"
+    )] == [c["chunkId"] for c in duplicate_qa]
+
+
+def test_unchanged_v1_and_v2_content_keeps_identical_ids(client):
+    def ids(text):
+        return [c["chunkId"] for c in chunks(client, text, document_id="doc")]
+
+    text = "# 资费\n套餐 | 月费\n:---|---:\n基础 | 30 GEL\n基础 | 30 GEL"
+    assert ids(text) == ids(text.replace("\n", "\r\n"))
 
 
 @pytest.mark.parametrize("filename", ["price.pdf", "doc.docx", "a.md.exe", "no_extension"])

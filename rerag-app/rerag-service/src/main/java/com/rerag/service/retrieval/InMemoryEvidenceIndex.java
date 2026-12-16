@@ -1,8 +1,12 @@
 package com.rerag.service.retrieval;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Process-local exact-lookup reference. Each instance starts empty. */
@@ -13,17 +17,84 @@ public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkInde
     private record Entry(long version, IndexedChunk chunk) {}
 
     @Override
-    public synchronized void upsert(IndexedChunk chunk) {
+    public synchronized UpsertOutcome upsert(IndexedChunk chunk) {
         EvidenceHit hit = chunk.hit();
         Entry previous = byChunkId.get(hit.chunkId());
-        if (previous == null || hit.documentVersion() > previous.version()) {
+        if (previous == null) {
             byChunkId.put(hit.chunkId(), new Entry(hit.documentVersion(), chunk));
-            return;
+            return UpsertOutcome.CREATED;
+        }
+        if (hit.documentVersion() > previous.version()) {
+            byChunkId.put(hit.chunkId(), new Entry(hit.documentVersion(), chunk));
+            return UpsertOutcome.REPLACED;
         }
         if (hit.documentVersion() == previous.version() && previous.chunk() != null && !previous.chunk().equals(chunk)) {
             throw new IllegalArgumentException("Conflicting evidence for " + hit.chunkId() + " version " + hit.documentVersion());
         }
         // Stale writes, identical retries and replays at a tombstone's version are no-ops.
+        return UpsertOutcome.UNCHANGED;
+    }
+
+    @Override
+    public synchronized void publishVersion(List<IndexedChunk> chunks) {
+        Objects.requireNonNull(chunks, "chunks");
+        if (chunks.isEmpty()) {
+            return;
+        }
+        Map<String, Entry> planned = new HashMap<>();
+        Set<String> seen = new HashSet<>();
+        long version = validateVersion(chunks.get(0), seen);
+        planChunk(chunks.get(0), version, planned);
+        for (int index = 1; index < chunks.size(); index++) {
+            IndexedChunk chunk = chunks.get(index);
+            if (chunk == null) {
+                throw new IllegalArgumentException("chunks must not contain null");
+            }
+            if (chunk.hit().documentVersion() != version) {
+                throw new IllegalArgumentException("A version publish must contain one version");
+            }
+            if (!seen.add(chunk.hit().chunkId())) {
+                throw new IllegalArgumentException("Duplicate chunk id: " + chunk.hit().chunkId());
+            }
+            planChunk(chunk, version, planned);
+        }
+        planned.forEach(byChunkId::put);
+    }
+
+    private static long validateVersion(IndexedChunk chunk, Set<String> seen) {
+        if (chunk == null) {
+            throw new IllegalArgumentException("chunks must not contain null");
+        }
+        if (!seen.add(chunk.hit().chunkId())) {
+            throw new IllegalArgumentException("Duplicate chunk id: " + chunk.hit().chunkId());
+        }
+        return chunk.hit().documentVersion();
+    }
+
+    private void planChunk(IndexedChunk chunk, long version, Map<String, Entry> planned) {
+        String chunkId = chunk.hit().chunkId();
+        Entry previous = byChunkId.get(chunkId);
+        if (previous == null) {
+            planned.put(chunkId, new Entry(version, chunk));
+            return;
+        }
+        if (previous.chunk() == null) {
+            if (version <= previous.version()) {
+                throw new IllegalArgumentException("Withdrawn chunk " + chunkId
+                        + " can only be republished at a higher version");
+            }
+            planned.put(chunkId, new Entry(version, chunk));
+            return;
+        }
+        if (version > previous.version()) {
+            planned.put(chunkId, new Entry(version, chunk));
+            return;
+        }
+        if (version == previous.version() && !previous.chunk().equals(chunk)) {
+            throw new IllegalArgumentException("Conflicting evidence for " + chunkId
+                    + " version " + version);
+        }
+        // Identical retries and stale lower versions leave the stored entry untouched.
     }
 
     @Override
