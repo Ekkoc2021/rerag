@@ -1,5 +1,6 @@
 package com.rerag.service.ingest;
 
+import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
@@ -32,6 +33,15 @@ import java.util.Set;
  * same-version conflict raised while publishing is translated to
  * {@link IngestException#ERROR_CODE_VERSION_CONFLICT}; a replay of an already withdrawn version is
  * rejected with {@link IngestException#ERROR_CODE_VERSION_WITHDRAWN}.
+ *
+ * <p>Every change that actually mutates the index bumps the shared {@link KnowledgeEpoch} so cached
+ * answers produced from older evidence become misses. An idempotent replay reports
+ * {@code changed=false} and deliberately leaves the epoch untouched: nothing in the knowledge base
+ * changed, and bumping would needlessly discard warm cache entries.
+ *
+ * <p>The epoch is a required constructor argument on purpose. A convenience constructor that
+ * created a private epoch would silently fail to invalidate an answer cache that uses a different
+ * epoch instance, so callers must pass the same epoch used by the answer path.
  */
 public final class IngestService {
 
@@ -41,16 +51,14 @@ public final class IngestService {
     private final ParserClient parserClient;
     private final ChunkIndexWriter indexWriter;
     private final DocumentVersionStore versionStore;
-
-    public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter) {
-        this(parserClient, indexWriter, new InMemoryDocumentVersionStore());
-    }
+    private final KnowledgeEpoch knowledgeEpoch;
 
     public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
-                         DocumentVersionStore versionStore) {
+                         DocumentVersionStore versionStore, KnowledgeEpoch knowledgeEpoch) {
         this.parserClient = Objects.requireNonNull(parserClient, "parserClient");
         this.indexWriter = Objects.requireNonNull(indexWriter, "indexWriter");
         this.versionStore = Objects.requireNonNull(versionStore, "versionStore");
+        this.knowledgeEpoch = Objects.requireNonNull(knowledgeEpoch, "knowledgeEpoch");
     }
 
     public PublishResult ingest(DocumentMetadata metadata, String filename, String content) {
@@ -113,6 +121,11 @@ public final class IngestService {
                             + " conflicts with evidence already published for that version",
                     failure);
         }
+        if (changed) {
+            // The index now contains different evidence; invalidate before any later cleanup step
+            // can fail, so a half-completed call cannot leave a stale answer cacheable.
+            knowledgeEpoch.bump();
+        }
         for (String chunkId : removedChunkIds) {
             indexWriter.withdraw(chunkId, metadata.version());
         }
@@ -130,10 +143,17 @@ public final class IngestService {
                         IngestException.ERROR_CODE_VERSION_NOT_FOUND,
                         "No recorded chunk snapshot for document " + documentId
                                 + " version " + version));
-        for (String chunkId : chunkIds) {
-            indexWriter.withdraw(chunkId, version);
+        try {
+            for (String chunkId : chunkIds) {
+                indexWriter.withdraw(chunkId, version);
+            }
+            versionStore.markWithdrawn(documentId, version);
+        } finally {
+            // Even a withdrawal that fails midway may have removed some evidence, and the caller
+            // cannot rely on the version marker. Invalidate conservatively so no cached answer can
+            // outlive a partially applied withdrawal.
+            knowledgeEpoch.bump();
         }
-        versionStore.markWithdrawn(documentId, version);
     }
 
     private static void requireSupportedExtension(String filename) {

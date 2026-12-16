@@ -2,6 +2,8 @@ package com.rerag.service.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rerag.service.cache.AnswerCache;
+import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.retrieval.ChunkIndexWriter;
@@ -28,6 +30,8 @@ class LocalReasoningConfigTest {
                     assertThat(context).hasSingleBean(EvidenceRetriever.class);
                     assertThat(context).hasSingleBean(DocumentVersionStore.class);
                     assertThat(context).hasSingleBean(IngestService.class);
+                    assertThat(context).hasSingleBean(KnowledgeEpoch.class);
+                    assertThat(context).hasSingleBean(AnswerCache.class);
                 });
     }
 
@@ -41,6 +45,8 @@ class LocalReasoningConfigTest {
                     assertThat(context).doesNotHaveBean(EvidenceRetriever.class);
                     assertThat(context).doesNotHaveBean(DocumentVersionStore.class);
                     assertThat(context).doesNotHaveBean(IngestService.class);
+                    assertThat(context).doesNotHaveBean(KnowledgeEpoch.class);
+                    assertThat(context).doesNotHaveBean(AnswerCache.class);
                 });
     }
 

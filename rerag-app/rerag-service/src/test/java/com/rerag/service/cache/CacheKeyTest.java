@@ -1,0 +1,94 @@
+package com.rerag.service.cache;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.rerag.service.reasoning.ReasoningRequest;
+import com.rerag.service.reasoning.RequestScope;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class CacheKeyTest {
+
+    private static final Instant AS_OF = Instant.parse("2026-06-01T10:15:30Z");
+    private static final String PIPELINE = "pipeline-v1";
+
+    @Test
+    void normalizesQuestionWithNfkcCollapsedWhitespaceAndAsciiCaseFolding() {
+        CacheKey key = key("  ＡＢＣ \t套餐\n  价格  ", "A", "GE", "shop", AS_OF, 0,
+                Set.of("retail"));
+
+        assertThat(key.question()).isEqualTo("abc 套餐 价格");
+    }
+
+    @Test
+    void ignoresTheIterationOrderOfGrantedSpaces() {
+        CacheKey first = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail", "private"));
+        CacheKey second = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("private", "retail"));
+
+        assertThat(first).isEqualTo(second);
+        assertThat(first.grantedSpaces()).containsExactly("private", "retail");
+    }
+
+    @Test
+    void truncatesAsOfToItsUtcCalendarDate() {
+        CacheKey morning = key("价格", "A", "GE", "shop",
+                Instant.parse("2026-06-01T00:00:01Z"), 0, Set.of("retail"));
+        CacheKey evening = key("价格", "A", "GE", "shop",
+                Instant.parse("2026-06-01T23:59:59Z"), 0, Set.of("retail"));
+        CacheKey nextDay = key("价格", "A", "GE", "shop",
+                Instant.parse("2026-06-02T00:00:01Z"), 0, Set.of("retail"));
+
+        assertThat(morning).isEqualTo(evening);
+        assertThat(morning).isNotEqualTo(nextDay);
+    }
+
+    @Test
+    void separatesProductRegionAndChannel() {
+        CacheKey base = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail"));
+
+        assertThat(base).isNotEqualTo(key("价格", "B", "GE", "shop", AS_OF, 0,
+                Set.of("retail")));
+        assertThat(base).isNotEqualTo(key("价格", "A", "US", "shop", AS_OF, 0,
+                Set.of("retail")));
+        assertThat(base).isNotEqualTo(key("价格", "A", "GE", "online", AS_OF, 0,
+                Set.of("retail")));
+    }
+
+    @Test
+    void separatesKnowledgeEpochs() {
+        CacheKey before = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail"));
+        CacheKey after = key("价格", "A", "GE", "shop", AS_OF, 1, Set.of("retail"));
+
+        assertThat(before).isNotEqualTo(after);
+    }
+
+    @Test
+    void separatesPipelineVersions() {
+        CacheKey first = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail"));
+        CacheKey second = CacheKey.from(new ReasoningRequest("价格",
+                        new RequestScope("A", "GE", "shop", AS_OF, Set.of("retail"))), 0,
+                "pipeline-v2").orElseThrow();
+
+        assertThat(first).isNotEqualTo(second);
+    }
+
+    @Test
+    void requestsWithoutAProductCodeAreNotCacheable() {
+        ReasoningRequest request = new ReasoningRequest("价格",
+                new RequestScope(null, "GE", "shop", AS_OF, Set.of("retail")));
+
+        Optional<CacheKey> key = CacheKey.from(request, 0, PIPELINE);
+
+        assertThat(key).isEmpty();
+    }
+
+    private static CacheKey key(String question, String productCode, String region,
+                                String channel, Instant asOf, long epoch,
+                                Set<String> grantedSpaces) {
+        return CacheKey.from(new ReasoningRequest(question,
+                new RequestScope(productCode, region, channel, asOf, grantedSpaces)), epoch,
+                PIPELINE).orElseThrow();
+    }
+}

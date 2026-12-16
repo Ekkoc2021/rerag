@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.common.ReragException;
+import com.rerag.service.cache.InMemoryKnowledgeEpoch;
+import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
@@ -26,6 +28,21 @@ class IngestServiceTest {
     private static final Instant AS_OF = Instant.parse("2026-02-01T00:00:00Z");
     private static final DocumentMetadata V1 = metadata(1);
     private static final DocumentMetadata V2 = metadata(2);
+    private final InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
+
+    private IngestService service(ParserClient parser, ChunkIndexWriter writer) {
+        return service(parser, writer, new InMemoryDocumentVersionStore());
+    }
+
+    private IngestService service(ParserClient parser, ChunkIndexWriter writer,
+                                  DocumentVersionStore store) {
+        return service(parser, writer, store, epoch);
+    }
+
+    private static IngestService service(ParserClient parser, ChunkIndexWriter writer,
+                                         DocumentVersionStore store, KnowledgeEpoch epoch) {
+        return new IngestService(parser, writer, store, epoch);
+    }
 
     @Test
     void ingestsParserChunksWithMetadataAndPreservesWhitespaceSchemeContent() {
@@ -43,7 +60,7 @@ class IngestServiceTest {
         };
         RecordingWriter writer = new RecordingWriter();
 
-        new IngestService(parser, writer, new InMemoryDocumentVersionStore())
+        service(parser, writer, new InMemoryDocumentVersionStore())
                 .ingest(V1, "manual.md", content);
 
         assertThat(receivedContent.get()).isEqualTo(content);
@@ -67,7 +84,7 @@ class IngestServiceTest {
             return List.of(chunk("c1", "正文"));
         };
 
-        assertThatThrownBy(() -> new IngestService(parser, writer, new InMemoryDocumentVersionStore())
+        assertThatThrownBy(() -> service(parser, writer, new InMemoryDocumentVersionStore())
                 .ingest(metadata, "manual.md", "正文"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("productCode");
@@ -84,7 +101,7 @@ class IngestServiceTest {
         RecordingWriter writer = new RecordingWriter();
         InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
 
-        assertThatThrownBy(() -> new IngestService(parser, writer, store)
+        assertThatThrownBy(() -> service(parser, writer, store)
                 .ingest(V1, "manual.md", "正文"))
                 .isInstanceOf(ParserClientException.class);
         assertThat(writer.published).isEmpty();
@@ -121,7 +138,7 @@ class IngestServiceTest {
             parserCalls.incrementAndGet();
             return List.of(chunk("c1", "正文"));
         };
-        IngestService service = new IngestService(parser, new RecordingWriter(),
+        IngestService service = service(parser, new RecordingWriter(),
                 new InMemoryDocumentVersionStore());
 
         assertThatThrownBy(() -> service.ingest(null, "manual.md", "正文"))
@@ -154,7 +171,7 @@ class IngestServiceTest {
             parserCalls.incrementAndGet();
             return List.of(chunk("c1", "正文"));
         };
-        IngestService service = new IngestService(parser, new RecordingWriter(),
+        IngestService service = service(parser, new RecordingWriter(),
                 new InMemoryDocumentVersionStore());
 
         service.ingest(V1, "MANUAL.MD", "正文");
@@ -170,7 +187,7 @@ class IngestServiceTest {
         InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
         ParserClient parser = (documentId, filename, content) ->
                 List.of(chunk("c1", "30 GEL"));
-        IngestService service = new IngestService(parser, index, store);
+        IngestService service = service(parser, index, store);
 
         service.ingest(V1, "manual.md", "正文");
         service.ingest(V1, "manual.md", "正文");
@@ -187,7 +204,7 @@ class IngestServiceTest {
             String id = content.contains("30 GEL") ? "base-30" : "base-60";
             return List.of(new ParsedChunk(id, "PARAGRAPH", List.of(), content, "L1-L1"));
         };
-        IngestService service = new IngestService(parser, index, store);
+        IngestService service = service(parser, index, store);
         service.ingest(V1, "manual.md", "base:30 GEL");
 
         assertThatThrownBy(() -> service.ingest(V1, "manual.md", "base:60 GEL"))
@@ -204,7 +221,7 @@ class IngestServiceTest {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         ParserClient parser = (documentId, filename, content) ->
                 List.of(chunk("c1", content));
-        IngestService service = new IngestService(parser, index, new InMemoryDocumentVersionStore());
+        IngestService service = service(parser, index, new InMemoryDocumentVersionStore());
         service.ingest(V1, "manual.md", "10 GEL");
         assertThat(search(index)).extracting(EvidenceHit::text).containsExactly("10 GEL");
 
@@ -217,7 +234,7 @@ class IngestServiceTest {
     void versionLowerThanTheRecordedLatestIsRejectedWithoutChangingTheIndex() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
-        IngestService service = new IngestService(linesParser(), index, store);
+        IngestService service = service(linesParser(), index, store);
         service.ingest(V1, "manual.md", "base:基础 30 GEL\nupgrade:升级 45 GEL");
         service.ingest(metadata(3), "manual.md", "base:基础 30 GEL\nnew:新增");
 
@@ -236,7 +253,7 @@ class IngestServiceTest {
     @Test
     void versionSnapshotWithdrawsRowsDeletedFromTheNewVersion() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService(linesParser(), index,
+        IngestService service = service(linesParser(), index,
                 new InMemoryDocumentVersionStore());
 
         service.ingest(V1, "manual.md", "base:基础 30 GEL\nupgrade:升级 45 GEL");
@@ -251,7 +268,7 @@ class IngestServiceTest {
     @Test
     void unchangedRowKeepsItsChunkIdAndIdWhileAddedOrModifiedRowsTakeEffect() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService(linesParser(), index,
+        IngestService service = service(linesParser(), index,
                 new InMemoryDocumentVersionStore());
         service.ingest(V1, "manual.md", "base:基础 30 GEL\nupgrade:升级 45 GEL");
 
@@ -268,7 +285,7 @@ class IngestServiceTest {
     void atomicPublishFailureKeepsEntireOldVersionAndHealthyRetryAppliesTheNewVersion() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
-        IngestService service = new IngestService(linesParser(), index, store);
+        IngestService service = service(linesParser(), index, store);
         service.ingest(V1, "manual.md", "base:基础 30 GEL\nupgrade:升级 45 GEL");
         // A pre-existing version-2 row with product B conflicts with the incoming product-A
         // chunk, but is not visible to the product-A search used below.
@@ -297,11 +314,11 @@ class IngestServiceTest {
     void withdrawWorksFromANewServiceInstanceUsingTheSharedVersionStore() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
-        IngestService publisher = new IngestService(linesParser(), index, store);
+        IngestService publisher = service(linesParser(), index, store);
         publisher.ingest(V1, "manual.md", "base:基础 30 GEL\nupgrade:升级 45 GEL");
         assertThat(search(index)).hasSize(2);
 
-        IngestService restarted = new IngestService(linesParser(), index, store);
+        IngestService restarted = service(linesParser(), index, store);
         restarted.withdraw("doc-7", 1);
 
         assertThat(search(index)).isEmpty();
@@ -310,7 +327,7 @@ class IngestServiceTest {
     @Test
     void parserTextDifferenceAtSameVersionIsAVersionConflict() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService((documentId, filename, content) ->
+        IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
         service.ingest(V1, "manual.md", "30 GEL");
 
@@ -325,7 +342,7 @@ class IngestServiceTest {
     @Test
     void idempotentReplayReportsUnchangedAndNewVersionReportsChanged() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService((documentId, filename, content) ->
+        IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
 
         PublishResult first = service.ingest(V1, "manual.md", "30 GEL");
@@ -342,7 +359,7 @@ class IngestServiceTest {
     @Test
     void replayingAnOlderWithdrawnVersionReportsWithdrawnBeforeStale() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService((documentId, filename, content) ->
+        IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
         service.ingest(V1, "manual.md", "30 GEL");
         service.ingest(V2, "manual.md", "30 GEL");
@@ -357,7 +374,7 @@ class IngestServiceTest {
     @Test
     void metadataOnlyChangeAtSameVersionIsAVersionConflict() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService((documentId, filename, content) ->
+        IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
         DocumentMetadata otherRegion = new DocumentMetadata("doc-7", 1, "retail",
                 TrustLevel.OFFICIAL, "A", "US", "shop", FROM, UNTIL);
@@ -374,7 +391,7 @@ class IngestServiceTest {
     @Test
     void withdrawnVersionCannotBePublishedAgainAtTheSameVersion() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService((documentId, filename, content) ->
+        IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
         service.ingest(V1, "manual.md", "30 GEL");
         service.withdraw("doc-7", 1);
@@ -391,7 +408,7 @@ class IngestServiceTest {
     @Test
     void withdrawRejectsUnknownVersionInsteadOfUsingDocumentIdAsChunkId() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
-        IngestService service = new IngestService(linesParser(), index,
+        IngestService service = service(linesParser(), index,
                 new InMemoryDocumentVersionStore());
 
         assertThatThrownBy(() -> service.withdraw("doc-7", 9))
@@ -403,16 +420,47 @@ class IngestServiceTest {
 
     @Test
     void withdrawValidatesArguments() {
-        IngestService service = new IngestService(linesParser(), new RecordingWriter(),
+        IngestService service = service(linesParser(), new RecordingWriter(),
                 new InMemoryDocumentVersionStore());
         assertThatThrownBy(() -> service.withdraw(" ", 1)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.withdraw("doc-7", 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.withdraw(null, 1)).isInstanceOf(NullPointerException.class);
     }
 
+    @Test
+    void changedPublishBumpsTheKnowledgeEpochButAnIdempotentReplayDoesNot() {
+        InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
+        IngestService service = service((documentId, filename, content) ->
+                List.of(chunk("c1", content)), new RecordingWriter(),
+                new InMemoryDocumentVersionStore(), epoch);
+
+        service.ingest(V1, "manual.md", "30 GEL");
+        assertThat(epoch.current()).isEqualTo(1);
+
+        service.ingest(V1, "manual.md", "30 GEL");
+        assertThat(epoch.current()).isEqualTo(1);
+
+        service.ingest(V2, "manual.md", "30 GEL");
+        assertThat(epoch.current()).isEqualTo(2);
+    }
+
+    @Test
+    void withdrawBumpsTheKnowledgeEpoch() {
+        InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = service(linesParser(), index,
+                new InMemoryDocumentVersionStore(), epoch);
+        service.ingest(V1, "manual.md", "base:基础 30 GEL");
+        assertThat(epoch.current()).isEqualTo(1);
+
+        service.withdraw("doc-7", 1);
+
+        assertThat(epoch.current()).isEqualTo(2);
+    }
+
     private static void ingest(ParserClient parser, ChunkIndexWriter writer,
                                DocumentMetadata metadata, String filename, String content) {
-        new IngestService(parser, writer, new InMemoryDocumentVersionStore())
+        service(parser, writer, new InMemoryDocumentVersionStore(), new InMemoryKnowledgeEpoch())
                 .ingest(metadata, filename, content);
     }
 

@@ -1,5 +1,9 @@
 package com.rerag.service.config;
 
+import com.rerag.service.cache.AnswerCache;
+import com.rerag.service.cache.InMemoryAnswerCache;
+import com.rerag.service.cache.InMemoryKnowledgeEpoch;
+import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.InMemoryDocumentCatalog;
@@ -15,6 +19,7 @@ import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.InMemoryEvidenceIndex;
 import com.rerag.service.retrieval.RetrievalSourceAware;
 import com.rerag.service.retrieval.UpsertOutcome;
+import java.time.Clock;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -32,13 +37,32 @@ import org.springframework.context.annotation.Configuration;
  * <p>Both adapters share one {@link InMemoryEvidenceIndex} and expose it through
  * {@link RetrievalSourceAware}; the startup consistency check rejects a configuration that
  * replaces only one of them.
+ *
+ * <p>The same mode also wires the process-local verified-answer cache and its knowledge epoch.
+ * They are development-only, die with the process, and are intentionally not a durable store.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "rerag.retrieval", name = "mode", havingValue = "memory")
 public class LocalReasoningConfig {
 
+    private static final int ANSWER_CACHE_MAX_ENTRIES = 1_000;
+
     /** One process-local index shared by the ingest writer and the online retriever. */
     private final InMemoryEvidenceIndex evidenceIndex = new InMemoryEvidenceIndex();
+
+    @Bean
+    @ConditionalOnMissingBean
+    public KnowledgeEpoch knowledgeEpoch() {
+        return new InMemoryKnowledgeEpoch();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AnswerCache answerCache(KnowledgeEpoch knowledgeEpoch,
+                                   ObjectProvider<Clock> clock) {
+        return new InMemoryAnswerCache(ANSWER_CACHE_MAX_ENTRIES, knowledgeEpoch,
+                clock.getIfAvailable(Clock::systemUTC));
+    }
 
     @Bean
     @ConditionalOnMissingBean(ChunkIndexWriter.class)
@@ -68,11 +92,12 @@ public class LocalReasoningConfig {
     @ConditionalOnMissingBean(IngestService.class)
     public IngestService ingestService(ObjectProvider<ParserClient> parserClient,
                                        ChunkIndexWriter indexWriter,
-                                       DocumentVersionStore versionStore) {
+                                       DocumentVersionStore versionStore,
+                                       KnowledgeEpoch knowledgeEpoch) {
         // The parser is optional so the application can start without ingestion configured; using
         // ingest then fails closed instead of silently dropping a document.
         return new IngestService(parserClient.getIfAvailable(LocalReasoningConfig::unconfiguredParser),
-                indexWriter, versionStore);
+                indexWriter, versionStore, knowledgeEpoch);
     }
 
     private static ParserClient unconfiguredParser() {

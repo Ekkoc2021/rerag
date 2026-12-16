@@ -1,5 +1,7 @@
 package com.rerag.boot.api;
 
+import com.rerag.service.cache.CachedAnswer;
+import com.rerag.service.reasoning.ReasoningOutcome;
 import com.rerag.service.reasoning.ReasoningResult;
 import com.rerag.service.reasoning.RefusalReason;
 import com.rerag.service.reasoning.prompt.PromptText;
@@ -10,6 +12,9 @@ import java.util.List;
  * Public answers use citation numbers that follow the returned citation list, citation text uses
  * the same truncated view as generation/verification, refusal details are either a stable code or
  * a bounded model reason, and degradation reasons are stable lower-case codes.
+ *
+ * <p>{@link #toCachedResponse(CachedAnswer)} maps a stored verified answer with {@code cached=true}
+ * and no reasoning metadata because the graph did not run.
  */
 public final class AnswerResponseMapper {
 
@@ -31,8 +36,23 @@ public final class AnswerResponseMapper {
                 result.degraded(),
                 publicDegradationReason(result.degraded(), result.degradationReason()),
                 result.rounds(),
+                false,
                 result.answer(),
                 result.refusalDetail());
+    }
+
+    /**
+     * Maps a cache entry back to the wire envelope. The entry already holds the public answer text
+     * and citation view, so no marker rewrite is repeated. There is no original pre-sanitised
+     * detail to retain for audit.
+     */
+    public AnswerResponse toCachedResponse(CachedAnswer cached) {
+        List<AnswerResponse.Citation> citations = cached.citations().stream()
+                .map(citation -> new AnswerResponse.Citation(citation.chunkId(),
+                        citation.documentVersion(), citation.sourceAnchor(), citation.text()))
+                .toList();
+        return new AnswerResponse(ReasoningOutcome.ANSWER_READY.name(), cached.answer(), citations,
+                null, null, false, null, 0, true, null, null);
     }
 
     private static String publicRefusalDetail(ReasoningResult result) {

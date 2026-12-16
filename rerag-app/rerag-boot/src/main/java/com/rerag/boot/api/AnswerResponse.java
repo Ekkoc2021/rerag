@@ -11,10 +11,16 @@ import java.util.Objects;
  *
  * <p>{@code originalAnswer} and {@code originalRefusalDetail} retain the pre-sanitised values for
  * server-side audit. They are deliberately excluded from JSON.
+ *
+ * <p>{@code cached} is a JSON contract addition: {@code true} means the response was served from
+ * the verified-answer cache without running the reasoning graph or calling the model. When it is
+ * true, {@code rounds} is zero because no reasoning run happened; the answer and citation list are
+ * byte-for-byte the values that were cached. It is {@code false} for every freshly computed
+ * response, including refusals and degraded answers.
  */
 public record AnswerResponse(String outcome, String answer, List<Citation> citations,
                              String refusalReason, String refusalDetail, boolean degraded,
-                             String degradationReason, int rounds,
+                             String degradationReason, int rounds, boolean cached,
                              @JsonIgnore String originalAnswer,
                              @JsonIgnore String originalRefusalDetail) {
 

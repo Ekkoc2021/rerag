@@ -3,12 +3,15 @@ package com.rerag.boot.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
@@ -56,6 +59,7 @@ import org.springframework.web.context.WebApplicationContext;
         "RERAG_LLM_CHAT_MODEL=synthetic-chat",
         "RERAG_LLM_EMBEDDING_MODEL=synthetic-embedding",
         "rerag.identity.users.alice=retail",
+        "rerag.identity.users.bob=private",
         "rerag.retrieval.mode=memory"
 })
 @Import(AnswerApiIntegrationTest.FixedClockConfig.class)
@@ -69,6 +73,9 @@ class AnswerApiIntegrationTest {
     @Autowired
     private ChunkIndexWriter chunkIndexWriter;
 
+    @Autowired
+    private AnswerCache answerCache;
+
     @MockitoBean
     private ChatModel chatModel;
 
@@ -76,6 +83,8 @@ class AnswerApiIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        // The cache lives for the whole Spring context; isolate every test's questions and seeds.
+        answerCache.invalidateAll();
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
     }
 
@@ -99,6 +108,7 @@ class AnswerApiIntegrationTest {
                 .andExpect(jsonPath("$.degraded").value(false))
                 .andExpect(jsonPath("$.degradationReason").doesNotExist())
                 .andExpect(jsonPath("$.rounds").value(1))
+                .andExpect(jsonPath("$.cached").value(false))
                 .andExpect(jsonPath("$.citations[0].productCode").doesNotExist())
                 .andExpect(jsonPath("$.citations[0].region").doesNotExist())
                 .andExpect(jsonPath("$.citations[0].channel").doesNotExist())
@@ -114,6 +124,98 @@ class AnswerApiIntegrationTest {
 
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(body).doesNotContain("grantedSpaces", "validFrom", "validUntil");
+    }
+
+    @Test
+    void servesASecondIdenticalRequestFromTheCacheWithoutCallingTheModel() throws Exception {
+        seed("cache-current", "retail", "CACHE", "shop", "营业厅办理 CACHE 套餐当前资费 30 GEL");
+        scriptModel(plan("CACHE"), sufficient("e1"),
+                answerJson("营业厅办理 CACHE 套餐需要 30 GEL [e1]。", "e1"));
+
+        MvcResult first = answer(USER, request("CACHE 套餐在营业厅办理多少钱？", "CACHE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.cached").value(false))
+                .andExpect(jsonPath("$.answer").value("营业厅办理 CACHE 套餐需要 30 GEL [1]。"))
+                .andExpect(jsonPath("$.citations[0].chunkId").value("cache-current"))
+                .andReturn();
+
+        MvcResult second = answer(USER, request("CACHE 套餐在营业厅办理多少钱？", "CACHE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.cached").value(true))
+                .andExpect(jsonPath("$.answer").value("营业厅办理 CACHE 套餐需要 30 GEL [1]。"))
+                .andExpect(jsonPath("$.citations[0].chunkId").value("cache-current"))
+                .andExpect(jsonPath("$.citations[0].text").value("营业厅办理 CACHE 套餐当前资费 30 GEL"))
+                .andExpect(jsonPath("$.rounds").value(0))
+                .andReturn();
+
+        String firstBody = first.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String secondBody = second.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<String>read(secondBody, "$.answer"))
+                .isEqualTo(JsonPath.<String>read(firstBody, "$.answer"));
+        assertThat(JsonPath.<List<String>>read(secondBody, "$.citations[*].chunkId"))
+                .isEqualTo(JsonPath.<List<String>>read(firstBody, "$.citations[*].chunkId"));
+        assertThat(secondBody).doesNotContain("originalAnswer", "originalRefusalDetail");
+        verify(chatModel, times(3)).call(any(Prompt.class));
+    }
+
+    @Test
+    void doesNotShareCachedAnswersAcrossDifferentGrantedSpaces() throws Exception {
+        seed("retail-grant", "retail", "GRA", "shop", "零售价 30 GEL");
+        seed("private-grant", "private", "GRA", "shop", "私有价 99 GEL");
+        scriptModel(plan("GRA"), sufficient("e1"), answerJson("零售价 30 GEL [e1]。", "e1"),
+                plan("GRA"), sufficient("e1"), answerJson("私有价 99 GEL [e1]。", "e1"));
+
+        answer(USER, request("GRA 套餐在营业厅办理多少钱？", "GRA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false))
+                .andExpect(jsonPath("$.citations[0].chunkId").value("retail-grant"));
+
+        answer("bob", request("GRA 套餐在营业厅办理多少钱？", "GRA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false))
+                .andExpect(jsonPath("$.citations[0].chunkId").value("private-grant"));
+
+        verify(chatModel, times(6)).call(any(Prompt.class));
+    }
+
+    @Test
+    void doesNotShareCachedAnswersAcrossDifferentAsOfDates() throws Exception {
+        seed("date-current", "retail", "DATE", "shop", "30 GEL");
+        scriptModel(plan("DATE"), sufficient("e1"), answerJson("需要 30 GEL [e1]。", "e1"),
+                plan("DATE"), sufficient("e1"), answerJson("需要 30 GEL [e1]。", "e1"));
+
+        answer(USER, requestWithAsOf("DATE 套餐在营业厅办理多少钱？", "DATE",
+                "2026-05-31T12:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false));
+
+        answer(USER, requestWithAsOf("DATE 套餐在营业厅办理多少钱？", "DATE",
+                "2026-06-01T12:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cached").value(false));
+
+        verify(chatModel, times(6)).call(any(Prompt.class));
+    }
+
+    @Test
+    void refusalsAreNotCachedAndCallTheModelAgain() throws Exception {
+        scriptModel(plan("NONE"), unanswerable("知识库中没有该套餐的营业厅资费"),
+                plan("NONE"), unanswerable("知识库中没有该套餐的营业厅资费"));
+
+        answer(USER, request("NONE 套餐在营业厅办理多少钱？", "NONE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("REFUSED"))
+                .andExpect(jsonPath("$.cached").value(false));
+
+        answer(USER, request("NONE 套餐在营业厅办理多少钱？", "NONE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("REFUSED"))
+                .andExpect(jsonPath("$.cached").value(false));
+
+        assertThat(answerCache.size()).isZero();
+        verify(chatModel, times(4)).call(any(Prompt.class));
     }
 
     @Test
@@ -418,6 +520,11 @@ class AnswerApiIntegrationTest {
     private static String request(String question, String productCode) {
         return "{\"question\":\"" + question + "\",\"productCode\":\"" + productCode
                 + "\",\"region\":\"GE\",\"channel\":\"shop\"}";
+    }
+
+    private static String requestWithAsOf(String question, String productCode, String asOf) {
+        return "{\"question\":\"" + question + "\",\"productCode\":\"" + productCode
+                + "\",\"region\":\"GE\",\"channel\":\"shop\",\"asOf\":\"" + asOf + "\"}";
     }
 
     private static String plan(String productCode) {

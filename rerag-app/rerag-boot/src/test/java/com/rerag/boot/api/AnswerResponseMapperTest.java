@@ -2,6 +2,7 @@ package com.rerag.boot.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rerag.service.cache.CachedAnswer;
 import com.rerag.service.reasoning.Assessment;
 import com.rerag.service.reasoning.ReasoningOutcome;
 import com.rerag.service.reasoning.ReasoningResult;
@@ -34,6 +35,26 @@ class AnswerResponseMapperTest {
         assertThat(response.citations()).containsExactly(
                 new AnswerResponse.Citation("b", 1, "anchor/b", "30 GEL"));
         assertThat(response.originalAnswer()).isEqualTo("价格是 30 GEL [e2]。");
+        assertThat(response.cached()).isFalse();
+    }
+
+    @Test
+    void mapsACachedAnswerWithTheCacheFlagAndWithoutReasoningMetadata() {
+        CachedAnswer cached = new CachedAnswer("价格是 30 GEL [1]。",
+                List.of(new CachedAnswer.Citation("b", 1, "anchor/b", "30 GEL")),
+                Instant.parse("2026-06-01T00:00:00Z"));
+
+        AnswerResponse response = mapper.toCachedResponse(cached);
+
+        assertThat(response.outcome()).isEqualTo("ANSWER_READY");
+        assertThat(response.answer()).isEqualTo("价格是 30 GEL [1]。");
+        assertThat(response.citations()).containsExactly(
+                new AnswerResponse.Citation("b", 1, "anchor/b", "30 GEL"));
+        assertThat(response.cached()).isTrue();
+        assertThat(response.degraded()).isFalse();
+        assertThat(response.rounds()).isZero();
+        assertThat(response.refusalReason()).isNull();
+        assertThat(response.refusalDetail()).isNull();
     }
 
     @Test
