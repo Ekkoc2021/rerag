@@ -10,8 +10,9 @@ import jakarta.validation.constraints.Size;
 /**
  * Public body for {@code POST /api/v1/knowledge-bases/{knowledgeBaseId}/documents}. The knowledge
  * space is taken from the path; an optional {@code knowledgeSpace} is accepted only to detect a
- * mismatch and can never widen the authorization scope. Content limits and the supported extension
- * list are enforced by {@code IngestService}, which owns ingestion policy.
+ * mismatch and can never widen the authorization scope. Exactly one of {@code content} (Markdown
+ * and plain text) or {@code contentBase64} (PDF) must be supplied; the parser and ingestion layers
+ * enforce content limits and supported extensions.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DocumentUploadRequest(
@@ -23,8 +24,8 @@ public record DocumentUploadRequest(
         @NotBlank(message = "must not be blank")
         @Size(max = 255, message = "must be at most 255 characters")
         String filename,
-        @NotBlank(message = "must not be blank")
         String content,
+        String contentBase64,
         @NotNull(message = "must be provided")
         @Positive(message = "must be positive")
         Long version,

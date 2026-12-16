@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -177,6 +178,141 @@ class HttpParserClientTest {
                 .isInstanceOf(ParserClientException.class)
                 .extracting(exception -> ((ParserClientException) exception).getCode())
                 .isEqualTo(ParserClientException.ERROR_CODE_RESPONSE);
+
+        server.verify();
+    }
+
+    @Test
+    void postsPdfToChunkPdfEndpointWithStandardBase64AndMapsChunks() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var client = new HttpParserClient(builder, BASE_URL, "secret-token");
+        byte[] pdf = new byte[120];
+        for (int i = 0; i < pdf.length; i++) {
+            pdf[i] = (byte) (i * 7);
+        }
+        String encoded = Base64.getEncoder().encodeToString(pdf);
+        assertThat(encoded).doesNotContain("\n", "\r");
+
+        server.expect(requestTo("http://parser.local/internal/v1/chunk-pdf"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("X-Internal-Token", "secret-token"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {
+                          "documentId": "doc-7",
+                          "filename": "manual.PDF",
+                          "contentBase64": "%s"
+                        }
+                        """.formatted(encoded), true))
+                .andRespond(withSuccess("""
+                        {
+                          "documentId": "doc-7",
+                          "chunks": [
+                            {
+                              "chunkId": "p1-1",
+                              "ordinal": 1,
+                              "headingPath": ["Travel", "Hotels"],
+                              "chunkType": "PARAGRAPH",
+                              "text": "Q: Book?\\nA: Yes.",
+                              "sourceAnchor": "p1-L3-L4"
+                            }
+                          ]
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        List<ParsedChunk> chunks = client.parsePdf("doc-7", "manual.PDF", pdf);
+
+        server.verify();
+        assertThat(chunks).containsExactly(new ParsedChunk("p1-1", "PARAGRAPH",
+                List.of("Travel", "Hotels"), "Q: Book?\nA: Yes.", "p1-L3-L4"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401, 413, 415})
+    void pdfPermanentInputErrorsKeepHttpStatusAndAreNotRetryable(int status) {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var client = new HttpParserClient(builder, BASE_URL, "secret-token");
+        server.expect(requestTo("http://parser.local/internal/v1/chunk-pdf"))
+                .andRespond(withStatus(HttpStatus.valueOf(status)));
+
+        assertThatThrownBy(() -> client.parsePdf("doc-7", "manual.pdf", new byte[] {1, 2, 3}))
+                .isInstanceOf(ParserClientException.class)
+                .hasMessageContaining(String.valueOf(status))
+                .satisfies(exception -> {
+                    ParserClientException parserException = (ParserClientException) exception;
+                    assertThat(parserException.getCode())
+                            .isEqualTo(ParserClientException.ERROR_CODE_HTTP);
+                    assertThat(parserException.getHttpStatus()).isEqualTo(status);
+                    assertThat(parserException.isRetryable()).isFalse();
+                });
+
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {429, 500, 502, 503})
+    void pdfRetryableHttpFailuresKeepHttpStatusAndAreRetryable(int status) {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var client = new HttpParserClient(builder, BASE_URL, "secret-token");
+        server.expect(requestTo("http://parser.local/internal/v1/chunk-pdf"))
+                .andRespond(withStatus(HttpStatus.valueOf(status)));
+
+        assertThatThrownBy(() -> client.parsePdf("doc-7", "manual.pdf", new byte[] {1, 2, 3}))
+                .isInstanceOf(ParserClientException.class)
+                .satisfies(exception -> {
+                    ParserClientException parserException = (ParserClientException) exception;
+                    assertThat(parserException.getCode())
+                            .isEqualTo(ParserClientException.ERROR_CODE_HTTP);
+                    assertThat(parserException.getHttpStatus()).isEqualTo(status);
+                    assertThat(parserException.isRetryable()).isTrue();
+                });
+
+        server.verify();
+    }
+
+    @Test
+    void pdfConnectionFailureMapsToRetryableUnavailableError() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var client = new HttpParserClient(builder, BASE_URL, "secret-token");
+        server.expect(requestTo("http://parser.local/internal/v1/chunk-pdf"))
+                .andRespond(withException(new IOException("connection refused")));
+
+        assertThatThrownBy(() -> client.parsePdf("doc-7", "manual.pdf", new byte[] {1, 2, 3}))
+                .isInstanceOf(ParserClientException.class)
+                .satisfies(exception -> {
+                    ParserClientException parserException = (ParserClientException) exception;
+                    assertThat(parserException.getCode())
+                            .isEqualTo(ParserClientException.ERROR_CODE_UNAVAILABLE);
+                    assertThat(parserException.getHttpStatus()).isNull();
+                    assertThat(parserException.isRetryable()).isTrue();
+                });
+
+        server.verify();
+    }
+
+    @Test
+    void pdfResponseForAnotherDocumentIsRejectedAsPermanentResponseError() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        var client = new HttpParserClient(builder, BASE_URL, "secret-token");
+        server.expect(requestTo("http://parser.local/internal/v1/chunk-pdf"))
+                .andRespond(withSuccess("""
+                        {"documentId":"other-doc","chunks":[]}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.parsePdf("doc-7", "manual.pdf", new byte[] {1, 2, 3}))
+                .isInstanceOf(ParserClientException.class)
+                .satisfies(exception -> {
+                    ParserClientException parserException = (ParserClientException) exception;
+                    assertThat(parserException.getCode())
+                            .isEqualTo(ParserClientException.ERROR_CODE_RESPONSE);
+                    assertThat(parserException.getHttpStatus()).isNull();
+                    assertThat(parserException.isRetryable()).isFalse();
+                });
 
         server.verify();
     }

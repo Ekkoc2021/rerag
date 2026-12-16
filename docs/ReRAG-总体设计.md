@@ -484,7 +484,7 @@ Wiki 同步  ──►  ②解析与切分 ───────────► 
 
 知识库管理（当前实现，默认关闭，设置 `rerag.document-api.enabled=true` 开启）：
 
-- `POST /api/v1/knowledge-bases/{id}/documents`：上传 Markdown/纯文本，带文档 ID、版本、产品、地区、渠道、有效期和权威级别；成功返回文档、版本和切片数。
+- `POST /api/v1/knowledge-bases/{id}/documents`：上传 Markdown/纯文本（`content`）或 PDF（`contentBase64`，标准 Base64），带文档 ID、版本、产品、地区、渠道、有效期和权威级别；成功返回文档、版本和切片数。`content` 与 `contentBase64` 二选一，与扩展名不匹配返回 400；解码或文本超过 2 MiB、解析服务返回 413 都返回 413。PDF 切片锚点带页码，如 `p1-L4`；疑似扫描页由解析服务返回 400。
 - `GET /api/v1/knowledge-bases/{id}/documents`：列出该空间最新版本的文档。
 - `GET /api/v1/documents/{documentId}?version=`：查看文档元数据。
 - `DELETE /api/v1/documents/{documentId}?version=`：不带版本整篇删除，带版本只撤该版本；删除最新版本且还有旧版本时拒绝，要求先整篇删除。
@@ -598,9 +598,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第十二个提交：问答轨迹与指标。每次 200 响应带 `traceId`，覆盖回答、缓存命中、拒答、转人工和降级；轨迹问题先脱敏手机号、证件号、邮箱，再截断到 500 码点；`GET /api/v1/traces/{id}` 仅本人可查，别人与不存在同为 404；轨迹存储故障不影响回答并单独计数；Micrometer 记录请求、缓存、按原因拒答、降级、未授权、错误、轨迹失败和耗时。
 
-第十三个功能（待提交）：Python 侧 PDF 解析。`POST /internal/v1/chunk-pdf` 接收 Base64 编码的 PDF，解码上限 2 MiB、最多 100 页；按字号和粗体识别标题层级，普通行聚合成段落，有框线表格逐行输出并带表头和“表名/适用条件”；锚点为 `p{页}-L{行}`，跨页不合并段落；疑似扫描页（图片并集覆盖 ≥ 50% 且可选文字 < 200 字符）整文返回 400 并说明需 OCR；只有标题的 PDF 保留带锚点的文本；表外文字恰好进入正文一次。当前 Python 70 个测试通过。Java 上传接口尚未接入 PDF，Office 也不支持。
+第十三个提交：Python 侧 PDF 解析。`POST /internal/v1/chunk-pdf` 接收 Base64 编码的 PDF，解码上限 2 MiB、最多 100 页；按字号和粗体识别标题层级，普通行聚合成段落，有框线表格逐行输出并带表头和“表名/适用条件”；锚点为 `p{页}-L{行}`，跨页不合并段落；疑似扫描页（图片并集覆盖 ≥ 50% 且可选文字 < 200 字符）整文返回 400 并说明需 OCR；只有标题的 PDF 保留带锚点的文本；表外文字恰好进入正文一次。
 
-还没做：Office 解析、Java 上传接入 PDF、版本存储与目录持久化、向量化、ES 适配器、跨实例共享缓存与轨迹、评测集与评测接口、调试页面。
+第十四个功能（待提交）：Java 上传入口接入 PDF。`content` 与 `contentBase64` 二选一，PDF 走 `/internal/v1/chunk-pdf`，严格 Base64；文本和 PDF 超过 2 MiB 统一 413；不支持 PDF 的解析客户端返回 503；PDF 版本替代、删除、撤回重传语义与文本一致；引用锚点带章节前缀和页码。当前 Java 583 个测试通过。
+
+还没做：Office 解析、版本存储与目录持久化、向量化、ES 适配器、跨实例共享缓存与轨迹、评测集与评测接口、调试页面。
 
 ## 13. 风险和待定事项
 

@@ -4,7 +4,7 @@ import com.rerag.common.ReragException;
 
 /**
  * Typed failure raised while calling or decoding the parser service. HTTP failures retain their
- * status code; retryable classification covers 503, 429 and connection failures.
+ * status code; retryable classification covers 429, 5xx and connection failures.
  */
 public final class ParserClientException extends ReragException {
 

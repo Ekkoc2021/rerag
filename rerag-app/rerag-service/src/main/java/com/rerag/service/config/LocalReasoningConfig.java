@@ -11,6 +11,7 @@ import com.rerag.service.ingest.InMemoryDocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.ParserClient;
 import com.rerag.service.ingest.ParserClientException;
+import com.rerag.service.ingest.ParsedChunk;
 import com.rerag.service.observ.InMemoryTraceStore;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.ChunkIndexWriter;
@@ -112,10 +113,23 @@ public class LocalReasoningConfig {
     }
 
     private static ParserClient unconfiguredParser() {
-        return (documentId, filename, content) -> {
-            throw new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
-                    "Parser service is not configured");
+        return new ParserClient() {
+            @Override
+            public List<ParsedChunk> parse(String documentId, String filename, String content) {
+                throw notConfigured();
+            }
+
+            @Override
+            public List<ParsedChunk> parsePdf(String documentId, String filename,
+                                              byte[] pdfContent) {
+                throw notConfigured();
+            }
         };
+    }
+
+    private static ParserClientException notConfigured() {
+        return new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
+                "Parser service is not configured");
     }
 
     /** Delegates writes to the shared index while exposing only the write port. */

@@ -66,6 +66,13 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, failure.getCode(), failure.getMessage(), request);
     }
 
+    @ExceptionHandler(DocumentTooLargeException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentTooLarge(
+            DocumentTooLargeException failure, HttpServletRequest request) {
+        return error(HttpStatus.PAYLOAD_TOO_LARGE, failure.getCode(), failure.getMessage(),
+                request);
+    }
+
     @ExceptionHandler(DocumentNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleDocumentNotFound(DocumentNotFoundException failure,
                                                                    HttpServletRequest request) {

@@ -1,11 +1,14 @@
 package com.rerag.service.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.cache.KnowledgeEpoch;
+import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
+import com.rerag.service.ingest.ParserClientException;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
@@ -13,6 +16,7 @@ import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.EvidenceRetriever;
 import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.RetrievalSourceAware;
+import com.rerag.service.retrieval.TrustLevel;
 import com.rerag.service.retrieval.UpsertOutcome;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -50,6 +54,32 @@ class LocalReasoningConfigTest {
                     assertThat(context).doesNotHaveBean(KnowledgeEpoch.class);
                     assertThat(context).doesNotHaveBean(AnswerCache.class);
                     assertThat(context).doesNotHaveBean(TraceStore.class);
+                });
+    }
+
+    @Test
+    void unconfiguredParserReportsUnavailableForTextAndPdfIngest() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(LocalReasoningConfig.class, RetrievalConsistencyConfig.class)
+                .withPropertyValues("rerag.retrieval.mode=memory")
+                .run(context -> {
+                    IngestService ingestService = context.getBean(IngestService.class);
+                    DocumentMetadata metadata = new DocumentMetadata("doc-7", 1, "retail",
+                            TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+
+                    assertThatThrownBy(() -> ingestService.ingest(metadata, "manual.md", "正文"))
+                            .isInstanceOf(ParserClientException.class)
+                            .hasMessageContaining("not configured")
+                            .satisfies(exception -> assertThat(
+                                    ((ParserClientException) exception).getCode())
+                                    .isEqualTo(ParserClientException.ERROR_CODE_UNAVAILABLE));
+                    assertThatThrownBy(() -> ingestService.ingestPdf(metadata, "manual.pdf",
+                            new byte[] {1}))
+                            .isInstanceOf(ParserClientException.class)
+                            .hasMessageContaining("not configured")
+                            .satisfies(exception -> assertThat(
+                                    ((ParserClientException) exception).getCode())
+                                    .isEqualTo(ParserClientException.ERROR_CODE_UNAVAILABLE));
                 });
     }
 

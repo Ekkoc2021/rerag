@@ -2,9 +2,9 @@ package com.rerag.service.ingest;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.HttpMessageConversionException;
@@ -13,14 +13,14 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-/** Calls {@code POST /internal/v1/chunk} on the Python parser service. */
+/** Calls {@code POST /internal/v1/chunk} and {@code /internal/v1/chunk-pdf} on the parser. */
 public final class HttpParserClient implements ParserClient {
 
     private static final String CHUNK_PATH = "/internal/v1/chunk";
+    private static final String CHUNK_PDF_PATH = "/internal/v1/chunk-pdf";
     private static final String TOKEN_HEADER = "X-Internal-Token";
     private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration DEFAULT_READ_TIMEOUT = Duration.ofSeconds(30);
-    private static final Set<Integer> RETRYABLE_HTTP_STATUSES = Set.of(429, 503);
 
     private final RestClient restClient;
     private final String token;
@@ -48,14 +48,26 @@ public final class HttpParserClient implements ParserClient {
         Objects.requireNonNull(documentId, "documentId");
         Objects.requireNonNull(filename, "filename");
         Objects.requireNonNull(content, "content");
-        ChunkResponse response = callParser(new ChunkRequest(documentId, filename, content));
+        ChunkResponse response = callParser(CHUNK_PATH,
+                new ChunkRequest(documentId, filename, content));
         return toChunks(documentId, response);
     }
 
-    private ChunkResponse callParser(ChunkRequest request) {
+    @Override
+    public List<ParsedChunk> parsePdf(String documentId, String filename, byte[] pdfContent) {
+        Objects.requireNonNull(documentId, "documentId");
+        Objects.requireNonNull(filename, "filename");
+        Objects.requireNonNull(pdfContent, "pdfContent");
+        String contentBase64 = Base64.getEncoder().encodeToString(pdfContent);
+        ChunkResponse response = callParser(CHUNK_PDF_PATH,
+                new PdfChunkRequest(documentId, filename, contentBase64));
+        return toChunks(documentId, response);
+    }
+
+    private ChunkResponse callParser(String path, Object request) {
         try {
             return restClient.post()
-                    .uri(CHUNK_PATH)
+                    .uri(path)
                     .header(TOKEN_HEADER, token)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
@@ -65,7 +77,7 @@ public final class HttpParserClient implements ParserClient {
             int status = e.getStatusCode().value();
             throw new ParserClientException(ParserClientException.ERROR_CODE_HTTP,
                     "Parser service returned HTTP " + status, status,
-                    RETRYABLE_HTTP_STATUSES.contains(status), e);
+                    isRetryableStatus(status), e);
         } catch (ResourceAccessException e) {
             throw new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
                     "Parser service is unavailable", null, true, e);
@@ -104,6 +116,10 @@ public final class HttpParserClient implements ParserClient {
         return List.copyOf(chunks);
     }
 
+    private static boolean isRetryableStatus(int status) {
+        return status == 429 || (status >= 500 && status < 600);
+    }
+
     private static ParserClientException responseError(String message) {
         return new ParserClientException(ParserClientException.ERROR_CODE_RESPONSE, message,
                 null, false, null);
@@ -132,6 +148,9 @@ public final class HttpParserClient implements ParserClient {
     }
 
     private record ChunkRequest(String documentId, String filename, String content) {
+    }
+
+    private record PdfChunkRequest(String documentId, String filename, String contentBase64) {
     }
 
     private record ChunkResponse(String documentId, List<ChunkPayload> chunks) {

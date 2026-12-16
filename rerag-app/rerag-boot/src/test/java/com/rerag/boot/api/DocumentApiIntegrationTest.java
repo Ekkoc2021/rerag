@@ -22,6 +22,7 @@ import com.rerag.service.ingest.ParserClient;
 import com.rerag.service.ingest.ParserClientException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Base64;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
@@ -118,13 +119,256 @@ class DocumentApiIntegrationTest {
     }
 
     @Test
+    void uploadPdfThenAnswerCitesThePdfChunkWithPageAnchor() throws Exception {
+        byte[] pdf = "%PDF-1.4\nsynthetic tariff".getBytes(StandardCharsets.UTF_8);
+        when(parserClient.parsePdf(eq("pdf-doc"), eq("tariff.PDF"), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    assertThat((byte[]) invocation.getArgument(2)).isEqualTo(pdf);
+                    return List.of(new ParsedChunk("p1-anchor", "PARAGRAPH",
+                            List.of("资费", "营业厅"),
+                            "营业厅办理 PDFP 套餐当前资费 30 GEL", "p1-L3-L4"));
+                });
+
+        upload("alice", "retail", pdfDocument("pdf-doc", "tariff.PDF", pdf, 1L, "PDFP"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.documentId").value("pdf-doc"))
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.chunkCount").value(1));
+
+        scriptModel(plan("PDFP"), sufficient("e1"),
+                answerJson("营业厅办理 PDFP 套餐需要 30 GEL [e1]。", "e1"));
+
+        answer("alice", "PDFP 套餐在营业厅办理多少钱？", "PDFP")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.citations.length()").value(1))
+                .andExpect(jsonPath("$.citations[0].sourceAnchor")
+                        .value("资费/营业厅#p1-L3-L4"))
+                .andExpect(jsonPath("$.citations[0].text").value(containsString("30 GEL")));
+    }
+
+    @Test
+    void uploadRejectsBothOrNeitherContentVariantWithoutCreatingACatalogEntry()
+            throws Exception {
+        byte[] pdf = "%PDF-1.4".getBytes(StandardCharsets.UTF_8);
+        Map<String, Object> both = pdfDocument("both-content-doc", "tariff.pdf", pdf, 1L, "BOTH");
+        both.put("content", "base:30 GEL");
+        upload("alice", "retail", both)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        Map<String, Object> neitherPdf =
+                pdfDocument("neither-pdf-doc", "tariff.pdf", pdf, 1L, "NEITHER");
+        neitherPdf.remove("contentBase64");
+        upload("alice", "retail", neitherPdf)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        Map<String, Object> neitherText = document("neither-text-doc", "tariff.md",
+                "base:30 GEL", 1L, "NEITHT");
+        neitherText.remove("content");
+        upload("alice", "retail", neitherText)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        Map<String, Object> mdWithBase64 = document("md-b64-doc", "tariff.md",
+                "base:30 GEL", 1L, "MDB64");
+        mdWithBase64.remove("content");
+        mdWithBase64.put("contentBase64", Base64.getEncoder().encodeToString(
+                "base:30 GEL".getBytes(StandardCharsets.UTF_8)));
+        upload("alice", "retail", mdWithBase64)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        document("alice", "both-content-doc").andExpect(status().isNotFound());
+        document("alice", "neither-pdf-doc").andExpect(status().isNotFound());
+        document("alice", "neither-text-doc").andExpect(status().isNotFound());
+        document("alice", "md-b64-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadRejectsInvalidPdfBase64WithSanitized400() throws Exception {
+        Map<String, Object> body = pdfDocument("invalid-b64-doc", "tariff.pdf",
+                new byte[] {1, 2, 3}, 1L, "BADB64");
+        body.put("contentBase64", "not*base64!!");
+
+        MvcResult result = upload("alice", "retail", body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("not*base64!!");
+
+        document("alice", "invalid-b64-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadRejectsOversizePdfDecodedContentAndBase64StringWith413() throws Exception {
+        byte[] tooLarge = new byte[2 * 1024 * 1024 + 1];
+        upload("alice", "retail", pdfDocument("oversize-pdf-doc", "tariff.pdf",
+                tooLarge, 1L, "OVERPDF"))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        Map<String, Object> oversizedBase64 = document("oversize-b64-doc", "tariff.pdf",
+                "base:30 GEL", 1L, "OVERB64");
+        oversizedBase64.remove("content");
+        oversizedBase64.put("contentBase64", "A".repeat(4 * ((2 * 1024 * 1024 + 2) / 3) + 1));
+        upload("alice", "retail", oversizedBase64)
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        document("alice", "oversize-pdf-doc").andExpect(status().isNotFound());
+        document("alice", "oversize-b64-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void scannedPageParserRejectionMapsToSanitized400() throws Exception {
+        when(parserClient.parsePdf(anyString(), anyString(), any(byte[].class)))
+                .thenThrow(new ParserClientException(ParserClientException.ERROR_CODE_HTTP,
+                        "Page 2 appears scanned (74% image coverage); OCR is not supported",
+                        400, false, null));
+
+        MvcResult result = upload("alice", "retail", pdfDocument("scanned-doc", "tariff.pdf",
+                "%PDF-1.4".getBytes(StandardCharsets.UTF_8), 1L, "SCAN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("Page 2")
+                .doesNotContain("OCR");
+
+        document("alice", "scanned-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void pdfParserRejectionsAndFailuresMapToStableStatuses() throws Exception {
+        assertPdfParserFailure(401, false, 400, "RERAG_REQUEST_INVALID");
+        assertPdfParserFailure(413, false, 413, "RERAG_REQUEST_INVALID");
+        assertPdfParserFailure(500, true, 503, "RERAG_PARSER_UNAVAILABLE");
+        assertPdfParserFailure(503, true, 503, "RERAG_PARSER_UNAVAILABLE");
+        assertPdfParserFailure(null, true, 503, "RERAG_PARSER_UNAVAILABLE");
+    }
+
+    @Test
+    void unsupportedPdfParserReturns503Sanitized() throws Exception {
+        when(parserClient.parsePdf(anyString(), anyString(), any(byte[].class)))
+                .thenThrow(new UnsupportedOperationException("parser secret"));
+
+        MvcResult result = upload("alice", "retail", pdfDocument("unsupported-parser-doc",
+                "tariff.pdf", pdfBytes("synthetic"), 1L, "UNSUP"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("RERAG_PARSER_UNAVAILABLE"))
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("parser secret");
+
+        document("alice", "unsupported-parser-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadingANewPdfVersionReplacesThePreviousVersion() throws Exception {
+        when(parserClient.parsePdf(anyString(), anyString(), any(byte[].class)))
+                .thenAnswer(invocation -> {
+                    String raw = new String((byte[]) invocation.getArgument(2),
+                            StandardCharsets.UTF_8);
+                    String text = raw.substring(raw.indexOf('\n') + 1);
+                    return List.of(new ParsedChunk("p1-tariff", "PARAGRAPH",
+                            List.of("资费"), text, "p1-L1-L1"));
+                });
+
+        upload("alice", "retail", pdfDocument("pdf-version-doc", "tariff.pdf",
+                pdfBytes("营业厅办理 PDFV 套餐当前资费 30 GEL"), 1L, "PDFV"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version").value(1));
+        upload("alice", "retail", pdfDocument("pdf-version-doc", "tariff.pdf",
+                pdfBytes("营业厅办理 PDFV 套餐当前资费 45 GEL"), 2L, "PDFV"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.chunkCount").value(1));
+
+        document("alice", "pdf-version-doc")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.chunkCount").value(1));
+
+        scriptModel(plan("PDFV"), sufficient("e1"),
+                answerJson("营业厅办理 PDFV 套餐需要 45 GEL [e1]。", "e1"));
+        answer("alice", "PDFV 套餐在营业厅办理多少钱？", "PDFV")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.citations[0].sourceAnchor").value("资费#p1-L1-L1"))
+                .andExpect(jsonPath("$.citations[0].text").value(containsString("45 GEL")));
+    }
+
+    @Test
+    void pdfDeleteWithdrawsEvidenceAndReuploadAtSameVersionReturnsWithdrawn()
+            throws Exception {
+        when(parserClient.parsePdf(anyString(), anyString(), any(byte[].class)))
+                .thenAnswer(invocation -> List.of(new ParsedChunk("p2-tariff", "PARAGRAPH",
+                        List.of("资费"), "营业厅办理 PDFX 套餐当前资费 30 GEL", "p2-L5-L6")));
+
+        upload("alice", "retail", pdfDocument("pdf-delete-doc", "tariff.pdf",
+                pdfBytes("营业厅办理 PDFX 套餐当前资费 30 GEL"), 1L, "PDFX"))
+                .andExpect(status().isCreated());
+
+        deleteDocument("alice", "pdf-delete-doc", 1L).andExpect(status().isNoContent());
+        document("alice", "pdf-delete-doc").andExpect(status().isNotFound());
+        documentVersion("alice", "pdf-delete-doc", 1L).andExpect(status().isNotFound());
+
+        upload("alice", "retail", pdfDocument("pdf-delete-doc", "tariff.pdf",
+                pdfBytes("营业厅办理 PDFX 套餐当前资费 30 GEL"), 1L, "PDFX"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RERAG_INGEST_VERSION_WITHDRAWN"));
+
+        upload("alice", "retail", pdfDocument("pdf-delete-doc", "tariff.pdf",
+                pdfBytes("营业厅办理 PDFX 套餐当前资费 30 GEL"), 2L, "PDFX"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.version").value(2));
+        document("alice", "pdf-delete-doc")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+    }
+
+    @Test
+    void uploadRejectsWhitespaceUnpaddedAndNonCanonicalBase64() throws Exception {
+        Map<String, String> variants = new LinkedHashMap<>();
+        variants.put("whitespace", "JVBE\nRg==");
+        variants.put("unpadded", "JVBERg");
+        variants.put("noncanonical", "JVBERh==");
+
+        for (Map.Entry<String, String> variant : variants.entrySet()) {
+            String documentId = "bad-b64-" + variant.getKey() + "-doc";
+            Map<String, Object> body = pdfDocument(documentId, "tariff.pdf",
+                    new byte[] {1, 2, 3}, 1L, "B64BAD");
+            body.put("contentBase64", variant.getValue());
+
+            upload("alice", "retail", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+            document("alice", documentId).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    void uploadRejectsUnsupportedDocxExtensionWith400() throws Exception {
+        upload("alice", "retail", document("docx-doc", "manual.docx",
+                "base:30 GEL", 1L, "DOCX"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        document("alice", "docx-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
     void uploadRejectsOversizeContentWithoutCreatingACatalogEntry() throws Exception {
         String oversized = "a".repeat(2 * 1024 * 1024 + 1);
 
         upload("alice", "retail", document("oversize-doc", "tariff.md",
                 oversized, 1L, "OVER"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andExpect(jsonPath("$.message").value("Document is too large"));
 
         document("alice", "oversize-doc").andExpect(status().isNotFound());
     }
@@ -609,6 +853,31 @@ class DocumentApiIntegrationTest {
                 .doesNotContain("parser secret");
     }
 
+    private void assertPdfParserFailure(Integer httpStatus, boolean retryable,
+                                        int expectedStatus, String expectedCode) throws Exception {
+        String suffix = String.valueOf(httpStatus) + "-" + retryable;
+        ParserClientException failure = httpStatus == null
+                ? new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
+                        "parser secret", null, true, new RuntimeException("connection refused"))
+                : new ParserClientException(ParserClientException.ERROR_CODE_HTTP,
+                        "parser secret", httpStatus, retryable, null);
+        doThrow(failure).when(parserClient).parsePdf(anyString(), anyString(),
+                any(byte[].class));
+
+        MvcResult result = upload("alice", "retail",
+                pdfDocument("pdf-parser-" + suffix + "-doc", "tariff.pdf", pdfBytes("x"),
+                        1L, "PPARSE"))
+                .andExpect(status().is(expectedStatus))
+                .andExpect(jsonPath("$.code").value(expectedCode))
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("parser secret");
+    }
+
+    private static byte[] pdfBytes(String marker) {
+        return ("%PDF-1.4\n" + marker).getBytes(StandardCharsets.UTF_8);
+    }
+
     private static List<ParsedChunk> chunks(String content) {
         List<ParsedChunk> chunks = new ArrayList<>();
         for (String line : content.lines().filter(value -> !value.isBlank()).toList()) {
@@ -627,6 +896,23 @@ class DocumentApiIntegrationTest {
         body.put("documentId", documentId);
         body.put("filename", filename);
         body.put("content", content);
+        if (version != null) {
+            body.put("version", version);
+        }
+        if (productCode != null) {
+            body.put("productCode", productCode);
+        }
+        body.put("region", "GE");
+        body.put("channel", "shop");
+        return body;
+    }
+
+    private Map<String, Object> pdfDocument(String documentId, String filename, byte[] pdf,
+                                            Long version, String productCode) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("documentId", documentId);
+        body.put("filename", filename);
+        body.put("contentBase64", Base64.getEncoder().encodeToString(pdf));
         if (version != null) {
             body.put("version", version);
         }

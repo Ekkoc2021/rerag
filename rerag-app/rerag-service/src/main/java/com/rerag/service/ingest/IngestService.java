@@ -46,6 +46,7 @@ import java.util.Set;
 public final class IngestService {
 
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".md", ".markdown", ".txt");
+    private static final Set<String> PDF_EXTENSIONS = Set.of(".pdf");
     private static final int MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 
     private final ParserClient parserClient;
@@ -63,33 +64,44 @@ public final class IngestService {
 
     public PublishResult ingest(DocumentMetadata metadata, String filename, String content) {
         Objects.requireNonNull(metadata, "metadata");
-        // Product-scoped retrieval is the only supported search mode today; documents without a
-        // product code can be accepted once free-text/general-knowledge retrieval is implemented.
-        if (metadata.productCode() == null) {
-            throw new IngestValidationException(
-                    "productCode is required for ingestion until general retrieval is supported");
-        }
+        requireProductCode(metadata);
         requireText(filename, "filename");
         requireText(content, "content");
-        requireSupportedExtension(filename);
-        requireContentSize(content);
-        // Withdrawal is checked before staleness so replaying an older version that was explicitly
-        // withdrawn reports the more specific, actionable code instead of a generic stale error.
-        if (versionStore.isWithdrawn(metadata.documentId(), metadata.version())) {
-            throw new IngestException(IngestException.ERROR_CODE_VERSION_WITHDRAWN,
-                    "Document " + metadata.documentId() + " version " + metadata.version()
-                            + " was withdrawn; publish a higher version");
-        }
-        long latestVersion = versionStore.latestVersion(metadata.documentId()).orElse(0);
-        if (metadata.version() < latestVersion) {
-            throw new IngestException(IngestException.ERROR_CODE_VERSION_STALE,
-                    "Document " + metadata.documentId() + " version " + metadata.version()
-                            + " is older than the latest recorded version " + latestVersion);
-        }
+        requireSupportedExtension(filename, SUPPORTED_EXTENSIONS,
+                "Supported extensions: .md, .markdown, .txt");
+        requireContentSize(content.getBytes(StandardCharsets.UTF_8).length,
+                "Document exceeds the 2 MiB UTF-8 content limit");
+        requirePublishableVersion(metadata);
 
-        List<ParsedChunk> parsed = validateChunks(parserClient.parse(
-                metadata.documentId(), filename, content));
-        List<IndexedChunk> chunks = parsed.stream()
+        List<ParsedChunk> parsed = parserClient.parse(metadata.documentId(), filename, content);
+        return publish(metadata, parsed);
+    }
+
+    public PublishResult ingestPdf(DocumentMetadata metadata, String filename, byte[] content) {
+        Objects.requireNonNull(metadata, "metadata");
+        requireProductCode(metadata);
+        requireText(filename, "filename");
+        Objects.requireNonNull(content, "content");
+        if (content.length == 0) {
+            throw new IngestValidationException("content must not be empty");
+        }
+        requireSupportedExtension(filename, PDF_EXTENSIONS, "Supported extension: .pdf");
+        requireContentSize(content.length, "Document exceeds the 2 MiB content limit");
+        requirePublishableVersion(metadata);
+
+        List<ParsedChunk> parsed;
+        try {
+            parsed = parserClient.parsePdf(metadata.documentId(), filename, content);
+        } catch (UnsupportedOperationException failure) {
+            throw new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
+                    "Parser service does not support PDF ingestion", failure);
+        }
+        return publish(metadata, parsed);
+    }
+
+    private PublishResult publish(DocumentMetadata metadata, List<ParsedChunk> parsed) {
+        List<ParsedChunk> validatedChunks = validateChunks(parsed);
+        List<IndexedChunk> chunks = validatedChunks.stream()
                 .map(chunk -> toIndexedChunk(metadata, chunk))
                 .toList();
         Set<String> currentChunkIds = chunks.stream()
@@ -156,21 +168,45 @@ public final class IngestService {
         }
     }
 
-    private static void requireSupportedExtension(String filename) {
+    private static void requireProductCode(DocumentMetadata metadata) {
+        // Product-scoped retrieval is the only supported search mode today; documents without a
+        // product code can be accepted once free-text/general-knowledge retrieval is implemented.
+        if (metadata.productCode() == null) {
+            throw new IngestValidationException(
+                    "productCode is required for ingestion until general retrieval is supported");
+        }
+    }
+
+    private void requirePublishableVersion(DocumentMetadata metadata) {
+        // Withdrawal is checked before staleness so replaying an older version that was explicitly
+        // withdrawn reports the more specific, actionable code instead of a generic stale error.
+        if (versionStore.isWithdrawn(metadata.documentId(), metadata.version())) {
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_WITHDRAWN,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " was withdrawn; publish a higher version");
+        }
+        long latestVersion = versionStore.latestVersion(metadata.documentId()).orElse(0);
+        if (metadata.version() < latestVersion) {
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_STALE,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " is older than the latest recorded version " + latestVersion);
+        }
+    }
+
+    private static void requireSupportedExtension(String filename, Set<String> supported,
+                                                  String message) {
         String name = filename.substring(Math.max(filename.lastIndexOf('/'),
                 filename.lastIndexOf('\\')) + 1);
         int dot = name.lastIndexOf('.');
         String extension = dot < 0 ? "" : name.substring(dot).toLowerCase(Locale.ROOT);
-        if (!SUPPORTED_EXTENSIONS.contains(extension)) {
-            throw new IngestValidationException(
-                    "Supported extensions: .md, .markdown, .txt");
+        if (!supported.contains(extension)) {
+            throw new IngestValidationException(message);
         }
     }
 
-    private static void requireContentSize(String content) {
-        if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CONTENT_BYTES) {
-            throw new IngestValidationException(
-                    "Document exceeds the 2 MiB UTF-8 content limit");
+    private static void requireContentSize(int byteLength, String message) {
+        if (byteLength > MAX_CONTENT_BYTES) {
+            throw new IngestTooLargeException(message);
         }
     }
 

@@ -159,7 +159,7 @@ class IngestServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.ingest(V1, "manual.md",
                 "价".repeat(2 * 1024 * 1024 / 3 + 1)))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IngestTooLargeException.class);
 
         assertThat(parserCalls).hasValue(0);
     }

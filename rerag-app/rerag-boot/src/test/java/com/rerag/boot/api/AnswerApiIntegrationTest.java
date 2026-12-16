@@ -351,7 +351,7 @@ class AnswerApiIntegrationTest {
     void verificationFailedHidesTheInternalViolationBehindAStableCode() throws Exception {
         seed("ver-current", "retail", "VER", "shop", "30 GEL");
         scriptModel(plan("VER"), sufficient("e1"),
-                answerJson("价格是 99 GEL [e1]。", "e1"));
+                answerJson("价格是 987654321 GEL [e1]。", "e1"));
 
         MvcResult result = answer(USER, request("VER 套餐在营业厅办理多少钱？", "VER"))
                 .andExpect(status().isOk())
@@ -365,7 +365,8 @@ class AnswerApiIntegrationTest {
                 .andReturn();
 
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(body).doesNotContain("99");
+        assertThat(JsonPath.<String>read(body, "$.refusalDetail")).isEqualTo("verification_failed");
+        assertThat(body).doesNotContain("987654321");
     }
 
     @Test

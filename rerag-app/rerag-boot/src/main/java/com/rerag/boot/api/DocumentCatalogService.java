@@ -4,9 +4,11 @@ import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.DocumentCatalogEntry;
 import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.IngestService;
+import com.rerag.service.ingest.IngestTooLargeException;
 import com.rerag.service.ingest.IngestValidationException;
 import com.rerag.service.ingest.PublishResult;
 import java.time.Clock;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -45,6 +47,9 @@ import java.util.Set;
  */
 public final class DocumentCatalogService {
 
+    private static final int MAX_PDF_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_PDF_BASE64_LENGTH = 4 * ((MAX_PDF_BYTES + 2) / 3);
+
     private final IngestService ingestService;
     private final DocumentCatalog catalog;
     private final UserGrantResolver userGrantResolver;
@@ -77,7 +82,15 @@ public final class DocumentCatalogService {
 
         PublishResult published;
         try {
-            published = ingestService.ingest(metadata, request.filename(), request.content());
+            if (isPdfFilename(request.filename())) {
+                published = ingestService.ingestPdf(metadata, request.filename(),
+                        decodePdfContent(request));
+            } else {
+                published = ingestService.ingest(metadata, request.filename(),
+                        textContent(request));
+            }
+        } catch (IngestTooLargeException failure) {
+            throw new DocumentTooLargeException();
         } catch (IngestValidationException failure) {
             // Only explicit input-policy failures become 400. Index/version conflicts are typed
             // IngestException values and keep their 409/404 mapping; programming errors stay 500.
@@ -209,6 +222,62 @@ public final class DocumentCatalogService {
         if (!grantedSpaces.contains(knowledgeSpace)) {
             throw new UserNotAuthorizedException(
                     "The request identity is not granted the requested knowledge space");
+        }
+    }
+
+    private static boolean isPdfFilename(String filename) {
+        if (filename == null) {
+            return false;
+        }
+        String name = filename.substring(Math.max(filename.lastIndexOf('/'),
+                filename.lastIndexOf('\\')) + 1);
+        int dot = name.lastIndexOf('.');
+        return dot >= 0 && name.substring(dot).equalsIgnoreCase(".pdf");
+    }
+
+    private static String textContent(DocumentUploadRequest request) {
+        requireExactlyOneContent(request);
+        if (request.contentBase64() != null) {
+            throw new InvalidRequestFieldException("content",
+                    "must be provided for non-PDF uploads");
+        }
+        return request.content();
+    }
+
+    private static byte[] decodePdfContent(DocumentUploadRequest request) {
+        requireExactlyOneContent(request);
+        if (request.contentBase64() == null) {
+            throw new InvalidRequestFieldException("contentBase64",
+                    "is required for PDF uploads");
+        }
+        String encoded = request.contentBase64();
+        if (encoded.length() > MAX_PDF_BASE64_LENGTH) {
+            throw new DocumentTooLargeException();
+        }
+        if (encoded.isBlank()) {
+            throw new InvalidRequestFieldException("contentBase64", "must not be blank");
+        }
+        byte[] decoded;
+        try {
+            decoded = Base64.getDecoder().decode(encoded);
+        } catch (IllegalArgumentException failure) {
+            throw new InvalidRequestFieldException("contentBase64", "must be valid Base64");
+        }
+        if (!Base64.getEncoder().encodeToString(decoded).equals(encoded)) {
+            throw new InvalidRequestFieldException("contentBase64", "must be valid Base64");
+        }
+        if (decoded.length > MAX_PDF_BYTES) {
+            throw new DocumentTooLargeException();
+        }
+        return decoded;
+    }
+
+    private static void requireExactlyOneContent(DocumentUploadRequest request) {
+        boolean hasContent = request.content() != null;
+        boolean hasContentBase64 = request.contentBase64() != null;
+        if (hasContent == hasContentBase64) {
+            throw new InvalidRequestFieldException("content",
+                    "exactly one of content or contentBase64 must be provided");
         }
     }
 
