@@ -3,7 +3,9 @@ package com.rerag.boot.api;
 import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.config.AnswerCacheProperties;
+import com.rerag.service.observ.TraceStore;
 import com.rerag.service.reasoning.ReasoningGraph;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -23,6 +25,11 @@ import org.springframework.context.annotation.Configuration;
  * <p>{@link AnswerCache} and {@link KnowledgeEpoch} must be supplied together. Accepting only one
  * would silently disable invalidation (cache without epoch) or caching (epoch without cache), so
  * startup fails with an explicit message instead.
+ *
+ * <p>{@link TraceStore} and {@link MeterRegistry} are optional. Without a trace store the answer
+ * path still returns trace ids but retains nothing; without a registry metrics are disabled. The
+ * memory profile supplies an in-memory trace store for development, and a production deployment
+ * replaces it with a PostgreSQL-backed adapter through the same port.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({IdentityProperties.class, AnswerCacheProperties.class})
@@ -60,6 +67,8 @@ public class AnswerApiConfig {
                                        AnswerResponseMapper responseMapper,
                                        ObjectProvider<AnswerCache> answerCache,
                                        ObjectProvider<KnowledgeEpoch> knowledgeEpoch,
+                                       ObjectProvider<TraceStore> traceStore,
+                                       ObjectProvider<MeterRegistry> meterRegistry,
                                        Clock clock,
                                        AnswerCacheProperties cacheProperties) {
         AnswerCache cache = answerCache.getIfAvailable();
@@ -70,6 +79,7 @@ public class AnswerApiConfig {
                     + " without a cache is unused");
         }
         return new AnswerService(reasoningGraph, userGrantResolver, requestMapper, responseMapper,
-                cache, epoch, clock, cacheProperties);
+                cache, epoch, traceStore.getIfAvailable(),
+                new AnswerMetrics(meterRegistry.getIfAvailable()), clock, cacheProperties);
     }
 }

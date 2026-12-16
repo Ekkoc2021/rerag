@@ -34,6 +34,28 @@ public final class PromptText {
     }
 
     /**
+     * Escapes delimiter sequences and bounds the result to {@code maxCodePoints} in total. Unlike
+     * {@link #data(String, int)}, the truncation marker is counted inside the limit, so a caller
+     * that needs a hard storage or prompt bound never gets a value longer than requested.
+     */
+    public static String dataWithin(String value, int maxCodePoints) {
+        if (value == null || maxCodePoints <= 0) {
+            return "";
+        }
+        String escaped = escapeDelimiterRuns(value);
+        if (escaped.codePointCount(0, escaped.length()) <= maxCodePoints) {
+            return escaped;
+        }
+        int markerLength = TRUNCATION_MARKER.codePointCount(0, TRUNCATION_MARKER.length());
+        if (maxCodePoints <= markerLength) {
+            int end = escaped.offsetByCodePoints(0, maxCodePoints);
+            return escaped.substring(0, end);
+        }
+        int end = escaped.offsetByCodePoints(0, maxCodePoints - markerLength);
+        return escaped.substring(0, end) + TRUNCATION_MARKER;
+    }
+
+    /**
      * Breaks every run of at least three identical angle brackets in one linear pass. Single and
      * double brackets are left untouched; a long run such as {@code >>>>>} becomes
      * {@code >​>​>​>​>}, so no literal {@code <<<} or {@code >>>} can remain

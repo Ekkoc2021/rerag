@@ -51,7 +51,8 @@ class AnswerServiceCacheTest {
     @BeforeEach
     void setUp() {
         service = new AnswerService(graph, RESOLVER, new AnswerRequestMapper(CLOCK),
-                new AnswerResponseMapper(), cache, epoch, CLOCK, CACHE_PROPERTIES);
+                new AnswerResponseMapper(), cache, epoch, null, AnswerMetrics.disabled(), CLOCK,
+                CACHE_PROPERTIES);
         when(graph.run(any(ReasoningRequest.class))).thenReturn(answerReady());
     }
 
@@ -160,8 +161,8 @@ class AnswerServiceCacheTest {
                 Set.of("retail", "private"));
         UserGrantResolver shrinkingResolver = userId -> Optional.of(grants.get());
         AnswerService shrinkingService = new AnswerService(graph, shrinkingResolver,
-                new AnswerRequestMapper(CLOCK), new AnswerResponseMapper(), cache, epoch, CLOCK,
-                CACHE_PROPERTIES);
+                new AnswerRequestMapper(CLOCK), new AnswerResponseMapper(), cache, epoch, null,
+                AnswerMetrics.disabled(), CLOCK, CACHE_PROPERTIES);
 
         AnswerResponse first = shrinkingService.answer("alice",
                 request("价格", "A", "GE", "shop", null));
@@ -181,7 +182,8 @@ class AnswerServiceCacheTest {
         AnswerCache recordingCache = mock(AnswerCache.class);
         AnswerService configuredService = new AnswerService(graph, RESOLVER,
                 new AnswerRequestMapper(CLOCK), new AnswerResponseMapper(), recordingCache, epoch,
-                CLOCK, new AnswerCacheProperties(configuredTtl, "pipeline-v1"));
+                null, AnswerMetrics.disabled(), CLOCK,
+                new AnswerCacheProperties(configuredTtl, "pipeline-v1"));
 
         configuredService.answer("alice", request("价格", "A", "GE", "shop", null));
 
@@ -191,8 +193,8 @@ class AnswerServiceCacheTest {
     @Test
     void answersNormallyWhenNoCacheIsWired() {
         AnswerService uncached = new AnswerService(graph, RESOLVER,
-                new AnswerRequestMapper(CLOCK), new AnswerResponseMapper(), null, null, CLOCK,
-                CACHE_PROPERTIES);
+                new AnswerRequestMapper(CLOCK), new AnswerResponseMapper(), null, null, null,
+                AnswerMetrics.disabled(), CLOCK, CACHE_PROPERTIES);
 
         AnswerResponse response = uncached.answer("alice",
                 request("价格", "A", "GE", "shop", null));

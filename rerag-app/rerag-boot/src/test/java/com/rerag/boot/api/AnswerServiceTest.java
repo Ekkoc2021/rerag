@@ -23,7 +23,7 @@ class AnswerServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC);
         AnswerService service = new AnswerService(graph, resolver,
                 new AnswerRequestMapper(clock),
-                new AnswerResponseMapper(), null, null, clock,
+                new AnswerResponseMapper(), null, null, null, AnswerMetrics.disabled(), clock,
                 new AnswerCacheProperties(null, "pipeline-v1"));
         AnswerRequest request = new AnswerRequest("A 套餐在营业厅办理多少钱？", "A", "GE", "shop", null);
 

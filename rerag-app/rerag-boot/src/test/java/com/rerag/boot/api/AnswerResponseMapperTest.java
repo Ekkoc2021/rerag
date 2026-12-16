@@ -29,7 +29,7 @@ class AnswerResponseMapperTest {
                 List.of(new Assessment.Sufficient(List.of(first, second))),
                 "价格是 30 GEL [e2]。");
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.answer()).isEqualTo("价格是 30 GEL [1]。");
         assertThat(response.citations()).containsExactly(
@@ -44,7 +44,7 @@ class AnswerResponseMapperTest {
                 List.of(new CachedAnswer.Citation("b", 1, "anchor/b", "30 GEL")),
                 Instant.parse("2026-06-01T00:00:00Z"));
 
-        AnswerResponse response = mapper.toCachedResponse(cached);
+        AnswerResponse response = mapper.toCachedResponse(cached, "trace-1");
 
         assertThat(response.outcome()).isEqualTo("ANSWER_READY");
         assertThat(response.answer()).isEqualTo("价格是 30 GEL [1]。");
@@ -65,7 +65,7 @@ class AnswerResponseMapperTest {
                 List.of(new Assessment.Sufficient(List.of(second, first))),
                 "B 是 30 GEL [e2]，A 是 20 GEL [e1]。");
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.answer()).isEqualTo("B 是 30 GEL [1]，A 是 20 GEL [2]。");
         assertThat(response.citations()).extracting(AnswerResponse.Citation::chunkId)
@@ -80,7 +80,7 @@ class AnswerResponseMapperTest {
                 List.of(new Assessment.Sufficient(List.of(first, second))),
                 "没有引用标记的答案。");
 
-        assertThat(mapper.toResponse(result).answer()).isEqualTo("没有引用标记的答案。");
+        assertThat(mapper.toResponse(result, "trace-1").answer()).isEqualTo("没有引用标记的答案。");
     }
 
     @Test
@@ -91,7 +91,7 @@ class AnswerResponseMapperTest {
                 List.of(new Assessment.Sufficient(List.of(first, second))),
                 "价格是 30 GEL ［ｅ２］。");
 
-        assertThat(mapper.toResponse(result).answer()).isEqualTo("价格是 30 GEL [1]。");
+        assertThat(mapper.toResponse(result, "trace-1").answer()).isEqualTo("价格是 30 GEL [1]。");
     }
 
     @Test
@@ -101,7 +101,7 @@ class AnswerResponseMapperTest {
         ReasoningResult result = answerReady(List.of(longHit),
                 List.of(new Assessment.Sufficient(List.of(longHit))), "价格 [e1]。");
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.citations()).singleElement().satisfies(citation -> {
             assertThat(citation.text()).isEqualTo(PromptText.evidenceText(longText));
@@ -116,7 +116,7 @@ class AnswerResponseMapperTest {
                 RefusalReason.VERIFICATION_FAILED, internalDetail, 1, List.of(), List.of(),
                 List.of(), null, "99 GEL [e1]", false, null);
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.refusalDetail()).isEqualTo("verification_failed");
         assertThat(response.originalRefusalDetail()).isEqualTo(internalDetail);
@@ -131,7 +131,7 @@ class AnswerResponseMapperTest {
                 RefusalReason.GENERATION_REFUSED, reason, 1, List.of(), List.of(), List.of(),
                 null, null, false, null);
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.refusalDetail())
                 .doesNotContain("\n", "\r")
@@ -147,7 +147,7 @@ class AnswerResponseMapperTest {
                 List.of(), List.of(new Assessment.Sufficient(List.of(only))), List.of(only),
                 "价格 [e1]。", null, true, "PLANNER_CONTRACT_VIOLATION");
 
-        AnswerResponse response = mapper.toResponse(result);
+        AnswerResponse response = mapper.toResponse(result, "trace-1");
 
         assertThat(response.degraded()).isTrue();
         assertThat(response.degradationReason()).isEqualTo("planner_contract_violation");

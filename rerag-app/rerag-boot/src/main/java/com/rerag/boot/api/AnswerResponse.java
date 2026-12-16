@@ -17,10 +17,14 @@ import java.util.Objects;
  * true, {@code rounds} is zero because no reasoning run happened; the answer and citation list are
  * byte-for-byte the values that were cached. It is {@code false} for every freshly computed
  * response, including refusals and degraded answers.
+ *
+ * <p>{@code traceId} identifies the per-answer trace stored by the server. It is always present on
+ * a successful answer response (fresh or cached) and can be read back with
+ * {@code GET /api/v1/traces/{traceId}} by the same identity.
  */
 public record AnswerResponse(String outcome, String answer, List<Citation> citations,
                              String refusalReason, String refusalDetail, boolean degraded,
-                             String degradationReason, int rounds, boolean cached,
+                             String degradationReason, int rounds, boolean cached, String traceId,
                              @JsonIgnore String originalAnswer,
                              @JsonIgnore String originalRefusalDetail) {
 

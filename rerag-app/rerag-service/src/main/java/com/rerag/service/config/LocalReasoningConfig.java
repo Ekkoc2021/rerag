@@ -11,6 +11,8 @@ import com.rerag.service.ingest.InMemoryDocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.ParserClient;
 import com.rerag.service.ingest.ParserClientException;
+import com.rerag.service.observ.InMemoryTraceStore;
+import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
@@ -38,14 +40,17 @@ import org.springframework.context.annotation.Configuration;
  * {@link RetrievalSourceAware}; the startup consistency check rejects a configuration that
  * replaces only one of them.
  *
- * <p>The same mode also wires the process-local verified-answer cache and its knowledge epoch.
- * They are development-only, die with the process, and are intentionally not a durable store.
+ * <p>The same mode also wires the process-local verified-answer cache and its knowledge epoch,
+ * plus the bounded trace store. They are development-only, die with the process, and are
+ * intentionally not durable stores. A production deployment replaces {@link TraceStore} with a
+ * PostgreSQL-backed adapter through the same port.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "rerag.retrieval", name = "mode", havingValue = "memory")
 public class LocalReasoningConfig {
 
     private static final int ANSWER_CACHE_MAX_ENTRIES = 1_000;
+    private static final int TRACE_STORE_MAX_ENTRIES = 10_000;
 
     /** One process-local index shared by the ingest writer and the online retriever. */
     private final InMemoryEvidenceIndex evidenceIndex = new InMemoryEvidenceIndex();
@@ -62,6 +67,12 @@ public class LocalReasoningConfig {
                                    ObjectProvider<Clock> clock) {
         return new InMemoryAnswerCache(ANSWER_CACHE_MAX_ENTRIES, knowledgeEpoch,
                 clock.getIfAvailable(Clock::systemUTC));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public TraceStore traceStore() {
+        return new InMemoryTraceStore(TRACE_STORE_MAX_ENTRIES);
     }
 
     @Bean

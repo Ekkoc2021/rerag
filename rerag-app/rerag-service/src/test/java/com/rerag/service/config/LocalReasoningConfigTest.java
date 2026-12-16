@@ -6,6 +6,7 @@ import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
+import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
@@ -32,6 +33,7 @@ class LocalReasoningConfigTest {
                     assertThat(context).hasSingleBean(IngestService.class);
                     assertThat(context).hasSingleBean(KnowledgeEpoch.class);
                     assertThat(context).hasSingleBean(AnswerCache.class);
+                    assertThat(context).hasSingleBean(TraceStore.class);
                 });
     }
 
@@ -47,6 +49,7 @@ class LocalReasoningConfigTest {
                     assertThat(context).doesNotHaveBean(IngestService.class);
                     assertThat(context).doesNotHaveBean(KnowledgeEpoch.class);
                     assertThat(context).doesNotHaveBean(AnswerCache.class);
+                    assertThat(context).doesNotHaveBean(TraceStore.class);
                 });
     }
 

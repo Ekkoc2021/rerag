@@ -72,6 +72,12 @@ public class ApiExceptionHandler {
         return error(HttpStatus.NOT_FOUND, failure.getCode(), failure.getMessage(), request);
     }
 
+    @ExceptionHandler(TraceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleTraceNotFound(TraceNotFoundException failure,
+                                                                HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, failure.getCode(), failure.getMessage(), request);
+    }
+
     @ExceptionHandler(IngestionUnavailableException.class)
     public ResponseEntity<ApiErrorResponse> handleIngestionUnavailable(
             IngestionUnavailableException failure, HttpServletRequest request) {
