@@ -38,6 +38,19 @@ class InMemoryDocumentVersionStoreTest {
     }
 
     @Test
+    void tracksWithdrawnVersionsWithoutDiscardingTheirSnapshots() {
+        store.record("doc", 1, Set.of("c1"));
+        store.record("doc", 2, Set.of("c1"));
+
+        store.markWithdrawn("doc", 1);
+
+        assertThat(store.isWithdrawn("doc", 1)).isTrue();
+        assertThat(store.isWithdrawn("doc", 2)).isFalse();
+        assertThat(store.isWithdrawn("doc", 3)).isFalse();
+        assertThat(store.chunkIds("doc", 1)).contains(Set.of("c1"));
+    }
+
+    @Test
     void rejectsMalformedRecords() {
         assertThatThrownBy(() -> store.record(" ", 1, Set.of("c1")))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -47,5 +60,9 @@ class InMemoryDocumentVersionStoreTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> store.record("doc", 1, null))
                 .isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> store.markWithdrawn("doc", 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> store.isWithdrawn(" ", 1))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

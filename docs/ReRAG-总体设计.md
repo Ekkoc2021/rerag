@@ -482,11 +482,16 @@ Wiki 同步  ──►  ②解析与切分 ───────────► 
 - `POST /feedback`：坐席点赞点踩。
 - `GET /citations/{chunkId}/preview`：引用原文位置，用于高亮。
 
-知识库管理：
+知识库管理（当前实现，默认关闭，设置 `rerag.document-api.enabled=true` 开启）：
 
-- `POST /knowledge-bases`、`POST /knowledge-bases/{id}/documents`、`POST /knowledge-bases/{id}/sync`
-- `GET /documents/{id}`、`DELETE /documents/{id}`
-- `GET /ingest-jobs/{id}`
+- `POST /api/v1/knowledge-bases/{id}/documents`：上传 Markdown/纯文本，带文档 ID、版本、产品、地区、渠道、有效期和权威级别；成功返回文档、版本和切片数。
+- `GET /api/v1/knowledge-bases/{id}/documents`：列出该空间最新版本的文档。
+- `GET /api/v1/documents/{documentId}?version=`：查看文档元数据。
+- `DELETE /api/v1/documents/{documentId}?version=`：不带版本整篇删除，带版本只撤该版本；删除最新版本且还有旧版本时拒绝，要求先整篇删除。
+
+权限按知识空间校验；按文档 ID 访问时，无权和不存在都返回 404，避免泄露存在性。同版本内容变化、删除后重传同版本、同一文档换空间都返回 409 和稳定错误码。
+
+规划中的接口：`POST /knowledge-bases`、`POST /knowledge-bases/{id}/sync`、`GET /ingest-jobs/{id}`。
 
 运维与评测：
 
@@ -581,9 +586,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第七个提交：Java 文档接入管线。`IngestService` 校验元数据、扩展名和 2 MiB 上限后调用 Python 解析，把切片映射成带版本和适用性元数据的证据，以版本为单位原子发布；新版本删除的行自动撤回，未改行跨版本保持稳定；同版本内容变化拒绝，低版本重试拒绝；发布失败整批不落地、旧版本不受影响；撤回从版本快照查真实切片编号。版本存储目前是内存实现，生产要换成 PostgreSQL。
 
-第八个功能（待提交）：问答 HTTP 接口。`POST /api/v1/answers` 用服务端身份映射权限，返回答案和引用或明确拒答；答案引用编号与返回列表对齐；核验失败详情对外脱敏；内存检索栈需显式开启，读写适配器不同源时启动失败；提示词分隔符按字符逐段打断，任意长度的连续尖括号都无法闭合数据块。当前 Java 388 个测试通过。
+第八个提交：问答 HTTP 接口。`POST /api/v1/answers` 用服务端身份映射权限，返回答案和引用或明确拒答；答案引用编号与返回列表对齐；核验失败详情对外脱敏；内存检索栈需显式开启，读写适配器不同源时启动失败；提示词分隔符按字符逐段打断，任意长度的连续尖括号都无法闭合数据块。
 
-还没做：PDF/Office 解析、版本存储持久化、向量化、ES 适配器、缓存、轨迹、评测、调试页面。
+第九个功能（待提交）：文档上传与管理接口。`POST /api/v1/knowledge-bases/{id}/documents` 上传后问答即可引用；支持列表、详情、按版本或整篇删除；同版本内容变化、删除后重传、跨空间复用文档 ID 都返回稳定 409；删除最新版本且还有旧版本时要求先整篇删除；管理接口默认关闭；解析服务 4xx 与 5xx 分开映射。当前 Java 430 个测试通过。
+
+还没做：PDF/Office 解析、版本存储与目录持久化、向量化、ES 适配器、缓存、轨迹、评测、调试页面。
 
 ## 13. 风险和待定事项
 

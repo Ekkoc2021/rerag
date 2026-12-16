@@ -54,7 +54,7 @@ E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
 D:/ProgramFile/java/jdk-21.0.9/bin/java -jar rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1
 ```
 
-问答接口（需要先通过 `IngestService` 或测试把证据写入内存索引；当前没有上传文件的 HTTP 入口）：
+问答接口（文档管理接口默认关闭，需要设置 `RERAG_DOCUMENTAPI_ENABLED=true`，或启动参数 `--rerag.document-api.enabled=true`，才能上传）：
 
 ```bash
 curl -s http://127.0.0.1:8080/api/v1/answers \
@@ -62,6 +62,19 @@ curl -s http://127.0.0.1:8080/api/v1/answers \
   -H 'X-User-Id: agent-1' \
   -d '{"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE","channel":"shop"}'
 ```
+
+上传一份带产品适用范围的资费文档，然后就能被问答检索到：
+
+```bash
+curl -s http://127.0.0.1:8080/api/v1/knowledge-bases/retail/documents \
+  -H 'Content-Type: application/json' \
+  -H 'X-User-Id: agent-1' \
+  -d '{"documentId":"shop-tariff","filename":"shop.md","version":1,"productCode":"A","region":"GE","channel":"shop","content":"# 营业厅资费\n|产品|月费|\n|---|---|\n|A|30 GEL|\n"}'
+```
+
+需要先启动 Python 解析服务，并配置 `rerag.parser.base-url` 与 `rerag.parser.token`。身份映射是开发用的：在 `application.yml` 或环境变量中配置 `rerag.identity.users.<userId>=space1,space2`，`retail` 就是这里的一个知识空间。
+
+已知限制：新版本发布成功但文档目录写入失败时，服务会撤回新版本，但被它替换掉的旧版本共享切片无法自动恢复，需要发布更高版本；目录里的历史版本 `chunkCount` 是发布时数量，不是当前可答数量；没有删除审计记录，并发上传也没有加锁。进程内目录与版本快照都不持久化，重启即丢失。
 
 Python 可单独启动。完成上面的同步后，从根目录运行（仅监听本机，`Ctrl+C` 退出）：
 

@@ -277,7 +277,9 @@ class IngestServiceTest {
 
         assertThatThrownBy(() -> service.ingest(V2, "manual.md",
                 "base:基础 30 GEL\nconflict:冲突\nnew:新增"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IngestException.class)
+                .extracting(exception -> ((ReragException) exception).getCode())
+                .isEqualTo(IngestException.ERROR_CODE_VERSION_CONFLICT);
 
         assertThat(search(index)).containsExactlyInAnyOrder(
                 lineHit("doc-7:base", 1, "基础 30 GEL"),
@@ -303,6 +305,87 @@ class IngestServiceTest {
         restarted.withdraw("doc-7", 1);
 
         assertThat(search(index)).isEmpty();
+    }
+
+    @Test
+    void parserTextDifferenceAtSameVersionIsAVersionConflict() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = new IngestService((documentId, filename, content) ->
+                List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
+        service.ingest(V1, "manual.md", "30 GEL");
+
+        assertThatThrownBy(() -> service.ingest(V1, "manual.md", "30 GEL "))
+                .isInstanceOf(IngestException.class)
+                .extracting(exception -> ((ReragException) exception).getCode())
+                .isEqualTo(IngestException.ERROR_CODE_VERSION_CONFLICT);
+
+        assertThat(search(index)).containsExactly(hit("doc-7:c1", 1, "30 GEL"));
+    }
+
+    @Test
+    void idempotentReplayReportsUnchangedAndNewVersionReportsChanged() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = new IngestService((documentId, filename, content) ->
+                List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
+
+        PublishResult first = service.ingest(V1, "manual.md", "30 GEL");
+        PublishResult replay = service.ingest(V1, "manual.md", "30 GEL");
+        PublishResult next = service.ingest(V2, "manual.md", "30 GEL");
+
+        assertThat(first.changed()).isTrue();
+        assertThat(first.chunkIds()).contains("doc-7:c1");
+        assertThat(replay.changed()).isFalse();
+        assertThat(replay.chunkIds()).contains("doc-7:c1");
+        assertThat(next.changed()).isTrue();
+    }
+
+    @Test
+    void replayingAnOlderWithdrawnVersionReportsWithdrawnBeforeStale() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = new IngestService((documentId, filename, content) ->
+                List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
+        service.ingest(V1, "manual.md", "30 GEL");
+        service.ingest(V2, "manual.md", "30 GEL");
+        service.withdraw("doc-7", 1);
+
+        assertThatThrownBy(() -> service.ingest(V1, "manual.md", "30 GEL"))
+                .isInstanceOf(IngestException.class)
+                .extracting(exception -> ((ReragException) exception).getCode())
+                .isEqualTo(IngestException.ERROR_CODE_VERSION_WITHDRAWN);
+    }
+
+    @Test
+    void metadataOnlyChangeAtSameVersionIsAVersionConflict() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = new IngestService((documentId, filename, content) ->
+                List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
+        DocumentMetadata otherRegion = new DocumentMetadata("doc-7", 1, "retail",
+                TrustLevel.OFFICIAL, "A", "US", "shop", FROM, UNTIL);
+        service.ingest(V1, "manual.md", "30 GEL");
+
+        assertThatThrownBy(() -> service.ingest(otherRegion, "manual.md", "30 GEL"))
+                .isInstanceOf(IngestException.class)
+                .extracting(exception -> ((ReragException) exception).getCode())
+                .isEqualTo(IngestException.ERROR_CODE_VERSION_CONFLICT);
+
+        assertThat(search(index)).containsExactly(hit("doc-7:c1", 1, "30 GEL"));
+    }
+
+    @Test
+    void withdrawnVersionCannotBePublishedAgainAtTheSameVersion() {
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        IngestService service = new IngestService((documentId, filename, content) ->
+                List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
+        service.ingest(V1, "manual.md", "30 GEL");
+        service.withdraw("doc-7", 1);
+
+        assertThatThrownBy(() -> service.ingest(V1, "manual.md", "30 GEL"))
+                .isInstanceOf(IngestException.class)
+                .extracting(exception -> ((ReragException) exception).getCode())
+                .isEqualTo(IngestException.ERROR_CODE_VERSION_WITHDRAWN);
+
+        service.ingest(V2, "manual.md", "30 GEL");
+        assertThat(search(index)).containsExactly(hit("doc-7:c1", 2, "30 GEL"));
     }
 
     @Test

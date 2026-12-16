@@ -1,5 +1,7 @@
 package com.rerag.boot.api;
 
+import com.rerag.service.ingest.IngestException;
+import com.rerag.service.ingest.ParserClientException;
 import com.rerag.service.reasoning.ModelInvocationException;
 import com.rerag.service.retrieval.RetrievalUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,6 +14,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Converts internal failures into the stable public error envelope. Validation details are kept
@@ -44,10 +47,90 @@ public class ApiExceptionHandler {
                 "Request body is missing or malformed", request);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+            MethodArgumentTypeMismatchException failure, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, ApiErrorCodes.REQUEST_INVALID,
+                failure.getName() + ": invalid value", request);
+    }
+
     @ExceptionHandler(UserNotAuthorizedException.class)
     public ResponseEntity<ApiErrorResponse> handleUnauthorized(UserNotAuthorizedException failure,
                                                                HttpServletRequest request) {
         return error(HttpStatus.FORBIDDEN, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidIngestionRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidIngestion(
+            InvalidIngestionRequestException failure, HttpServletRequest request) {
+        return error(HttpStatus.BAD_REQUEST, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentNotFound(DocumentNotFoundException failure,
+                                                                   HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(IngestionUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleIngestionUnavailable(
+            IngestionUnavailableException failure, HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, failure.getCode(), failure.getMessage(),
+                request);
+    }
+
+    @ExceptionHandler(DocumentHasEarlierVersionsException.class)
+    public ResponseEntity<ApiErrorResponse> handleEarlierVersions(
+            DocumentHasEarlierVersionsException failure, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(DocumentSpaceConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleSpaceConflict(
+            DocumentSpaceConflictException failure, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(DocumentCatalogUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleCatalogUnavailable(
+            DocumentCatalogUnavailableException failure, HttpServletRequest request) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, failure.getCode(), failure.getMessage(),
+                request);
+    }
+
+    @ExceptionHandler(ParserClientException.class)
+    public ResponseEntity<ApiErrorResponse> handleParserFailure(ParserClientException failure,
+                                                                HttpServletRequest request) {
+        Integer httpStatus = failure.getHttpStatus();
+        boolean clientError = httpStatus != null && httpStatus >= 400 && httpStatus < 500;
+        if (clientError && !failure.isRetryable()) {
+            // The parser rejected the input. Keep the client error class, but return a safe message
+            // instead of the parser's internal response body. Retryable 4xx responses (for example
+            // 429) are operational failures and fall through to 503.
+            HttpStatus status = httpStatus == 413
+                    ? HttpStatus.valueOf(413) : HttpStatus.BAD_REQUEST;
+            String message = httpStatus == 413
+                    ? "Document is too large for the parser"
+                    : "The document parser rejected the request";
+            return error(status, ApiErrorCodes.REQUEST_INVALID, message, request);
+        }
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ParserClientException.ERROR_CODE_UNAVAILABLE,
+                "The document parser is temporarily unavailable", request);
+    }
+
+    @ExceptionHandler(IngestException.class)
+    public ResponseEntity<ApiErrorResponse> handleIngestFailure(IngestException failure,
+                                                                HttpServletRequest request) {
+        HttpStatus status = switch (failure.getCode()) {
+            case IngestException.ERROR_CODE_VERSION_CONFLICT,
+                 IngestException.ERROR_CODE_VERSION_STALE,
+                 IngestException.ERROR_CODE_VERSION_WITHDRAWN -> HttpStatus.CONFLICT;
+            case IngestException.ERROR_CODE_VERSION_NOT_FOUND -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+        String message = status == HttpStatus.INTERNAL_SERVER_ERROR
+                ? "Internal server error" : failure.getMessage();
+        return error(status, failure.getCode(), message, request);
     }
 
     @ExceptionHandler(ModelInvocationException.class)

@@ -22,6 +22,16 @@ import java.util.Set;
  * withdrawn through the new version; if the version store rejects a changed same-version replay,
  * nothing is written. Document-version snapshots remain process-local until PostgreSQL persistence
  * is implemented.
+ *
+ * <p>The returned {@link PublishResult} carries the immutable chunk-id snapshot and whether this
+ * call actually changed index state. An idempotent replay reports {@code changed=false} so a caller
+ * does not roll back evidence that was already live before the request.
+ *
+ * <p>Input-policy failures throw {@link IngestValidationException} (an
+ * {@code IllegalArgumentException} subtype) so the HTTP layer can map only those to 400. A
+ * same-version conflict raised while publishing is translated to
+ * {@link IngestException#ERROR_CODE_VERSION_CONFLICT}; a replay of an already withdrawn version is
+ * rejected with {@link IngestException#ERROR_CODE_VERSION_WITHDRAWN}.
  */
 public final class IngestService {
 
@@ -43,18 +53,25 @@ public final class IngestService {
         this.versionStore = Objects.requireNonNull(versionStore, "versionStore");
     }
 
-    public void ingest(DocumentMetadata metadata, String filename, String content) {
+    public PublishResult ingest(DocumentMetadata metadata, String filename, String content) {
         Objects.requireNonNull(metadata, "metadata");
         // Product-scoped retrieval is the only supported search mode today; documents without a
         // product code can be accepted once free-text/general-knowledge retrieval is implemented.
         if (metadata.productCode() == null) {
-            throw new IllegalArgumentException(
+            throw new IngestValidationException(
                     "productCode is required for ingestion until general retrieval is supported");
         }
         requireText(filename, "filename");
         requireText(content, "content");
         requireSupportedExtension(filename);
         requireContentSize(content);
+        // Withdrawal is checked before staleness so replaying an older version that was explicitly
+        // withdrawn reports the more specific, actionable code instead of a generic stale error.
+        if (versionStore.isWithdrawn(metadata.documentId(), metadata.version())) {
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_WITHDRAWN,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " was withdrawn; publish a higher version");
+        }
         long latestVersion = versionStore.latestVersion(metadata.documentId()).orElse(0);
         if (metadata.version() < latestVersion) {
             throw new IngestException(IngestException.ERROR_CODE_VERSION_STALE,
@@ -73,6 +90,7 @@ public final class IngestService {
 
         Optional<Set<String>> recordedSnapshot = versionStore.chunkIds(
                 metadata.documentId(), metadata.version());
+        boolean changed = recordedSnapshot.isEmpty();
         if (recordedSnapshot.isPresent() && !recordedSnapshot.get().equals(currentChunkIds)) {
             throw new IngestException(IngestException.ERROR_CODE_VERSION_CONFLICT,
                     "Document " + metadata.documentId() + " version " + metadata.version()
@@ -84,17 +102,28 @@ public final class IngestService {
         Set<String> removedChunkIds = new LinkedHashSet<>(previousChunkIds);
         removedChunkIds.removeAll(currentChunkIds);
 
-        indexWriter.publishVersion(chunks);
+        try {
+            indexWriter.publishVersion(chunks);
+        } catch (IllegalArgumentException failure) {
+            // The version store only knows chunk ids, so a metadata-only change at the same version
+            // is detected by the index. Present it as the same version conflict callers already
+            // handle instead of an unclassified programming error.
+            throw new IngestException(IngestException.ERROR_CODE_VERSION_CONFLICT,
+                    "Document " + metadata.documentId() + " version " + metadata.version()
+                            + " conflicts with evidence already published for that version",
+                    failure);
+        }
         for (String chunkId : removedChunkIds) {
             indexWriter.withdraw(chunkId, metadata.version());
         }
         versionStore.record(metadata.documentId(), metadata.version(), currentChunkIds);
+        return new PublishResult(currentChunkIds, changed);
     }
 
     public void withdraw(String documentId, long version) {
         requireText(documentId, "documentId");
         if (version <= 0) {
-            throw new IllegalArgumentException("version must be positive");
+            throw new IngestValidationException("version must be positive");
         }
         Set<String> chunkIds = versionStore.chunkIds(documentId, version)
                 .orElseThrow(() -> new IngestException(
@@ -104,6 +133,7 @@ public final class IngestService {
         for (String chunkId : chunkIds) {
             indexWriter.withdraw(chunkId, version);
         }
+        versionStore.markWithdrawn(documentId, version);
     }
 
     private static void requireSupportedExtension(String filename) {
@@ -112,31 +142,33 @@ public final class IngestService {
         int dot = name.lastIndexOf('.');
         String extension = dot < 0 ? "" : name.substring(dot).toLowerCase(Locale.ROOT);
         if (!SUPPORTED_EXTENSIONS.contains(extension)) {
-            throw new IllegalArgumentException("Supported extensions: .md, .markdown, .txt");
+            throw new IngestValidationException(
+                    "Supported extensions: .md, .markdown, .txt");
         }
     }
 
     private static void requireContentSize(String content) {
         if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CONTENT_BYTES) {
-            throw new IllegalArgumentException("Document exceeds the 2 MiB UTF-8 content limit");
+            throw new IngestValidationException(
+                    "Document exceeds the 2 MiB UTF-8 content limit");
         }
     }
 
     private static List<ParsedChunk> validateChunks(List<ParsedChunk> chunks) {
         if (chunks == null || chunks.isEmpty()) {
-            throw new IllegalArgumentException("Parser returned no chunks");
+            throw new IngestValidationException("Parser returned no chunks");
         }
         Set<String> ids = new HashSet<>();
         for (ParsedChunk chunk : chunks) {
             if (chunk == null) {
-                throw new IllegalArgumentException("Parser returned a null chunk");
+                throw new IngestValidationException("Parser returned a null chunk");
             }
             requireText(chunk.chunkId(), "chunkId");
             requireText(chunk.chunkType(), "chunkType");
             requireText(chunk.sourceAnchor(), "sourceAnchor");
             requireText(chunk.text(), "text");
             if (!ids.add(chunk.chunkId())) {
-                throw new IllegalArgumentException("Duplicate chunk id: " + chunk.chunkId());
+                throw new IngestValidationException("Duplicate chunk id: " + chunk.chunkId());
             }
         }
         return chunks;
@@ -159,7 +191,7 @@ public final class IngestService {
 
     private static void requireText(String value, String name) {
         if (Objects.requireNonNull(value, name).isBlank()) {
-            throw new IllegalArgumentException(name + " must not be blank");
+            throw new IngestValidationException(name + " must not be blank");
         }
     }
 }

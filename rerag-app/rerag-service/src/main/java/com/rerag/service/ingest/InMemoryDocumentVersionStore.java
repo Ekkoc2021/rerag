@@ -14,6 +14,7 @@ import java.util.TreeMap;
 public final class InMemoryDocumentVersionStore implements DocumentVersionStore {
 
     private final Map<String, NavigableMap<Long, Set<String>>> versions = new HashMap<>();
+    private final Map<String, Set<Long>> withdrawnVersions = new HashMap<>();
 
     @Override
     public synchronized void record(String documentId, long version, Set<String> chunkIds) {
@@ -56,6 +57,21 @@ public final class InMemoryDocumentVersionStore implements DocumentVersionStore 
             return OptionalLong.empty();
         }
         return OptionalLong.of(documentVersions.lastKey());
+    }
+
+    @Override
+    public synchronized void markWithdrawn(String documentId, long version) {
+        requireDocumentId(documentId);
+        requireVersion(version);
+        withdrawnVersions.computeIfAbsent(documentId, key -> new HashSet<>()).add(version);
+    }
+
+    @Override
+    public synchronized boolean isWithdrawn(String documentId, long version) {
+        requireDocumentId(documentId);
+        requireVersion(version);
+        Set<Long> withdrawn = withdrawnVersions.get(documentId);
+        return withdrawn != null && withdrawn.contains(version);
     }
 
     private static void requireDocumentId(String documentId) {

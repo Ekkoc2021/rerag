@@ -1,6 +1,8 @@
 package com.rerag.service.config;
 
+import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.DocumentVersionStore;
+import com.rerag.service.ingest.InMemoryDocumentCatalog;
 import com.rerag.service.ingest.InMemoryDocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.ParserClient;
@@ -24,7 +26,8 @@ import org.springframework.context.annotation.Configuration;
  * Process-local retrieval adapters for development and tests. They are non-durable reference
  * implementations, not suitable for a production deployment, and are only registered when
  * {@code rerag.retrieval.mode=memory}. Production supplies its own {@link ChunkIndexWriter},
- * {@link EvidenceRetriever} and {@link DocumentVersionStore} through the same ports.
+ * {@link EvidenceRetriever}, {@link DocumentVersionStore} and {@link DocumentCatalog} through the
+ * same ports.
  *
  * <p>Both adapters share one {@link InMemoryEvidenceIndex} and expose it through
  * {@link RetrievalSourceAware}; the startup consistency check rejects a configuration that
@@ -53,6 +56,12 @@ public class LocalReasoningConfig {
     @ConditionalOnMissingBean(DocumentVersionStore.class)
     public DocumentVersionStore documentVersionStore() {
         return new InMemoryDocumentVersionStore();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(DocumentCatalog.class)
+    public DocumentCatalog documentCatalog() {
+        return new InMemoryDocumentCatalog();
     }
 
     @Bean
