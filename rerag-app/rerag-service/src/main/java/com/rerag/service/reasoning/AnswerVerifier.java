@@ -34,22 +34,35 @@ import java.util.regex.Pattern;
  *   <li>a number is compared together with its sign and unit. Signs accept {@code -}, U+2212 and
  *       the Chinese "负" (spaces between sign and digits are allowed), including a sign written
  *       before a prefix unit ({@code -GEL30}). Supported units are the whitelist
- *       GEL/GB/MB/KB/TB/PB/G/Mbps/Kbps/ms/GHz/MHz and 元/天/月/年/次/小时/工作日/个/条/份/日/周/秒/分钟
- *       plus the exact currency words 美元/欧元/人民币/日元/英镑. A bare answer number only matches
+ *       GEL/GB/MB/KB/TB/PB/G/Mbps/Kbps/ms/GHz/MHz, 元/天/月/年/次/小时/工作日/个/条/份/日/周/秒/分钟
+ *       and the exact currency words 美元/欧元/人民币/日元/英镑. A bare answer number only matches
  *       a bare evidence number; a number with a unit must match value and unit. A trailing token
  *       that is a letter, Chinese character, currency symbol or other unit-like symbol but not a
  *       whitelisted unit refuses the answer. Currency symbols and {@code %} are deliberately not
- *       whitelisted, and prefix currency checks only accept the exact currency words and
- *       {@code $€£¥}; other Chinese prefixes are not treated as currency. A whitelisted ASCII unit
- *       may immediately precede the number with no whitespace (for example {@code GEL30}); a
- *       non-whitelisted prefix such as {@code USD30} refuses, while whitespace-separated words
- *       such as {@code 5G 30 GEL} are not prefix units. Chinese/currency suffix units use the
- *       longest matching word prefix, so 日元 binds to 日元 rather than 日;</li>
+ *       whitelisted. Prefix currency checks only accept the exact currency words and {@code $€£¥};
+ *       other Chinese prefixes are not treated as currency. A whitelisted ASCII unit may
+ *       immediately precede the number with no whitespace (for example {@code GEL30}); a
+ *       non-whitelisted prefix such as {@code USD30} refuses, while whitespace-separated words such
+ *       as {@code 5G 30 GEL} are not prefix units. A bare number preceded by a standalone 2-4
+ *       uppercase-letter code-style token (optionally followed by a colon/whitespace, e.g. AMD 30,
+ *       USD: 30) refuses instead of borrowing a bare evidence number. Currency-word suffixes are
+ *       matched by longest exact word prefix (so 日元 is recognized as 日元, not 日) and bound as
+ *       that exact unit, so 30 美元起 is 美元 plus trailing text;</li>
+ *   <li>a contiguous ASCII letter/digit token that cannot be interpreted as a number plus a
+ *       whitelisted unit, or as a whitelisted prefix unit plus a number, is treated as an
+ *       identifier (for example A1, E2E, WiFi6, B2B). Its digits are not verified as numbers;
+ *       instead the whole identifier must appear case-sensitively as a bounded Unicode token in
+ *       the NFKC-normalized evidence cited by that sentence. Tokens longer than 64 ASCII characters
+ *       refuse. A legal thousands grouping is part of the identifier token (1,200Gbps), while a
+ *       grouped number with a whitelisted unit stays numeric (1,200GB). For example, A1-B2 is
+ *       checked as A1 and B2 separately;</li>
  *   <li>valid grouped numbers (1-3 digits followed by comma-separated 3-digit groups, including
- *       full-width commas) are one token normalized to the ungrouped value and bound to the unit;
- *       malformed grouping is refused;</li>
- *   <li>a citation marker embedded inside a number (for example {@code 3[e1]0}) refuses instead of
- *       being concatenated or split;</li>
+ *       full-width commas, or by a single space/NBSP/narrow-space + 3-digit groups) are one token
+ *       normalized to the ungrouped value and bound to the unit; malformed grouping, including a
+ *       comma followed by optional whitespace and a digit, is refused;</li>
+ *   <li>a citation marker immediately embedded between two alphanumeric characters with no
+ *       whitespace on either side (for example {@code WiFi[e1]6}, {@code 3[e1]0}) refuses instead
+ *       of being concatenated or split;</li>
  *   <li>non-ASCII Unicode decimal digits always refuse. Chinese numeral sequences refuse only when
  *       immediately followed by a recognized unit (for example 三天, 三百元, 两小时); common
  *       non-quantity words such as 一次性, 一下, 两者, 十分, 万一, 一样, 一切 and 一致 pass.</li>
@@ -58,15 +71,17 @@ import java.util.regex.Pattern;
  * <p>Evidence-side borrowability is narrower than answer-side acceptance: only occurrences with a
  * recognized unit or a truly bare number (followed by sentence punctuation or the end of the
  * evidence text) enter the borrowable set. Evidence numbers with unknown units or currency symbols
- * are ignored, and date/time components are verified as whole tokens rather than loose numbers.
+ * are ignored; exact currency-word units are borrowable only by answers carrying the same unit.
+ * Date/time components are verified as whole tokens rather than loose numbers.
  *
  * <p>Normalization is deliberately narrow. The answer and every evidence body go through Unicode
  * NFKC, which turns full-width digits/brackets/letters/commas into ASCII. Citation markers are
  * stripped before numeric scanning. A numeric token is a run of ASCII digits with an optional
  * fractional part and an optional sign; whitespace around units is irrelevant ({@code 100 GB} and
  * {@code 100GB} both yield 100 with unit GB). Tokens are compared by a canonical form that drops
- * grouping commas, leading zeros and trailing fractional zeros, so {@code 06} matches {@code 6}
- * and {@code 30.0} matches {@code 30}. Date/time components are compared numerically, so
+ * grouping commas/spaces, leading zeros and trailing fractional zeros, so {@code 1,200} and
+ * {@code 1 200} (including NBSP/narrow-space variants) both match {@code 1200}; {@code 06} matches
+ * {@code 6} and {@code 30.0} matches {@code 30}. Date/time components are compared numerically, so
  * {@code 2026-6-1} equals {@code 2026-06-01} and {@code 9:05} equals {@code 09:05}, but
  * {@code 2026-01-06} is not {@code 2026-06-01}. Only bracketed markers are citations: bare text
  * like {@code e1} is not.
@@ -92,10 +107,14 @@ final class AnswerVerifier {
     private static final Pattern SENTENCE_BREAK = Pattern.compile(
             "[。；;！？!?\\n\\r]+|\\.(?![0-9])");
     private static final Pattern EMBEDDED_CITATION = Pattern.compile(
-            "(?<=\\d)\\s*(?:\\[e\\d+\\]\\s*)+(?=\\d)", Pattern.CASE_INSENSITIVE);
-    // Grouped number: 1-3 leading digits, then one or more comma + exactly three digits.
+            "(?<=[A-Za-z0-9])(?:\\[e\\d+\\])+(?=[A-Za-z0-9])",
+            Pattern.CASE_INSENSITIVE);
+    // Grouped numbers accept comma groups and single-space/NBSP/narrow-space groups.
     private static final Pattern NUMBER = Pattern.compile(
-            "(?<![0-9])(?:[+-]\\s*)?(?:[0-9]{1,3}(?:[,，][0-9]{3})+|[0-9]+)(?:\\.[0-9]+)?");
+            "(?<![0-9])(?:[+-]\\s*)?(?:"
+                    + "[0-9]{1,3}(?:[,，][0-9]{3})+(?!\\d)"
+                    + "|[0-9]{1,3}(?:[ \\x{00A0}\\x{202F}][0-9]{3})+(?!\\d)"
+                    + "|[0-9]+)(?:\\.[0-9]+)?");
     private static final Pattern DATE_DASH = Pattern.compile(
             "(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)");
     private static final Pattern DATE_SLASH = Pattern.compile(
@@ -104,22 +123,43 @@ final class AnswerVerifier {
             "(?<!\\d)(\\d{1,2}):(\\d{2})(?!\\d)");
     private static final Set<String> CURRENCY_WORDS = Set.of(
             "美元", "欧元", "人民币", "日元", "英镑");
+    private static final Set<String> CURRENCY_CODES = Set.of(
+            "USD", "EUR", "GBP", "JPY", "CNY", "RMB");
     private static final List<String> HAN_UNITS = List.of(
             "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
             "秒");
+    // Currency words are exact-match units: 30 美元 passes only against evidence 30 美元, while a
+    // bare 30 or 30 元 cannot borrow it. Currency symbols remain unsupported.
     private static final Set<String> SUPPORTED_UNITS = Set.of(
             "GEL", "GB", "MB", "KB", "TB", "PB", "G", "MBPS", "KBPS", "MS", "GHZ", "MHZ",
             "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
             "秒", "美元", "欧元", "人民币", "日元", "英镑");
+    private static final Set<String> QUANTITY_UNITS = quantityUnits();
+    // An identifier token may contain a legal thousands grouping, so 1,200Gbps is one token.
+    private static final Pattern IDENTIFIER_TOKEN = Pattern.compile(
+            "[A-Za-z0-9]+(?:[,，][0-9]{3})*[A-Za-z0-9]*");
+    private static final Pattern VALID_GROUPED_NUMBER = Pattern.compile(
+            "(?<!\\d)[0-9]{1,3}(?:[,，][0-9]{3})+(?!\\d)");
+    private static final Pattern NUMBER_UNIT_TOKEN = Pattern.compile(
+            "(?:[0-9]{1,3}(?:[,，][0-9]{3})+|[0-9]+)([A-Za-z]+)");
+    private static final Pattern UNIT_NUMBER_TOKEN = Pattern.compile(
+            "([A-Za-z]+)(?:[0-9]{1,3}(?:[,，][0-9]{3})+|[0-9]+)");
+    private static final int MAX_IDENTIFIER_LENGTH = 64;
     // Chinese numeral sequences only fail when immediately followed by a recognized unit. The
     // negative lookahead keeps "一次性" (one-time) from matching 一 + 次.
     private static final Pattern CHINESE_NUMERAL_QUANTITY = Pattern.compile(
             "(?!一次性)[零〇一二三四五六七八九十百千万亿两壹贰叁肆伍陆柒捌玖拾佰仟萬億廿卅]+\\s*(?:"
-                    + String.join("|", SUPPORTED_UNITS.stream().sorted().toList()) + ")",
+                    + String.join("|", QUANTITY_UNITS.stream().sorted().toList()) + ")",
             Pattern.CASE_INSENSITIVE);
     private static final String SENTENCE_PUNCTUATION = "。，、；：！？.,;:!?)]}）】》」』\"'”’…";
 
     private AnswerVerifier() {
+    }
+
+    private static Set<String> quantityUnits() {
+        Set<String> units = new HashSet<>(SUPPORTED_UNITS);
+        units.addAll(CURRENCY_WORDS);
+        return Set.copyOf(units);
     }
 
     /** Verification outcome: either a violation reason or the citations the answer actually used. */
@@ -203,6 +243,9 @@ final class AnswerVerifier {
     private record DateTimeExtraction(String masked, List<DateTimeToken> tokens) {
     }
 
+    private record IdentifierExtraction(String masked, List<String> identifiers) {
+    }
+
     private record ReferenceResolution(List<EvidenceHit> evidence, Optional<String> problem) {
     }
 
@@ -261,7 +304,8 @@ final class AnswerVerifier {
         if (containsNonAsciiDecimalDigit(normalizedAnswer)) {
             return Optional.of("answer contains a non-ASCII decimal digit");
         }
-        if (CHINESE_NUMERAL_QUANTITY.matcher(normalizedAnswer).find()) {
+        String withoutCitations = CITATION.matcher(normalizedAnswer).replaceAll(" ");
+        if (CHINESE_NUMERAL_QUANTITY.matcher(withoutCitations).find()) {
             return Optional.of("answer contains a Chinese numeral quantity");
         }
         if (onlyCitations(normalizedAnswer)) {
@@ -290,25 +334,38 @@ final class AnswerVerifier {
                                                    Map<String, EvidenceHit> byNumber,
                                                    Set<EvidenceHit> cited) {
         if (EMBEDDED_CITATION.matcher(sentence).find()) {
-            return Optional.of("citation marker is embedded inside a number: " + sentence.trim());
+            return Optional.of("citation marker is embedded inside a word or number: "
+                    + sentence.trim());
         }
         ReferenceResolution resolution = resolveReferences(sentence, byNumber, cited);
         if (resolution.problem().isPresent()) {
             return resolution.problem();
         }
         String withoutCitations = CITATION.matcher(sentence).replaceAll(" ");
+        Optional<String> malformedGrouping = malformedGroupingProblem(withoutCitations);
+        if (malformedGrouping.isPresent()) {
+            return malformedGrouping;
+        }
         DateTimeExtraction temporal = extractDateTimes(withoutCitations);
-        List<NumberOccurrence> numbers = occurrencesIn(temporal.masked());
-        if (temporal.tokens().isEmpty() && numbers.isEmpty()) {
+        IdentifierExtraction identifiers = extractIdentifiers(temporal.masked());
+        List<NumberOccurrence> numbers = occurrencesIn(identifiers.masked());
+        if (temporal.tokens().isEmpty() && identifiers.identifiers().isEmpty()
+                && numbers.isEmpty()) {
             return Optional.empty();
         }
         if (resolution.evidence().isEmpty()) {
-            return Optional.of("sentence contains a number or date/time but no citation: "
-                    + sentence.trim());
+            return Optional.of(
+                    "sentence contains a number, identifier or date/time but no citation: "
+                            + sentence.trim());
         }
         Optional<String> temporalProblem = verifyTemporal(temporal.tokens(), resolution.evidence());
         if (temporalProblem.isPresent()) {
             return temporalProblem;
+        }
+        Optional<String> identifierProblem = verifyIdentifiers(
+                identifiers.identifiers(), resolution.evidence());
+        if (identifierProblem.isPresent()) {
+            return identifierProblem;
         }
         return verifyNumbers(numbers, resolution.evidence());
     }
@@ -358,6 +415,141 @@ final class AnswerVerifier {
             if (!grounded(number, allowed)) {
                 return Optional.of("number " + describe(number)
                         + " does not appear in the evidence cited by its sentence");
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<String> verifyIdentifiers(List<String> identifiers,
+                                                      List<EvidenceHit> evidence) {
+        for (String identifier : identifiers) {
+            if (identifier.length() > MAX_IDENTIFIER_LENGTH) {
+                return Optional.of("identifier is too long: " + identifier);
+            }
+            if (!identifierAppearsIn(identifier, evidence)) {
+                return Optional.of("identifier " + identifier
+                        + " does not appear in the evidence cited by its sentence");
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean identifierAppearsIn(String identifier, List<EvidenceHit> evidence) {
+        for (EvidenceHit hit : evidence) {
+            String text = Normalizer.normalize(
+                    PromptText.evidenceText(hit.text()), Normalizer.Form.NFKC);
+            if (containsIdentifier(text, identifier)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsIdentifier(String text, String identifier) {
+        int from = 0;
+        while (true) {
+            int index = text.indexOf(identifier, from);
+            if (index < 0) {
+                return false;
+            }
+            int before = index - 1;
+            int after = index + identifier.length();
+            boolean leftBoundary = before < 0 || !Character.isLetterOrDigit(text.charAt(before));
+            boolean rightBoundary = after >= text.length()
+                    || !Character.isLetterOrDigit(text.charAt(after));
+            if (leftBoundary && rightBoundary) {
+                return true;
+            }
+            from = index + 1;
+        }
+    }
+
+    private static IdentifierExtraction extractIdentifiers(String text) {
+        Matcher matcher = IDENTIFIER_TOKEN.matcher(text);
+        StringBuilder masked = new StringBuilder(text);
+        List<String> identifiers = new ArrayList<>();
+        while (matcher.find()) {
+            String token = matcher.group();
+            if (isIdentifier(token)) {
+                identifiers.add(token);
+                mask(masked, matcher.start(), matcher.end());
+            }
+        }
+        return new IdentifierExtraction(masked.toString(), List.copyOf(identifiers));
+    }
+
+    private static boolean isIdentifier(String token) {
+        if (!hasAsciiLetter(token) || !hasAsciiDigit(token)) {
+            return false;
+        }
+        return !isNumericInterpretation(token);
+    }
+
+    private static boolean isNumericInterpretation(String token) {
+        Matcher numberUnit = NUMBER_UNIT_TOKEN.matcher(token);
+        if (numberUnit.matches()) {
+            String unit = numberUnit.group(1);
+            return isRecognizedUnit(unit) || isUppercaseCodeStyle(unit);
+        }
+        Matcher unitNumber = UNIT_NUMBER_TOKEN.matcher(token);
+        if (unitNumber.matches()) {
+            String unit = unitNumber.group(1);
+            return isRecognizedUnit(unit) || isUppercaseCodeStyle(unit);
+        }
+        return false;
+    }
+
+    private static boolean isRecognizedUnit(String raw) {
+        String unit = normalizeUnit(raw);
+        return SUPPORTED_UNITS.contains(unit) || CURRENCY_CODES.contains(unit);
+    }
+
+    private static boolean isUppercaseCodeStyle(String raw) {
+        if (raw.length() < 2 || raw.length() > 4) {
+            return false;
+        }
+        for (int index = 0; index < raw.length(); index++) {
+            char value = raw.charAt(index);
+            if (value < 'A' || value > 'Z') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasAsciiLetter(String token) {
+        return token.chars().anyMatch(value -> isAsciiLetter((char) value));
+    }
+
+    private static boolean hasAsciiDigit(String token) {
+        return token.chars().anyMatch(value -> value >= '0' && value <= '9');
+    }
+
+    private static Optional<String> malformedGroupingProblem(String text) {
+        Set<Integer> validCommas = new HashSet<>();
+        Matcher valid = VALID_GROUPED_NUMBER.matcher(text);
+        while (valid.find()) {
+            for (int index = valid.start(); index < valid.end(); index++) {
+                char value = text.charAt(index);
+                if (value == ',' || value == '，') {
+                    validCommas.add(index);
+                }
+            }
+        }
+        for (int index = 1; index + 1 < text.length(); index++) {
+            char value = text.charAt(index);
+            if (!(value == ',' || value == '，')
+                    || !Character.isDigit(text.charAt(index - 1))
+                    || validCommas.contains(index)) {
+                continue;
+            }
+            int next = index + 1;
+            while (next < text.length() && isSpace(text.charAt(next))) {
+                next++;
+            }
+            if (next < text.length() && Character.isDigit(text.charAt(next))) {
+                return Optional.of("malformed grouping near " + text.substring(
+                        Math.max(0, index - 1), Math.min(text.length(), index + 5)));
             }
         }
         return Optional.empty();
@@ -581,13 +773,26 @@ final class AnswerVerifier {
         if (end == 0) {
             return UnitCandidate.NONE;
         }
+        String uppercaseCode = uppercaseCodePrefix(text, numberStart);
+        if (!uppercaseCode.isEmpty()) {
+            return UnitCandidate.unsupported(uppercaseCode);
+        }
         boolean adjacent = end == numberStart;
         char last = text.charAt(end - 1);
         if (adjacent) {
             return adjacentPrefixCandidate(text, end, last);
         }
-        // Across whitespace only exact Chinese currency words remain currency prefixes; ASCII
-        // words and symbols must touch the number to act as a prefix unit.
+        // Across whitespace, currency symbols and exact currency words remain currency checks;
+        // ordinary ASCII words must touch the number to be prefix units.
+        if (isCurrencyOrPercent(last)) {
+            return UnitCandidate.unsupported(String.valueOf(last));
+        }
+        if (isAsciiLetter(last)) {
+            String letters = slice(text, trailingAsciiLettersStart(text, end), end);
+            if (CURRENCY_CODES.contains(normalizeUnit(letters))) {
+                return UnitCandidate.unsupported(letters);
+            }
+        }
         if (isHan(last)) {
             String han = slice(text, trailingHanStart(text, end), end);
             if (CURRENCY_WORDS.contains(han)) {
@@ -595,6 +800,26 @@ final class AnswerVerifier {
             }
         }
         return UnitCandidate.NONE;
+    }
+
+    private static String uppercaseCodePrefix(String text, int numberStart) {
+        int end = skipTrailingWhitespace(text, numberStart);
+        if (end == numberStart && end > 0 && isUppercaseAscii(text.charAt(end - 1))) {
+            return "";
+        }
+        if (end > 0 && (text.charAt(end - 1) == ':' || text.charAt(end - 1) == '：')) {
+            end = skipTrailingWhitespace(text, end - 1);
+        }
+        int start = end;
+        while (start > 0 && isUppercaseAscii(text.charAt(start - 1))) {
+            start--;
+        }
+        int length = end - start;
+        if (length < 2 || length > 4) {
+            return "";
+        }
+        boolean standalone = start == 0 || !Character.isLetterOrDigit(text.charAt(start - 1));
+        return standalone ? slice(text, start, end) : "";
     }
 
     private static UnitCandidate adjacentPrefixCandidate(String text, int end, char last) {
@@ -728,10 +953,14 @@ final class AnswerVerifier {
     private static Set<NumberToken> evidenceTokens(List<EvidenceHit> evidence) {
         Set<NumberToken> allowed = new HashSet<>();
         for (EvidenceHit hit : evidence) {
-            // Date/time components are verified as whole tokens, not as loose numbers.
-            DateTimeExtraction temporal = extractDateTimes(
-                    PromptText.evidenceText(hit.text()));
-            for (NumberOccurrence occurrence : occurrencesIn(temporal.masked())) {
+            String evidenceText = PromptText.evidenceText(hit.text());
+            if (malformedGroupingProblem(evidenceText).isPresent()) {
+                continue;
+            }
+            // Date/time components and identifiers are verified as whole tokens, not loose numbers.
+            DateTimeExtraction temporal = extractDateTimes(evidenceText);
+            IdentifierExtraction identifiers = extractIdentifiers(temporal.masked());
+            for (NumberOccurrence occurrence : occurrencesIn(identifiers.masked())) {
                 if (!occurrence.unsupported().isEmpty()) {
                     continue;
                 }
@@ -745,7 +974,7 @@ final class AnswerVerifier {
     }
 
     private static String canonicalNumber(String token) {
-        String compact = token.replaceAll("\\s+", "");
+        String compact = token.replaceAll("[\\s\\x{00A0}\\x{202F}]+", "");
         String sign = compact.startsWith("-") ? "-" : "";
         String unsigned = compact.startsWith("-") || compact.startsWith("+")
                 ? compact.substring(1) : compact;
@@ -780,9 +1009,13 @@ final class AnswerVerifier {
         return digits.substring(0, end);
     }
 
+    private static boolean isSpace(char value) {
+        return Character.isWhitespace(value) || value == (char) 0x00A0 || value == (char) 0x202F;
+    }
+
     private static int skipLeadingWhitespace(String text, int start) {
         int index = start;
-        while (index < text.length() && Character.isWhitespace(text.charAt(index))) {
+        while (index < text.length() && isSpace(text.charAt(index))) {
             index++;
         }
         return index;
@@ -790,7 +1023,7 @@ final class AnswerVerifier {
 
     private static int skipTrailingWhitespace(String text, int end) {
         int index = end;
-        while (index > 0 && Character.isWhitespace(text.charAt(index - 1))) {
+        while (index > 0 && isSpace(text.charAt(index - 1))) {
             index--;
         }
         return index;
@@ -850,6 +1083,10 @@ final class AnswerVerifier {
 
     private static boolean isAsciiLetter(char value) {
         return (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
+    }
+
+    private static boolean isUppercaseAscii(char value) {
+        return value >= 'A' && value <= 'Z';
     }
 
     private static boolean isHan(char value) {

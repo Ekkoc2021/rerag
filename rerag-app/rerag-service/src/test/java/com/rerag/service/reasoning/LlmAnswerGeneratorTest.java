@@ -176,6 +176,14 @@ class LlmAnswerGeneratorTest {
         assertThat(system).contains("Mbps");
         assertThat(system).contains("PB");
         assertThat(system).contains("美元");
+        assertThat(system).contains("USD");
+        assertThat(system).contains("CNY");
+        assertThat(system).contains("RMB");
+        assertThat(system).contains("EUR");
+        assertThat(system).contains("GBP");
+        assertThat(system).contains("JPY");
+        assertThat(system).contains("A1");
+        assertThat(system).contains("64");
         assertThat(system).contains("8000");
     }
 

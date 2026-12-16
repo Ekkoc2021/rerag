@@ -202,12 +202,34 @@ class AnswerVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"$30", "30€", "30%", "30₽"})
+    @ValueSource(strings = {"$30", "30€", "30¥", "30%", "30₽"})
     void currencySymbolsAndPercentFailClosed(String amount) {
         EvidenceHit tariff = ReasoningFixtures.hit("tariff", "价格 30 GEL");
 
         AnswerVerifier.Verification verification = AnswerVerifier.verify(
                 "价格为 " + amount + " [e1]。", List.of(tariff), List.of(tariff));
+
+        assertThat(verification.verified()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"$", "€", "£", "¥", "%"})
+    void whitespaceSeparatedCurrencySymbolPrefixesFail(String symbol) {
+        EvidenceHit bare = ReasoningFixtures.hit("bare", "价格 30");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                symbol + " 30 [e1]。", List.of(bare), List.of(bare));
+
+        assertThat(verification.verified()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"USD", "CNY", "RMB", "EUR", "GBP", "JPY"})
+    void whitespaceSeparatedCurrencyCodePrefixesFail(String code) {
+        EvidenceHit bare = ReasoningFixtures.hit("bare", "价格 30");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                code + " 30 [e1]。", List.of(bare), List.of(bare));
 
         assertThat(verification.verified()).isFalse();
     }
@@ -248,10 +270,14 @@ class AnswerVerifierTest {
                 List.of(dollar), List.of(dollar)).verified()).isTrue();
         assertThat(AnswerVerifier.verify("价格为 30 美元 [e1]。",
                 List.of(yuan), List.of(yuan)).verified()).isFalse();
+        assertThat(AnswerVerifier.verify("价格为 30 元 [e1]。",
+                List.of(dollar), List.of(dollar)).verified()).isFalse();
+        assertThat(AnswerVerifier.verify("价格为 30 元 [e1]。",
+                List.of(yuan), List.of(yuan)).verified()).isTrue();
     }
 
     @Test
-    void chineseSuffixUnitsMatchTheLongestCurrencyWordPrefix() {
+    void currencyWordSuffixesUseTheLongestExactPrefix() {
         EvidenceHit dollar = ReasoningFixtures.hit("dollar", "价格 30 美元");
         EvidenceHit yuan = ReasoningFixtures.hit("yuan", "价格 30 元");
         EvidenceHit yen = ReasoningFixtures.hit("yen", "价格 30 日元");
@@ -260,14 +286,18 @@ class AnswerVerifierTest {
                 List.of(dollar), List.of(dollar)).verified()).isTrue();
         assertThat(AnswerVerifier.verify("价格为 30美元每月 [e1]。",
                 List.of(dollar), List.of(dollar)).verified()).isTrue();
-        assertThat(AnswerVerifier.verify("价格为 30 元起 [e1]。",
-                List.of(yuan), List.of(yuan)).verified()).isTrue();
         assertThat(AnswerVerifier.verify("价格为 30 日元 [e1]。",
                 List.of(yen), List.of(yen)).verified()).isTrue();
+        assertThat(AnswerVerifier.verify("价格为 30 元起 [e1]。",
+                List.of(yuan), List.of(yuan)).verified()).isTrue();
+        // If 日元 fell back to 日, this would wrongly borrow the 30 日 evidence.
+        EvidenceHit day = ReasoningFixtures.hit("day", "价格 30 日");
+        assertThat(AnswerVerifier.verify("价格为 30 日元 [e1]。",
+                List.of(day), List.of(day)).verified()).isFalse();
     }
 
     @Test
-    void evidenceNumbersWithUnsupportedUnitsOrSymbolsAreNotBorrowable() {
+    void evidenceCurrencyWordUnitsAreBorrowableOnlyWithTheSameUnit() {
         EvidenceHit dollar = ReasoningFixtures.hit("dollar", "价格 30 美元");
         EvidenceHit symbol = ReasoningFixtures.hit("symbol", "价格 30$");
 
@@ -282,11 +312,192 @@ class AnswerVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"%", "€", "£"})
+    @ValueSource(strings = {"%", "€", "£", "¥"})
     void evidenceNumbersWithPercentOrCurrencySymbolsAreNotBorrowable(String symbol) {
         EvidenceHit hit = ReasoningFixtures.hit("symbol", "价格 30" + symbol);
 
         assertThat(AnswerVerifier.verify("价格为 30 [e1]。",
+                List.of(hit), List.of(hit)).verified()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"A1", "E2E", "WiFi6", "B2B"})
+    void identifiersPresentInTheCitedEvidencePass(String identifier) {
+        EvidenceHit hit = ReasoningFixtures.hit("identifier", "设备 " + identifier + " 支持该能力");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "设备 " + identifier + " [e1]。", List.of(hit), List.of(hit));
+
+        assertThat(verification.verified()).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"A1", "E2E", "WiFi6", "B2B"})
+    void identifiersMissingFromTheCitedEvidenceFail(String identifier) {
+        EvidenceHit hit = ReasoningFixtures.hit("identifier", "设备 X9 支持该能力");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "设备 " + identifier + " [e1]。", List.of(hit), List.of(hit));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains(identifier));
+    }
+
+    @Test
+    void anIdentifierMustComeFromTheEvidenceCitedByItsOwnSentence() {
+        EvidenceHit first = ReasoningFixtures.hit("ev-1", "设备 B2");
+        EvidenceHit second = ReasoningFixtures.hit("ev-2", "设备 A1");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "设备 A1 [e1]。设备 B2 [e2]。", List.of(first, second), List.of(first, second));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("A1"));
+    }
+
+    @Test
+    void aCurrencyPrefixedAmountIsNeverRescuedAsAnIdentifier() {
+        EvidenceHit hit = ReasoningFixtures.hit("usd", "型号 USD30");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "型号 USD30 [e1]。", List.of(hit), List.of(hit));
+
+        assertThat(verification.verified()).isFalse();
+    }
+
+    @Test
+    void multiSegmentIdentifiersAreCheckedSegmentBySegment() {
+        EvidenceHit both = ReasoningFixtures.hit("both", "型号 A1-B2");
+        assertThat(AnswerVerifier.verify("型号 A1-B2 [e1]。",
+                List.of(both), List.of(both)).verified()).isTrue();
+
+        EvidenceHit onlyFirst = ReasoningFixtures.hit("only-first", "型号 A1");
+        assertThat(AnswerVerifier.verify("型号 A1-B2 [e1]。",
+                List.of(onlyFirst), List.of(onlyFirst)).verified()).isFalse();
+    }
+
+    @Test
+    void identifierLengthIsCapped() {
+        String atLimit = "A" + "1".repeat(63);
+        EvidenceHit limited = ReasoningFixtures.hit("limited", "型号 " + atLimit);
+        assertThat(AnswerVerifier.verify("型号 " + atLimit + " [e1]。",
+                List.of(limited), List.of(limited)).verified()).isTrue();
+
+        String tooLong = "A" + "1".repeat(64);
+        EvidenceHit longHit = ReasoningFixtures.hit("long", "型号 " + tooLong);
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "型号 " + tooLong + " [e1]。", List.of(longHit), List.of(longHit));
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("too long"));
+    }
+
+    @Test
+    void groupedNumberWithANonUnitSuffixIsOneIdentifierToken() {
+        EvidenceHit partial = ReasoningFixtures.hit("partial", "端口 200Gbps，版本 1");
+        assertThat(AnswerVerifier.verify("1,200Gbps [e1]。",
+                List.of(partial), List.of(partial)).verified()).isFalse();
+
+        EvidenceHit exact = ReasoningFixtures.hit("exact", "端口 1,200Gbps");
+        assertThat(AnswerVerifier.verify("1,200Gbps [e1]。",
+                List.of(exact), List.of(exact)).verified()).isTrue();
+    }
+
+    @Test
+    void groupedNumberWithAWhitelistUnitStaysNumeric() {
+        EvidenceHit hit = ReasoningFixtures.hit("capacity", "容量 1,200GB");
+
+        assertThat(AnswerVerifier.verify("1,200GB [e1]。",
+                List.of(hit), List.of(hit)).verified()).isTrue();
+        assertThat(AnswerVerifier.verify("200GB [e1]。",
+                List.of(hit), List.of(hit)).verified()).isFalse();
+    }
+
+    @Test
+    void malformedGroupingFailsBeforeIdentifierHandling() {
+        EvidenceHit malformed = ReasoningFixtures.hit("malformed-id", "型号 1,2000A");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "型号 1,2000A [e1]。", List.of(malformed), List.of(malformed));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("malformed"));
+    }
+
+    @Test
+    void evidenceIdentifiersAreMaskedBeforeNumbersCanBeBorrowed() {
+        EvidenceHit hit = ReasoningFixtures.hit("g2g", "支持 G2G 漫游");
+
+        assertThat(AnswerVerifier.verify("2 G [e1]。",
+                List.of(hit), List.of(hit)).verified()).isFalse();
+    }
+
+    @Test
+    void identifierMatchingUsesNfkcEvidenceText() {
+        EvidenceHit hit = ReasoningFixtures.hit("fullwidth", "设备 Ａ１");
+
+        assertThat(AnswerVerifier.verify("设备 A1 [e1]。",
+                List.of(hit), List.of(hit)).verified()).isTrue();
+    }
+
+    @Test
+    void identifierBoundariesTreatAnyUnicodeLetterAsATokenCharacter() {
+        EvidenceHit before = ReasoningFixtures.hit("cyrillic-before", "设备 ХA1");
+        assertThat(AnswerVerifier.verify("设备 A1 [e1]。",
+                List.of(before), List.of(before)).verified()).isFalse();
+
+        EvidenceHit after = ReasoningFixtures.hit("cyrillic-after", "设备 A1Х");
+        assertThat(AnswerVerifier.verify("设备 A1 [e1]。",
+                List.of(after), List.of(after)).verified()).isFalse();
+    }
+
+    @Test
+    void aCitationMarkerBetweenAWordAndADigitFails() {
+        EvidenceHit hit = ReasoningFixtures.hit("wifi", "设备 WiFi6");
+
+        AnswerVerifier.Verification verification =
+                AnswerVerifier.verify("设备 WiFi[e1]6。", List.of(hit), List.of(hit));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("embedded"));
+    }
+
+    @Test
+    void identifiersAreCaseSensitive() {
+        EvidenceHit hit = ReasoningFixtures.hit("case", "设备 WiFi6");
+
+        assertThat(AnswerVerifier.verify("设备 wifi6 [e1]。",
+                List.of(hit), List.of(hit)).verified()).isFalse();
+    }
+
+    @Test
+    void identifiersMustBeBoundedTokensInTheEvidence() {
+        EvidenceHit longer = ReasoningFixtures.hit("longer", "设备 A10");
+        assertThat(AnswerVerifier.verify("设备 A1 [e1]。",
+                List.of(longer), List.of(longer)).verified()).isFalse();
+
+        EvidenceHit prefixed = ReasoningFixtures.hit("prefixed", "设备 XA1");
+        assertThat(AnswerVerifier.verify("设备 A1 [e1]。",
+                List.of(prefixed), List.of(prefixed)).verified()).isFalse();
+    }
+
+    @Test
+    void identifierAndNumberInTheSameSentenceAreBothVerified() {
+        EvidenceHit hit = ReasoningFixtures.hit("both", "设备 A1，价格 30 GEL");
+
+        assertThat(AnswerVerifier.verify("设备 A1 30 GEL [e1]。",
+                List.of(hit), List.of(hit)).verified()).isTrue();
+    }
+
+    @Test
+    void anIdentifierWithoutACitationFails() {
+        EvidenceHit hit = ReasoningFixtures.hit("identifier", "设备 A1");
+
+        assertThat(AnswerVerifier.verify("设备 A1。",
                 List.of(hit), List.of(hit)).verified()).isFalse();
     }
 
@@ -461,7 +672,7 @@ class AnswerVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"三天", "三百元", "两小时"})
+    @ValueSource(strings = {"三天", "三百元", "两小时", "三百美元"})
     void chineseNumeralQuantitiesFollowedByUnitsFail(String quantity) {
         AnswerVerifier.Verification verification = AnswerVerifier.verify(
                 quantity + " 30 GEL [e1]。", List.of(SHOP_TARIFF), List.of(SHOP_TARIFF));
@@ -506,7 +717,10 @@ class AnswerVerifierTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1,2000", "12,3456", "1234,567", "1,20"})
+    @ValueSource(strings = {
+            "1,2000", "12,3456", "1234,567", "1,20",
+            "1, 200", "1,[e1]200", "1， 200"
+    })
     void malformedGroupedNumbersFailInsteadOfBeingTruncated(String amount) {
         EvidenceHit plain = ReasoningFixtures.hit("plain", "费用 1200 GEL");
 
@@ -519,6 +733,70 @@ class AnswerVerifierTest {
     }
 
     @Test
+    void spacedThousandsGroupingIsOneNumberAndCannotBeBorrowedAsParts() {
+        EvidenceHit space = ReasoningFixtures.hit("space", "月费 1 200 GEL");
+        assertThat(AnswerVerifier.verify("1 200 GEL [e1]。",
+                List.of(space), List.of(space)).verified()).isTrue();
+        assertThat(AnswerVerifier.verify("200 GEL [e1]。",
+                List.of(space), List.of(space)).verified()).isFalse();
+
+        EvidenceHit nbsp = ReasoningFixtures.hit("nbsp", "月费 1 200 GEL");
+        assertThat(AnswerVerifier.verify("1 200 GEL [e1]。",
+                List.of(nbsp), List.of(nbsp)).verified()).isTrue();
+        assertThat(AnswerVerifier.verify("200 GEL [e1]。",
+                List.of(nbsp), List.of(nbsp)).verified()).isFalse();
+
+        EvidenceHit narrow = ReasoningFixtures.hit("narrow", "月费 1 200 GEL");
+        assertThat(AnswerVerifier.verify("1 200 GEL [e1]。",
+                List.of(narrow), List.of(narrow)).verified()).isTrue();
+        assertThat(AnswerVerifier.verify("200 GEL [e1]。",
+                List.of(narrow), List.of(narrow)).verified()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"AMD30", "AUD30", "CHF30", "AMD 30", "AUD: 30", "USD: 30", "30AMD"})
+    void unknownCurrencyCodeStylePrefixesFail(String amount) {
+        EvidenceHit bare = ReasoningFixtures.hit("bare", "价格 30");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "价格 " + amount + " [e1]。", List.of(bare), List.of(bare));
+
+        assertThat(verification.verified()).isFalse();
+    }
+
+    @Test
+    void aCitationAdjacentBetweenANumberAndAUnitFails() {
+        EvidenceHit tariff = ReasoningFixtures.hit("tariff", "价格 30 GEL");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "价格 30[e1]GEL [e1]。", List.of(tariff), List.of(tariff));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("embedded"));
+    }
+
+    @Test
+    void citationsAdjacentToOneSideOnlyStillPass() {
+        EvidenceHit tariff = ReasoningFixtures.hit("tariff", "5G 30 GEL");
+
+        assertThat(AnswerVerifier.verify("5G[e1] 30 GEL[e1]。",
+                List.of(tariff), List.of(tariff)).verified()).isTrue();
+    }
+
+    @Test
+    void chineseNumeralQuantityCheckIgnoresCitationsInsideTheQuantity() {
+        EvidenceHit hit = ReasoningFixtures.hit("three-days", "有效期 三天");
+
+        AnswerVerifier.Verification verification = AnswerVerifier.verify(
+                "三[e1]天。", List.of(hit), List.of(hit));
+
+        assertThat(verification.verified()).isFalse();
+        assertThat(verification.violation()).hasValueSatisfying(reason ->
+                assertThat(reason).contains("Chinese"));
+    }
+
+    @Test
     void malformedEvidenceGroupingDoesNotLeakTheTrailingFragment() {
         EvidenceHit malformed = ReasoningFixtures.hit("malformed", "费用 1,2000 GEL");
 
@@ -526,6 +804,14 @@ class AnswerVerifierTest {
                 "费用 0 GEL [e1]。", List.of(malformed), List.of(malformed));
 
         assertThat(verification.verified()).isFalse();
+    }
+
+    @Test
+    void malformedWhitespaceGroupingInEvidenceIsNotBorrowable() {
+        EvidenceHit malformed = ReasoningFixtures.hit("malformed-space", "月费 1, 200 GEL");
+
+        assertThat(AnswerVerifier.verify("200 GEL [e1]。",
+                List.of(malformed), List.of(malformed)).verified()).isFalse();
     }
 
     @ParameterizedTest
