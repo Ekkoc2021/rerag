@@ -28,6 +28,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -72,6 +73,7 @@ public class LocalReasoningConfig {
 
     @Bean
     @ConditionalOnMissingBean
+    @Conditional(NotJdbcPersistenceCondition.class)
     public TraceStore traceStore() {
         return new InMemoryTraceStore(TRACE_STORE_MAX_ENTRIES);
     }
@@ -90,12 +92,14 @@ public class LocalReasoningConfig {
 
     @Bean
     @ConditionalOnMissingBean(DocumentVersionStore.class)
+    @Conditional(NotJdbcPersistenceCondition.class)
     public DocumentVersionStore documentVersionStore() {
         return new InMemoryDocumentVersionStore();
     }
 
     @Bean
     @ConditionalOnMissingBean(DocumentCatalog.class)
+    @Conditional(NotJdbcPersistenceCondition.class)
     public DocumentCatalog documentCatalog() {
         return new InMemoryDocumentCatalog();
     }

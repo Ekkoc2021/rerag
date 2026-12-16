@@ -1,92 +1,11 @@
 package com.rerag.service.ingest;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import com.rerag.service.retrieval.TrustLevel;
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
-import org.junit.jupiter.api.Test;
-
-class InMemoryDocumentCatalogTest {
-
-    private static final Instant UPDATED = Instant.parse("2026-06-01T00:00:00Z");
+class InMemoryDocumentCatalogTest extends DocumentCatalogContract {
 
     private final InMemoryDocumentCatalog catalog = new InMemoryDocumentCatalog();
 
-    @Test
-    void recordsMetadataAndChunkCountPerVersionWithoutKeepingASecondChunkIdCopy() {
-        Set<String> chunkIds = new HashSet<>(Set.of("doc:c1", "doc:c2"));
-        catalog.save(metadata("doc", 1, "retail"), chunkIds, UPDATED);
-        chunkIds.add("doc:changed-after-save");
-
-        DocumentCatalogEntry entry = catalog.find("doc", 1).orElseThrow();
-        assertThat(entry.metadata()).isEqualTo(metadata("doc", 1, "retail"));
-        assertThat(entry.chunkCount()).isEqualTo(2);
-        assertThat(entry.updatedAt()).isEqualTo(UPDATED);
-    }
-
-    @Test
-    void findsTheLatestVersionAndListsOnlyTheRequestedKnowledgeSpace() {
-        catalog.save(metadata("a", 1, "retail"), Set.of("a:c1"), UPDATED);
-        catalog.save(metadata("a", 3, "retail"), Set.of("a:c1", "a:c2"), UPDATED.plusSeconds(60));
-        catalog.save(metadata("b", 1, "retail"), Set.of("b:c1"), UPDATED);
-        catalog.save(metadata("c", 1, "private"), Set.of("c:c1"), UPDATED);
-
-        assertThat(catalog.latest("a")).map(entry -> entry.metadata().version()).hasValue(3L);
-        assertThat(catalog.latest("missing")).isEmpty();
-        assertThat(catalog.listByKnowledgeSpace("retail"))
-                .extracting(entry -> entry.metadata().documentId() + "@" + entry.metadata().version())
-                .containsExactly("a@1", "a@3", "b@1");
-        assertThat(catalog.listByKnowledgeSpace("private"))
-                .extracting(entry -> entry.metadata().documentId()).containsExactly("c");
-        assertThat(catalog.listByKnowledgeSpace("unknown")).isEmpty();
-    }
-
-    @Test
-    void listsEveryVersionOfOneDocumentForWholeDocumentDeletion() {
-        catalog.save(metadata("a", 1, "retail"), Set.of("a:c1"), UPDATED);
-        catalog.save(metadata("a", 3, "retail"), Set.of("a:c1", "a:c2"), UPDATED.plusSeconds(60));
-        catalog.save(metadata("b", 1, "retail"), Set.of("b:c1"), UPDATED);
-
-        assertThat(catalog.listByDocument("a"))
-                .extracting(entry -> entry.metadata().version()).containsExactly(1L, 3L);
-        assertThat(catalog.listByDocument("missing")).isEmpty();
-    }
-
-    @Test
-    void removingOneVersionKeepsOtherVersionsAndIsIdempotent() {
-        catalog.save(metadata("doc", 1, "retail"), Set.of("doc:c1"), UPDATED);
-        catalog.save(metadata("doc", 2, "retail"), Set.of("doc:c1"), UPDATED);
-
-        catalog.remove("doc", 2);
-        catalog.remove("doc", 2);
-
-        assertThat(catalog.find("doc", 2)).isEmpty();
-        assertThat(catalog.latest("doc")).map(entry -> entry.metadata().version()).hasValue(1L);
-        catalog.remove("doc", 1);
-        assertThat(catalog.latest("doc")).isEmpty();
-    }
-
-    @Test
-    void rejectsMalformedSaves() {
-        assertThatThrownBy(() -> catalog.save(metadata("doc", 1, "retail"), Set.of(), UPDATED))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> catalog.save(metadata("doc", 1, "retail"), Set.of(" "), UPDATED))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> catalog.save(metadata("doc", 1, "retail"), null, UPDATED))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> catalog.save(metadata("doc", 1, "retail"), Set.of("doc:c1"), null))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> catalog.find(" ", 1))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> catalog.find("doc", 0))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    private static DocumentMetadata metadata(String documentId, long version, String space) {
-        return new DocumentMetadata(documentId, version, space, TrustLevel.OFFICIAL,
-                "A", "GE", "shop", null, null);
+    @Override
+    protected DocumentCatalog catalog() {
+        return catalog;
     }
 }

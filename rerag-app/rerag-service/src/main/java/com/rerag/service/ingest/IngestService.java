@@ -100,6 +100,7 @@ public final class IngestService {
     }
 
     private PublishResult publish(DocumentMetadata metadata, List<ParsedChunk> parsed) {
+        requireNoNulMetadata(metadata);
         List<ParsedChunk> validatedChunks = validateChunks(parsed);
         List<IndexedChunk> chunks = validatedChunks.stream()
                 .map(chunk -> toIndexedChunk(metadata, chunk))
@@ -220,6 +221,7 @@ public final class IngestService {
                 throw new IngestValidationException("Parser returned a null chunk");
             }
             requireText(chunk.chunkId(), "chunkId");
+            requireNoNul(chunk.chunkId(), "chunkId");
             requireText(chunk.chunkType(), "chunkType");
             requireText(chunk.sourceAnchor(), "sourceAnchor");
             requireText(chunk.text(), "text");
@@ -245,9 +247,26 @@ public final class IngestService {
                 : headingPath + "#" + chunk.sourceAnchor();
     }
 
+    private static void requireNoNulMetadata(DocumentMetadata metadata) {
+        requireNoNul(metadata.documentId(), "documentId");
+        requireNoNul(metadata.knowledgeSpace(), "knowledgeSpace");
+        if (metadata.productCode() != null) {
+            requireNoNul(metadata.productCode(), "productCode");
+        }
+        requireNoNul(metadata.region(), "region");
+        requireNoNul(metadata.channel(), "channel");
+    }
+
+    private static void requireNoNul(String value, String name) {
+        if (Objects.requireNonNull(value, name).indexOf('\0') >= 0) {
+            throw new IngestValidationException(name + " must not contain NUL");
+        }
+    }
+
     private static void requireText(String value, String name) {
         if (Objects.requireNonNull(value, name).isBlank()) {
             throw new IngestValidationException(name + " must not be blank");
         }
+        requireNoNul(value, name);
     }
 }

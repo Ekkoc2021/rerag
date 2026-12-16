@@ -1,68 +1,11 @@
 package com.rerag.service.ingest;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import java.util.HashSet;
-import java.util.OptionalLong;
-import java.util.Set;
-import org.junit.jupiter.api.Test;
-
-class InMemoryDocumentVersionStoreTest {
+class InMemoryDocumentVersionStoreTest extends DocumentVersionStoreContract {
 
     private final InMemoryDocumentVersionStore store = new InMemoryDocumentVersionStore();
 
-    @Test
-    void recordsImmutableSnapshotsAndFindsTheLatestVersionBeforeAnother() {
-        Set<String> v1 = new HashSet<>(Set.of("c1", "c2"));
-        store.record("doc", 1, v1);
-        v1.add("changed-after-record");
-        store.record("doc", 3, Set.of("c3"));
-
-        assertThat(store.chunkIds("doc", 1)).contains(Set.of("c1", "c2"));
-        assertThat(store.chunkIdsBefore("doc", 2)).contains(Set.of("c1", "c2"));
-        assertThat(store.chunkIdsBefore("doc", 3)).contains(Set.of("c1", "c2"));
-        assertThat(store.chunkIdsBefore("doc", 4)).contains(Set.of("c3"));
-        assertThat(store.chunkIds("doc", 2)).isEmpty();
-        assertThat(store.chunkIdsBefore("doc", 1)).isEmpty();
-        assertThat(store.latestVersion("doc")).hasValue(3);
-        assertThat(store.latestVersion("other")).isEmpty();
-    }
-
-    @Test
-    void snapshotsCannotBeMutatedThroughReturnedSets() {
-        store.record("doc", 1, Set.of("c1"));
-        Set<String> snapshot = store.chunkIds("doc", 1).orElseThrow();
-        assertThatThrownBy(() -> snapshot.add("c2"))
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @Test
-    void tracksWithdrawnVersionsWithoutDiscardingTheirSnapshots() {
-        store.record("doc", 1, Set.of("c1"));
-        store.record("doc", 2, Set.of("c1"));
-
-        store.markWithdrawn("doc", 1);
-
-        assertThat(store.isWithdrawn("doc", 1)).isTrue();
-        assertThat(store.isWithdrawn("doc", 2)).isFalse();
-        assertThat(store.isWithdrawn("doc", 3)).isFalse();
-        assertThat(store.chunkIds("doc", 1)).contains(Set.of("c1"));
-    }
-
-    @Test
-    void rejectsMalformedRecords() {
-        assertThatThrownBy(() -> store.record(" ", 1, Set.of("c1")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> store.record("doc", 0, Set.of("c1")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> store.record("doc", 1, Set.of(" ")))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> store.record("doc", 1, null))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> store.markWithdrawn("doc", 0))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> store.isWithdrawn(" ", 1))
-                .isInstanceOf(IllegalArgumentException.class);
+    @Override
+    protected DocumentVersionStore store() {
+        return store;
     }
 }

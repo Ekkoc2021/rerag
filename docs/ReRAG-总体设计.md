@@ -600,9 +600,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第十三个提交：Python 侧 PDF 解析。`POST /internal/v1/chunk-pdf` 接收 Base64 编码的 PDF，解码上限 2 MiB、最多 100 页；按字号和粗体识别标题层级，普通行聚合成段落，有框线表格逐行输出并带表头和“表名/适用条件”；锚点为 `p{页}-L{行}`，跨页不合并段落；疑似扫描页（图片并集覆盖 ≥ 50% 且可选文字 < 200 字符）整文返回 400 并说明需 OCR；只有标题的 PDF 保留带锚点的文本；表外文字恰好进入正文一次。
 
-第十四个功能（待提交）：Java 上传入口接入 PDF。`content` 与 `contentBase64` 二选一，PDF 走 `/internal/v1/chunk-pdf`，严格 Base64；文本和 PDF 超过 2 MiB 统一 413；不支持 PDF 的解析客户端返回 503；PDF 版本替代、删除、撤回重传语义与文本一致；引用锚点带章节前缀和页码。当前 Java 583 个测试通过。
+第十四个提交：Java 上传入口接入 PDF。`content` 与 `contentBase64` 二选一，PDF 走 `/internal/v1/chunk-pdf`，严格 Base64；文本和 PDF 超过 2 MiB 统一 413；不支持 PDF 的解析客户端返回 503；PDF 版本替代、删除、撤回重传语义与文本一致；引用锚点带章节前缀和页码。
 
-还没做：Office 解析、版本存储与目录持久化、向量化、ES 适配器、跨实例共享缓存与轨迹、评测集与评测接口、调试页面。
+第十五个功能（待提交）：PostgreSQL 持久化适配器（MyBatis-Plus）。文档版本、文档目录、问答轨迹三组存储改用 MyBatis-Plus 3.5.19（Spring Boot 4 专用 starter）实现，SQL 保持 PostgreSQL/H2 可移植；建表脚本放在 `db/schema-postgresql.sql`，启动时幂等初始化。开关 `rerag.persistence.mode=jdbc` 后由 `spring.datasource.*` 构建 Hikari 数据源并启用事务；内存与 JDBC 存储互斥。版本、目录、轨迹共用同一套契约测试，H2 的 PostgreSQL 模式离线验证；首次并发插入用保存点回滚后重试，避免 PostgreSQL 事务中止；时间截断到微秒，文本列不限长并拒绝 NUL；轨迹保留条数可配。真实 PostgreSQL 集成测试需设置 `RERAG_PG_URL`，否则跳过。当前 Java 677 个测试（648 通过、29 跳过）。
+
+还没做：Office 解析、Elasticsearch 适配器与向量化、跨实例共享缓存与轨迹、业务库/Wiki/工单连接器、评测集与评测接口、调试页面、真实 PostgreSQL 与模型网关验证。
 
 ## 13. 风险和待定事项
 

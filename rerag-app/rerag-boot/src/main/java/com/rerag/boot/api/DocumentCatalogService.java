@@ -7,6 +7,7 @@ import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.IngestTooLargeException;
 import com.rerag.service.ingest.IngestValidationException;
 import com.rerag.service.ingest.PublishResult;
+import com.rerag.service.persistence.PersistenceValidationException;
 import java.time.Clock;
 import java.util.Base64;
 import java.util.Comparator;
@@ -78,7 +79,11 @@ public final class DocumentCatalogService {
         requireSpaceGrant(grantedSpaces, knowledgeSpace);
 
         DocumentMetadata metadata = requestMapper.toMetadata(knowledgeSpace, request);
-        requireNoSpaceConflict(metadata);
+        try {
+            requireNoSpaceConflict(metadata);
+        } catch (PersistenceValidationException failure) {
+            throw new InvalidIngestionRequestException();
+        }
 
         PublishResult published;
         try {
@@ -91,13 +96,18 @@ public final class DocumentCatalogService {
             }
         } catch (IngestTooLargeException failure) {
             throw new DocumentTooLargeException();
-        } catch (IngestValidationException failure) {
+        } catch (IngestValidationException | PersistenceValidationException failure) {
             // Only explicit input-policy failures become 400. Index/version conflicts are typed
             // IngestException values and keep their 409/404 mapping; programming errors stay 500.
             throw new InvalidIngestionRequestException();
         }
         try {
             catalog.save(metadata, published.chunkIds(), clock.instant());
+        } catch (PersistenceValidationException failure) {
+            if (published.changed()) {
+                rollbackPublishedVersion(metadata, failure);
+            }
+            throw new InvalidIngestionRequestException();
         } catch (RuntimeException failure) {
             if (published.changed()) {
                 // Only roll back evidence this request actually wrote. An idempotent replay was
@@ -122,6 +132,7 @@ public final class DocumentCatalogService {
     public DocumentDetailResponse get(String userId, String documentId, Long version) {
         requireIngestion();
         Set<String> grantedSpaces = grantedSpaces(userId);
+        rejectNul(documentId, "documentId");
         requirePositiveVersion(version);
         return responseMapper.toDetail(visibleEntry(grantedSpaces, documentId, version));
     }
@@ -133,6 +144,7 @@ public final class DocumentCatalogService {
     public void withdraw(String userId, String documentId, Long version) {
         requireIngestion();
         Set<String> grantedSpaces = grantedSpaces(userId);
+        rejectNul(documentId, "documentId");
         requirePositiveVersion(version);
 
         List<DocumentCatalogEntry> entries = catalog.listByDocument(documentId);
@@ -215,7 +227,14 @@ public final class DocumentCatalogService {
     }
 
     private static String knowledgeSpace(String knowledgeBaseId) {
+        rejectNul(knowledgeBaseId, "knowledgeBaseId");
         return knowledgeBaseId == null ? "" : knowledgeBaseId.trim();
+    }
+
+    private static void rejectNul(String value, String field) {
+        if (value != null && value.indexOf('\0') >= 0) {
+            throw new InvalidRequestFieldException(field, "must not contain NUL");
+        }
     }
 
     private static void requireSpaceGrant(Set<String> grantedSpaces, String knowledgeSpace) {

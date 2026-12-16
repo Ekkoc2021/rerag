@@ -3,44 +3,22 @@ package com.rerag.service.observ;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.Instant;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class InMemoryTraceStoreTest {
+class InMemoryTraceStoreTest extends TraceStoreContract {
 
-    private static final Instant NOW = Instant.parse("2026-06-01T00:00:00Z");
+    private static final int MAX_ENTRIES = 2;
 
-    @Test
-    void savesAndFindsATraceById() {
-        InMemoryTraceStore store = new InMemoryTraceStore(10);
-        AnswerTrace trace = trace("trace-1");
+    private final InMemoryTraceStore store = new InMemoryTraceStore(MAX_ENTRIES);
 
-        store.save(trace);
-
-        assertThat(store.find("trace-1")).contains(trace);
-        assertThat(store.size()).isEqualTo(1);
+    @Override
+    protected TraceStore store() {
+        return store;
     }
 
-    @Test
-    void anUnknownTraceIdIsEmpty() {
-        InMemoryTraceStore store = new InMemoryTraceStore(10);
-
-        assertThat(store.find("missing")).isEmpty();
-    }
-
-    @Test
-    void evictsTheOldestEntryWhenTheBoundIsExceeded() {
-        InMemoryTraceStore store = new InMemoryTraceStore(2);
-
-        store.save(trace("trace-1"));
-        store.save(trace("trace-2"));
-        store.save(trace("trace-3"));
-
-        assertThat(store.find("trace-1")).isEmpty();
-        assertThat(store.find("trace-2")).isPresent();
-        assertThat(store.find("trace-3")).isPresent();
-        assertThat(store.size()).isEqualTo(2);
+    @Override
+    protected int maxEntries() {
+        return MAX_ENTRIES;
     }
 
     @Test
@@ -50,8 +28,12 @@ class InMemoryTraceStoreTest {
                 .hasMessageContaining("maxEntries");
     }
 
-    private static AnswerTrace trace(String traceId) {
-        return new AnswerTrace(traceId, "alice", List.of("retail"), "A 套餐价格？", "A", "GE",
-                "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 12L, NOW);
+    @Test
+    void exposesTheRetainedEntryCount() {
+        store.save(trace("trace-1", NOW));
+        store.save(trace("trace-2", NOW.plusSeconds(1)));
+        store.save(trace("trace-3", NOW.plusSeconds(2)));
+
+        assertThat(store.size()).isEqualTo(MAX_ENTRIES);
     }
 }

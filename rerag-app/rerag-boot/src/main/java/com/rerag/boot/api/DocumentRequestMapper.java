@@ -77,6 +77,9 @@ public final class DocumentRequestMapper {
         if (value == null || value.isBlank()) {
             throw new InvalidRequestFieldException(field, "must not be blank");
         }
+        if (value.indexOf('\0') >= 0) {
+            throw new InvalidRequestFieldException(field, "must not contain NUL");
+        }
         return value.trim();
     }
 }

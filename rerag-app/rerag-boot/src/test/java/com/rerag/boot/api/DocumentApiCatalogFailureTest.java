@@ -18,6 +18,7 @@ import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.InMemoryDocumentCatalog;
 import com.rerag.service.ingest.ParsedChunk;
 import com.rerag.service.ingest.ParserClient;
+import com.rerag.service.persistence.PersistenceValidationException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -87,10 +88,13 @@ class DocumentApiCatalogFailureTest {
 
     private boolean failSaves;
 
+    private PersistenceValidationException validationFailure;
+
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
         failSaves = false;
+        validationFailure = null;
         when(parserClient.parse(anyString(), anyString(), anyString()))
                 .thenAnswer(invocation -> chunks(invocation.getArgument(2)));
         when(documentCatalog.latest(anyString()))
@@ -105,6 +109,9 @@ class DocumentApiCatalogFailureTest {
                 .thenAnswer(invocation -> delegate.listByKnowledgeSpace(
                         invocation.<String>getArgument(0)));
         doAnswer(invocation -> {
+            if (validationFailure != null) {
+                throw validationFailure;
+            }
             if (failSaves) {
                 throw new IllegalStateException("catalog down");
             }
@@ -143,6 +150,23 @@ class DocumentApiCatalogFailureTest {
                 .andExpect(jsonPath("$.outcome").value("REFUSED"))
                 .andExpect(jsonPath("$.refusalReason").value("NO_EVIDENCE"))
                 .andExpect(jsonPath("$.citations").isEmpty());
+    }
+
+    @Test
+    void catalogValidationFailureMapsTo400AndRollsBackThePublishedVersion() throws Exception {
+        validationFailure = new PersistenceValidationException("validation secret");
+
+        MvcResult uploadResult = upload("alice", "retail",
+                document("catalog-validation-doc", "CATV", 1L, baseLine("CATV")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andReturn();
+        assertThat(uploadResult.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("validation secret");
+
+        mockMvc.perform(get("/api/v1/documents/catalog-validation-doc")
+                        .header("X-User-Id", "alice"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

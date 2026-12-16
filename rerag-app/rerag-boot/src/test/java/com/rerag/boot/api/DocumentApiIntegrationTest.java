@@ -822,6 +822,35 @@ class DocumentApiIntegrationTest {
     }
 
     @Test
+    void uploadRejectsNulCharactersInInputFieldsAndParserChunkIdsWith400() throws Exception {
+        upload("alice", "retail", document("nul\u0000doc", "tariff.md", "base:30 GEL", 1L,
+                "NUL"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+        for (String field : List.of("productCode", "region", "channel")) {
+            Map<String, Object> body = document("nul-field-" + field, "tariff.md",
+                    "base:30 GEL", 1L, "NUL");
+            body.put(field, String.valueOf(body.get(field)) + "\u0000");
+            upload("alice", "retail", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+        }
+        upload("alice", "retail", document("nul-content-doc", "tariff.md",
+                "base:30 GEL\u0000", 1L, "NUL"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+
+        when(parserClient.parse(eq("nul-chunk-doc"), anyString(), anyString()))
+                .thenReturn(List.of(new ParsedChunk("bad\u0000id", "PARAGRAPH",
+                        List.of("资费"), "text", "L1")));
+        upload("alice", "retail", document("nul-chunk-doc", "tariff.md", "base:30 GEL", 1L,
+                "NULC"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
+        document("alice", "nul-chunk-doc").andExpect(status().isNotFound());
+    }
+
+    @Test
     void parserClientRejectionsMapToSafeClientErrors() throws Exception {
         assertParserFailure(415, false, 400, "RERAG_REQUEST_INVALID");
         assertParserFailure(400, false, 400, "RERAG_REQUEST_INVALID");

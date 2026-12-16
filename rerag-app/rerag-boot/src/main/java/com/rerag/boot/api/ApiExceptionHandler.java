@@ -2,6 +2,7 @@ package com.rerag.boot.api;
 
 import com.rerag.service.ingest.IngestException;
 import com.rerag.service.ingest.ParserClientException;
+import com.rerag.service.persistence.PersistenceValidationException;
 import com.rerag.service.reasoning.ModelInvocationException;
 import com.rerag.service.retrieval.RetrievalUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,6 +65,13 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleInvalidIngestion(
             InvalidIngestionRequestException failure, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(PersistenceValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handlePersistenceValidation(
+            PersistenceValidationException failure, HttpServletRequest request) {
+        InvalidIngestionRequestException mapped = new InvalidIngestionRequestException();
+        return error(HttpStatus.BAD_REQUEST, mapped.getCode(), mapped.getMessage(), request);
     }
 
     @ExceptionHandler(DocumentTooLargeException.class)
