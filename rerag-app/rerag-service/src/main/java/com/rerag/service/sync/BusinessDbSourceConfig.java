@@ -1,6 +1,7 @@
 package com.rerag.service.sync;
 
 import com.rerag.service.retrieval.TrustLevel;
+import com.rerag.service.sql.SqlQueryValidator;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,46 +49,38 @@ public record BusinessDbSourceConfig(
     public static final int DEFAULT_QUERY_TIMEOUT_SECONDS = 30;
     public static final int DEFAULT_MAX_ROWS = 100_000;
 
-    private static final Pattern IDENTIFIER =
-            Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*");
     private static final Pattern PLACEHOLDER =
             Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*");
-    private static final Pattern RESOURCE_ID =
-            Pattern.compile("[A-Za-z0-9_-]{1,64}");
-    private static final Set<String> FORBIDDEN_SQL_WORDS = Set.of(
-            "INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE", "UPSERT",
-            "DROP", "ALTER", "CREATE", "TRUNCATE", "GRANT", "REVOKE",
-            "CALL", "EXECUTE", "EXEC", "COPY", "INTO", "SET",
-            "LOAD", "ATTACH", "DETACH", "PRAGMA", "BACKUP", "SHUTDOWN",
-            "RUNSCRIPT", "SCRIPT");
 
     public BusinessDbSourceConfig {
-        id = requireResourceId(id, "id");
-        table = optionalText(table);
-        selectSql = optionalText(selectSql);
+        id = SqlQueryValidator.requireResourceId(id, "id");
+        table = SqlQueryValidator.optionalText(table, "table");
+        selectSql = SqlQueryValidator.optionalText(selectSql, "selectSql");
         if ((table == null) == (selectSql == null)) {
             throw new IllegalArgumentException(
                     "Configure either table or selectSql for business source " + id);
         }
         if (table != null) {
-            validateQualifiedIdentifier(table, "table");
+            SqlQueryValidator.validateQualifiedIdentifier(table, "table");
         }
         if (selectSql != null) {
-            validateSelectSql(selectSql);
+            SqlQueryValidator.validateSelectSql(selectSql);
         }
         primaryKeyColumns = normalizePrimaryKey(primaryKeyColumns);
-        textTemplate = requireText(textTemplate, "textTemplate");
+        textTemplate = SqlQueryValidator.requireText(textTemplate, "textTemplate");
         validateTemplate(textTemplate);
-        productCodeColumn = requireIdentifier(productCodeColumn, "productCodeColumn");
-        regionColumn = requireIdentifier(regionColumn, "regionColumn");
-        channelColumn = requireIdentifier(channelColumn, "channelColumn");
-        validFromColumn = optionalIdentifier(validFromColumn, "validFromColumn");
-        validUntilColumn = optionalIdentifier(validUntilColumn, "validUntilColumn");
-        trustLevelColumn = optionalIdentifier(trustLevelColumn, "trustLevelColumn");
+        productCodeColumn = SqlQueryValidator.requireIdentifier(productCodeColumn,
+                "productCodeColumn");
+        regionColumn = SqlQueryValidator.requireIdentifier(regionColumn, "regionColumn");
+        channelColumn = SqlQueryValidator.requireIdentifier(channelColumn, "channelColumn");
+        validFromColumn = SqlQueryValidator.optionalIdentifier(validFromColumn, "validFromColumn");
+        validUntilColumn = SqlQueryValidator.optionalIdentifier(validUntilColumn, "validUntilColumn");
+        trustLevelColumn = SqlQueryValidator.optionalIdentifier(trustLevelColumn, "trustLevelColumn");
         trustLevelDefault = trustLevelDefault == null ? TrustLevel.OFFICIAL : trustLevelDefault;
-        updatedAtColumn = optionalIdentifier(updatedAtColumn, "updatedAtColumn");
-        knowledgeSpace = requireResourceId(knowledgeSpace, "knowledgeSpace");
-        documentId = documentId == null ? id : requireResourceId(documentId, "documentId");
+        updatedAtColumn = SqlQueryValidator.optionalIdentifier(updatedAtColumn, "updatedAtColumn");
+        knowledgeSpace = SqlQueryValidator.requireResourceId(knowledgeSpace, "knowledgeSpace");
+        documentId = documentId == null ? id
+                : SqlQueryValidator.requireResourceId(documentId, "documentId");
         if (queryTimeoutSeconds == 0) {
             queryTimeoutSeconds = DEFAULT_QUERY_TIMEOUT_SECONDS;
         } else if (queryTimeoutSeconds < 0) {
@@ -98,15 +91,6 @@ public record BusinessDbSourceConfig(
         } else if (maxRows < 0) {
             throw new IllegalArgumentException("maxRows must be positive");
         }
-    }
-
-    private static String requireResourceId(String value, String name) {
-        String stripped = requireText(value, name).strip();
-        if (!RESOURCE_ID.matcher(stripped).matches()) {
-            throw new IllegalArgumentException(
-                    name + " must match [A-Za-z0-9_-]{1,64}: " + value);
-        }
-        return stripped;
     }
 
     private static List<String> normalizePrimaryKey(List<String> columns) {
@@ -121,7 +105,7 @@ public record BusinessDbSourceConfig(
             }
             for (String part : entry.split(",", -1)) {
                 String column = part.strip();
-                requireIdentifier(column, "primaryKeyColumns");
+                SqlQueryValidator.requireIdentifier(column, "primaryKeyColumns");
                 if (!seen.add(column.toLowerCase(Locale.ROOT))) {
                     throw new IllegalArgumentException(
                             "primaryKeyColumns contains duplicate column: " + column);
@@ -133,59 +117,6 @@ public record BusinessDbSourceConfig(
             throw new IllegalArgumentException("primaryKeyColumns must not be empty");
         }
         return List.copyOf(normalized);
-    }
-
-    private static String requireIdentifier(String value, String name) {
-        String normalized = requireText(value, name);
-        if (!IDENTIFIER.matcher(normalized).matches()) {
-            throw new IllegalArgumentException(name + " is not a safe SQL identifier: " + value);
-        }
-        return normalized;
-    }
-
-    private static String optionalIdentifier(String value, String name) {
-        String normalized = optionalText(value);
-        if (normalized == null) {
-            return null;
-        }
-        if (!IDENTIFIER.matcher(normalized).matches()) {
-            throw new IllegalArgumentException(name + " is not a safe SQL identifier: " + value);
-        }
-        return normalized;
-    }
-
-    private static void validateQualifiedIdentifier(String value, String name) {
-        String[] parts = value.split("\\.", -1);
-        if (parts.length > 3) {
-            throw new IllegalArgumentException(name + " is not a safe SQL identifier: " + value);
-        }
-        for (String part : parts) {
-            if (!IDENTIFIER.matcher(part).matches()) {
-                throw new IllegalArgumentException(name + " is not a safe SQL identifier: " + value);
-            }
-        }
-    }
-
-    private static String requireText(String value, String name) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(name + " must not be blank");
-        }
-        requireNoNul(value, name);
-        return value;
-    }
-
-    private static String optionalText(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        requireNoNul(value, "value");
-        return value.strip();
-    }
-
-    private static void requireNoNul(String value, String name) {
-        if (value.indexOf('\0') >= 0) {
-            throw new IllegalArgumentException(name + " must not contain NUL");
-        }
     }
 
     private static void validateTemplate(String template) {
@@ -209,77 +140,5 @@ public record BusinessDbSourceConfig(
                 index++;
             }
         }
-    }
-
-    private static void validateSelectSql(String sql) {
-        int length = sql.length();
-        int index = 0;
-        boolean firstWord = true;
-        while (index < length) {
-            char current = sql.charAt(index);
-            if (current == '\'') {
-                index = skipQuoted(sql, index, '\'');
-                continue;
-            }
-            if (current == '"') {
-                index = skipQuoted(sql, index, '"');
-                continue;
-            }
-            if (current == ';') {
-                throw new IllegalArgumentException(
-                        "selectSql must be a single SELECT statement without ';'");
-            }
-            if (current == '-' && index + 1 < length && sql.charAt(index + 1) == '-') {
-                throw new IllegalArgumentException("selectSql must not contain SQL comments");
-            }
-            if (current == '/' && index + 1 < length && sql.charAt(index + 1) == '*') {
-                throw new IllegalArgumentException("selectSql must not contain SQL comments");
-            }
-            if (Character.isLetter(current) || current == '_') {
-                int start = index;
-                while (index < length && isWordPart(sql.charAt(index))) {
-                    index++;
-                }
-                String word = sql.substring(start, index).toUpperCase(Locale.ROOT);
-                if (firstWord) {
-                    if (!"SELECT".equals(word)) {
-                        throw new IllegalArgumentException(
-                                "selectSql must start with SELECT: " + sql);
-                    }
-                    firstWord = false;
-                } else if (FORBIDDEN_SQL_WORDS.contains(word)) {
-                    throw new IllegalArgumentException(
-                            "selectSql contains a forbidden SQL keyword: " + word);
-                }
-                continue;
-            }
-            if (firstWord && !Character.isWhitespace(current)) {
-                throw new IllegalArgumentException("selectSql must start with SELECT");
-            }
-            index++;
-        }
-        if (firstWord) {
-            throw new IllegalArgumentException("selectSql must start with SELECT");
-        }
-    }
-
-    private static boolean isWordPart(char value) {
-        return Character.isLetterOrDigit(value) || value == '_' || value == '$';
-    }
-
-    private static int skipQuoted(String sql, int start, char quote) {
-        int index = start + 1;
-        while (index < sql.length()) {
-            char current = sql.charAt(index);
-            if (current == quote) {
-                if (index + 1 < sql.length() && sql.charAt(index + 1) == quote) {
-                    index += 2;
-                    continue;
-                }
-                return index + 1;
-            }
-            index++;
-        }
-        throw new IllegalArgumentException("selectSql has an unterminated quoted literal");
     }
 }

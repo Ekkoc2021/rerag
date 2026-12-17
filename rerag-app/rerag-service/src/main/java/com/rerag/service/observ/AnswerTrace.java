@@ -4,7 +4,6 @@ import com.rerag.service.reasoning.prompt.PromptText;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /**
  * Immutable per-answer trace: what was asked, in which server-resolved scope, and how the answer
@@ -44,27 +43,11 @@ public record AnswerTrace(
     /** Maximum stored question length, on code-point boundaries. */
     public static final int MAX_QUESTION_CODE_POINTS = 500;
 
-    private static final String EMAIL_MASK = "[邮箱]";
-    private static final String ID_CARD_MASK = "[证件号]";
-    private static final String MOBILE_MASK = "[手机号]";
-
-    private static final Pattern EMAIL = Pattern.compile(
-            "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
-                    + "(?![A-Za-z0-9.-])");
-    private static final Pattern ID_CARD_18 = Pattern.compile(
-            "(?<![0-9A-Za-z])[1-9]\\d{5}(?:18|19|20)\\d{2}(?:0[1-9]|1[0-2])"
-                    + "(?:0[1-9]|[12]\\d|3[01])\\d{3}[0-9Xx](?![0-9A-Za-z])");
-    private static final Pattern ID_CARD_15 = Pattern.compile(
-            "(?<![0-9A-Za-z])[1-9]\\d{5}\\d{2}(?:0[1-9]|1[0-2])"
-                    + "(?:0[1-9]|[12]\\d|3[01])\\d{3}(?![0-9A-Za-z])");
-    private static final Pattern MOBILE = Pattern.compile(
-            "(?<![0-9])1[3-9]\\d{9}(?![0-9])");
-
     public AnswerTrace {
         traceId = requireText(traceId, "traceId");
         userId = requireText(userId, "userId");
         question = PromptText.dataWithin(
-                redact(Objects.requireNonNull(question, "question")),
+                PiiRedactor.redact(Objects.requireNonNull(question, "question")),
                 MAX_QUESTION_CODE_POINTS);
         if (question.isBlank()) {
             throw new IllegalArgumentException("question must not be blank");
@@ -93,18 +76,6 @@ public record AnswerTrace(
             throw new IllegalArgumentException(name + " must not be blank");
         }
         return value;
-    }
-
-    /**
-     * Masks the PII forms that can appear in a free-text question. E-mail is masked first so a
-     * phone-like local part cannot be redacted separately and leave a broken address marker; ID
-     * cards are tried before mobiles so an 18-digit value is never partially matched as a mobile.
-     */
-    private static String redact(String value) {
-        String redacted = EMAIL.matcher(value).replaceAll(EMAIL_MASK);
-        redacted = ID_CARD_18.matcher(redacted).replaceAll(ID_CARD_MASK);
-        redacted = ID_CARD_15.matcher(redacted).replaceAll(ID_CARD_MASK);
-        return MOBILE.matcher(redacted).replaceAll(MOBILE_MASK);
     }
 
     private static String optionalText(String value, String name) {
