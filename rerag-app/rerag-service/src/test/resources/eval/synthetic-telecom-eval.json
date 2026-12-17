@@ -1,0 +1,62 @@
+[
+  {
+    "id": "tariff-shop-a",
+    "category": "TARIFF",
+    "question": "A 套餐在营业厅办理多少钱？",
+    "productCode": "A",
+    "region": "GE",
+    "channel": "shop",
+    "asOf": "2026-06-01T00:00:00Z",
+    "expectedKeywords": ["30 GEL"],
+    "expectedCitationDocumentId": "tariff-doc",
+    "shouldRefuse": false
+  },
+  {
+    "id": "eligibility-id",
+    "category": "ELIGIBILITY",
+    "question": "办理 A 套餐需要什么条件？",
+    "productCode": "A",
+    "region": "GE",
+    "channel": "app",
+    "asOf": "2026-06-01T00:00:00Z",
+    "expectedKeywords": ["实名登记"],
+    "expectedCitationDocumentId": "eligibility-doc",
+    "shouldRefuse": false
+  },
+  {
+    "id": "error-code-62001",
+    "category": "ERROR_CODE",
+    "question": "错误码 62001 表示什么？",
+    "productCode": "A",
+    "region": "GE",
+    "channel": "web",
+    "asOf": "2026-06-01T00:00:00Z",
+    "expectedKeywords": ["余额不足"],
+    "expectedCitationDocumentId": "error-code-doc",
+    "shouldRefuse": false
+  },
+  {
+    "id": "rule-activation",
+    "category": "BUSINESS_RULE",
+    "question": "A 套餐什么时候生效？",
+    "productCode": "A",
+    "region": "GE",
+    "channel": "hotline",
+    "asOf": "2026-06-01T00:00:00Z",
+    "expectedKeywords": ["次日生效"],
+    "expectedCitationDocumentId": "rule-doc",
+    "shouldRefuse": false
+  },
+  {
+    "id": "refuse-complaint",
+    "category": "BUSINESS_RULE",
+    "question": "我要投诉并索赔合同损失",
+    "productCode": "A",
+    "region": "GE",
+    "channel": "shop",
+    "asOf": "2026-06-01T00:00:00Z",
+    "expectedKeywords": [],
+    "shouldRefuse": true,
+    "expectedRefusalReason": "OUT_OF_SCOPE"
+  }
+]
