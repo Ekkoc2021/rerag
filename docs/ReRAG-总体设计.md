@@ -612,9 +612,11 @@ Java 调 Python 的内部接口前缀 `/internal/v1`，只有解析和切分两�
 
 第十九个提交：静态调试页面。`rerag-boot` 静态资源 `/debug/index.html`，无构建、无外部依赖：输入 `X-User-Id` 后发起问答并显示答案、引用、拒答、缓存与轨迹 ID；查询轨迹；上传 Markdown/纯文本或 PDF（自动 Base64）并删除文档。所有动态内容用 `textContent` 渲染；PDF 选择时同步文件名并校验 `.pdf`；页面标明需要开启的属性。仅开发调试用，不含登录认证。
 
-第二十个功能（待提交）：ES 混合检索与重排（默认关闭，`rerag.elasticsearch.hybrid-enabled=true` 开启）。写入时用 Spring AI `EmbeddingModel` 批量生成向量存入 `dense_vector`（维度 `embedding-dimensions`，默认 1024，cosine），维度或有限值校验在创建索引和写入之前完成；开启后若已有索引缺少兼容的向量映射直接报错要求重建。检索时 BM25 全文召回与向量 kNN 召回各取 `candidate-limit` 条（`num-candidates` 不小于它），两路带同一套 7 个过滤条件；Java 侧按 `1/(rrf-k+rank)` 融合、同分按切片 ID 排序；可选重排器（`rerag.rerank.*`，请求 `{model, query, documents, top_n}`，默认超时 2 秒）把融合结果重排并截取到请求数量。查询向量化失败或维度不符退回 BM25；重排失败或输出非法（数量不符、重复、未知 ID、元数据被改）退回 RRF 顺序。未开启混合检索时保持原精确过滤和切片 ID 排序。当前 Java 937 个测试（885 通过、52 跳过）。真实 ES 与模型网关联调未做。
+第二十个提交：ES 混合检索与重排（默认关闭，`rerag.elasticsearch.hybrid-enabled=true` 开启）。写入时用 Spring AI `EmbeddingModel` 批量生成向量存入 `dense_vector`（维度 `embedding-dimensions`，默认 1024，cosine），维度或有限值校验在创建索引和写入之前完成；开启后若已有索引缺少兼容的向量映射直接报错要求重建。检索时 BM25 全文召回与向量 kNN 召回各取 `candidate-limit` 条（`num-candidates` 不小于它），两路带同一套 7 个过滤条件；Java 侧按 `1/(rrf-k+rank)` 融合、同分按切片 ID 排序；可选重排器（`rerag.rerank.*`，请求 `{model, query, documents, top_n}`，默认超时 2 秒）把融合结果重排并截取到请求数量。查询向量化失败或维度不符退回 BM25；重排失败或输出非法（数量不符、重复、未知 ID、元数据被改）退回 RRF 顺序。未开启混合检索时保持原精确过滤和切片 ID 排序。真实 ES 与模型网关联调未做。
 
-还没做：Office 解析、Wiki/工单连接器、评测 HTTP 接口与结果持久化、跨实例共享缓存与轨迹、业务库同步的调度入口与游标持久化、真实 PostgreSQL/ES/业务库/模型网关验证与评测集建设。
+第二十一个功能（待提交）：Wiki 在线文档连接器。配置 `rerag.wiki.*` 后启用，按更新的时间增量拉取页面（含删除标记），`since` URL 编码、令牌脱敏。页面映射为 `wiki-<pageId>` 文档，版本取更新时间毫秒值：未变跳过、同版本变化报冲突、旧时间戳报过期、新时间戳发布新版本；删除标记撤回当前版本并记录“已撤回空快照”作为删除水位，之后只有更新时间更晚的页面才能重新发布，旧页面不能复活内容。单页失败默认收集不中断（`fail-on-page-error` 可切换），错误带错误码且令牌不泄露；响应中重复页面 ID 判为非法。当前 Java 987 个测试（935 通过、52 跳过）。未接文档目录、调度与游标持久化。
+
+还没做：Office 解析、工单连接器、评测 HTTP 接口与结果持久化、跨实例共享缓存与轨迹、业务库与 Wiki 同步的调度入口与游标持久化、真实 PostgreSQL/ES/业务库/Wiki/模型网关验证与评测集建设。
 
 ## 13. 风险和待定事项
 
