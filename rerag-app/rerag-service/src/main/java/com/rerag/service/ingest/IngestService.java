@@ -99,12 +99,30 @@ public final class IngestService {
         return publish(metadata, parsed);
     }
 
+    /**
+     * Publishes a structured snapshot that was not produced by the parser service. Chunk ids and
+     * per-row applicability are already resolved by the caller, so this path reuses the same
+     * validation, version-store, index-publish, epoch, deletion and withdrawal rules as
+     * {@link #ingest(DocumentMetadata, String, String)}.
+     */
+    public PublishResult publishRows(DocumentMetadata metadata, List<IndexedChunk> chunks) {
+        Objects.requireNonNull(metadata, "metadata");
+        requireNoNulMetadata(metadata);
+        List<IndexedChunk> validatedChunks = validateIndexedChunks(metadata, chunks);
+        requirePublishableVersion(metadata);
+        return publishSnapshot(metadata, validatedChunks);
+    }
+
     private PublishResult publish(DocumentMetadata metadata, List<ParsedChunk> parsed) {
         requireNoNulMetadata(metadata);
         List<ParsedChunk> validatedChunks = validateChunks(parsed);
         List<IndexedChunk> chunks = validatedChunks.stream()
                 .map(chunk -> toIndexedChunk(metadata, chunk))
                 .toList();
+        return publishSnapshot(metadata, chunks);
+    }
+
+    private PublishResult publishSnapshot(DocumentMetadata metadata, List<IndexedChunk> chunks) {
         Set<String> currentChunkIds = chunks.stream()
                 .map(chunk -> chunk.hit().chunkId())
                 .collect(LinkedHashSet::new, Set::add, Set::addAll);
@@ -227,6 +245,45 @@ public final class IngestService {
             requireText(chunk.text(), "text");
             if (!ids.add(chunk.chunkId())) {
                 throw new IngestValidationException("Duplicate chunk id: " + chunk.chunkId());
+            }
+        }
+        return chunks;
+    }
+
+    private static List<IndexedChunk> validateIndexedChunks(DocumentMetadata metadata,
+                                                            List<IndexedChunk> chunks) {
+        if (chunks == null) {
+            throw new IngestValidationException("Chunks must not be null");
+        }
+        if (chunks.isEmpty()) {
+            // A structured source can become empty; an empty snapshot is valid and withdraws all
+            // chunks from the previous version. Parser-backed ingestion still requires chunks.
+            return chunks;
+        }
+        Set<String> ids = new HashSet<>();
+        for (IndexedChunk chunk : chunks) {
+            if (chunk == null) {
+                throw new IngestValidationException("Chunks must not contain null");
+            }
+            EvidenceHit hit = chunk.hit();
+            requireNoNul(hit.chunkId(), "chunkId");
+            requireNoNul(hit.sourceAnchor(), "sourceAnchor");
+            requireNoNul(hit.text(), "text");
+            requireNoNul(hit.productCode(), "productCode");
+            requireNoNul(hit.region(), "region");
+            requireNoNul(hit.channel(), "channel");
+            requireNoNul(chunk.space(), "space");
+            if (hit.documentVersion() != metadata.version()) {
+                throw new IngestValidationException("Chunk " + hit.chunkId()
+                        + " version " + hit.documentVersion()
+                        + " does not match document version " + metadata.version());
+            }
+            if (!chunk.space().equals(metadata.knowledgeSpace())) {
+                throw new IngestValidationException("Chunk " + hit.chunkId()
+                        + " space does not match document knowledge space");
+            }
+            if (!ids.add(hit.chunkId())) {
+                throw new IngestValidationException("Duplicate chunk id: " + hit.chunkId());
             }
         }
         return chunks;
