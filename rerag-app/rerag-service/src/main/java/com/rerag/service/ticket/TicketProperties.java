@@ -16,7 +16,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * mandatory because {@code EvidenceHit} requires a product and the index filters by exact scope.
  * A ticket may override product, region, channel and validity; a ticket-level
  * {@code knowledgeSpace} override is only accepted when it equals the source default, because a
- * single document snapshot can only carry one knowledge space.
+ * single document snapshot can only carry one knowledge space. Only the legacy
+ * product/region/channel columns and defaults are supported in this phase; generic dimension column
+ * mapping is a follow-up.
  *
  * <p>There are no credential fields here: the JDBC connection is supplied by the application's
  * {@code DataSource}/{@code JdbcTemplate}, so this record contains no secret and its default

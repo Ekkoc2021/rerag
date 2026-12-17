@@ -1,13 +1,16 @@
 package com.rerag.service.eval;
 
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.reasoning.ReasoningGraph;
 import com.rerag.service.reasoning.ReasoningOutcome;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.ReasoningResult;
 import com.rerag.service.reasoning.RequestScope;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -41,10 +44,16 @@ public final class EvalRunner {
     private final RequestScopeProvider scopeProvider;
 
     /**
-     * Uses fixed evaluator grants unless a case declares its own {@code grantedSpaces}.
+     * Uses fixed evaluator grants unless a case declares its own {@code grantedSpaces}. Unconfigured
+     * spaces use the legacy schema for effective-space resolution.
      */
     public EvalRunner(ReasoningGraph graph, Set<String> grantedSpaces) {
-        this(graph, fixedGrantProvider(grantedSpaces));
+        this(graph, grantedSpaces, KnowledgeSpaceSchemaRegistry.legacyDefault());
+    }
+
+    public EvalRunner(ReasoningGraph graph, Set<String> grantedSpaces,
+                      KnowledgeSpaceSchemaRegistry schemaRegistry) {
+        this(graph, fixedGrantProvider(grantedSpaces, schemaRegistry));
     }
 
     public EvalRunner(ReasoningGraph graph, RequestScopeProvider scopeProvider) {
@@ -52,11 +61,27 @@ public final class EvalRunner {
         this.scopeProvider = Objects.requireNonNull(scopeProvider, "scopeProvider");
     }
 
-    private static RequestScopeProvider fixedGrantProvider(Set<String> grantedSpaces) {
+    private static RequestScopeProvider fixedGrantProvider(
+            Set<String> grantedSpaces, KnowledgeSpaceSchemaRegistry schemaRegistry) {
         Set<String> fixed = Set.copyOf(Objects.requireNonNull(grantedSpaces, "grantedSpaces"));
-        return evalCase -> new RequestScope(
-                evalCase.productCode(), evalCase.region(), evalCase.channel(), evalCase.asOf(),
-                evalCase.grantedSpaces() != null ? evalCase.grantedSpaces() : fixed);
+        Objects.requireNonNull(schemaRegistry, "schemaRegistry");
+        return evalCase -> scopeFor(evalCase, fixed, schemaRegistry);
+    }
+
+    private static RequestScope scopeFor(EvalCase evalCase, Set<String> fixed,
+                                         KnowledgeSpaceSchemaRegistry schemaRegistry) {
+        Set<String> grants = evalCase.grantedSpaces() != null
+                ? evalCase.grantedSpaces() : fixed;
+        if (evalCase.dimensions() == null) {
+            return new RequestScope(evalCase.productCode(), evalCase.region(),
+                    evalCase.channel(), evalCase.asOf(), grants);
+        }
+        Map<String, String> dimensions = evalCase.dimensions();
+        Set<String> effective = schemaRegistry.effectiveSpaces(grants, dimensions);
+        Set<String> effectiveGrants = effective.isEmpty() ? grants : effective;
+        Set<String> allowed = effective.isEmpty()
+                ? dimensions.keySet() : schemaRegistry.allowedDimensions(effective);
+        return new RequestScope(dimensions, allowed, evalCase.asOf(), effectiveGrants);
     }
 
     public EvalReport run(EvalDataset dataset) {

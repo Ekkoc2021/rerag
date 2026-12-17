@@ -48,7 +48,7 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
                 TrustLevel.OFFICIAL, "A", "GE", "FAIL", null, null);
 
         jdbcTemplate.execute("ALTER TABLE document_catalog ADD CONSTRAINT"
-                + " chk_catalog_replace_fail CHECK (channel <> 'FAIL')");
+                + " chk_catalog_replace_fail CHECK (dimensions NOT LIKE '%FAIL%')");
         try {
             assertThatThrownBy(() -> catalog.save(failing, Set.of("c1", "c2"),
                     UPDATED.plusSeconds(30)))
@@ -84,9 +84,9 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
     void acceptsLongTextValuesAndRejectsNulCharacters() {
         String longDocumentId = "d".repeat(5000);
         String longSpace = "s".repeat(5000);
-        String longProduct = "p".repeat(5000);
-        String longRegion = "r".repeat(5000);
-        String longChannel = "c".repeat(5000);
+        String longProduct = "p".repeat(256);
+        String longRegion = "r".repeat(256);
+        String longChannel = "c".repeat(256);
         DocumentMetadata metadata = new DocumentMetadata(longDocumentId, 1, longSpace,
                 TrustLevel.OFFICIAL, longProduct, longRegion, longChannel, null, null);
         String longChunkId = "c".repeat(10000);

@@ -63,7 +63,7 @@ class JdbcDocumentCatalogPostgresTest extends DocumentCatalogContract {
     void acceptsLongTextValuesAndRejectsNulCharacters() {
         String longValue = "x".repeat(5000);
         DocumentMetadata metadata = new DocumentMetadata(longValue, 1, longValue,
-                TrustLevel.OFFICIAL, longValue, longValue, longValue, null, null);
+                TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
         catalog.save(metadata, Set.of("c".repeat(8000)), UPDATED);
 
         assertThat(catalog.find(longValue, 1))

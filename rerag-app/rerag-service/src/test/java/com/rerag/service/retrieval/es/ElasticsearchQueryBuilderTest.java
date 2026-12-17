@@ -36,9 +36,9 @@ class ElasticsearchQueryBuilderTest {
         JsonNode filters = body.path("query").path("bool").path("filter");
         assertThat(filters.isArray()).isTrue();
         assertThat(filters).hasSize(7);
-        assertThat(termValue(filters, "productCode")).isEqualTo("A");
-        assertThat(termValue(filters, "region")).isEqualTo("GE");
-        assertThat(termValue(filters, "channel")).isEqualTo("shop");
+        assertThat(termValue(filters, "dimensions.product")).isEqualTo("A");
+        assertThat(termValue(filters, "dimensions.region")).isEqualTo("GE");
+        assertThat(termValue(filters, "dimensions.channel")).isEqualTo("shop");
         assertThat(termValue(filters, "withdrawn")).isEqualTo("false");
         assertThat(termsValues(filters, "knowledgeSpace")).containsExactly("private", "retail");
 
@@ -73,13 +73,21 @@ class ElasticsearchQueryBuilderTest {
     }
 
     @Test
-    void nullProductCodeIsRejectedEvenWithEmptyGrants() {
-        var request = new EvidenceQuery.Request("free text", null, "GE", "shop", AS_OF, 2);
-        var query = new EvidenceQuery(request, Set.of());
+    void emptyDimensionsApplyNoDimensionFilterAndGenericDimensionsUseFlattenedTerms() {
+        var emptyQuery = new EvidenceQuery(
+                new EvidenceQuery.Request("free text", java.util.Map.of(), AS_OF, 2),
+                Set.of("retail"));
+        JsonNode emptyFilters = ElasticsearchQueryBuilder.searchRequest(emptyQuery)
+                .orElseThrow().path("query").path("bool").path("filter");
+        assertThat(emptyFilters).hasSize(4);
 
-        assertThatThrownBy(() -> ElasticsearchQueryBuilder.searchRequest(query))
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("exact product code");
+        var travelQuery = new EvidenceQuery(new EvidenceQuery.Request("餐费", java.util.Map.of(
+                "city", "Tbilisi", "employeeLevel", "gold"), AS_OF, 2), Set.of("travel"));
+        JsonNode filters = ElasticsearchQueryBuilder.searchRequest(travelQuery)
+                .orElseThrow().path("query").path("bool").path("filter");
+        assertThat(termValue(filters, "dimensions.city")).isEqualTo("Tbilisi");
+        assertThat(termValue(filters, "dimensions.employeeLevel")).isEqualTo("gold");
+        assertThat(filters).hasSize(6);
     }
 
     @Test
@@ -94,9 +102,10 @@ class ElasticsearchQueryBuilderTest {
         assertThat(live.path("documentVersion").asLong()).isEqualTo(3);
         assertThat(live.path("sourceAnchor").asText()).isEqualTo("catalog/A#chunk-1");
         assertThat(live.path("text").asText()).isEqualTo("30 GEL");
-        assertThat(live.path("productCode").asText()).isEqualTo("A");
-        assertThat(live.path("region").asText()).isEqualTo("GE");
-        assertThat(live.path("channel").asText()).isEqualTo("shop");
+        assertThat(live.path("dimensions").path("product").asText()).isEqualTo("A");
+        assertThat(live.path("dimensions").path("region").asText()).isEqualTo("GE");
+        assertThat(live.path("dimensions").path("channel").asText()).isEqualTo("shop");
+        assertThat(live.has("productCode")).isFalse();
         assertThat(live.path("validFrom").isTextual()).isTrue();
         assertThat(live.path("validFrom").asText()).isEqualTo(from.toString());
         assertThat(live.path("validUntil").isTextual()).isTrue();
@@ -129,9 +138,10 @@ class ElasticsearchQueryBuilderTest {
         assertThat(properties.path("documentVersion").path("type").asText()).isEqualTo("long");
         assertThat(properties.path("sourceAnchor").path("type").asText()).isEqualTo("keyword");
         assertThat(properties.path("text").path("type").asText()).isEqualTo("text");
-        assertThat(properties.path("productCode").path("type").asText()).isEqualTo("keyword");
-        assertThat(properties.path("region").path("type").asText()).isEqualTo("keyword");
-        assertThat(properties.path("channel").path("type").asText()).isEqualTo("keyword");
+        assertThat(properties.path("dimensions").path("type").asText()).isEqualTo("flattened");
+        assertThat(properties.has("productCode")).isFalse();
+        assertThat(properties.has("region")).isFalse();
+        assertThat(properties.has("channel")).isFalse();
         assertThat(properties.path("validFrom").path("type").asText()).isEqualTo("date_nanos");
         assertThat(properties.path("validFrom").path("format").asText())
                 .isEqualTo("strict_date_optional_time_nanos");
@@ -171,9 +181,9 @@ class ElasticsearchQueryBuilderTest {
         JsonNode filters = bool.path("filter");
         assertThat(filters.isArray()).isTrue();
         assertThat(filters).hasSize(7);
-        assertThat(termValue(filters, "productCode")).isEqualTo("A");
-        assertThat(termValue(filters, "region")).isEqualTo("GE");
-        assertThat(termValue(filters, "channel")).isEqualTo("shop");
+        assertThat(termValue(filters, "dimensions.product")).isEqualTo("A");
+        assertThat(termValue(filters, "dimensions.region")).isEqualTo("GE");
+        assertThat(termValue(filters, "dimensions.channel")).isEqualTo("shop");
         assertThat(termValue(filters, "withdrawn")).isEqualTo("false");
         assertThat(termsValues(filters, "knowledgeSpace")).containsExactly("private", "retail");
         assertThat(validityGroup(filters, "validFrom")).isNotNull();
@@ -205,9 +215,9 @@ class ElasticsearchQueryBuilderTest {
         JsonNode filters = knn.path("filter");
         assertThat(filters.isArray()).isTrue();
         assertThat(filters).hasSize(7);
-        assertThat(termValue(filters, "productCode")).isEqualTo("A");
-        assertThat(termValue(filters, "region")).isEqualTo("GE");
-        assertThat(termValue(filters, "channel")).isEqualTo("shop");
+        assertThat(termValue(filters, "dimensions.product")).isEqualTo("A");
+        assertThat(termValue(filters, "dimensions.region")).isEqualTo("GE");
+        assertThat(termValue(filters, "dimensions.channel")).isEqualTo("shop");
         assertThat(termValue(filters, "withdrawn")).isEqualTo("false");
         assertThat(termsValues(filters, "knowledgeSpace")).containsExactly("private", "retail");
         assertThat(validityGroup(filters, "validFrom")).isNotNull();
@@ -215,15 +225,17 @@ class ElasticsearchQueryBuilderTest {
     }
 
     @Test
-    void hybridRequestsStillFailClosedForEmptyGrantsAndNullProduct() {
-        var freeText = new EvidenceQuery(
-                new EvidenceQuery.Request("free text", null, "GE", "shop", AS_OF, 2),
-                Set.of("retail"));
-        assertThatThrownBy(() -> ElasticsearchQueryBuilder.bm25SearchRequest(freeText, 50))
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> ElasticsearchQueryBuilder.knnSearchRequest(freeText,
-                new float[]{1f}, 50, 100))
-                .isInstanceOf(UnsupportedOperationException.class);
+    void hybridRequestsSupportGenericDimensionsAndFailClosedForEmptyGrants() {
+        var generic = new EvidenceQuery(new EvidenceQuery.Request("餐费", java.util.Map.of(
+                "city", "Tbilisi", "employeeLevel", "gold"), AS_OF, 2), Set.of("travel"));
+        JsonNode bm25Filters = ElasticsearchQueryBuilder.bm25SearchRequest(generic, 50)
+                .path("query").path("bool").path("filter");
+        assertThat(termValue(bm25Filters, "dimensions.city")).isEqualTo("Tbilisi");
+        assertThat(termValue(bm25Filters, "dimensions.employeeLevel")).isEqualTo("gold");
+        JsonNode knnFilters = ElasticsearchQueryBuilder.knnSearchRequest(generic,
+                new float[]{1f}, 50, 100).path("knn").path("filter");
+        assertThat(termValue(knnFilters, "dimensions.city")).isEqualTo("Tbilisi");
+        assertThat(termValue(knnFilters, "dimensions.employeeLevel")).isEqualTo("gold");
 
         var noGrants = new EvidenceQuery(
                 new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),

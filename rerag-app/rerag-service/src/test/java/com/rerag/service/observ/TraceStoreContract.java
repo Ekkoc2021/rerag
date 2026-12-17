@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Shared behavioral contract for bounded {@link TraceStore} implementations. */
@@ -53,6 +54,19 @@ public abstract class TraceStoreContract {
         store().save(trace);
 
         assertThat(store().find("trace-special")).contains(trace);
+    }
+
+    @Test
+    void roundTripsGenericDimensionsIncludingChineseValues() {
+        AnswerTrace trace = new AnswerTrace("trace-generic", "alice", List.of("travel"),
+                "差旅标准？", Map.of("city", "第比利斯", "employeeLevel", "gold"), NOW,
+                "ANSWER_READY", null, false, 1, false, 1, 3L, NOW);
+
+        store().save(trace);
+
+        assertThat(store().find("trace-generic")).contains(trace);
+        assertThat(store().find("trace-generic").orElseThrow().dimensions())
+                .containsEntry("city", "第比利斯").containsEntry("employeeLevel", "gold");
     }
 
     @Test

@@ -20,14 +20,8 @@ public class DocumentCatalogEntity {
     @TableField("trust_level")
     private String trustLevel;
 
-    @TableField("product_code")
-    private String productCode;
-
-    @TableField("region")
-    private String region;
-
-    @TableField("channel")
-    private String channel;
+    @TableField("dimensions")
+    private String dimensions;
 
     @TableField("valid_from")
     private OffsetDateTime validFrom;
@@ -73,28 +67,12 @@ public class DocumentCatalogEntity {
         this.trustLevel = trustLevel;
     }
 
-    public String getProductCode() {
-        return productCode;
+    public String getDimensions() {
+        return dimensions;
     }
 
-    public void setProductCode(String productCode) {
-        this.productCode = productCode;
-    }
-
-    public String getRegion() {
-        return region;
-    }
-
-    public void setRegion(String region) {
-        this.region = region;
-    }
-
-    public String getChannel() {
-        return channel;
-    }
-
-    public void setChannel(String channel) {
-        this.channel = channel;
+    public void setDimensions(String dimensions) {
+        this.dimensions = dimensions;
     }
 
     public OffsetDateTime getValidFrom() {

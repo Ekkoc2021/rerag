@@ -8,6 +8,7 @@ import com.rerag.service.reasoning.testsupport.StubChatModel;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
@@ -52,6 +53,43 @@ class LlmQueryPlannerTest {
 
         assertThat(plan).singleElement()
                 .satisfies(subQuestion -> assertThat(subQuestion.criteria().productCode()).isEqualTo("B"));
+    }
+
+    @Test
+    void genericScopeDimensionsAreCopiedAndModelProductIsDropped() {
+        StubChatModel model = new StubChatModel("""
+                {"subQuestions":[{"id":"sq-1","text":"餐费标准",
+                "searchQuestion":"Tbilisi 出差餐费","productCode":"B"}]}
+                """);
+        RequestScope travel = new RequestScope(
+                Map.of("city", "Tbilisi", "employeeLevel", "gold"), AS_OF, Set.of("travel"));
+
+        List<SubQuestion> plan = planner(model).plan("出差餐费多少？", travel, List.of());
+
+        assertThat(plan).singleElement().satisfies(subQuestion -> {
+            assertThat(subQuestion.criteria().dimensions()).isEqualTo(Map.of(
+                    "city", "Tbilisi", "employeeLevel", "gold"));
+            assertThat(subQuestion.criteria().productCode()).isNull();
+            assertThat(subQuestion.criteria().asOf()).isEqualTo(AS_OF);
+        });
+        assertThat(model.prompts()).singleElement().satisfies(prompt ->
+                assertThat(prompt.getContents()).doesNotContain("产品"));
+    }
+
+    @Test
+    void modelCannotChangeADimensionThatIsAlreadyInTheScope() {
+        StubChatModel model = new StubChatModel("""
+                {"subQuestions":[{"id":"sq-1","text":"餐费标准",
+                "searchQuestion":"Tbilisi 出差餐费","productCode":"B"}]}
+                """);
+        RequestScope scoped = new RequestScope(
+                Map.of("product", "A", "city", "Tbilisi"), AS_OF, Set.of("travel"));
+
+        List<SubQuestion> plan = planner(model).plan("出差餐费多少？", scoped, List.of());
+
+        assertThat(plan).singleElement().satisfies(subQuestion ->
+                assertThat(subQuestion.criteria().dimensions())
+                        .isEqualTo(Map.of("product", "A", "city", "Tbilisi")));
     }
 
     @Test

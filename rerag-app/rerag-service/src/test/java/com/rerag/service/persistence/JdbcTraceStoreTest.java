@@ -97,33 +97,34 @@ class JdbcTraceStoreTest extends TraceStoreContract {
     @Test
     void acceptsLongTextValuesAndRejectsNulCharacters() {
         String longValue = "x".repeat(5000);
+        String longDimension = "d".repeat(256);
         AnswerTrace longTrace = new AnswerTrace("t".repeat(5000), longValue,
-                List.of(longValue), "问题", longValue, longValue, longValue, NOW, longValue,
-                longValue, true, 2, true, 3, 99L, NOW);
+                List.of(longValue), "问题", longDimension, longDimension, longDimension, NOW,
+                longValue, longValue, true, 2, true, 3, 99L, NOW);
         traceStore.save(longTrace);
         assertThat(traceStore.find(longTrace.traceId())).contains(longTrace);
 
-        List<AnswerTrace> badTraces = List.of(
-                new AnswerTrace("trace\0id", "alice", List.of("retail"), "问题", "A", "GE",
+        List<java.util.function.Supplier<AnswerTrace>> badTraces = List.of(
+                () -> new AnswerTrace("trace\0id", "alice", List.of("retail"), "问题", "A", "GE",
                         "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-user", "alice\0", List.of("retail"), "问题", "A", "GE",
+                () -> new AnswerTrace("trace-user", "alice\0", List.of("retail"), "问题", "A", "GE",
                         "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-space", "alice", List.of("retail\0"), "问题", "A",
+                () -> new AnswerTrace("trace-space", "alice", List.of("retail\0"), "问题", "A",
                         "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-question", "alice", List.of("retail"), "问题\0", "A",
+                () -> new AnswerTrace("trace-question", "alice", List.of("retail"), "问题\0", "A",
                         "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-product", "alice", List.of("retail"), "问题", "A\0",
+                () -> new AnswerTrace("trace-product", "alice", List.of("retail"), "问题", "A\0",
                         "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-region", "alice", List.of("retail"), "问题", "A",
+                () -> new AnswerTrace("trace-region", "alice", List.of("retail"), "问题", "A",
                         "GE\0", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-channel", "alice", List.of("retail"), "问题", "A",
+                () -> new AnswerTrace("trace-channel", "alice", List.of("retail"), "问题", "A",
                         "GE", "shop\0", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-outcome", "alice", List.of("retail"), "问题", "A",
+                () -> new AnswerTrace("trace-outcome", "alice", List.of("retail"), "问题", "A",
                         "GE", "shop", NOW, "ANSWER_READY\0", null, false, 1, false, 1, 1L, NOW),
-                new AnswerTrace("trace-refusal", "alice", List.of("retail"), "问题", "A",
+                () -> new AnswerTrace("trace-refusal", "alice", List.of("retail"), "问题", "A",
                         "GE", "shop", NOW, "REFUSED", "NO\0", false, 1, false, 1, 1L, NOW));
-        for (AnswerTrace bad : badTraces) {
-            assertThatThrownBy(() -> traceStore.save(bad))
+        for (java.util.function.Supplier<AnswerTrace> bad : badTraces) {
+            assertThatThrownBy(() -> traceStore.save(bad.get()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
         assertThat(traceStore.find("trace-user")).isEmpty();

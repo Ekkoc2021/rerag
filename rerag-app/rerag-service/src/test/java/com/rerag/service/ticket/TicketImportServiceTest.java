@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.common.ReragException;
 import com.rerag.service.cache.InMemoryKnowledgeEpoch;
+import com.rerag.service.config.KnowledgeSpaceProperties;
+import com.rerag.service.config.KnowledgeSpaceProperties.SpaceDefinition;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
+import com.rerag.service.ingest.IngestValidationException;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.InMemoryDocumentVersionStore;
@@ -506,6 +510,31 @@ class TicketImportServiceTest {
             assertThat(error.errorCode()).isEqualTo(LlmResponseException.ERROR_CODE);
         });
         assertThat(search("A", "GE", "shop", "retail")).isEmpty();
+    }
+
+    @Test
+    void legacyTicketDefaultsFailClosedInAGenericDimensionSpace() {
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("travel", new SpaceDefinition(
+                        List.of("city", "employeeLevel"), List.of("city", "employeeLevel")))));
+        ParserClient unusedParser = (documentId, filename, content) -> {
+            throw new AssertionError("Ticket import must not call the parser client");
+        };
+        ingestService = new IngestService(unusedParser, index, store, epoch, registry);
+        insertTicket("t1", "无法上网怎么办？", "重启光猫后恢复", T1, null, null, null, null,
+                null, null);
+        script.put("t1", qa("无法上网怎么办？", "光猫故障", "重启光猫并等待上线", 0.9));
+        TicketProperties travelProperties = new TicketProperties("helpdesk", "tickets", null,
+                "id", "description", "resolution", "updated_at", "created_at",
+                "knowledge_space", "product_code", "region", "channel", "valid_from",
+                "valid_until", "travel", "A", "GE", "shop", null, null, null, 0, 0, null,
+                false);
+
+        assertThatThrownBy(() -> service(travelProperties).importTickets(1))
+                .isInstanceOf(IngestValidationException.class);
+        assertThat(index.search(new EvidenceQuery(new EvidenceQuery.Request("无法上网怎么办？",
+                "A", "GE", "shop", AS_OF, 20), Set.of("travel")))).isEmpty();
+        assertThat(store.latestVersion("tickets-helpdesk")).isEmpty();
     }
 
     @Test

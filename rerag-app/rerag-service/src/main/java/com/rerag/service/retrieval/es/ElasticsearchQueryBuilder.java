@@ -27,13 +27,12 @@ final class ElasticsearchQueryBuilder {
     private ElasticsearchQueryBuilder() {
     }
 
-    /** Validates the query before any backend or model call. */
+    /**
+     * Validates the query before any backend or model call. Dimensions are generic; an empty map
+     * applies no dimension filter (documented and validated at the API conversion layer).
+     */
     static void validateSearchable(EvidenceQuery query) {
         Objects.requireNonNull(query, "query");
-        if (query.request().productCode() == null) {
-            throw new UnsupportedOperationException(
-                    "The Elasticsearch index requires an exact product code");
-        }
     }
 
     /** Returns an empty optional for an empty grant set, which fails closed without a search. */
@@ -101,9 +100,12 @@ final class ElasticsearchQueryBuilder {
         EvidenceQuery.Request request = query.request();
         String asOf = request.asOf().toString();
         ArrayNode filters = NODES.arrayNode();
-        filters.add(term("productCode", request.productCode()));
-        filters.add(term("region", request.region()));
-        filters.add(term("channel", request.channel()));
+        // Dimension keys are validated by Dimensions ([a-z][a-z0-9_]{0,63}), so the dotted
+        // flattened path is safe to build dynamically. Sorted iteration keeps JSON deterministic.
+        for (java.util.Map.Entry<String, String> dimension
+                : request.dimensions().entrySet()) {
+            filters.add(term("dimensions." + dimension.getKey(), dimension.getValue()));
+        }
         filters.add(terms("knowledgeSpace", query.grantedSpaces().stream()
                 .sorted(Comparator.naturalOrder()).toList()));
         filters.add(term("withdrawn", false));
@@ -123,9 +125,8 @@ final class ElasticsearchQueryBuilder {
         source.put("documentVersion", hit.documentVersion());
         source.put("sourceAnchor", hit.sourceAnchor());
         source.put("text", hit.text());
-        source.put("productCode", hit.productCode());
-        source.put("region", hit.region());
-        source.put("channel", hit.channel());
+        ObjectNode dimensions = source.putObject("dimensions");
+        hit.dimensions().forEach(dimensions::put);
         if (hit.validFrom() != null) {
             source.put("validFrom", hit.validFrom().toString());
         }
@@ -186,9 +187,7 @@ final class ElasticsearchQueryBuilder {
         properties.putObject("documentVersion").put("type", "long");
         properties.putObject("sourceAnchor").put("type", "keyword");
         properties.putObject("text").put("type", "text");
-        properties.putObject("productCode").put("type", "keyword");
-        properties.putObject("region").put("type", "keyword");
-        properties.putObject("channel").put("type", "keyword");
+        properties.putObject("dimensions").put("type", "flattened");
         properties.putObject("validFrom").put("type", "date_nanos")
                 .put("format", "strict_date_optional_time_nanos");
         properties.putObject("validUntil").put("type", "date_nanos")

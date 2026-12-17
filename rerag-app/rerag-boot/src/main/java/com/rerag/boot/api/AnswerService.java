@@ -93,8 +93,8 @@ public final class AnswerService {
                     AnswerResponse response =
                             responseMapper.toCachedResponse(cached.get(), traceId);
                     Duration duration = elapsedSince(startedAtNanos);
-                    saveTrace(traceId, identity, grantedSpaces, reasoningRequest, response,
-                            duration);
+                    saveTrace(traceId, identity, reasoningRequest.scope().grantedSpaces(),
+                            reasoningRequest, response, duration);
                     metrics.answerRecorded(response);
                     metrics.answerDuration(duration);
                     return response;
@@ -106,7 +106,8 @@ public final class AnswerService {
                 answerCache.put(cacheKey.get(), toCachedAnswer(response), cacheProperties.ttl());
             }
             Duration duration = elapsedSince(startedAtNanos);
-            saveTrace(traceId, identity, grantedSpaces, reasoningRequest, response, duration);
+            saveTrace(traceId, identity, reasoningRequest.scope().grantedSpaces(),
+                    reasoningRequest, response, duration);
             metrics.answerRecorded(response);
             metrics.answerDuration(duration);
             return response;
@@ -157,11 +158,10 @@ public final class AnswerService {
         }
         try {
             AnswerTrace trace = new AnswerTrace(traceId, userId, List.copyOf(grantedSpaces),
-                    request.question(), request.scope().productCode(), request.scope().region(),
-                    request.scope().channel(), request.scope().asOf(), response.outcome(),
-                    response.refusalReason(), response.degraded(), response.rounds(),
-                    response.cached(), response.citations().size(), duration.toMillis(),
-                    clock.instant());
+                    request.question(), request.scope().dimensions(), request.scope().asOf(),
+                    response.outcome(), response.refusalReason(), response.degraded(),
+                    response.rounds(), response.cached(), response.citations().size(),
+                    duration.toMillis(), clock.instant());
             traceStore.save(trace);
         } catch (RuntimeException ignored) {
             // Diagnostic only: an unavailable trace backend must not fail the answer.

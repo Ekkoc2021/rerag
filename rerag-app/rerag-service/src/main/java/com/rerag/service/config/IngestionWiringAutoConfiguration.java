@@ -64,12 +64,14 @@ public class IngestionWiringAutoConfiguration {
     public IngestService ingestService(ObjectProvider<ParserClient> parserClient,
                                        ChunkIndexWriter indexWriter,
                                        DocumentVersionStore versionStore,
-                                       KnowledgeEpoch knowledgeEpoch) {
+                                       KnowledgeEpoch knowledgeEpoch,
+                                       ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
         // The parser is optional so the application can start without ingestion configured; using
         // ingest then fails closed instead of silently dropping a document.
         return new IngestService(
                 parserClient.getIfAvailable(IngestionWiringAutoConfiguration::unconfiguredParser),
-                indexWriter, versionStore, knowledgeEpoch);
+                indexWriter, versionStore, knowledgeEpoch,
+                schemaRegistry.getIfAvailable(KnowledgeSpaceSchemaRegistry::legacyDefault));
     }
 
     private static ParserClient unconfiguredParser() {

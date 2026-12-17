@@ -5,6 +5,7 @@ import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.PublishResult;
 import com.rerag.service.observ.PiiRedactor;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.TrustLevel;
@@ -170,9 +171,10 @@ public final class TicketImportService {
             chunks.add(candidate.toChunk(version));
         }
         DocumentMetadata metadata = new DocumentMetadata(documentId, version,
-                properties.knowledgeSpace(), TrustLevel.EXPERIENCE, properties.productCode(),
-                properties.region(), properties.channel(), properties.validFrom(),
-                properties.validUntil());
+                properties.knowledgeSpace(), TrustLevel.EXPERIENCE,
+                Dimensions.fromLegacy(properties.productCode(), properties.region(),
+                        properties.channel()),
+                properties.validFrom(), properties.validUntil());
         PublishResult publishResult = ingestService.publishRows(metadata, chunks);
         publishedSnapshots.put(documentId, Map.copyOf(current));
         extractionCache.put(documentId, Map.copyOf(newCache));
@@ -381,8 +383,9 @@ public final class TicketImportService {
                                Instant validUntil) {
 
         IndexedChunk toChunk(long version) {
-            EvidenceHit hit = new EvidenceHit(chunkId, version, sourceAnchor, text, productCode,
-                    region, channel, validFrom, validUntil, TrustLevel.EXPERIENCE);
+            EvidenceHit hit = new EvidenceHit(chunkId, version, sourceAnchor, text,
+                    Dimensions.fromLegacy(productCode, region, channel), validFrom, validUntil,
+                    TrustLevel.EXPERIENCE);
             return new IndexedChunk(hit, space);
         }
     }

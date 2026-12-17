@@ -478,7 +478,7 @@ class ElasticsearchHybridSearchHttpTest {
     }
 
     @Test
-    void emptyGrantsAndNullProductFailClosedBeforeHttpOrModelCalls() {
+    void emptyGrantsFailClosedBeforeHttpOrModelCalls() {
         ScriptedEmbeddingProvider embeddings =
                 ScriptedEmbeddingProvider.returning(Map.of(QUESTION, QUERY_VECTOR));
         ScriptedReranker reranker = ScriptedReranker.ordering("a");
@@ -487,11 +487,6 @@ class ElasticsearchHybridSearchHttpTest {
         fake.clearRequests();
 
         assertThat(index.search(query(Set.of(), TODAY, 5))).isEmpty();
-        var freeText = new EvidenceQuery(
-                new EvidenceQuery.Request(QUESTION, null, "GE", "shop", TODAY, 5), RETAIL);
-        assertThatThrownBy(() -> index.search(freeText))
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("exact product code");
 
         assertThat(fake.requests()).isEmpty();
         assertThat(embeddings.singleCalls()).isEmpty();
@@ -548,14 +543,14 @@ class ElasticsearchHybridSearchHttpTest {
         boolean validFrom = false;
         boolean validUntil = false;
         for (JsonNode filter : filters) {
-            if (filter.path("term").has("productCode")) {
-                product.add(filter.path("term").path("productCode").asText());
+            if (filter.path("term").has("dimensions.product")) {
+                product.add(filter.path("term").path("dimensions.product").asText());
             }
-            if (filter.path("term").has("region")) {
-                region.add(filter.path("term").path("region").asText());
+            if (filter.path("term").has("dimensions.region")) {
+                region.add(filter.path("term").path("dimensions.region").asText());
             }
-            if (filter.path("term").has("channel")) {
-                channel.add(filter.path("term").path("channel").asText());
+            if (filter.path("term").has("dimensions.channel")) {
+                channel.add(filter.path("term").path("dimensions.channel").asText());
             }
             if (filter.path("term").has("withdrawn")) {
                 withdrawn.add(filter.path("term").path("withdrawn").asText());

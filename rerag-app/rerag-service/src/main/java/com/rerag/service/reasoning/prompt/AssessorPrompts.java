@@ -15,14 +15,14 @@ import java.util.Map;
 public final class AssessorPrompts {
 
     private static final String SYSTEM = """
-            你是电信业务知识库的证据评估器。针对一个子问题，判断已检索到的证据是否足以回答。
+            你是业务知识库的证据评估器。针对一个子问题，判断已检索到的证据是否足以回答。
             必须遵守以下规则：
             1. 只输出严格的 JSON，不要输出 Markdown 代码块、解释或额外文字。
             2. 只能引用输入证据列表中出现的编号（e1、e2……），不得引用或编造 chunkId、版本号
                或列表之外的编号。编号由系统分配，同一个 chunk 的不同版本会得到不同编号。
-            3. SUFFICIENT：只有证据覆盖子问题的全部条件，并且渠道、地区、产品、生效时间都匹配，
-               同等权威的证据之间也没有矛盾时，才能使用。证据已过期、渠道或地区不符、产品或版本
-               不符、或者只有经验证据而存在官方证据时，不得判定 SUFFICIENT。
+            3. SUFFICIENT：只有证据覆盖子问题的全部条件，并且适用范围维度、生效时间都匹配，
+               同等权威的证据之间也没有矛盾时，才能使用。证据已过期、适用范围维度不符、
+               版本不符、或者只有经验证据而存在官方证据时，不得判定 SUFFICIENT。
             4. GAP：证据不足但仍可能通过补检索获得时使用。newCriteria.searchQuestion 必须是具体、
                可执行的新检索语句，并且必须不同于本轮检索条件中的 searchQuestion；不能只是原样
                重复原问题。
@@ -53,11 +53,8 @@ public final class AssessorPrompts {
         prompt.append("检索条件：searchQuestion=")
                 .append(PromptText.data(criteria.question(),
                         PromptText.MAX_SUB_QUESTION_LENGTH))
-                .append("；productCode=")
-                .append(criteria.productCode() == null ? "未指定"
-                        : PromptText.data(criteria.productCode(), 128))
-                .append("；region=").append(PromptText.data(criteria.region(), 128))
-                .append("；channel=").append(PromptText.data(criteria.channel(), 128))
+                .append("；dimensions=")
+                .append(formatDimensions(criteria.dimensions()))
                 .append("；asOf=").append(criteria.asOf())
                 .append('\n');
         prompt.append(">>>\n\n");
@@ -78,9 +75,7 @@ public final class AssessorPrompts {
         prompt.append("chunkId：")
                 .append(PromptText.data(hit.chunkId(), 256)).append('\n');
         prompt.append("版本：").append(hit.documentVersion()).append('\n');
-        prompt.append("产品：").append(PromptText.data(hit.productCode(), 128)).append('\n');
-        prompt.append("地区：").append(PromptText.data(hit.region(), 128)).append('\n');
-        prompt.append("渠道：").append(PromptText.data(hit.channel(), 128)).append('\n');
+        prompt.append("维度：").append(formatDimensions(hit.dimensions())).append('\n');
         prompt.append("权威：").append(hit.trust()).append('\n');
         prompt.append("生效：").append(formatInstant(hit.validFrom())).append('\n');
         prompt.append("失效：").append(formatInstant(hit.validUntil())).append('\n');
@@ -95,5 +90,23 @@ public final class AssessorPrompts {
 
     private static String formatInstant(Instant instant) {
         return instant == null ? "无" : instant.toString();
+    }
+
+    static String formatDimensions(Map<String, String> dimensions) {
+        if (dimensions == null || dimensions.isEmpty()) {
+            return "无";
+        }
+        StringBuilder text = new StringBuilder();
+        boolean first = true;
+        for (Map.Entry<String, String> entry : dimensions.entrySet()) {
+            if (!first) {
+                text.append("，");
+            }
+            first = false;
+            text.append(PromptText.data(entry.getKey(), 64))
+                    .append('=')
+                    .append(PromptText.data(entry.getValue(), 128));
+        }
+        return text.toString();
     }
 }

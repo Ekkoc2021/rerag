@@ -20,9 +20,10 @@ public final class DocumentResponseMapper {
     public DocumentDetailResponse toDetail(DocumentCatalogEntry entry) {
         DocumentMetadata metadata = entry.metadata();
         return new DocumentDetailResponse(metadata.documentId(), metadata.version(),
-                metadata.knowledgeSpace(), metadata.trustLevel().name(), metadata.productCode(),
-                metadata.region(), metadata.channel(), metadata.validFrom(), metadata.validUntil(),
-                entry.chunkCount(), entry.updatedAt());
+                metadata.knowledgeSpace(), metadata.trustLevel().name(), metadata.dimensions(),
+                metadata.productCode(), metadata.region(), metadata.channel(),
+                metadata.validFrom(), metadata.validUntil(), entry.chunkCount(),
+                entry.updatedAt());
     }
 
     public DocumentListResponse toList(List<DocumentCatalogEntry> entries) {

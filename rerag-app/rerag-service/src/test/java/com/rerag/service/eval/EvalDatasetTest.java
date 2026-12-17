@@ -96,6 +96,48 @@ class EvalDatasetTest {
     }
 
     @Test
+    void parsesTravelCaseWithGenericDimensionsAndOptionalLegacyFields() {
+        String json = """
+                [{"id":"travel-meal","category":"TARIFF","question":"Tbilisi 出差餐费多少？",
+                  "dimensions":{"city":"Tbilisi","employeeLevel":"gold"},
+                  "asOf":"2026-06-01T00:00:00Z","expectedKeywords":["50 GEL"],
+                  "grantedSpaces":["travel"]}]
+                """;
+
+        EvalCase evalCase = EvalDataset.fromJson(json).cases().get(0);
+
+        assertThat(evalCase.dimensions())
+                .containsEntry("city", "Tbilisi").containsEntry("employeeLevel", "gold");
+        assertThat(evalCase.productCode()).isNull();
+        assertThat(evalCase.region()).isNull();
+        assertThat(evalCase.channel()).isNull();
+        assertThat(evalCase.grantedSpaces()).containsExactly("travel");
+    }
+
+    @Test
+    void rejectsInvalidGenericDimensionsAndMissingLegacyFieldsWithoutDimensions() {
+        assertThatThrownBy(() -> EvalDataset.fromJson(
+                "[" + baseCase("c1").replace("\"productCode\":\"A\",\"region\":\"GE\","
+                        + "\"channel\":\"shop\",", "") + "]"))
+                .isInstanceOf(EvalDatasetException.class)
+                .hasMessageContaining("productCode");
+        String travelWithoutLegacy = """
+                [{"id":"t","category":"TARIFF","question":"q","asOf":"2026-06-01T00:00:00Z",
+                  "dimensions":{"City":"Tbilisi"},"shouldRefuse":true}]
+                """;
+        assertThatThrownBy(() -> EvalDataset.fromJson(travelWithoutLegacy))
+                .isInstanceOf(EvalDatasetException.class)
+                .hasMessageContaining("dimensions");
+        String conflicting = """
+                [{"id":"t","category":"TARIFF","question":"q","asOf":"2026-06-01T00:00:00Z",
+                  "productCode":"B","dimensions":{"product":"A"},"shouldRefuse":true}]
+                """;
+        assertThatThrownBy(() -> EvalDataset.fromJson(conflicting))
+                .isInstanceOf(EvalDatasetException.class)
+                .hasMessageContaining("conflicts");
+    }
+
+    @Test
     void rejectsDuplicateIds() {
         String json = "[" + baseCase("dup") + "," + baseCase("dup") + "]";
 

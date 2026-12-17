@@ -110,9 +110,6 @@ public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkInde
     @Override
     public synchronized List<EvidenceHit> search(EvidenceQuery query) {
         EvidenceQuery.Request request = query.request();
-        if (request.productCode() == null) {
-            throw new UnsupportedOperationException("The in-memory index requires an exact product code");
-        }
         if (query.grantedSpaces().isEmpty()) {
             return List.of();
         }
@@ -126,11 +123,18 @@ public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkInde
                 .toList();
     }
 
+    /**
+     * Every query dimension must be present and equal on the hit. An empty query dimension map
+     * applies no dimension filter.
+     */
     private static boolean applies(EvidenceHit hit, EvidenceQuery.Request request) {
-        return hit.productCode().equals(request.productCode())
-                && hit.region().equals(request.region())
-                && hit.channel().equals(request.channel())
-                && (hit.validFrom() == null || !request.asOf().isBefore(hit.validFrom()))
+        for (Map.Entry<String, String> dimension : request.dimensions().entrySet()) {
+            if (!Objects.equals(hit.dimensions().get(dimension.getKey()),
+                    dimension.getValue())) {
+                return false;
+            }
+        }
+        return (hit.validFrom() == null || !request.asOf().isBefore(hit.validFrom()))
                 && (hit.validUntil() == null || request.asOf().isBefore(hit.validUntil()));
     }
 }

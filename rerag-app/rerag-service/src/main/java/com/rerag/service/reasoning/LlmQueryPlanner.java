@@ -2,10 +2,13 @@ package com.rerag.service.reasoning;
 
 import com.rerag.service.reasoning.model.PlanResponse;
 import com.rerag.service.reasoning.prompt.PlannerPrompts;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -17,10 +20,11 @@ import org.springframework.ai.converter.BeanOutputConverter;
 
 /**
  * LLM-backed {@link QueryPlanner}. The model proposes sub-question wording and an optional product
- * code; the adapter always fills region, channel and applicability time from the server scope, so
- * the model cannot widen what evidence is visible. Malformed or contract-breaking output (empty
- * plan, duplicate ids, blank statements) raises {@link LlmResponseException} instead of turning
- * into a silent refusal.
+ * code; the adapter always initializes every dimension from the server scope and copies the
+ * applicability time from that scope, so the model cannot widen what evidence is visible. A
+ * model-proposed product code is used only as a legacy fallback when the server scope has no
+ * {@code product} dimension. Malformed or contract-breaking output (empty plan, duplicate ids,
+ * blank statements) raises {@link LlmResponseException} instead of turning into a silent refusal.
  */
 public final class LlmQueryPlanner implements QueryPlanner {
 
@@ -38,7 +42,7 @@ public final class LlmQueryPlanner implements QueryPlanner {
     public List<SubQuestion> plan(String question, RequestScope scope,
                                   List<EvidenceQuery.Request> supplementalCriteria) {
         String userPrompt = PlannerPrompts.user(question, scope, supplementalCriteria);
-        PlanResponse response = request(userPrompt);
+        PlanResponse response = request(userPrompt, scope.allowsDimension(Dimensions.PRODUCT));
         if (response.subQuestions() == null || response.subQuestions().isEmpty()) {
             throw new LlmResponseException("Query planner returned an empty plan");
         }
@@ -59,19 +63,18 @@ public final class LlmQueryPlanner implements QueryPlanner {
             String text = requireText(planned.text(), "sub-question text");
             String searchQuestion = requireText(planned.searchQuestion(),
                     "sub-question searchQuestion");
-            String productCode = scope.productCode() != null
-                    ? scope.productCode() : blankToNull(planned.productCode());
-            plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion, productCode,
-                    scope.region(), scope.channel(), scope.asOf(), RetrievalDefaults.DEFAULT_LIMIT)));
+            Map<String, String> dimensions = criteriaDimensions(scope, planned.productCode());
+            plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,
+                    dimensions, scope.asOf(), RetrievalDefaults.DEFAULT_LIMIT)));
         }
         return List.copyOf(plan);
     }
 
-    private PlanResponse request(String userPrompt) {
+    private PlanResponse request(String userPrompt, boolean allowProduct) {
         String content;
         try {
             content = chatClient.prompt(new Prompt(List.of(
-                            new SystemMessage(PlannerPrompts.system()),
+                            new SystemMessage(PlannerPrompts.system(allowProduct)),
                             new UserMessage(userPrompt + "\n\n" + converter.getFormat()))))
                     .call()
                     .content();
@@ -105,5 +108,23 @@ public final class LlmQueryPlanner implements QueryPlanner {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static Map<String, String> criteriaDimensions(RequestScope scope,
+                                                         String modelProductCode) {
+        Map<String, String> dimensions = new LinkedHashMap<>(scope.dimensions());
+        if (!dimensions.containsKey(Dimensions.PRODUCT)
+                && scope.allowsDimension(Dimensions.PRODUCT)) {
+            String productCode = blankToNull(modelProductCode);
+            if (productCode != null) {
+                dimensions.put(Dimensions.PRODUCT, productCode);
+            }
+        }
+        try {
+            return Dimensions.of(dimensions);
+        } catch (IllegalArgumentException failure) {
+            throw new LlmResponseException(
+                    "Query planner returned an invalid productCode: " + failure.getMessage());
+        }
     }
 }

@@ -2,27 +2,27 @@ package com.rerag.service.reasoning;
 
 import com.rerag.service.retrieval.EvidenceHit;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Objects;
 
 /**
- * Deterministic applicability rules. The scope is resolved by the server, so evidence for another
- * region or channel can never satisfy the question; product is enforced only when the server scope
- * names one. A validity window is half-open and a null bound means unbounded.
+ * Deterministic applicability rules. Every dimension in the server-resolved scope must be present
+ * and equal on the hit; an empty scope dimension map matches any evidence dimensions. A validity
+ * window is half-open and a null bound means unbounded.
  */
 final class EvidenceApplicability {
 
     private EvidenceApplicability() {
     }
 
-    /**
-     * Region and channel use the same exact-match rule: evidence from another region is rejected
-     * just like evidence from another channel. Product is enforced only when the scope names one,
-     * because a free-text question may legitimately retrieve several products.
-     */
     static boolean appliesToScope(EvidenceHit hit, RequestScope scope) {
-        return hit.region().equals(scope.region())
-                && hit.channel().equals(scope.channel())
-                && (scope.productCode() == null || hit.productCode().equals(scope.productCode()))
-                && isEffectiveAt(hit, scope.asOf());
+        for (Map.Entry<String, String> dimension : scope.dimensions().entrySet()) {
+            if (!Objects.equals(hit.dimensions().get(dimension.getKey()),
+                    dimension.getValue())) {
+                return false;
+            }
+        }
+        return isEffectiveAt(hit, scope.asOf());
     }
 
     static boolean isEffectiveAt(EvidenceHit hit, Instant asOf) {

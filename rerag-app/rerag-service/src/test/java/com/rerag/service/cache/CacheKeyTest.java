@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.RequestScope;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -81,13 +82,36 @@ class CacheKeyTest {
     }
 
     @Test
-    void requestsWithoutAProductCodeAreNotCacheable() {
+    void requestsWithoutAnyDimensionsAreNotCacheable() {
+        // Generic replacement for the old product-required rule: a scope with no dimensions at all
+        // is too broad to cache, while any dimensioned generic scope is cacheable.
         ReasoningRequest request = new ReasoningRequest("价格",
-                new RequestScope(null, "GE", "shop", AS_OF, Set.of("retail")));
+                new RequestScope(Map.of(), AS_OF, Set.of("retail")));
 
         Optional<CacheKey> key = CacheKey.from(request, 0, PIPELINE);
 
         assertThat(key).isEmpty();
+    }
+
+    @Test
+    void separatesGenericDimensionsAndKeepsThemSortedAndImmutable() {
+        ReasoningRequest travel = new ReasoningRequest("餐费",
+                new RequestScope(Map.of("city", "Tbilisi", "employeeLevel", "gold"), AS_OF,
+                        Set.of("travel")));
+        CacheKey base = CacheKey.from(travel, 0, PIPELINE).orElseThrow();
+        CacheKey otherCity = CacheKey.from(new ReasoningRequest("餐费",
+                new RequestScope(Map.of("city", "Batumi", "employeeLevel", "gold"), AS_OF,
+                        Set.of("travel"))), 0, PIPELINE).orElseThrow();
+        CacheKey otherLevel = CacheKey.from(new ReasoningRequest("餐费",
+                new RequestScope(Map.of("city", "Tbilisi", "employeeLevel", "silver"), AS_OF,
+                        Set.of("travel"))), 0, PIPELINE).orElseThrow();
+
+        assertThat(base.dimensions()).isEqualTo(
+                Map.of("city", "Tbilisi", "employeeLevel", "gold"));
+        assertThat(new java.util.ArrayList<>(base.dimensions().keySet()))
+                .containsExactly("city", "employeeLevel");
+        assertThat(base).isNotEqualTo(otherCity).isNotEqualTo(otherLevel);
+        assertThat(base.dimensions()).isEqualTo(Map.of("employeeLevel", "gold", "city", "Tbilisi"));
     }
 
     private static CacheKey key(String question, String productCode, String region,

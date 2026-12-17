@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -33,10 +34,19 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
     }
 
     @Test
-    void freeTextAloneIsExplicitlyUnsupported() {
+    void absentProductDimensionIsSimplyNotFiltered() {
+        // Generic semantics: the legacy constructor omits a null product key, so the query filters
+        // only the dimensions it actually carries. This intentionally replaces the old hard failure
+        // that required a fixed product code.
         var request = new EvidenceQuery.Request("A in shop", null, "GE", "shop", TODAY, 5);
-        assertThatThrownBy(() -> index.search(new EvidenceQuery(request, RETAIL)))
-                .isInstanceOf(UnsupportedOperationException.class);
+        var withoutProduct = new IndexedChunk(new EvidenceHit("no-product", 1, "catalog#no-product",
+                "10 GEL", Map.of("region", "GE", "channel", "shop"), YESTERDAY, null,
+                TrustLevel.OFFICIAL), "retail");
+        var withProduct = chunk("with-product", 1, "retail", "A", "GE", "shop", "20 GEL");
+        index.upsert(withoutProduct);
+        index.upsert(withProduct);
+        assertThat(index.search(new EvidenceQuery(request, RETAIL)))
+                .containsExactly(withoutProduct.hit(), withProduct.hit());
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 
@@ -125,6 +126,25 @@ class LlmEvidenceAssessorTest {
             assertThat(gap.newCriteria().channel()).isEqualTo("shop");
             assertThat(gap.newCriteria().asOf()).isEqualTo(AS_OF);
             assertThat(gap.newCriteria().limit()).isEqualTo(7);
+        });
+    }
+
+    @Test
+    void genericGapCriteriaDropModelProductCode() {
+        EvidenceQuery.Request generic = new EvidenceQuery.Request("Tbilisi 出差餐费",
+                Map.of("city", "Tbilisi", "employeeLevel", "gold"), AS_OF, 7);
+        SubQuestion genericQuestion = new SubQuestion("sq-1", "餐费标准", generic);
+        String json = """
+                {"verdict":"GAP","newCriteria":{
+                  "searchQuestion":"Tbilisi 员工餐费上限","productCode":"B"}}
+                """;
+        Assessment assessment = assessor(new StubChatModel(json))
+                .assess(genericQuestion, List.of());
+
+        assertThat(assessment).isInstanceOfSatisfying(Assessment.Gap.class, gap -> {
+            assertThat(gap.newCriteria().dimensions())
+                    .containsEntry("city", "Tbilisi").containsEntry("employeeLevel", "gold")
+                    .doesNotContainKey("product");
         });
     }
 

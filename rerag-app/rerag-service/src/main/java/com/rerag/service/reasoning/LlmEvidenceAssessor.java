@@ -2,9 +2,11 @@ package com.rerag.service.reasoning;
 
 import com.rerag.service.reasoning.model.AssessmentResponse;
 import com.rerag.service.reasoning.prompt.AssessorPrompts;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,8 +30,9 @@ import org.springframework.ai.converter.BeanOutputConverter;
  * "not enough evidence". Deterministic applicability and conflict checks remain in the graph after
  * this adapter returns.
  *
- * <p>The gap criteria keep the sub-question's region, channel, applicability time, product and
- * limit, so an assessment cannot widen retrieval scope.
+ * <p>The gap criteria keep the sub-question's server-resolved dimensions, applicability time and
+ * limit, so an assessment cannot widen retrieval scope. The legacy product fallback applies only
+ * when the base criteria have no product dimension.
  */
 public final class LlmEvidenceAssessor implements EvidenceAssessor {
 
@@ -43,13 +46,28 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
 
     @Override
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence) {
+        boolean allowProduct = subQuestion.criteria().dimensions().keySet().stream()
+                .allMatch(key -> Dimensions.PRODUCT.equals(key)
+                        || Dimensions.REGION.equals(key) || Dimensions.CHANNEL.equals(key));
+        return assessWithAllowedProduct(subQuestion, evidence, allowProduct);
+    }
+
+    @Override
+    public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence,
+                             RequestScope scope) {
+        boolean allowProduct = scope != null && scope.allowsDimension(Dimensions.PRODUCT);
+        return assessWithAllowedProduct(subQuestion, evidence, allowProduct);
+    }
+
+    private Assessment assessWithAllowedProduct(SubQuestion subQuestion, List<EvidenceHit> evidence,
+                                                boolean allowProduct) {
         List<EvidenceHit> supplied = List.copyOf(evidence);
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
         AssessmentResponse response = request(AssessorPrompts.user(subQuestion, byNumber));
         String verdict = requireText(response.verdict(), "verdict").toUpperCase(Locale.ROOT);
         return switch (verdict) {
             case "SUFFICIENT" -> sufficient(response.evidenceIds(), byNumber);
-            case "GAP" -> gap(response.newCriteria(), subQuestion.criteria());
+            case "GAP" -> gap(response.newCriteria(), subQuestion.criteria(), allowProduct);
             case "UNANSWERABLE" -> new Assessment.Unanswerable(
                     requireText(response.reason(), "reason"));
             case "CONFLICT" -> conflict(response.evidenceIds(), byNumber);
@@ -104,7 +122,7 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
     }
 
     private static Assessment gap(AssessmentResponse.NewCriteria newCriteria,
-                                  EvidenceQuery.Request base) {
+                                  EvidenceQuery.Request base, boolean allowProduct) {
         if (newCriteria == null) {
             throw new LlmResponseException("GAP verdict requires newCriteria");
         }
@@ -114,10 +132,22 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
             throw new LlmResponseException(
                     "GAP verdict must propose a new search statement different from the previous round");
         }
-        String productCode = base.productCode() != null
-                ? base.productCode() : blankToNull(newCriteria.productCode());
-        return new Assessment.Gap(new EvidenceQuery.Request(searchQuestion, productCode,
-                base.region(), base.channel(), base.asOf(), base.limit()));
+        Map<String, String> dimensions = new LinkedHashMap<>(base.dimensions());
+        if (!dimensions.containsKey(Dimensions.PRODUCT) && allowProduct) {
+            String productCode = blankToNull(newCriteria.productCode());
+            if (productCode != null) {
+                dimensions.put(Dimensions.PRODUCT, productCode);
+            }
+        }
+        EvidenceQuery.Request criteria;
+        try {
+            criteria = new EvidenceQuery.Request(searchQuestion, Dimensions.of(dimensions),
+                    base.asOf(), base.limit());
+        } catch (IllegalArgumentException failure) {
+            throw new LlmResponseException(
+                    "Evidence assessor returned an invalid productCode: " + failure.getMessage());
+        }
+        return new Assessment.Gap(criteria);
     }
 
     private static List<EvidenceHit> resolveCitations(List<String> citedIds,

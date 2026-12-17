@@ -4,8 +4,10 @@ import com.rerag.service.observ.AnswerTrace;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.persistence.entity.AnswerTraceEntity;
 import com.rerag.service.persistence.mapper.AnswerTraceMapper;
+import com.rerag.service.retrieval.DimensionsJson;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -98,9 +100,11 @@ public class JdbcTraceStore implements TraceStore {
             JdbcValidation.rejectNulIfPresent(space, "knowledgeSpace");
         }
         JdbcValidation.rejectNulIfPresent(trace.question(), "question");
-        JdbcValidation.rejectNulIfPresent(trace.productCode(), "productCode");
-        JdbcValidation.rejectNulIfPresent(trace.region(), "region");
-        JdbcValidation.rejectNulIfPresent(trace.channel(), "channel");
+        for (Map.Entry<String, String> dimension : trace.dimensions().entrySet()) {
+            JdbcValidation.rejectNulIfPresent(dimension.getKey(), "dimension key");
+            JdbcValidation.rejectNulIfPresent(dimension.getValue(),
+                    "dimension " + dimension.getKey());
+        }
         JdbcValidation.rejectNulIfPresent(trace.outcome(), "outcome");
         JdbcValidation.rejectNulIfPresent(trace.refusalReason(), "refusalReason");
     }
@@ -111,9 +115,7 @@ public class JdbcTraceStore implements TraceStore {
         entity.setUserId(trace.userId());
         entity.setKnowledgeSpaces(encodeKnowledgeSpaces(trace.knowledgeSpaces()));
         entity.setQuestion(trace.question());
-        entity.setProductCode(trace.productCode());
-        entity.setRegion(trace.region());
-        entity.setChannel(trace.channel());
+        entity.setDimensions(DimensionsJson.encode(trace.dimensions()));
         entity.setAsOf(JdbcValidation.offsetDateTime(trace.asOf()));
         entity.setOutcome(trace.outcome());
         entity.setRefusalReason(trace.refusalReason());
@@ -132,9 +134,7 @@ public class JdbcTraceStore implements TraceStore {
                 entity.getUserId(),
                 decodeKnowledgeSpaces(entity.getKnowledgeSpaces()),
                 entity.getQuestion(),
-                entity.getProductCode(),
-                entity.getRegion(),
-                entity.getChannel(),
+                DimensionsJson.decode(entity.getDimensions()),
                 Objects.requireNonNull(JdbcValidation.instant(entity.getAsOf()), "as_of"),
                 entity.getOutcome(),
                 entity.getRefusalReason(),

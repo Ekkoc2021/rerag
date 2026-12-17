@@ -6,6 +6,7 @@ import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +61,29 @@ class ConflictDetectorTest {
 
         assertThat(ConflictDetector.isConflictPair(first, second)).isFalse();
         assertThat(ConflictDetector.findConflict(List.of(first, second), SCOPE)).isEmpty();
+    }
+
+    @Test
+    void genericDimensionHitsConflictOnlyWhenTheirFullDimensionsMatch() {
+        var first = generic("a", "Tbilisi", "gold", "meal", "50 GEL");
+        var second = generic("b", "Tbilisi", "gold", "meal", "60 GEL");
+        var differentExpense = generic("c", "Tbilisi", "gold", "hotel", "80 GEL");
+        var differentCity = generic("d", "Batumi", "gold", "meal", "40 GEL");
+        RequestScope travel = new RequestScope(
+                Map.of("city", "Tbilisi", "employeeLevel", "gold"), TODAY, Set.of("travel"));
+
+        assertThat(ConflictDetector.isConflictPair(first, second)).isTrue();
+        assertThat(ConflictDetector.isConflictPair(first, differentExpense)).isFalse();
+        assertThat(ConflictDetector.findConflict(List.of(first, second), travel)).isPresent();
+        assertThat(ConflictDetector.findConflict(List.of(first, differentExpense), travel)).isEmpty();
+        assertThat(ConflictDetector.findConflict(List.of(first, differentCity), travel)).isEmpty();
+    }
+
+    private static EvidenceHit generic(String id, String city, String level, String expense,
+                                       String text) {
+        return new EvidenceHit(id, 1, "expense#" + id, text,
+                Map.of("city", city, "employeeLevel", level, "expenseType", expense),
+                YESTERDAY, TOMORROW, TrustLevel.OFFICIAL);
     }
 
     private static EvidenceHit official(String id, Instant from, Instant until, String text) {

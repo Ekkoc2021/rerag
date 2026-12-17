@@ -1,6 +1,7 @@
 package com.rerag.service.sync;
 
 import com.rerag.service.ingest.DocumentMetadata;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.TrustLevel;
@@ -79,7 +80,8 @@ public final class BusinessDbRowMapper {
         }
         String chunkId = chunkId(source.id(), primaryKeyValues);
         EvidenceHit hit = new EvidenceHit(chunkId, metadata.version(), "row:" + primaryKeyText,
-                text, productCode, region, channel, validFrom, validUntil, trust);
+                text, Dimensions.fromLegacy(productCode, region, channel), validFrom, validUntil,
+                trust);
         return new IndexedChunk(hit, metadata.knowledgeSpace());
     }
 

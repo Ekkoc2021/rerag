@@ -1,6 +1,6 @@
 # ReRAG 强耦合分析与通用化设计
 
-> 状态：设计分析文档，不是已实现功能。当前代码仍是“固定产品/地区/渠道/有效期”强耦合版本；本文回答为什么会有这种耦合、它覆盖什么业务、字段从哪来、其他场景怎么办，并给出通用化演进方案。
+> 状态：本文前半部分保留重构前的强耦合分析；本轮已实现“通用维度 map + 知识空间维度 schema + 业务转换层 + 动态检索/持久化/缓存/评测”。已实现范围与残余限制见文末第 7 节。
 
 ## 1. 先直接回答几个问题
 
@@ -163,7 +163,7 @@ flowchart LR
     Judge --> Ans["带引用回答 / 拒答 / 转人工"]
 ```
 
-## 5. 演进步骤建议（尚未实施）
+## 5. 演进步骤建议（本轮已完成第 2、3、5 步的主体）
 
 1. **拆开结构化查询与文档 RAG**：产品/资费/错误码/客户状态优先作为精确查询工具；文档 RAG 聚焦规则与说明类知识。
 2. **引入知识空间维度 schema**：把 `productCode/region/channel/validFrom/validUntil` 从 Java 记录里的固定字段下沉为可配置的维度定义；旧电信空间保留原配置作为兼容默认。
@@ -177,3 +177,23 @@ flowchart LR
 - 当前强耦合是**为了实现确定性证据资格与冲突规则做的第一版建模选择**，适合作为教学/电信资费垂直切片，但不是通用 RAG 平台。
 - 字段是调用方/配置/服务端提供的，不是 AI 生成的；AI 当前只能在受限位置建议产品编码，不能决定地区/渠道/时间。
 - 若要支持其他场景，需要把“适用范围”从固定四元组改为**每个知识空间声明的维度模型 + 可信上下文校验 + 可配置冲突/核验策略**，并把精确实时数据交给业务接口工具，而不是硬塞进文档切片。
+
+
+## 7. 本轮已实现的通用维度模型与残余限制
+
+### 7.1 已实现
+
+- **通用维度值对象**：`Dimensions` 负责 key 校验（`[a-z][A-Za-z0-9_]{0,63}`，兼容 `employeeLevel`）、值 trim、拒绝空值/控制字符/NUL、值长度上限 256，返回按 key 排序的不可变 map，保证相等性、缓存键、JSON 与提示词输出确定。
+- **领域契约通用化**：`EvidenceHit`、`EvidenceQuery.Request`、`DocumentMetadata`、`RequestScope`、`CacheKey`、`AnswerTrace` 的规范字段改为 `Map<String,String> dimensions`；旧 `productCode/region/channel` 构造器和访问器保留为兼容层，映射到 `product/region/channel` 维度。
+- **知识空间维度 schema**：`rerag.knowledge-spaces.spaces.<space>.dimensions / required-dimensions`（也支持紧凑 `rerag.knowledge-spaces.<space>.*` 与 `RERAG_KNOWLEDGE_SPACES_<SPACE>_DIMENSIONS` 环境变量风格）。未配置空间回退到 LEGACY schema `{product, region, channel}`，旧电信行为不变。配置校验维度 key、必填为维度子集、禁止重复。
+- **业务转换层**：`DimensionScopeResolver` 合并 legacy 字段与 `dimensions` map（同键不一致返回 400），校验维度属于授权空间并集，计算 **effectiveSpaces**（schema 声明全部查询维度且满足必填的空间）；检索 `RequestScope.grantedSpaces` 只使用 effectiveSpaces，避免“多授权空间”绕过 schema 过滤。空维度只命中无必填维度的空间，legacy 空间仍返回 400。
+- **上传/检索/推理/缓存**：`DocumentUploadRequest/AnswerRequest` 支持可选 `dimensions` map；上传与入索引（含 `publishRows` 每个结构化行切片）按目标空间 schema 校验；内存检索与 Elasticsearch（`dimensions` 为 `flattened` 字段，动态生成 `dimensions.<key>` term，BM25 与 kNN 共用）按查询维度精确过滤；空查询维度表示不做维度过滤；Planner/Assessor/Retrieve/Plan 仅在 effective schema 允许 `product` 维度时才接受模型 legacy `productCode` 回退；提示词改为领域中性“业务知识库/适用范围维度”。
+- **持久化与评测**：`document_catalog` 和 `answer_trace` 改为 `dimensions TEXT`（JSON，确定性排序）；文档详情/轨迹 DTO 同时返回 `dimensions` 与兼容的 legacy 字段；新增 PostgreSQL 升级脚本 `db/migration-from-fixed-dimensions.sql`；`EvalCase/EvalDataset/EvalRunner` 支持可选 `dimensions` map 并按 effective scope 构造 `RequestScope`（新增 travel 评测用例）。
+
+### 7.2 残余限制 / 后续项
+
+- **连接器列配置**：Wiki、工单、业务库仍只支持 legacy `productCode/region/channel` 列/默认值，通过 `Dimensions.fromLegacy` 转换；通用 `dimensionColumns/dimensions` 配置是后续工作。legacy 文档/行写入 generic 空间会按 schema 失败关闭（400 / `IngestValidationException`）。
+- **冲突策略**：已移除 `conflict-key` 假承诺配置；当前冲突判定仍是“同完整 dimensions map、有效期重叠、正文不同、不同 chunk 的官方证据”。按空间配置冲突键/最新版本优先等策略是后续项。
+- **评测与提示词**：评测 JSON 已支持通用 `dimensions`，但电信样例与部分回答生成器仍沿用 legacy 字段；提示词已改为领域中性，但数字单位核验白名单仍偏电信/中文业务。
+- **迁移与 ES reindex**：旧 PostgreSQL 库需手动执行 `migration-from-fixed-dimensions.sql`（PG 专用、应用不自动执行）；现有 Elasticsearch 索引需重建/reindex 为 `dimensions: flattened` 映射；旧答案缓存需清理。
+- **维度值来源**：维度仍由调用方/配置/服务端提供（API 为业务转换层），AI 不能自行新增权威维度；除 legacy product 回退外，模型输出的其他维度一律忽略。

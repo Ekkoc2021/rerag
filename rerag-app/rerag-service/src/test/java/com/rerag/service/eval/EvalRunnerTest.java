@@ -3,6 +3,9 @@ package com.rerag.service.eval;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import com.rerag.service.config.KnowledgeSpaceProperties;
+import com.rerag.service.config.KnowledgeSpaceProperties.SpaceDefinition;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.reasoning.AnswerDraft;
 import com.rerag.service.reasoning.AnswerGenerator;
 import com.rerag.service.reasoning.Assessment;
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -443,6 +447,53 @@ class EvalRunnerTest {
         assertThat(seenScopes).extracting(RequestScope::asOf)
                 .containsExactly(asOfInWindow, asOfExpired);
         assertThat(report.overall().refusalAccuracy()).isCloseTo(1.0, within(EPSILON));
+    }
+
+    @Test
+    void runsTravelCaseWithGenericDimensionsAndEffectiveScope() {
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("travel", new SpaceDefinition(
+                        List.of("city", "employeeLevel", "expenseType"),
+                        List.of("city", "employeeLevel")))));
+        InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
+        index.upsert(new IndexedChunk(new EvidenceHit("travel-doc:c1", 1, "差旅制度#住宿",
+                "Tbilisi 正式员工住宿每晚上限为 600 元。",
+                Map.of("city", "Tbilisi", "employeeLevel", "gold", "expenseType", "hotel"),
+                VALID_FROM, null, TrustLevel.OFFICIAL), "travel"));
+        List<RequestScope> seenScopes = new ArrayList<>();
+        QueryPlanner planner = (question, scope, supplemental) -> {
+            seenScopes.add(scope);
+            return List.of(new SubQuestion("q1", question, new EvidenceQuery.Request(
+                    question, scope.dimensions(), scope.asOf(), 5)));
+        };
+        AnswerGenerator generator = (question, evidence) -> new AnswerDraft.Answered(
+                "住宿每晚上限为 600 元 [e1]。", List.of(evidence.get(0)));
+        String json = """
+                [{"id":"travel-hotel","category":"TARIFF",
+                  "question":"Tbilisi 正式员工住宿每晚上限多少？",
+                  "dimensions":{"city":"Tbilisi","employeeLevel":"gold"},
+                  "asOf":"2026-06-01T00:00:00Z",
+                  "expectedKeywords":["600 元"],"expectedCitationDocumentId":"travel-doc",
+                  "grantedSpaces":["travel"]}]
+                """;
+
+        EvalReport report = new EvalRunner(new ReasoningGraph(
+                planner, sufficientWhenPresent(), index, generator),
+                Set.of("travel"), registry).run(EvalDataset.fromJson(json));
+
+        assertThat(report.results()).singleElement().satisfies(result -> {
+            assertThat(result.outcome()).isEqualTo(EvalOutcome.ANSWER_READY);
+            assertThat(result.answerPresent()).isTrue();
+            assertThat(result.citationMatched()).isTrue();
+            assertThat(result.missingKeywords()).isEmpty();
+            assertThat(result.error()).isNull();
+        });
+        assertThat(seenScopes).singleElement().satisfies(scope -> {
+            assertThat(scope.dimensions()).containsEntry("city", "Tbilisi");
+            assertThat(scope.grantedSpaces()).containsExactly("travel");
+            assertThat(scope.allowedDimensions())
+                    .contains("expenseType").doesNotContain("product");
+        });
     }
 
     private static EvalRunner happyPathRunner() {

@@ -22,14 +22,8 @@ public class AnswerTraceEntity {
     @TableField("question")
     private String question;
 
-    @TableField("product_code")
-    private String productCode;
-
-    @TableField("region")
-    private String region;
-
-    @TableField("channel")
-    private String channel;
+    @TableField("dimensions")
+    private String dimensions;
 
     @TableField("as_of")
     private OffsetDateTime asOf;
@@ -90,28 +84,12 @@ public class AnswerTraceEntity {
         this.question = question;
     }
 
-    public String getProductCode() {
-        return productCode;
+    public String getDimensions() {
+        return dimensions;
     }
 
-    public void setProductCode(String productCode) {
-        this.productCode = productCode;
-    }
-
-    public String getRegion() {
-        return region;
-    }
-
-    public void setRegion(String region) {
-        this.region = region;
-    }
-
-    public String getChannel() {
-        return channel;
-    }
-
-    public void setChannel(String channel) {
-        this.channel = channel;
+    public void setDimensions(String dimensions) {
+        this.dimensions = dimensions;
     }
 
     public OffsetDateTime getAsOf() {

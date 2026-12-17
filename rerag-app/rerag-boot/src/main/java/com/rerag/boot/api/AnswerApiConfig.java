@@ -3,6 +3,7 @@ package com.rerag.boot.api;
 import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.config.AnswerCacheProperties;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.reasoning.ReasoningGraph;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -49,8 +50,10 @@ public class AnswerApiConfig {
 
     @Bean
     @ConditionalOnMissingBean
-    public AnswerRequestMapper answerRequestMapper(Clock clock) {
-        return new AnswerRequestMapper(clock);
+    public AnswerRequestMapper answerRequestMapper(
+            Clock clock, ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
+        return new AnswerRequestMapper(clock, schemaRegistry.getIfAvailable(
+                KnowledgeSpaceSchemaRegistry::legacyDefault));
     }
 
     @Bean

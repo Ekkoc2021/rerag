@@ -14,4 +14,13 @@ import java.util.List;
 public interface EvidenceAssessor {
 
     Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence);
+
+    /**
+     * Scope-aware overload used by the graph so adapters can respect the schema-derived allowed
+     * dimensions. Custom two-argument implementations keep working through this default.
+     */
+    default Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence,
+                              RequestScope scope) {
+        return assess(subQuestion, evidence);
+    }
 }

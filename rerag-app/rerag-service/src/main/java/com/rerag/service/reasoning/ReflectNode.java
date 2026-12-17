@@ -24,7 +24,7 @@ import java.util.Set;
  * whole reflection becomes {@code REFLECTION_UNAVAILABLE}. A model-declared {@code Conflict} is
  * honored only when it cites at least two distinct hits retrieved for that sub-question and
  * applicable to the server scope, of equal authority, from different chunks, with overlapping
- * validity windows, the same product/region/channel and non-identical text; otherwise it is
+ * validity windows, the same dimensions and non-identical text; otherwise it is
  * treated as {@code Unanswerable}, so one hit, an inapplicable hit, a version upgrade or
  * official-plus-experience evidence cannot trigger a conflict. Deterministic official-evidence
  * conflicts are still detected here, and cross-sub-question conflicts are left to
@@ -54,7 +54,8 @@ final class ReflectNode implements NodeAction {
             for (SubQuestion subQuestion : subQuestions) {
                 List<EvidenceHit> ownEvidence =
                         bySubQuestion.getOrDefault(subQuestion.id(), List.of());
-                Assessment assessed = assessor.assess(subQuestion, List.copyOf(ownEvidence));
+                Assessment assessed = assessor.assess(subQuestion, List.copyOf(ownEvidence),
+                        scope);
                 if (assessed == null) {
                     throw new LlmResponseException("Evidence assessor returned null");
                 }
@@ -139,7 +140,7 @@ final class ReflectNode implements NodeAction {
         }
         if (!hasConflictPair(records)) {
             return new Assessment.Unanswerable("conflict verdict for " + subQuestionId
-                    + " requires a same-product/region/channel pair with overlapping validity,"
+                    + " requires a same-dimensions pair with overlapping validity,"
                     + " different chunks and different text");
         }
         return new Assessment.Conflict(records);

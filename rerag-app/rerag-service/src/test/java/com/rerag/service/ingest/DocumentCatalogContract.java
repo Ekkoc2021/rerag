@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -104,6 +105,18 @@ public abstract class DocumentCatalogContract {
         assertThat(entry.updatedAt()).isEqualTo(later);
         assertThat(catalog().listByKnowledgeSpace("retail")).isEmpty();
         assertThat(catalog().listByKnowledgeSpace("other")).hasSize(1);
+    }
+
+    @Test
+    void roundTripsGenericDimensionsIncludingChineseValues() {
+        DocumentMetadata metadata = new DocumentMetadata("travel-doc", 1, "travel",
+                TrustLevel.OFFICIAL, Map.of("city", "第比利斯", "employeeLevel", "gold",
+                        "expenseType", "餐费"), UPDATED, null);
+
+        catalog().save(metadata, Set.of("c1"), UPDATED);
+
+        assertThat(catalog().find("travel-doc", 1))
+                .contains(new DocumentCatalogEntry(metadata, 1, UPDATED));
     }
 
     @Test

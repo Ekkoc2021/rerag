@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rerag.service.reasoning.RefusalReason;
+import com.rerag.service.retrieval.Dimensions;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,9 +16,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -31,8 +34,8 @@ public record EvalDataset(List<EvalCase> cases) {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> KNOWN_FIELDS = Set.of(
-            "id", "category", "question", "productCode", "region", "channel", "asOf",
-            "expectedKeywords", "expectedCitationDocumentId", "shouldRefuse",
+            "id", "category", "question", "productCode", "region", "channel", "dimensions",
+            "asOf", "expectedKeywords", "expectedCitationDocumentId", "shouldRefuse",
             "expectedRefusalReason", "grantedSpaces");
 
     public EvalDataset {
@@ -93,25 +96,113 @@ public record EvalDataset(List<EvalCase> cases) {
         rejectUnknownFields(node, caseContext);
         EvalCategory category = parseCategory(node, caseContext);
         try {
+            Map<String, String> dimensions = parseDimensions(node, caseContext);
+            String productCode;
+            String region;
+            String channel;
+            if (dimensions == null) {
+                productCode = requiredText(node, "productCode", caseContext);
+                region = requiredText(node, "region", caseContext);
+                channel = requiredText(node, "channel", caseContext);
+            } else {
+                dimensions = mergeLegacyDimensions(node, dimensions, caseContext);
+                productCode = optionalText(node, "productCode", caseContext);
+                region = optionalText(node, "region", caseContext);
+                channel = optionalText(node, "channel", caseContext);
+            }
             EvalCase evalCase = new EvalCase(
                     id,
                     category,
                     requiredText(node, "question", caseContext),
-                    requiredText(node, "productCode", caseContext),
-                    requiredText(node, "region", caseContext),
-                    requiredText(node, "channel", caseContext),
+                    productCode,
+                    region,
+                    channel,
                     parseAsOf(requiredText(node, "asOf", caseContext), caseContext),
                     parseKeywords(node, caseContext),
                     parseOptionalText(node, "expectedCitationDocumentId", caseContext),
                     parseShouldRefuse(node, caseContext),
                     parseExpectedRefusalReason(node, caseContext),
-                    parseGrantedSpaces(node, caseContext));
+                    parseGrantedSpaces(node, caseContext),
+                    dimensions);
             return evalCase;
         } catch (EvalDatasetException e) {
             throw e;
         } catch (IllegalArgumentException e) {
             throw new EvalDatasetException(caseContext + ": " + e.getMessage(), e);
         }
+    }
+
+    private static Map<String, String> parseDimensions(JsonNode node, String context) {
+        JsonNode value = node.get("dimensions");
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (!value.isObject()) {
+            throw new EvalDatasetException("Eval " + context
+                    + " field 'dimensions' must be an object of strings");
+        }
+        Map<String, String> dimensions = new LinkedHashMap<>();
+        Iterator<Map.Entry<String, JsonNode>> fields = value.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            if (!field.getValue().isTextual()) {
+                throw new EvalDatasetException("Eval " + context
+                        + " field 'dimensions." + field.getKey() + "' must be a string");
+            }
+            dimensions.put(field.getKey(), field.getValue().asText());
+        }
+        try {
+            return Dimensions.of(dimensions);
+        } catch (IllegalArgumentException failure) {
+            throw new EvalDatasetException("Eval " + context + " field 'dimensions' is invalid: "
+                    + failure.getMessage(), failure);
+        }
+    }
+
+    private static Map<String, String> mergeLegacyDimensions(JsonNode node,
+                                                             Map<String, String> dimensions,
+                                                             String context) {
+        Map<String, String> merged = new LinkedHashMap<>(dimensions);
+        putLegacyDimension(node, merged, "product", "productCode", context);
+        putLegacyDimension(node, merged, "region", "region", context);
+        putLegacyDimension(node, merged, "channel", "channel", context);
+        try {
+            return Dimensions.of(merged);
+        } catch (IllegalArgumentException failure) {
+            throw new EvalDatasetException("Eval " + context + " field 'dimensions' is invalid: "
+                    + failure.getMessage(), failure);
+        }
+    }
+
+    private static void putLegacyDimension(JsonNode node, Map<String, String> merged, String key,
+                                           String field, String context) {
+        String value = optionalText(node, field, context);
+        if (value == null) {
+            return;
+        }
+        String existing = merged.get(key);
+        if (existing != null && !existing.equals(value)) {
+            throw new EvalDatasetException("Eval " + context + " field '" + field
+                    + "' conflicts with dimensions." + key);
+        }
+        merged.put(key, value);
+    }
+
+    private static String optionalText(JsonNode node, String field, String context) {
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (!value.isTextual()) {
+            throw new EvalDatasetException("Eval " + context + " field '" + field
+                    + "' must be a string");
+        }
+        String text = value.asText();
+        if (text.isBlank()) {
+            throw new EvalDatasetException("Eval " + context + " field '" + field
+                    + "' must not be blank when present");
+        }
+        return text.trim();
     }
 
     private static void rejectUnknownFields(JsonNode node, String context) {

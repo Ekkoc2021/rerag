@@ -113,7 +113,7 @@ class JdbcPersistenceBootIntegrationTest {
         DocumentMetadata failing = new DocumentMetadata("rollback-catalog", 1, "retail",
                 TrustLevel.OFFICIAL, "A", "GE", "FAIL", null, null);
         jdbcTemplate.execute("ALTER TABLE document_catalog ADD CONSTRAINT"
-                + " chk_boot_catalog_fail CHECK (channel <> 'FAIL')");
+                + " chk_boot_catalog_fail CHECK (dimensions NOT LIKE '%FAIL%')");
         try {
             assertThatThrownBy(() -> catalog.save(failing, Set.of("c1", "c2"),
                     NOW.plusSeconds(1)))

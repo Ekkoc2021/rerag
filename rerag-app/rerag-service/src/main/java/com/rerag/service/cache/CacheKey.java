@@ -2,9 +2,11 @@ package com.rerag.service.cache;
 
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.RequestScope;
+import com.rerag.service.retrieval.Dimensions;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -29,8 +31,8 @@ import java.util.Optional;
  * instances; a per-process epoch or a locally changed version would let different instances serve
  * incompatible answers for the same request.
  */
-public record CacheKey(String question, List<String> grantedSpaces, String productCode,
-                       String region, String channel, Instant asOf, long knowledgeEpoch,
+public record CacheKey(String question, List<String> grantedSpaces,
+                       Map<String, String> dimensions, Instant asOf, long knowledgeEpoch,
                        String pipelineVersion) {
 
     public CacheKey {
@@ -43,9 +45,7 @@ public record CacheKey(String question, List<String> grantedSpaces, String produ
             throw new IllegalArgumentException("grantedSpaces must not be empty");
         }
         grantedSpaces = grantedSpaces.stream().sorted().toList();
-        productCode = requireText(productCode, "productCode");
-        region = requireText(region, "region");
-        channel = requireText(channel, "channel");
+        dimensions = Dimensions.of(dimensions);
         Objects.requireNonNull(asOf, "asOf");
         if (knowledgeEpoch < 0) {
             throw new IllegalArgumentException("knowledgeEpoch must not be negative");
@@ -53,21 +53,47 @@ public record CacheKey(String question, List<String> grantedSpaces, String produ
         pipelineVersion = requireText(pipelineVersion, "pipelineVersion");
     }
 
+    /** Backward-compatible constructor mapping legacy fields to dimension keys. */
+    public CacheKey(String question, List<String> grantedSpaces, String productCode, String region,
+                    String channel, Instant asOf, long knowledgeEpoch, String pipelineVersion) {
+        this(question, grantedSpaces, legacyDimensions(productCode, region, channel), asOf,
+                knowledgeEpoch, pipelineVersion);
+    }
+
     /**
      * Builds a key when the request carries every component a cache entry must be scoped by.
-     * A request without a product code (the only optional scope field) is not cached.
+     * A request without any dimensions or without granted spaces is not cached.
      */
     public static Optional<CacheKey> from(ReasoningRequest request, long knowledgeEpoch,
                                           String pipelineVersion) {
         Objects.requireNonNull(request, "request");
         RequestScope scope = request.scope();
-        if (scope.productCode() == null || scope.productCode().isBlank()
-                || scope.grantedSpaces().isEmpty()) {
+        if (scope.dimensions().isEmpty() || scope.grantedSpaces().isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new CacheKey(request.question(), List.copyOf(scope.grantedSpaces()),
-                scope.productCode(), scope.region(), scope.channel(), scope.asOf(), knowledgeEpoch,
-                pipelineVersion));
+                scope.dimensions(), scope.asOf(), knowledgeEpoch, pipelineVersion));
+    }
+
+    private static Map<String, String> legacyDimensions(String productCode, String region,
+                                                        String channel) {
+        java.util.LinkedHashMap<String, String> dims = new java.util.LinkedHashMap<>();
+        dims.put(Dimensions.PRODUCT, requireText(productCode, "productCode"));
+        dims.put(Dimensions.REGION, requireText(region, "region"));
+        dims.put(Dimensions.CHANNEL, requireText(channel, "channel"));
+        return dims;
+    }
+
+    public String productCode() {
+        return dimensions.get(Dimensions.PRODUCT);
+    }
+
+    public String region() {
+        return dimensions.get(Dimensions.REGION);
+    }
+
+    public String channel() {
+        return dimensions.get(Dimensions.CHANNEL);
     }
 
     /**

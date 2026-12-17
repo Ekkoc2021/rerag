@@ -263,7 +263,7 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
             return matchesTerms(source, clause.get("terms"));
         }
         if (clause.has("exists")) {
-            JsonNode value = source.get(clause.path("exists").path("field").asText());
+            JsonNode value = resolveField(source, clause.path("exists").path("field").asText());
             return value != null && !value.isNull();
         }
         if (clause.has("range")) {
@@ -281,7 +281,7 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
             Map.Entry<String, JsonNode> field = fields.next();
             JsonNode expected = field.getValue().isObject() && field.getValue().has("value")
                     ? field.getValue().get("value") : field.getValue();
-            JsonNode actual = source.get(field.getKey());
+            JsonNode actual = resolveField(source, field.getKey());
             if (actual == null || actual.isNull()) {
                 return false;
             }
@@ -300,7 +300,7 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
         Iterator<Map.Entry<String, JsonNode>> fields = terms.fields();
         while (fields.hasNext()) {
             Map.Entry<String, JsonNode> field = fields.next();
-            JsonNode actual = source.get(field.getKey());
+            JsonNode actual = resolveField(source, field.getKey());
             if (actual == null || actual.isNull()) {
                 return false;
             }
@@ -318,11 +318,26 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
         return true;
     }
 
+    /** Resolves a top-level field or a dotted path into an object such as {@code dimensions.city}. */
+    private static JsonNode resolveField(JsonNode source, String field) {
+        if (source.has(field)) {
+            return source.get(field);
+        }
+        JsonNode current = source;
+        for (String part : field.split("\\.")) {
+            if (current == null || !current.isObject()) {
+                return null;
+            }
+            current = current.get(part);
+        }
+        return current;
+    }
+
     private boolean matchesRange(JsonNode source, JsonNode range) {
         Iterator<Map.Entry<String, JsonNode>> fields = range.fields();
         while (fields.hasNext()) {
             Map.Entry<String, JsonNode> field = fields.next();
-            Instant actual = parseInstant(source.get(field.getKey()));
+            Instant actual = parseInstant(resolveField(source, field.getKey()));
             if (actual == null) {
                 return false;
             }

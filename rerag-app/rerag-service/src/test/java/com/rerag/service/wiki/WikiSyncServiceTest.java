@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.service.cache.InMemoryKnowledgeEpoch;
+import com.rerag.service.config.KnowledgeSpaceProperties;
+import com.rerag.service.config.KnowledgeSpaceProperties.SpaceDefinition;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.ingest.IngestException;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.InMemoryDocumentVersionStore;
@@ -20,6 +23,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -500,6 +504,36 @@ class WikiSyncServiceTest {
                 .isInstanceOf(WikiSyncException.class)
                 .extracting(exception -> ((WikiSyncException) exception).getCode())
                 .isEqualTo(WikiSyncException.ERROR_CODE_UNAVAILABLE);
+    }
+
+    @Test
+    void legacyWikiDefaultsFailClosedInAGenericDimensionSpace() {
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("travel", new SpaceDefinition(
+                        List.of("city", "employeeLevel"), List.of("city", "employeeLevel")))));
+        ParserClient unusedParser = (documentId, filename, content) -> {
+            parserCalls.incrementAndGet();
+            throw new AssertionError("Schema validation must fail before parsing");
+        };
+        IngestService genericIngest = new IngestService(unusedParser, index, store, epoch,
+                registry);
+        WikiProperties travelDefaults = new WikiProperties(
+                "http://127.0.0.1:1", SECRET, null, null, null,
+                "travel", "A", "GE", "shop", null, null, null, null, false);
+        WikiSyncService genericService = new WikiSyncService(source, genericIngest, store,
+                travelDefaults);
+        source.pages = List.of(livePage("legacy-page", "# A plan", UPDATED));
+
+        SyncResult result = genericService.sync(Instant.EPOCH);
+
+        assertThat(result.synced()).isZero();
+        assertThat(result.failed()).isEqualTo(1);
+        assertThat(result.errors()).singleElement().satisfies(error -> {
+            assertThat(error.errorCode()).isEqualTo("IngestValidationException");
+            assertThat(error.message()).contains("dimension");
+        });
+        assertThat(parserCalls).hasValue(0);
+        assertThat(store.latestVersion("wiki-legacy-page")).isEmpty();
     }
 
     @Test

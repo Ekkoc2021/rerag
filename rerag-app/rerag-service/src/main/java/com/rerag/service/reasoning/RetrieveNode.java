@@ -2,6 +2,7 @@ package com.rerag.service.reasoning;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.EvidenceRetriever;
@@ -13,8 +14,9 @@ import java.util.Objects;
 
 /**
  * Runs every planned sub-question through the retrieval port. Server-resolved scope always wins
- * for region, channel and applicability time; product comes from scope when present and only
- * falls back to the planner's product when scope has none. Per-sub-question results are stored
+ * for every dimension and applicability time; a planner's extra dimensions are ignored. The one
+ * legacy fallback is a product code from the criteria when the server scope has no product
+ * dimension. Per-sub-question results are stored
  * for citation isolation and trimmed to the current plan's IDs each round, so a re-plan that
  * replaces a sub-question ID cannot leave stale evidence for the final conflict check. The
  * accumulated list is kept for the trace and the cross-sub-question conflict check; reflection
@@ -57,10 +59,14 @@ final class RetrieveNode implements NodeAction {
 
     private static EvidenceQuery.Request effectiveRequest(EvidenceQuery.Request planned,
                                                           RequestScope scope) {
-        String productCode = scope.productCode() != null
-                ? scope.productCode() : planned.productCode();
-        return new EvidenceQuery.Request(planned.question(), productCode, scope.region(),
-                scope.channel(), scope.asOf(), planned.limit());
+        Map<String, String> dimensions = new LinkedHashMap<>(scope.dimensions());
+        if (!dimensions.containsKey(Dimensions.PRODUCT)
+                && scope.allowsDimension(Dimensions.PRODUCT)
+                && planned.dimensions().containsKey(Dimensions.PRODUCT)) {
+            dimensions.put(Dimensions.PRODUCT, planned.dimensions().get(Dimensions.PRODUCT));
+        }
+        return new EvidenceQuery.Request(planned.question(), Dimensions.of(dimensions),
+                scope.asOf(), planned.limit());
     }
 
     private static List<EvidenceHit> distinct(List<EvidenceHit> hits) {

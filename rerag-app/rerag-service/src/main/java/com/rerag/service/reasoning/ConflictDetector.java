@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Deterministic conflict detection. Two applicable official hits for the same product, region and
- * channel whose validity windows overlap but whose text differs are a conflict: the answer must
- * refuse instead of picking a winner. Experience notes never conflict with official evidence, so
- * an official answer stands even when a different experience note is retrieved alongside it.
+ * Deterministic conflict detection. Two applicable official hits with the same full dimensions map
+ * whose validity windows overlap but whose text differs are a conflict: the answer must refuse
+ * instead of picking a winner. Comparing the full dimensions map equals the legacy
+ * product/region/channel comparison for legacy hits and works for any generic schema; a configurable
+ * conflict key is a follow-up policy item. Experience notes never conflict with official evidence,
+ * so an official answer stands even when a different experience note is retrieved alongside it.
  */
 final class ConflictDetector {
 
@@ -36,8 +38,8 @@ final class ConflictDetector {
 
     /**
      * Whether two hits describe a genuine contradiction. Both hits must have equal authority, come
-     * from different chunks (a version upgrade of the same chunk is not a contradiction), share
-     * product/region/channel, overlap in validity, and disagree in text.
+     * from different chunks (a version upgrade of the same chunk is not a contradiction), share the
+     * same full dimensions map, overlap in validity, and disagree in text.
      */
     static boolean isConflictPair(EvidenceHit first, EvidenceHit second) {
         return first.trust() == second.trust()
@@ -48,9 +50,7 @@ final class ConflictDetector {
     }
 
     static boolean sameApplicability(EvidenceHit first, EvidenceHit second) {
-        return first.productCode().equals(second.productCode())
-                && first.region().equals(second.region())
-                && first.channel().equals(second.channel());
+        return first.dimensions().equals(second.dimensions());
     }
 
     static boolean windowsOverlap(EvidenceHit first, EvidenceHit second) {

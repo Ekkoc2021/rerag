@@ -1,6 +1,6 @@
 # ReRAG 问答数据流：问答式说明
 
-> 状态：设计分析文档，不是已实现功能。本文用问答形式说明：一段问题里的数据在整个问答过程中如何变化，哪些字段由 AI 提取、哪些由服务端或业务系统提供，当前代码怎么做，通用化后应该怎么做。
+> 状态：前文保留问答式分析与设计推演；本轮已实现通用维度 map 与知识空间 schema，实际数据流和残余限制见文末第 6 节。
 >
 > **读图说明**：流程图中的方框写“数据长什么样”，箭头写“哪一步把数据变成下一形态”。
 
@@ -335,3 +335,46 @@ knowledge-spaces:
 - 所有字段来自调用方/配置/服务端，不由 AI 自动生成；AI 只生成子问题、检索文本和受限的产品编码建议；
 - 多领域支持需要：知识空间维度 schema、可信上下文校验、可配置冲突与核验策略，以及把产品资费/客户/资源等实时数据交给业务接口工具，而不是全部塞进文档切片；
 - 以上第 4 节是设计目标，尚未在代码实现。
+
+
+---
+
+## 6. 本轮已实现的通用维度数据流与残余限制
+
+### Q23：现在一次问答的数据实际怎么走？
+
+```mermaid
+flowchart TD
+    U["HTTP 请求<br/>question + 可选 dimensions map<br/>可选 legacy productCode/region/channel + asOf<br/>Header: X-User-Id"] --> H["UserGrantResolver<br/>X-User-Id → 用户授权空间集合"]
+    U --> M["DimensionScopeResolver（业务转换层）<br/>合并 legacy 字段与 dimensions map（冲突 400）<br/>按授权空间 schema 校验维度/必填<br/>计算 effectiveSpaces（schema 声明全部维度且满足必填）"]
+    H --> M
+    M -->|"无有效空间/缺必填/未知维度"| E400["400 InvalidRequestFieldException"]
+    M --> S["RequestScope<br/>dimensions / allowedDimensions / asOf / effectiveSpaces"]
+    S --> P["LlmQueryPlanner（模型）<br/>子问题 + 搜索文本<br/>仅当 effective schema 允许 product 时才可回退 productCode<br/>其他模型维度/时间全部忽略"]
+    P --> V["RetrieveNode / PlanNode<br/>强制用 scope.dimensions 与 asOf 覆盖; 按 allowedDimensions 判断 product 回退"]
+    V --> Q["EvidenceQuery(Request 通用 dimensions map, effectiveSpaces)"]
+    Q --> I["InMemory 或 Elasticsearch<br/>逐查询维度精确过滤（空 map 不做维度过滤）<br/>+ effectiveSpaces + withdrawn + validFrom<=asOf<validUntil<br/>ES 使用 dimensions flattened + dimensions.&lt;key&gt; term"]
+    I --> EH["EvidenceHit<br/>通用 dimensions map + 版本/有效期/trust"]
+    EH --> C["ReflectNode / ConflictDetector<br/>scope 每个维度必须匹配; 官方证据同完整 dimensions map + 时间重叠 + 正文不同 → CONFLICT"]
+    C --> G["GenerateNode → VerifyNode → FinalizeNode"]
+    G --> O["AnswerResponse + traceId<br/>AnswerTrace 记录实际检索 effectiveSpaces 与 dimensions"]
+```
+
+### Q24：上传文档的数据流有什么变化？
+
+- 上传请求可只传 `dimensions` map（例如 `{"city":"Tbilisi","employeeLevel":"gold"}`），legacy `productCode/region/channel` 变为可选；
+- `DimensionScopeResolver.resolveForUpload` 用目标知识空间 schema 校验未知维度与必填维度；`IngestService`（解析文档与 `publishRows` 结构化行）再次按 `schemaFor(knowledgeSpace)` 校验每个切片的维度后才发布；
+- 未配置空间使用 LEGACY schema `{product, region, channel}`，旧上传请求/测试行为不变；generic 空间中的 legacy Wiki/工单行会因未知维度/缺必填失败关闭。
+
+### Q25：缓存、持久化和迁移需要注意什么？
+
+- 缓存键包含规范化问题、effectiveSpaces、排序后的 dimensions map、精确 `asOf`、知识版本、流水线版本；不同 city/employeeLevel 不会互相命中。
+- `document_catalog` / `answer_trace` 已改为 `dimensions TEXT` 存储有序 JSON；API DTO 同时暴露 `dimensions` 与由它派生的 legacy `productCode/region/channel`。
+- PostgreSQL 存量库需手动执行 `rerag-service/src/main/resources/db/migration-from-fixed-dimensions.sql`；Elasticsearch 需重建/reindex 为新 `dimensions: flattened` 映射；旧缓存需清空。应用启动不自动迁移。
+
+### Q26：还有哪些没做？
+
+- Wiki/工单/业务库连接器仍只支持 legacy `productCode/region/channel` 列配置（已标注限制，通用列配置为后续工作）。
+- 冲突策略仍固定为“同完整 dimensions map 的官方证据冲突”；`conflict-key` 配置已移除以避免假承诺，按空间配置冲突策略为后续项。
+- 提示词已去掉电信业务措辞，但 AnswerVerifier 的单位白名单仍偏电信/中文业务；评测已支持通用 `dimensions` 样例，但历史电信数据集仍是 legacy 字段。
+- 模型仍不能新增权威维度；除 schema 允许的 legacy product 回退外，模型提供的其他维度不会被接受。

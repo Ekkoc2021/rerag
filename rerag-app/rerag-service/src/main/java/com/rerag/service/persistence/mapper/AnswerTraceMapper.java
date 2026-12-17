@@ -11,8 +11,7 @@ public interface AnswerTraceMapper extends BaseMapper<AnswerTraceEntity> {
 
     @Update("UPDATE answer_trace SET user_id = #{userId},"
             + " knowledge_spaces = #{knowledgeSpaces}, question = #{question},"
-            + " product_code = #{productCode,jdbcType=VARCHAR}, region = #{region},"
-            + " channel = #{channel}, as_of = #{asOf}, outcome = #{outcome},"
+            + " dimensions = #{dimensions}, as_of = #{asOf}, outcome = #{outcome},"
             + " refusal_reason = #{refusalReason,jdbcType=VARCHAR}, degraded = #{degraded},"
             + " rounds = #{rounds}, cached = #{cached}, citation_count = #{citationCount},"
             + " duration_millis = #{durationMillis}, created_at = #{createdAt}"

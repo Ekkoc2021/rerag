@@ -1,7 +1,10 @@
 package com.rerag.service.ingest;
 
 import com.rerag.service.cache.KnowledgeEpoch;
+import com.rerag.service.config.KnowledgeSpaceSchema;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.retrieval.ChunkIndexWriter;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +12,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Objects;
 import java.util.Set;
@@ -53,18 +57,27 @@ public final class IngestService {
     private final ChunkIndexWriter indexWriter;
     private final DocumentVersionStore versionStore;
     private final KnowledgeEpoch knowledgeEpoch;
+    private final KnowledgeSpaceSchemaRegistry schemaRegistry;
 
     public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
                          DocumentVersionStore versionStore, KnowledgeEpoch knowledgeEpoch) {
+        this(parserClient, indexWriter, versionStore, knowledgeEpoch,
+                KnowledgeSpaceSchemaRegistry.legacyDefault());
+    }
+
+    public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
+                         DocumentVersionStore versionStore, KnowledgeEpoch knowledgeEpoch,
+                         KnowledgeSpaceSchemaRegistry schemaRegistry) {
         this.parserClient = Objects.requireNonNull(parserClient, "parserClient");
         this.indexWriter = Objects.requireNonNull(indexWriter, "indexWriter");
         this.versionStore = Objects.requireNonNull(versionStore, "versionStore");
         this.knowledgeEpoch = Objects.requireNonNull(knowledgeEpoch, "knowledgeEpoch");
+        this.schemaRegistry = Objects.requireNonNull(schemaRegistry, "schemaRegistry");
     }
 
     public PublishResult ingest(DocumentMetadata metadata, String filename, String content) {
         Objects.requireNonNull(metadata, "metadata");
-        requireProductCode(metadata);
+        requireValidDimensions(metadata);
         requireText(filename, "filename");
         requireText(content, "content");
         requireSupportedExtension(filename, SUPPORTED_EXTENSIONS,
@@ -79,7 +92,7 @@ public final class IngestService {
 
     public PublishResult ingestPdf(DocumentMetadata metadata, String filename, byte[] content) {
         Objects.requireNonNull(metadata, "metadata");
-        requireProductCode(metadata);
+        requireValidDimensions(metadata);
         requireText(filename, "filename");
         Objects.requireNonNull(content, "content");
         if (content.length == 0) {
@@ -187,12 +200,18 @@ public final class IngestService {
         }
     }
 
-    private static void requireProductCode(DocumentMetadata metadata) {
-        // Product-scoped retrieval is the only supported search mode today; documents without a
-        // product code can be accepted once free-text/general-knowledge retrieval is implemented.
-        if (metadata.productCode() == null) {
+    private void requireValidDimensions(DocumentMetadata metadata) {
+        KnowledgeSpaceSchema schema = schemaRegistry.schemaFor(metadata.knowledgeSpace());
+        List<String> unknown = schema.unknownDimensions(metadata.dimensions());
+        if (!unknown.isEmpty()) {
             throw new IngestValidationException(
-                    "productCode is required for ingestion until general retrieval is supported");
+                    "unknown dimension(s) for knowledge space: " + String.join(", ", unknown));
+        }
+        List<String> missing = schema.missingRequired(metadata.dimensions());
+        if (!missing.isEmpty()) {
+            String field = Dimensions.legacyFieldName(missing.get(0));
+            throw new IngestValidationException(
+                    field + " is required by the knowledge space schema");
         }
     }
 
@@ -250,8 +269,8 @@ public final class IngestService {
         return chunks;
     }
 
-    private static List<IndexedChunk> validateIndexedChunks(DocumentMetadata metadata,
-                                                            List<IndexedChunk> chunks) {
+    private List<IndexedChunk> validateIndexedChunks(DocumentMetadata metadata,
+                                                     List<IndexedChunk> chunks) {
         if (chunks == null) {
             throw new IngestValidationException("Chunks must not be null");
         }
@@ -260,6 +279,7 @@ public final class IngestService {
             // chunks from the previous version. Parser-backed ingestion still requires chunks.
             return chunks;
         }
+        KnowledgeSpaceSchema schema = schemaRegistry.schemaFor(metadata.knowledgeSpace());
         Set<String> ids = new HashSet<>();
         for (IndexedChunk chunk : chunks) {
             if (chunk == null) {
@@ -269,9 +289,10 @@ public final class IngestService {
             requireNoNul(hit.chunkId(), "chunkId");
             requireNoNul(hit.sourceAnchor(), "sourceAnchor");
             requireNoNul(hit.text(), "text");
-            requireNoNul(hit.productCode(), "productCode");
-            requireNoNul(hit.region(), "region");
-            requireNoNul(hit.channel(), "channel");
+            for (Map.Entry<String, String> dimension : hit.dimensions().entrySet()) {
+                requireNoNul(dimension.getKey(), "dimension key");
+                requireNoNul(dimension.getValue(), "dimension " + dimension.getKey());
+            }
             requireNoNul(chunk.space(), "space");
             if (hit.documentVersion() != metadata.version()) {
                 throw new IngestValidationException("Chunk " + hit.chunkId()
@@ -281,6 +302,17 @@ public final class IngestService {
             if (!chunk.space().equals(metadata.knowledgeSpace())) {
                 throw new IngestValidationException("Chunk " + hit.chunkId()
                         + " space does not match document knowledge space");
+            }
+            List<String> unknown = schema.unknownDimensions(hit.dimensions());
+            if (!unknown.isEmpty()) {
+                throw new IngestValidationException("Chunk " + hit.chunkId()
+                        + " has unknown dimension(s): " + String.join(", ", unknown));
+            }
+            List<String> missing = schema.missingRequired(hit.dimensions());
+            if (!missing.isEmpty()) {
+                throw new IngestValidationException("Chunk " + hit.chunkId()
+                        + " is missing required dimension "
+                        + Dimensions.legacyFieldName(missing.get(0)));
             }
             if (!ids.add(hit.chunkId())) {
                 throw new IngestValidationException("Duplicate chunk id: " + hit.chunkId());
@@ -293,8 +325,8 @@ public final class IngestService {
         String chunkId = metadata.documentId() + ":" + chunk.chunkId();
         String anchor = sourceAnchor(chunk);
         EvidenceHit hit = new EvidenceHit(chunkId, metadata.version(), anchor, chunk.text(),
-                metadata.productCode(), metadata.region(), metadata.channel(),
-                metadata.validFrom(), metadata.validUntil(), metadata.trustLevel());
+                metadata.dimensions(), metadata.validFrom(), metadata.validUntil(),
+                metadata.trustLevel());
         return new IndexedChunk(hit, metadata.knowledgeSpace());
     }
 
@@ -307,11 +339,10 @@ public final class IngestService {
     private static void requireNoNulMetadata(DocumentMetadata metadata) {
         requireNoNul(metadata.documentId(), "documentId");
         requireNoNul(metadata.knowledgeSpace(), "knowledgeSpace");
-        if (metadata.productCode() != null) {
-            requireNoNul(metadata.productCode(), "productCode");
+        for (Map.Entry<String, String> dimension : metadata.dimensions().entrySet()) {
+            requireNoNul(dimension.getKey(), "dimension key");
+            requireNoNul(dimension.getValue(), "dimension " + dimension.getKey());
         }
-        requireNoNul(metadata.region(), "region");
-        requireNoNul(metadata.channel(), "channel");
     }
 
     private static void requireNoNul(String value, String name) {

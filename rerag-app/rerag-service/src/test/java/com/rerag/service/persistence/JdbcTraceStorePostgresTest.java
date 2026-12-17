@@ -63,9 +63,10 @@ class JdbcTraceStorePostgresTest extends TraceStoreContract {
     @Test
     void acceptsLongTextValuesAndRejectsNulCharacters() {
         String longValue = "x".repeat(5000);
+        String longDimension = "d".repeat(256);
         AnswerTrace longTrace = new AnswerTrace("t".repeat(5000), longValue,
-                List.of(longValue), "问题", longValue, longValue, longValue, NOW, longValue,
-                longValue, true, 2, true, 3, 99L, NOW);
+                List.of(longValue), "问题", longDimension, longDimension, longDimension, NOW,
+                longValue, longValue, true, 2, true, 3, 99L, NOW);
         traceStore.save(longTrace);
         assertThat(traceStore.find(longTrace.traceId())).contains(longTrace);
 

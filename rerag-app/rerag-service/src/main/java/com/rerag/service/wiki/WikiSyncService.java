@@ -5,6 +5,7 @@ import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.PublishResult;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -170,10 +171,12 @@ public final class WikiSyncService {
         if (page.content() == null || page.content().isBlank()) {
             throw new IllegalArgumentException("content must not be blank");
         }
+        String productCode = resolveProductCode(page);
+        String region = resolveRequiredOverride(page.region(), properties.region(), "region");
+        String channel = resolveRequiredOverride(page.channel(), properties.channel(), "channel");
         DocumentMetadata metadata = new DocumentMetadata(documentId, version,
-                resolveKnowledgeSpace(page), resolveTrustLevel(page), resolveProductCode(page),
-                resolveRequiredOverride(page.region(), properties.region(), "region"),
-                resolveRequiredOverride(page.channel(), properties.channel(), "channel"),
+                resolveKnowledgeSpace(page), resolveTrustLevel(page),
+                Dimensions.fromLegacy(productCode, region, channel),
                 page.validFrom(), page.validUntil());
         PublishResult result = ingestService.ingest(metadata, page.pageId() + ".md",
                 page.content());

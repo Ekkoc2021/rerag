@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -220,6 +221,50 @@ public abstract class EvidenceBackendContract {
                 "A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
         writer().upsert(new IndexedChunk(hit, "retail"));
         assertThat(shopQuotes()).containsExactly(hit);
+    }
+
+    @Test
+    void genericDimensionsFilterExactlyAndSupportLimitVersionAndWithdraw() {
+        Set<String> travel = Set.of("travel");
+        var goldMeal = new IndexedChunk(new EvidenceHit("gold-meal", 1, "expense#gold-meal",
+                "50 GEL", Map.of("city", "Tbilisi", "employeeLevel", "gold",
+                        "expenseType", "meal"), YESTERDAY, null, TrustLevel.OFFICIAL), "travel");
+        var goldHotel = new IndexedChunk(new EvidenceHit("gold-hotel", 1, "expense#gold-hotel",
+                "80 GEL", Map.of("city", "Tbilisi", "employeeLevel", "gold",
+                        "expenseType", "hotel"), YESTERDAY, null, TrustLevel.OFFICIAL), "travel");
+        writer().upsert(goldMeal);
+        writer().upsert(goldHotel);
+        writer().upsert(new IndexedChunk(new EvidenceHit("silver-meal", 1, "expense#silver-meal",
+                "30 GEL", Map.of("city", "Tbilisi", "employeeLevel", "silver",
+                        "expenseType", "meal"), YESTERDAY, null, TrustLevel.OFFICIAL), "travel"));
+        writer().upsert(new IndexedChunk(new EvidenceHit("batumi-meal", 1, "expense#batumi-meal",
+                "40 GEL", Map.of("city", "Batumi", "employeeLevel", "gold",
+                        "expenseType", "meal"), YESTERDAY, null, TrustLevel.OFFICIAL), "travel"));
+
+        var query = new EvidenceQuery(new EvidenceQuery.Request("餐费", Map.of(
+                "city", "Tbilisi", "employeeLevel", "gold"), TODAY, 5), travel);
+        assertThat(reader().search(query)).containsExactlyInAnyOrder(goldMeal.hit(), goldHotel.hit());
+
+        var limited = new EvidenceQuery(new EvidenceQuery.Request("餐费", Map.of(
+                "city", "Tbilisi", "employeeLevel", "gold"), TODAY, 1), travel);
+        assertThat(reader().search(limited)).hasSize(1)
+                .allMatch(hit -> hit.dimensions().get("city").equals("Tbilisi"));
+
+        // Empty query dimensions mean no dimension filter: only grant, withdrawal and validity
+        // constrain the result.
+        var allTravel = new EvidenceQuery(new EvidenceQuery.Request("餐费", Map.of(), TODAY, 10),
+                travel);
+        assertThat(reader().search(allTravel)).hasSize(4);
+
+        writer().withdraw("gold-meal", 1);
+        assertThat(reader().search(query)).containsExactly(goldHotel.hit());
+
+        var upgraded = new IndexedChunk(new EvidenceHit("gold-meal", 2, "expense#gold-meal",
+                "55 GEL", goldMeal.hit().dimensions(), YESTERDAY, null, TrustLevel.OFFICIAL),
+                "travel");
+        writer().upsert(upgraded);
+        assertThat(reader().search(query)).containsExactlyInAnyOrder(upgraded.hit(),
+                goldHotel.hit());
     }
 
     @Test

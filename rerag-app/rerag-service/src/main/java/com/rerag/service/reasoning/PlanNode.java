@@ -2,9 +2,11 @@ package com.rerag.service.reasoning;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,11 +68,15 @@ final class PlanNode implements NodeAction {
         List<SubQuestion> plan = new ArrayList<>(supplemental.size());
         int index = 1;
         for (EvidenceQuery.Request gap : supplemental) {
-            String productCode = scope.productCode() != null
-                    ? scope.productCode() : gap.productCode();
+            Map<String, String> dimensions = new LinkedHashMap<>(scope.dimensions());
+            if (!dimensions.containsKey(Dimensions.PRODUCT)
+                    && scope.allowsDimension(Dimensions.PRODUCT)
+                    && gap.dimensions().containsKey(Dimensions.PRODUCT)) {
+                dimensions.put(Dimensions.PRODUCT, gap.dimensions().get(Dimensions.PRODUCT));
+            }
             plan.add(new SubQuestion(GAP_FALLBACK_ID_PREFIX + index++, gap.question(),
-                    new EvidenceQuery.Request(gap.question(), productCode, scope.region(),
-                            scope.channel(), scope.asOf(), gap.limit())));
+                    new EvidenceQuery.Request(gap.question(), Dimensions.of(dimensions),
+                            scope.asOf(), gap.limit())));
         }
         return List.copyOf(plan);
     }
@@ -104,7 +110,6 @@ final class PlanNode implements NodeAction {
 
     private static SubQuestion fallback(String question, RequestScope scope) {
         return new SubQuestion(FALLBACK_ID, question, new EvidenceQuery.Request(
-                question, scope.productCode(), scope.region(), scope.channel(), scope.asOf(),
-                RetrievalDefaults.DEFAULT_LIMIT));
+                question, scope.dimensions(), scope.asOf(), RetrievalDefaults.DEFAULT_LIMIT));
     }
 }

@@ -6,11 +6,13 @@ import com.rerag.service.ingest.DocumentCatalogEntry;
 import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.persistence.entity.DocumentCatalogEntity;
 import com.rerag.service.persistence.mapper.DocumentCatalogMapper;
+import com.rerag.service.retrieval.DimensionsJson;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -125,9 +127,7 @@ public class JdbcDocumentCatalog implements DocumentCatalog {
         entity.setVersion(metadata.version());
         entity.setKnowledgeSpace(metadata.knowledgeSpace());
         entity.setTrustLevel(metadata.trustLevel().name());
-        entity.setProductCode(metadata.productCode());
-        entity.setRegion(metadata.region());
-        entity.setChannel(metadata.channel());
+        entity.setDimensions(DimensionsJson.encode(metadata.dimensions()));
         entity.setValidFrom(JdbcValidation.offsetDateTime(metadata.validFrom()));
         entity.setValidUntil(JdbcValidation.offsetDateTime(metadata.validUntil()));
         entity.setChunkCount(chunkCount);
@@ -141,9 +141,7 @@ public class JdbcDocumentCatalog implements DocumentCatalog {
                 entity.getVersion(),
                 entity.getKnowledgeSpace(),
                 TrustLevel.valueOf(entity.getTrustLevel()),
-                entity.getProductCode(),
-                entity.getRegion(),
-                entity.getChannel(),
+                DimensionsJson.decode(entity.getDimensions()),
                 JdbcValidation.instant(entity.getValidFrom()),
                 JdbcValidation.instant(entity.getValidUntil()));
         return new DocumentCatalogEntry(metadata, entity.getChunkCount(),
@@ -154,11 +152,10 @@ public class JdbcDocumentCatalog implements DocumentCatalog {
     private static void validateMetadata(DocumentMetadata metadata) {
         JdbcValidation.requireText(metadata.documentId(), "documentId");
         JdbcValidation.requireText(metadata.knowledgeSpace(), "knowledgeSpace");
-        if (metadata.productCode() != null) {
-            JdbcValidation.requireText(metadata.productCode(), "productCode");
+        for (Map.Entry<String, String> dimension : metadata.dimensions().entrySet()) {
+            JdbcValidation.requireText(dimension.getKey(), "dimension key");
+            JdbcValidation.requireText(dimension.getValue(), "dimension " + dimension.getKey());
         }
-        JdbcValidation.requireText(metadata.region(), "region");
-        JdbcValidation.requireText(metadata.channel(), "channel");
     }
 
     private static void requireVersion(long version) {

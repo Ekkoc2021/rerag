@@ -3,6 +3,7 @@ package com.rerag.service.retrieval.es;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.rerag.service.retrieval.ChunkIndexWriter;
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EmbeddingDimensionMismatchException;
 import com.rerag.service.retrieval.EmbeddingException;
 import com.rerag.service.retrieval.EmbeddingProvider;
@@ -31,8 +32,8 @@ import java.util.Set;
  * withdrawals are stored as tombstones carrying the highest withdrawn version so replays cannot
  * resurrect withdrawn evidence. Search applies all authorization and applicability filters inside
  * one query before applying the candidate limit, ordered by {@code chunkId}. An empty grant set is
- * fail-closed and returns an empty list without issuing a search request, while a null product
- * code is rejected as unsupported free-text before any HTTP call.
+ * fail-closed and returns an empty list without issuing a search request. Dimensions are stored in
+ * a {@code flattened} object field and filtered dynamically as {@code dimensions.<key>} terms.
  *
  * <p>Writes use Elasticsearch optimistic concurrency: mget supplies {@code _seq_no} and
  * {@code _primary_term}, existing document PUT/bulk writes carry {@code if_seq_no} and
@@ -46,8 +47,7 @@ import java.util.Set;
  * ranked lists are fused in Java with reciprocal rank fusion and optionally reranked. An embedding
  * failure during search degrades log-free to BM25-only, and a reranker failure or invalid reranker
  * output (empty, incomplete, duplicate, unknown or altered hits) degrades log-free to the fused
- * order; eligibility filters, the empty-grant fail-closed rule and the null-product rejection are
- * identical in every mode. Enabling hybrid retrieval on an existing index, or changing
+ * order; eligibility filters and the empty-grant fail-closed rule are identical in every mode. Enabling hybrid retrieval on an existing index, or changing
  * {@code rerag.elasticsearch.embedding-dimensions}, requires recreating the index; existing
  * mappings are validated and rejected with a typed error when the vector field is missing or
  * incompatible. Writes compute and validate embeddings before creating the index or issuing any
@@ -619,15 +619,13 @@ public final class ElasticsearchEvidenceIndex
             }
             String sourceAnchor = requiredText(source, "sourceAnchor");
             String text = requiredText(source, "text");
-            String productCode = requiredText(source, "productCode");
-            String region = requiredText(source, "region");
-            String channel = requiredText(source, "channel");
             String trustValue = requiredText(source, "trust");
             String space = requiredText(source, "knowledgeSpace");
+            Map<String, String> dimensions = parseDimensions(source.get("dimensions"));
             Instant validFrom = parseInstant(source.get("validFrom"));
             Instant validUntil = parseInstant(source.get("validUntil"));
-            EvidenceHit hit = new EvidenceHit(chunkId, version, sourceAnchor, text, productCode,
-                    region, channel, validFrom, validUntil, TrustLevel.valueOf(trustValue));
+            EvidenceHit hit = new EvidenceHit(chunkId, version, sourceAnchor, text, dimensions,
+                    validFrom, validUntil, TrustLevel.valueOf(trustValue));
             return new StoredEntry(version, new IndexedChunk(hit, space), seqNo, primaryTerm);
         } catch (RuntimeException failure) {
             throw new RetrievalUnavailableException(
@@ -641,6 +639,22 @@ public final class ElasticsearchEvidenceIndex
             throw new IllegalArgumentException("missing " + field);
         }
         return value;
+    }
+
+    private static Map<String, String> parseDimensions(JsonNode node) {
+        if (node == null || !node.isObject()) {
+            throw new IllegalArgumentException("missing dimensions");
+        }
+        Map<String, String> dimensions = new HashMap<>();
+        node.fields().forEachRemaining(entry -> {
+            JsonNode value = entry.getValue();
+            if (value == null || value.isNull() || !value.isTextual()) {
+                throw new IllegalArgumentException(
+                        "dimension " + entry.getKey() + " must be a string");
+            }
+            dimensions.put(entry.getKey(), value.asText());
+        });
+        return Dimensions.of(dimensions);
     }
 
     private static String textOrNull(JsonNode node) {

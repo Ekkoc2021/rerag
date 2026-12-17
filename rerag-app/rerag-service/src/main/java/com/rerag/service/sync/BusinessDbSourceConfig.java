@@ -25,7 +25,8 @@ import java.util.regex.Pattern;
  * scheduler, content-fingerprint skip or HTTP trigger integration yet. The structured document
  * snapshot metadata uses a {@code "*"} document-level scope sentinel that does not enter
  * retrieval (applicability is per chunk); wiring structured snapshots into the document catalog
- * later must handle that sentinel.
+ * later must handle that sentinel. Only legacy productCodeColumn/regionColumn/channelColumn
+ * mappings are supported in this phase; generic per-row dimension columns are a follow-up.
  */
 public record BusinessDbSourceConfig(
         String id,

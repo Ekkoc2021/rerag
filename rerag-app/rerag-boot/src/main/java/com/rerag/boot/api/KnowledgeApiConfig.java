@@ -1,5 +1,6 @@
 package com.rerag.boot.api;
 
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.IngestService;
 import java.time.Clock;
@@ -18,8 +19,10 @@ public class KnowledgeApiConfig {
 
     @Bean
     @ConditionalOnMissingBean
-    public DocumentRequestMapper documentRequestMapper() {
-        return new DocumentRequestMapper();
+    public DocumentRequestMapper documentRequestMapper(
+            ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
+        return new DocumentRequestMapper(schemaRegistry.getIfAvailable(
+                KnowledgeSpaceSchemaRegistry::legacyDefault));
     }
 
     @Bean

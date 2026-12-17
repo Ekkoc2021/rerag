@@ -117,12 +117,13 @@ class ElasticsearchEvidenceIndexHttpTest {
         String searchResponse = """
                 {"hits":{"hits":[
                   {"_id":"current-shop","_source":{"chunkId":"current-shop","documentVersion":2,
-                   "sourceAnchor":"catalog/A#current-shop","text":"30 GEL","productCode":"A",
-                   "region":"GE","channel":"shop","validFrom":"%s","validUntil":"%s",
+                   "sourceAnchor":"catalog/A#current-shop","text":"30 GEL",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
+                   "validFrom":"%s","validUntil":"%s",
                    "trust":"EXPERIENCE","knowledgeSpace":"retail","withdrawn":false}},
                   {"_id":"next-shop","_source":{"chunkId":"next-shop","documentVersion":1,
-                   "sourceAnchor":"catalog/A#next-shop","text":"35 GEL","productCode":"A",
-                   "region":"GE","channel":"shop","trust":"OFFICIAL",
+                   "sourceAnchor":"catalog/A#next-shop","text":"35 GEL",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"trust":"OFFICIAL",
                    "knowledgeSpace":"retail","withdrawn":false}}
                 ]}}
                 """.formatted(TODAY.toString(), TOMORROW.toString());
@@ -144,9 +145,9 @@ class ElasticsearchEvidenceIndexHttpTest {
                 .isEqualTo("asc");
         String raw = body.toString();
         assertThat(raw)
-                .contains("\"productCode\":\"A\"")
-                .contains("\"region\":\"GE\"")
-                .contains("\"channel\":\"shop\"")
+                .contains("\"dimensions.product\":\"A\"")
+                .contains("\"dimensions.region\":\"GE\"")
+                .contains("\"dimensions.channel\":\"shop\"")
                 .contains("\"knowledgeSpace\":[\"retail\"]")
                 .contains("\"withdrawn\":false")
                 .contains("\"validFrom\":{\"lte\":\"" + TODAY + "\"}")
@@ -161,17 +162,22 @@ class ElasticsearchEvidenceIndexHttpTest {
     }
 
     @Test
-    void searchRejectsNullProductAndEmptyGrantsBeforeAnyHttpCall() {
-        var freeText = new EvidenceQuery(
-                new EvidenceQuery.Request("A in shop", null, "GE", "shop", TODAY, 5), RETAIL);
-        assertThatThrownBy(() -> index.search(freeText))
-                .isInstanceOf(UnsupportedOperationException.class)
-                .hasMessageContaining("exact product code");
-        assertThat(fake.requests()).isEmpty();
-
+    void searchFailsClosedForEmptyGrantsAndAllowsGenericDimensions() {
         var noGrants = query(Set.of(), TODAY, 5);
         assertThat(index.search(noGrants)).isEmpty();
         assertThat(fake.requests()).isEmpty();
+
+        var travelQuery = new EvidenceQuery(new EvidenceQuery.Request("餐费",
+                Map.of("city", "Tbilisi", "employeeLevel", "gold"), TODAY, 5), Set.of("travel"));
+        respond(request -> request.path().equals(INDEX_PATH + "/_search")
+                ? new FakeElasticsearchServer.Response(200, "{\"hits\":{\"hits\":[]}}")
+                : new FakeElasticsearchServer.Response(404, "{}"));
+        ensureAndClear();
+        assertThat(index.search(travelQuery)).isEmpty();
+        assertThat(fake.requests()).hasSize(1);
+        String raw = fake.requests().get(0).body();
+        assertThat(raw).contains("\"dimensions.city\":\"Tbilisi\"")
+                .contains("\"dimensions.employeeLevel\":\"gold\"");
     }
 
     @Test
@@ -219,9 +225,9 @@ class ElasticsearchEvidenceIndexHttpTest {
         assertThat(source.path("documentVersion").asLong()).isEqualTo(1);
         assertThat(source.path("sourceAnchor").asText()).isEqualTo("catalog/A#row");
         assertThat(source.path("text").asText()).isEqualTo("10 GEL");
-        assertThat(source.path("productCode").asText()).isEqualTo("A");
-        assertThat(source.path("region").asText()).isEqualTo("GE");
-        assertThat(source.path("channel").asText()).isEqualTo("shop");
+        assertThat(source.path("dimensions").path("product").asText()).isEqualTo("A");
+        assertThat(source.path("dimensions").path("region").asText()).isEqualTo("GE");
+        assertThat(source.path("dimensions").path("channel").asText()).isEqualTo("shop");
         assertThat(source.path("validFrom").asText()).isEqualTo(YESTERDAY.toString());
         assertThat(source.path("trust").asText()).isEqualTo("OFFICIAL");
         assertThat(source.path("knowledgeSpace").asText()).isEqualTo("retail");
