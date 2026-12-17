@@ -20,6 +20,7 @@ import com.rerag.service.retrieval.TrustLevel;
 import com.rerag.service.retrieval.UpsertOutcome;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class LocalReasoningConfigTest {
@@ -27,6 +28,8 @@ class LocalReasoningConfigTest {
     @Test
     void memoryModeRegistersTheAdapterGroupAndValidatesTheSharedSource() {
         new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        IngestionWiringAutoConfiguration.class))
                 .withUserConfiguration(LocalReasoningConfig.class, RetrievalConsistencyConfig.class)
                 .withPropertyValues("rerag.retrieval.mode=memory")
                 .run(context -> {
@@ -44,6 +47,8 @@ class LocalReasoningConfigTest {
     @Test
     void withoutTheModeTheMemoryAdaptersAreNotRegistered() {
         new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        IngestionWiringAutoConfiguration.class))
                 .withUserConfiguration(LocalReasoningConfig.class, RetrievalConsistencyConfig.class)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
@@ -51,8 +56,8 @@ class LocalReasoningConfigTest {
                     assertThat(context).doesNotHaveBean(EvidenceRetriever.class);
                     assertThat(context).doesNotHaveBean(DocumentVersionStore.class);
                     assertThat(context).doesNotHaveBean(IngestService.class);
-                    assertThat(context).doesNotHaveBean(KnowledgeEpoch.class);
-                    assertThat(context).doesNotHaveBean(AnswerCache.class);
+                    assertThat(context).hasSingleBean(KnowledgeEpoch.class);
+                    assertThat(context).hasSingleBean(AnswerCache.class);
                     assertThat(context).doesNotHaveBean(TraceStore.class);
                 });
     }
@@ -60,6 +65,8 @@ class LocalReasoningConfigTest {
     @Test
     void unconfiguredParserReportsUnavailableForTextAndPdfIngest() {
         new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        IngestionWiringAutoConfiguration.class))
                 .withUserConfiguration(LocalReasoningConfig.class, RetrievalConsistencyConfig.class)
                 .withPropertyValues("rerag.retrieval.mode=memory")
                 .run(context -> {

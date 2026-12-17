@@ -2,6 +2,7 @@ package com.rerag.service.ticket;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rerag.service.config.IngestionWiringAutoConfiguration;
 import com.rerag.service.config.LocalReasoningConfig;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.reasoning.testsupport.StubChatModel;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -18,6 +20,8 @@ class TicketConfigTest {
 
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(
+                        IngestionWiringAutoConfiguration.class))
                 .withUserConfiguration(TicketConfig.class, LocalReasoningConfig.class)
                 .withPropertyValues("rerag.retrieval.mode=memory")
                 .withBean(JdbcTemplate.class, TicketConfigTest::h2JdbcTemplate);

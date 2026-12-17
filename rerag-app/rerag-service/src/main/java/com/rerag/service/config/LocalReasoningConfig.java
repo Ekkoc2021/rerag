@@ -1,17 +1,9 @@
 package com.rerag.service.config;
 
-import com.rerag.service.cache.AnswerCache;
-import com.rerag.service.cache.InMemoryAnswerCache;
-import com.rerag.service.cache.InMemoryKnowledgeEpoch;
-import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.InMemoryDocumentCatalog;
 import com.rerag.service.ingest.InMemoryDocumentVersionStore;
-import com.rerag.service.ingest.IngestService;
-import com.rerag.service.ingest.ParserClient;
-import com.rerag.service.ingest.ParserClientException;
-import com.rerag.service.ingest.ParsedChunk;
 import com.rerag.service.observ.InMemoryTraceStore;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.ChunkIndexWriter;
@@ -22,9 +14,7 @@ import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.InMemoryEvidenceIndex;
 import com.rerag.service.retrieval.RetrievalSourceAware;
 import com.rerag.service.retrieval.UpsertOutcome;
-import java.time.Clock;
 import java.util.List;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -42,34 +32,20 @@ import org.springframework.context.annotation.Configuration;
  * {@link RetrievalSourceAware}; the startup consistency check rejects a configuration that
  * replaces only one of them.
  *
- * <p>The same mode also wires the process-local verified-answer cache and its knowledge epoch,
- * plus the bounded trace store. They are development-only, die with the process, and are
- * intentionally not durable stores. A production deployment replaces {@link TraceStore} with a
- * PostgreSQL-backed adapter through the same port.
+ * <p>The same mode also wires the bounded trace store. It is development-only, dies with the
+ * process, and is intentionally not durable. A production deployment replaces
+ * {@link TraceStore} with a PostgreSQL-backed adapter through the same port. Shared ingestion
+ * wiring (knowledge epoch, answer cache and ingest service) lives in
+ * {@link IngestionWiringAutoConfiguration} so it is available in every retrieval mode.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "rerag.retrieval", name = "mode", havingValue = "memory")
 public class LocalReasoningConfig {
 
-    private static final int ANSWER_CACHE_MAX_ENTRIES = 1_000;
     private static final int TRACE_STORE_MAX_ENTRIES = 10_000;
 
     /** One process-local index shared by the ingest writer and the online retriever. */
     private final InMemoryEvidenceIndex evidenceIndex = new InMemoryEvidenceIndex();
-
-    @Bean
-    @ConditionalOnMissingBean
-    public KnowledgeEpoch knowledgeEpoch() {
-        return new InMemoryKnowledgeEpoch();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public AnswerCache answerCache(KnowledgeEpoch knowledgeEpoch,
-                                   ObjectProvider<Clock> clock) {
-        return new InMemoryAnswerCache(ANSWER_CACHE_MAX_ENTRIES, knowledgeEpoch,
-                clock.getIfAvailable(Clock::systemUTC));
-    }
 
     @Bean
     @ConditionalOnMissingBean
@@ -102,38 +78,6 @@ public class LocalReasoningConfig {
     @Conditional(NotJdbcPersistenceCondition.class)
     public DocumentCatalog documentCatalog() {
         return new InMemoryDocumentCatalog();
-    }
-
-    @Bean
-    @ConditionalOnMissingBean(IngestService.class)
-    public IngestService ingestService(ObjectProvider<ParserClient> parserClient,
-                                       ChunkIndexWriter indexWriter,
-                                       DocumentVersionStore versionStore,
-                                       KnowledgeEpoch knowledgeEpoch) {
-        // The parser is optional so the application can start without ingestion configured; using
-        // ingest then fails closed instead of silently dropping a document.
-        return new IngestService(parserClient.getIfAvailable(LocalReasoningConfig::unconfiguredParser),
-                indexWriter, versionStore, knowledgeEpoch);
-    }
-
-    private static ParserClient unconfiguredParser() {
-        return new ParserClient() {
-            @Override
-            public List<ParsedChunk> parse(String documentId, String filename, String content) {
-                throw notConfigured();
-            }
-
-            @Override
-            public List<ParsedChunk> parsePdf(String documentId, String filename,
-                                              byte[] pdfContent) {
-                throw notConfigured();
-            }
-        };
-    }
-
-    private static ParserClientException notConfigured() {
-        return new ParserClientException(ParserClientException.ERROR_CODE_UNAVAILABLE,
-                "Parser service is not configured");
     }
 
     /** Delegates writes to the shared index while exposing only the write port. */

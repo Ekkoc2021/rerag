@@ -2,17 +2,21 @@ package com.rerag.service.wiki;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rerag.service.config.IngestionWiringAutoConfiguration;
 import com.rerag.service.config.LocalReasoningConfig;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.ingest.IngestService;
 import com.rerag.service.ingest.ParserClient;
 import com.rerag.service.ingest.ParserClientConfig;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class WikiConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(
+                    IngestionWiringAutoConfiguration.class))
             .withUserConfiguration(WikiConfig.class, LocalReasoningConfig.class,
                     ParserClientConfig.class);
 
