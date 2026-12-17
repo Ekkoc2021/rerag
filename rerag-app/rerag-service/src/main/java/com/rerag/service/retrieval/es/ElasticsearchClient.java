@@ -17,7 +17,11 @@ import java.util.Objects;
 
 /**
  * Minimal HTTP transport for the Elasticsearch REST API using the JDK client and Jackson. The
- * index mapping is created lazily and idempotently on the first operation.
+ * index mapping is created lazily and idempotently on the first operation. When hybrid retrieval
+ * is enabled and the index already exists, {@code GET /{index}/_mapping} verifies that the
+ * {@code vector} field is a compatible dense_vector with matching dimensions and cosine
+ * similarity; otherwise a typed failure explains that the index must be recreated (needed when
+ * enabling hybrid retrieval on an old index or after changing embedding dimensions).
  */
 public final class ElasticsearchClient {
 
@@ -44,6 +48,10 @@ public final class ElasticsearchClient {
         return properties.index();
     }
 
+    ElasticsearchProperties properties() {
+        return properties;
+    }
+
     String indexPath() {
         return encodeSegment(properties.index());
     }
@@ -56,7 +64,8 @@ public final class ElasticsearchClient {
             if (indexEnsured) {
                 return;
             }
-            String body = writeJson(ElasticsearchQueryBuilder.indexMapping());
+            String body = writeJson(ElasticsearchQueryBuilder.indexMapping(
+                    properties.hybridEnabled(), properties.embeddingDimensions()));
             HttpResponse<String> response = sendRaw("PUT", "/" + indexPath(), body, JSON,
                     "create index");
             int status = response.statusCode();
@@ -66,11 +75,52 @@ public final class ElasticsearchClient {
             }
             if (status == 400
                     && responseHasErrorType(response, "resource_already_exists_exception")) {
+                if (properties.hybridEnabled()) {
+                    validateHybridMapping();
+                }
                 indexEnsured = true;
                 return;
             }
             throw failure(response, "create index");
         }
+    }
+
+    private void validateHybridMapping() {
+        JsonNode root = sendForJson("GET", "/" + indexPath() + "/_mapping", null, null,
+                "get index mapping");
+        JsonNode indexNode = root != null && root.has(properties.index())
+                ? root.get(properties.index()) : root;
+        JsonNode vector = indexNode == null ? null
+                : indexNode.path("mappings").path("properties").path("vector");
+        if (vector == null || !vector.isObject()) {
+            throw incompatibleMapping("missing 'vector' field mapping");
+        }
+        if (!"dense_vector".equals(vector.path("type").asText())) {
+            throw incompatibleMapping("'vector' field mapping is not dense_vector");
+        }
+        JsonNode dimsNode = vector.get("dims");
+        if (dimsNode == null || !dimsNode.isNumber()) {
+            throw incompatibleMapping("'vector' field mapping is missing dims");
+        }
+        int dims = dimsNode.asInt();
+        if (dims != properties.embeddingDimensions()) {
+            throw incompatibleMapping("'vector' dims " + dims
+                    + " do not match rerag.elasticsearch.embedding-dimensions "
+                    + properties.embeddingDimensions());
+        }
+        JsonNode similarityNode = vector.get("similarity");
+        if (similarityNode != null && !similarityNode.isNull()
+                && !"cosine".equals(similarityNode.asText())) {
+            throw incompatibleMapping("'vector' similarity " + similarityNode.asText()
+                    + " must be cosine");
+        }
+    }
+
+    private RetrievalUnavailableException incompatibleMapping(String reason) {
+        return new RetrievalUnavailableException("Elasticsearch index '" + properties.index()
+                + "' cannot be used for hybrid retrieval: " + reason
+                + "; recreate the index after enabling hybrid retrieval or changing"
+                + " embedding dimensions", null);
     }
 
     JsonNode sendForJson(String method, String path, String body, String contentType,

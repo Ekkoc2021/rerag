@@ -27,7 +27,66 @@ class ElasticsearchPropertiesTest {
                     assertThat(properties.username()).isNull();
                     assertThat(properties.password()).isNull();
                     assertThat(properties.apiKey()).isNull();
+                    assertThat(properties.hybridEnabled()).isFalse();
+                    assertThat(properties.embeddingDimensions()).isEqualTo(1024);
+                    assertThat(properties.candidateLimit()).isEqualTo(50);
+                    assertThat(properties.numCandidates()).isEqualTo(100);
+                    assertThat(properties.rrfK()).isEqualTo(60);
+                    assertThat(properties.rerankLimit()).isNull();
                 });
+    }
+
+    @Test
+    void bindsHybridSettingsAndValidatesRanges() {
+        runner.withPropertyValues(
+                        "rerag.elasticsearch.url=http://127.0.0.1:9200",
+                        "rerag.elasticsearch.hybrid-enabled=true",
+                        "rerag.elasticsearch.embedding-dimensions=768",
+                        "rerag.elasticsearch.candidate-limit=20",
+                        "rerag.elasticsearch.num-candidates=40",
+                        "rerag.elasticsearch.rrf-k=30",
+                        "rerag.elasticsearch.rerank-limit=10")
+                .run(context -> {
+                    ElasticsearchProperties properties =
+                            context.getBean(ElasticsearchProperties.class);
+                    assertThat(properties.hybridEnabled()).isTrue();
+                    assertThat(properties.embeddingDimensions()).isEqualTo(768);
+                    assertThat(properties.candidateLimit()).isEqualTo(20);
+                    assertThat(properties.numCandidates()).isEqualTo(40);
+                    assertThat(properties.rrfK()).isEqualTo(30);
+                    assertThat(properties.rerankLimit()).isEqualTo(10);
+                });
+        assertThatIllegalArgumentException().isThrownBy(() -> hybridProperties(0, 50, 100, 60, null))
+                .withMessageContaining("embedding-dimensions must be positive");
+        assertThatIllegalArgumentException().isThrownBy(() -> hybridProperties(1024, 0, 100, 60, null))
+                .withMessageContaining("candidate-limit must be positive");
+        assertThatIllegalArgumentException().isThrownBy(() -> hybridProperties(1024, 50, 0, 60, null))
+                .withMessageContaining("num-candidates must be positive");
+        assertThatIllegalArgumentException().isThrownBy(() -> hybridProperties(1024, 50, 100, 0, null))
+                .withMessageContaining("rrf-k must be positive");
+        assertThatIllegalArgumentException().isThrownBy(() -> hybridProperties(1024, 50, 100, 60, 0))
+                .withMessageContaining("rerank-limit must be positive");
+    }
+
+    @Test
+    void hybridModeRequiresNumCandidatesAtLeastCandidateLimit() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> hybridProperties(1024, 100, 99, 60, null))
+                .withMessageContaining("num-candidates")
+                .withMessageContaining("candidate-limit");
+        assertThat(hybridProperties(1024, 100, 100, 60, null).numCandidates()).isEqualTo(100);
+        assertThat(hybridProperties(1024, 100, 200, 60, null).candidateLimit()).isEqualTo(100);
+        ElasticsearchProperties disabled = new ElasticsearchProperties(
+                "http://127.0.0.1:9200", null, null, null, null, null, null,
+                false, 1024, 100, 99, 60, null);
+        assertThat(disabled.hybridEnabled()).isFalse();
+    }
+
+    private static ElasticsearchProperties hybridProperties(int dims, int candidates,
+                                                             int numCandidates, int rrfK,
+                                                             Integer rerankLimit) {
+        return new ElasticsearchProperties("http://127.0.0.1:9200", null, null, null, null,
+                null, null, true, dims, candidates, numCandidates, rrfK, rerankLimit);
     }
 
     @Test

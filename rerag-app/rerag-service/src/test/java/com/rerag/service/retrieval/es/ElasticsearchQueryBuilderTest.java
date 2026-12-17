@@ -141,6 +141,114 @@ class ElasticsearchQueryBuilderTest {
         assertThat(properties.path("trust").path("type").asText()).isEqualTo("keyword");
         assertThat(properties.path("knowledgeSpace").path("type").asText()).isEqualTo("keyword");
         assertThat(properties.path("withdrawn").path("type").asText()).isEqualTo("boolean");
+        assertThat(properties.has("vector")).isFalse();
+    }
+
+    @Test
+    void mappingAddsDenseVectorOnlyWhenHybridIsEnabled() {
+        JsonNode disabled = ElasticsearchQueryBuilder.indexMapping(false, 1024)
+                .path("mappings").path("properties");
+        assertThat(disabled.has("vector")).isFalse();
+
+        JsonNode enabled = ElasticsearchQueryBuilder.indexMapping(true, 768)
+                .path("mappings").path("properties").path("vector");
+        assertThat(enabled.path("type").asText()).isEqualTo("dense_vector");
+        assertThat(enabled.path("dims").asInt()).isEqualTo(768);
+        assertThat(enabled.path("similarity").asText()).isEqualTo("cosine");
+    }
+
+    @Test
+    void hybridBm25RequestKeepsFiltersAndAddsMultiMatchWithoutChunkIdSort() {
+        var query = new EvidenceQuery(
+                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                Set.of("retail", "private"));
+
+        ObjectNode body = ElasticsearchQueryBuilder.bm25SearchRequest(query, 50);
+
+        assertThat(body.path("size").asInt()).isEqualTo(50);
+        assertThat(body.has("sort")).isFalse();
+        JsonNode bool = body.path("query").path("bool");
+        JsonNode filters = bool.path("filter");
+        assertThat(filters.isArray()).isTrue();
+        assertThat(filters).hasSize(7);
+        assertThat(termValue(filters, "productCode")).isEqualTo("A");
+        assertThat(termValue(filters, "region")).isEqualTo("GE");
+        assertThat(termValue(filters, "channel")).isEqualTo("shop");
+        assertThat(termValue(filters, "withdrawn")).isEqualTo("false");
+        assertThat(termsValues(filters, "knowledgeSpace")).containsExactly("private", "retail");
+        assertThat(validityGroup(filters, "validFrom")).isNotNull();
+        assertThat(validityGroup(filters, "validUntil")).isNotNull();
+        JsonNode must = bool.path("must");
+        assertThat(must).hasSize(1);
+        JsonNode multiMatch = must.get(0).path("multi_match");
+        assertThat(multiMatch.path("query").asText()).isEqualTo("A 套餐多少钱？");
+        assertThat(multiMatch.path("fields").toString()).isEqualTo("[\"text\"]");
+    }
+
+    @Test
+    void hybridKnnRequestDuplicatesFiltersAndUsesConfiguredKAndNumCandidates() {
+        var query = new EvidenceQuery(
+                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                Set.of("retail", "private"));
+
+        ObjectNode body = ElasticsearchQueryBuilder.knnSearchRequest(query,
+                new float[]{0.25f, -0.5f}, 50, 120);
+
+        assertThat(body.path("size").asInt()).isEqualTo(50);
+        JsonNode knn = body.path("knn");
+        assertThat(knn.path("field").asText()).isEqualTo("vector");
+        assertThat(knn.path("query_vector")).hasSize(2);
+        assertThat(knn.path("query_vector").get(0).floatValue()).isEqualTo(0.25f);
+        assertThat(knn.path("query_vector").get(1).floatValue()).isEqualTo(-0.5f);
+        assertThat(knn.path("k").asInt()).isEqualTo(50);
+        assertThat(knn.path("num_candidates").asInt()).isEqualTo(120);
+        JsonNode filters = knn.path("filter");
+        assertThat(filters.isArray()).isTrue();
+        assertThat(filters).hasSize(7);
+        assertThat(termValue(filters, "productCode")).isEqualTo("A");
+        assertThat(termValue(filters, "region")).isEqualTo("GE");
+        assertThat(termValue(filters, "channel")).isEqualTo("shop");
+        assertThat(termValue(filters, "withdrawn")).isEqualTo("false");
+        assertThat(termsValues(filters, "knowledgeSpace")).containsExactly("private", "retail");
+        assertThat(validityGroup(filters, "validFrom")).isNotNull();
+        assertThat(validityGroup(filters, "validUntil")).isNotNull();
+    }
+
+    @Test
+    void hybridRequestsStillFailClosedForEmptyGrantsAndNullProduct() {
+        var freeText = new EvidenceQuery(
+                new EvidenceQuery.Request("free text", null, "GE", "shop", AS_OF, 2),
+                Set.of("retail"));
+        assertThatThrownBy(() -> ElasticsearchQueryBuilder.bm25SearchRequest(freeText, 50))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> ElasticsearchQueryBuilder.knnSearchRequest(freeText,
+                new float[]{1f}, 50, 100))
+                .isInstanceOf(UnsupportedOperationException.class);
+
+        var noGrants = new EvidenceQuery(
+                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                Set.of());
+        assertThatThrownBy(() -> ElasticsearchQueryBuilder.bm25SearchRequest(noGrants, 50))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void liveDocumentIncludesVectorOnlyWhenProvidedAndTombstoneNeverDoes() {
+        var hit = new EvidenceHit("chunk-1", 1, "catalog/A#chunk-1", "30 GEL",
+                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL);
+        var chunk = new IndexedChunk(hit, "retail");
+
+        ObjectNode withoutVector = ElasticsearchQueryBuilder.liveDocument(chunk);
+        assertThat(withoutVector.has("vector")).isFalse();
+
+        ObjectNode withVector = ElasticsearchQueryBuilder.liveDocument(chunk,
+                new float[]{0.5f, -1.25f});
+        assertThat(withVector.path("vector")).hasSize(2);
+        assertThat(withVector.path("vector").get(0).floatValue()).isEqualTo(0.5f);
+        assertThat(withVector.path("vector").get(1).floatValue()).isEqualTo(-1.25f);
+
+        ObjectNode tombstone = ElasticsearchQueryBuilder.tombstoneDocument("chunk-1", 2);
+        assertThat(tombstone.has("vector")).isFalse();
     }
 
     private static String termValue(JsonNode filters, String field) {

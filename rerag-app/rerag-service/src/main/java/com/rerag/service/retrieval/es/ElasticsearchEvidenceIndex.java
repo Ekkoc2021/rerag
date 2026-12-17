@@ -3,10 +3,14 @@ package com.rerag.service.retrieval.es;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.rerag.service.retrieval.ChunkIndexWriter;
+import com.rerag.service.retrieval.EmbeddingDimensionMismatchException;
+import com.rerag.service.retrieval.EmbeddingException;
+import com.rerag.service.retrieval.EmbeddingProvider;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.EvidenceRetriever;
 import com.rerag.service.retrieval.IndexedChunk;
+import com.rerag.service.retrieval.Reranker;
 import com.rerag.service.retrieval.RetrievalSourceAware;
 import com.rerag.service.retrieval.RetrievalUnavailableException;
 import com.rerag.service.retrieval.TrustLevel;
@@ -35,11 +39,23 @@ import java.util.Set;
  * {@code if_primary_term} (new documents omit them). A 409 or
  * {@code version_conflict_engine_exception} triggers a fresh mget and re-evaluation, with at most
  * {@value #MAX_WRITE_ATTEMPTS} attempts before failing as
- * {@link RetrievalUnavailableException}. The adapter performs exact applicability matching;
- * free-text or semantic scoring is not used yet. Writes use the default Elasticsearch refresh
- * behavior (no refresh tuning), and {@link #publishVersion(List)} uses the bulk API: validation
- * happens before any write, but a bulk request is not transactional, so a transport or partial
- * bulk failure is reported as a typed failure after some writes may already have been applied.
+ * {@link RetrievalUnavailableException}. The default mode performs exact applicability matching
+ * ordered by {@code chunkId}. When {@code rerag.elasticsearch.hybrid-enabled=true} and the
+ * question is non-blank, search runs a BM25 leg (shared filters plus a multi-match on {@code text})
+ * and, when an embedding provider is available, a kNN leg over the {@code vector} field; the
+ * ranked lists are fused in Java with reciprocal rank fusion and optionally reranked. An embedding
+ * failure during search degrades log-free to BM25-only, and a reranker failure or invalid reranker
+ * output (empty, incomplete, duplicate, unknown or altered hits) degrades log-free to the fused
+ * order; eligibility filters, the empty-grant fail-closed rule and the null-product rejection are
+ * identical in every mode. Enabling hybrid retrieval on an existing index, or changing
+ * {@code rerag.elasticsearch.embedding-dimensions}, requires recreating the index; existing
+ * mappings are validated and rejected with a typed error when the vector field is missing or
+ * incompatible. Writes compute and validate embeddings before creating the index or issuing any
+ * index/document request, only when hybrid mode is enabled and a provider is present; tombstones
+ * are never embedded. Writes use the default Elasticsearch refresh behavior (no
+ * refresh tuning), and {@link #publishVersion(List)} uses the bulk API: validation happens before
+ * any write, but a bulk request is not transactional, so a transport or partial bulk failure is
+ * reported as a typed failure after some writes may already have been applied.
  */
 public final class ElasticsearchEvidenceIndex
         implements EvidenceRetriever, ChunkIndexWriter, RetrievalSourceAware {
@@ -49,13 +65,29 @@ public final class ElasticsearchEvidenceIndex
     private static final int MAX_WRITE_ATTEMPTS = 3;
 
     private final ElasticsearchClient client;
+    private final ElasticsearchProperties properties;
+    private final EmbeddingProvider embeddingProvider;
+    private final Reranker reranker;
 
     public ElasticsearchEvidenceIndex(ElasticsearchProperties properties) {
-        this(new ElasticsearchClient(properties));
+        this(properties, null, null);
+    }
+
+    public ElasticsearchEvidenceIndex(ElasticsearchProperties properties,
+                                      EmbeddingProvider embeddingProvider, Reranker reranker) {
+        this(new ElasticsearchClient(properties), embeddingProvider, reranker);
     }
 
     ElasticsearchEvidenceIndex(ElasticsearchClient client) {
+        this(client, null, null);
+    }
+
+    ElasticsearchEvidenceIndex(ElasticsearchClient client, EmbeddingProvider embeddingProvider,
+                               Reranker reranker) {
         this.client = Objects.requireNonNull(client, "client");
+        this.properties = client.properties();
+        this.embeddingProvider = embeddingProvider;
+        this.reranker = reranker;
     }
 
     /** Creates the index mapping if needed; subsequent operations do this lazily once. */
@@ -70,14 +102,136 @@ public final class ElasticsearchEvidenceIndex
 
     @Override
     public List<EvidenceHit> search(EvidenceQuery query) {
-        Optional<ObjectNode> request = ElasticsearchQueryBuilder.searchRequest(query);
-        if (request.isEmpty()) {
+        ElasticsearchQueryBuilder.validateSearchable(query);
+        if (query.grantedSpaces().isEmpty()) {
             return List.of();
         }
+        if (!hybridSearchEnabled(query.request())) {
+            Optional<ObjectNode> request = ElasticsearchQueryBuilder.searchRequest(query);
+            if (request.isEmpty()) {
+                return List.of();
+            }
+            return parseSearchHits(executeSearch(request.get()));
+        }
+        return searchHybrid(query);
+    }
+
+    private boolean hybridSearchEnabled(EvidenceQuery.Request request) {
+        // EvidenceQuery.Request rejects blank questions at construction; this check is defensive
+        // only so the legacy exact-lookup path remains reachable if that contract ever changes.
+        return properties.hybridEnabled() && !request.question().isBlank();
+    }
+
+    private List<EvidenceHit> searchHybrid(EvidenceQuery query) {
+        EvidenceQuery.Request request = query.request();
+        int candidates = properties.candidateLimit();
+        ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
+        List<EvidenceHit> bm25Hits = parseSearchHits(executeSearch(bm25Request));
+        List<List<EvidenceHit>> legs = new ArrayList<>();
+        legs.add(bm25Hits);
+        List<EvidenceHit> vectorHits = vectorHits(query);
+        if (vectorHits != null) {
+            legs.add(vectorHits);
+        }
+        List<EvidenceHit> fused = RrfFusion.fuse(legs, properties.rrfK());
+        List<EvidenceHit> ranked = applyReranker(request, fused);
+        return limit(ranked, request.limit());
+    }
+
+    /**
+     * Runs the kNN leg when an embedding provider is available. Embedding failures and query
+     * vector dimension mismatches degrade log-free to BM25-only by returning {@code null}.
+     */
+    private List<EvidenceHit> vectorHits(EvidenceQuery query) {
+        EmbeddingProvider provider = embeddingProvider;
+        if (provider == null) {
+            return null;
+        }
+        float[] vector;
+        try {
+            vector = provider.embed(query.request().question());
+        } catch (RuntimeException failure) {
+            return null;
+        }
+        if (!isUsableQueryVector(vector)) {
+            return null;
+        }
+        ObjectNode knnRequest = ElasticsearchQueryBuilder.knnSearchRequest(query, vector,
+                properties.candidateLimit(), properties.numCandidates());
+        return parseSearchHits(executeSearch(knnRequest));
+    }
+
+    private boolean isUsableQueryVector(float[] vector) {
+        if (vector == null || vector.length == 0
+                || vector.length != properties.embeddingDimensions()) {
+            return false;
+        }
+        for (float value : vector) {
+            if (!Float.isFinite(value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private JsonNode executeSearch(ObjectNode body) {
         client.ensureIndex();
-        JsonNode response = client.sendForJson("POST", "/" + client.indexPath() + "/_search",
-                client.writeJson(request.get()), JSON, "search");
-        return parseSearchHits(response);
+        return client.sendForJson("POST", "/" + client.indexPath() + "/_search",
+                client.writeJson(body), JSON, "search");
+    }
+
+    private List<EvidenceHit> applyReranker(EvidenceQuery.Request request,
+                                            List<EvidenceHit> fused) {
+        Reranker current = reranker;
+        if (current == null || fused.isEmpty()) {
+            return fused;
+        }
+        int rerankLimit = properties.rerankLimit() == null
+                ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
+        List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));
+        try {
+            List<EvidenceHit> reranked = current.rerank(request.question(), candidates,
+                    request.limit());
+            return validateReranked(reranked, candidates, request.limit());
+        } catch (RuntimeException failure) {
+            return fused;
+        }
+    }
+
+    private static List<EvidenceHit> validateReranked(List<EvidenceHit> reranked,
+                                                      List<EvidenceHit> candidates, int limit) {
+        int expected = Math.min(limit, candidates.size());
+        if (reranked == null || reranked.size() != expected) {
+            throw new IllegalArgumentException("Reranker returned an incomplete result");
+        }
+        Map<String, EvidenceHit> byId = new HashMap<>();
+        for (EvidenceHit candidate : candidates) {
+            byId.put(candidate.chunkId(), candidate);
+        }
+        Set<String> seen = new HashSet<>();
+        List<EvidenceHit> validated = new ArrayList<>();
+        for (EvidenceHit hit : reranked) {
+            if (hit == null) {
+                throw new IllegalArgumentException("Reranker returned a null hit");
+            }
+            EvidenceHit canonical = byId.get(hit.chunkId());
+            if (canonical == null || !canonical.equals(hit)) {
+                throw new IllegalArgumentException(
+                        "Reranker returned an unknown or altered hit");
+            }
+            if (!seen.add(hit.chunkId())) {
+                throw new IllegalArgumentException("Reranker returned duplicate hits");
+            }
+            validated.add(canonical);
+        }
+        return List.copyOf(validated);
+    }
+
+    private static List<EvidenceHit> limit(List<EvidenceHit> hits, int limit) {
+        if (hits.size() <= limit) {
+            return hits;
+        }
+        return List.copyOf(hits.subList(0, limit));
     }
 
     @Override
@@ -86,11 +240,13 @@ public final class ElasticsearchEvidenceIndex
         EvidenceHit hit = chunk.hit();
         String chunkId = hit.chunkId();
         long version = hit.documentVersion();
+        // Compute and validate embeddings before any index or document request.
+        float[] vector = embedForWrite(chunk);
         client.ensureIndex();
         for (int attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt++) {
             StoredEntry previous = fetchCurrent(List.of(chunkId)).get(chunkId);
             if (previous == null) {
-                HttpResponse<String> response = putLive(chunk, null);
+                HttpResponse<String> response = putLive(chunk, null, vector);
                 if (isSuccess(response)) {
                     return UpsertOutcome.CREATED;
                 }
@@ -100,7 +256,7 @@ public final class ElasticsearchEvidenceIndex
                 throw client.failure(response, "index document");
             }
             if (version > previous.version()) {
-                HttpResponse<String> response = putLive(chunk, previous);
+                HttpResponse<String> response = putLive(chunk, previous, vector);
                 if (isSuccess(response)) {
                     return UpsertOutcome.REPLACED;
                 }
@@ -126,6 +282,9 @@ public final class ElasticsearchEvidenceIndex
             return;
         }
         long version = validateBatch(chunks);
+        // Compute and validate embeddings before any index or document request.
+        Map<String, float[]> vectors = vectorWritesEnabled()
+                ? embedAllForWrite(chunks) : Map.of();
         client.ensureIndex();
         List<String> ids = chunks.stream().map(chunk -> chunk.hit().chunkId()).toList();
         for (int attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt++) {
@@ -141,11 +300,80 @@ public final class ElasticsearchEvidenceIndex
             if (planned.isEmpty()) {
                 return;
             }
-            if (writeBulk(planned)) {
+            if (writeBulk(planned, vectors)) {
                 return;
             }
         }
         throw conflictExhausted("publish version", "batch");
+    }
+
+    private boolean vectorWritesEnabled() {
+        return properties.hybridEnabled() && embeddingProvider != null;
+    }
+
+    /** Embeds one live chunk when vector writes are enabled; tombstones never reach this path. */
+    private float[] embedForWrite(IndexedChunk chunk) {
+        if (!vectorWritesEnabled()) {
+            return null;
+        }
+        String text = chunk.hit().text();
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        return embedAllForWrite(List.of(chunk)).get(chunk.hit().chunkId());
+    }
+
+    private Map<String, float[]> embedAllForWrite(List<IndexedChunk> chunks) {
+        List<String> texts = new ArrayList<>();
+        List<String> chunkIds = new ArrayList<>();
+        for (IndexedChunk chunk : chunks) {
+            String text = chunk.hit().text();
+            if (text != null && !text.isBlank()) {
+                chunkIds.add(chunk.hit().chunkId());
+                texts.add(text);
+            }
+        }
+        if (texts.isEmpty()) {
+            return Map.of();
+        }
+        List<float[]> embeddings;
+        try {
+            embeddings = embeddingProvider.embedAll(texts);
+        } catch (EmbeddingException failure) {
+            throw failure;
+        } catch (RuntimeException failure) {
+            throw new EmbeddingException(
+                    "Embedding provider failed while indexing evidence", failure);
+        }
+        if (embeddings == null) {
+            throw new EmbeddingException("Embedding provider returned no vectors", null);
+        }
+        if (embeddings.size() != texts.size()) {
+            throw new EmbeddingException("Embedding provider returned " + embeddings.size()
+                    + " vectors for " + texts.size() + " chunks", null);
+        }
+        Map<String, float[]> result = new HashMap<>();
+        for (int index = 0; index < texts.size(); index++) {
+            result.put(chunkIds.get(index), validateVector(embeddings.get(index)));
+        }
+        return result;
+    }
+
+    private float[] validateVector(float[] vector) {
+        if (vector == null) {
+            throw new EmbeddingException("Embedding provider returned a null vector", null);
+        }
+        int expected = properties.embeddingDimensions();
+        if (vector.length != expected) {
+            throw new EmbeddingDimensionMismatchException(expected, vector.length);
+        }
+        for (float value : vector) {
+            if (!Float.isFinite(value)) {
+                throw new EmbeddingException(
+                        "Embedding vector contains a non-finite value", null);
+            }
+        }
+        return vector;
     }
 
     @Override
@@ -215,9 +443,10 @@ public final class ElasticsearchEvidenceIndex
         return false;
     }
 
-    private HttpResponse<String> putLive(IndexedChunk chunk, StoredEntry previous) {
+    private HttpResponse<String> putLive(IndexedChunk chunk, StoredEntry previous,
+                                         float[] vector) {
         String chunkId = chunk.hit().chunkId();
-        String body = client.writeJson(ElasticsearchQueryBuilder.liveDocument(chunk));
+        String body = client.writeJson(ElasticsearchQueryBuilder.liveDocument(chunk, vector));
         return client.sendRaw("PUT", docPath(chunkId, previous), body, JSON, "index document");
     }
 
@@ -231,7 +460,7 @@ public final class ElasticsearchEvidenceIndex
         return path;
     }
 
-    private boolean writeBulk(List<PlannedWrite> planned) {
+    private boolean writeBulk(List<PlannedWrite> planned, Map<String, float[]> vectors) {
         StringBuilder body = new StringBuilder();
         for (PlannedWrite write : planned) {
             String chunkId = write.chunk().hit().chunkId();
@@ -240,8 +469,8 @@ public final class ElasticsearchEvidenceIndex
             Long primaryTerm = previous == null ? null : previous.primaryTerm();
             body.append(client.writeJson(ElasticsearchQueryBuilder.bulkAction(
                     client.index(), chunkId, seqNo, primaryTerm))).append('\n');
-            body.append(client.writeJson(
-                    ElasticsearchQueryBuilder.liveDocument(write.chunk()))).append('\n');
+            body.append(client.writeJson(ElasticsearchQueryBuilder.liveDocument(write.chunk(),
+                    vectors.get(chunkId)))).append('\n');
         }
         HttpResponse<String> response = client.sendRaw("POST",
                 "/" + client.indexPath() + "/_bulk", body.toString(), NDJSON, "bulk write");

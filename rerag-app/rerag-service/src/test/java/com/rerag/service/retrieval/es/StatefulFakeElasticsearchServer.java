@@ -41,6 +41,7 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
     private long nextSeqNo;
     private boolean indexCreated;
     private String indexName;
+    private JsonNode mapping;
 
     private StatefulFakeElasticsearchServer(HttpServer server) {
         this.server = server;
@@ -100,16 +101,28 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
                 }
                 indexCreated = true;
                 indexName = requestedIndex;
+                mapping = json(body).path("mappings").deepCopy();
                 return new Response(200, "{\"acknowledged\":true}");
             }
             if ("DELETE".equals(method)) {
                 docs.clear();
                 indexCreated = false;
+                mapping = null;
                 return new Response(200, "{\"acknowledged\":true}");
             }
             return new Response(405, "{}");
         }
         String action = parts[2];
+        if ("GET".equals(method) && "_mapping".equals(action) && parts.length == 3) {
+            if (!indexCreated) {
+                return error(404, "index_not_found_exception");
+            }
+            ObjectNode root = mapper.createObjectNode();
+            ObjectNode indexNode = root.putObject(indexName);
+            indexNode.set("mappings", mapping == null
+                    ? mapper.createObjectNode() : mapping.deepCopy());
+            return new Response(200, root.toString());
+        }
         if ("POST".equals(method) && "_search".equals(action) && parts.length == 3) {
             return search(json(body));
         }

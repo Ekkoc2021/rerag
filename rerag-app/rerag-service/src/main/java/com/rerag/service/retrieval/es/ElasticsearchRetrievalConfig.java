@@ -1,13 +1,18 @@
 package com.rerag.service.retrieval.es;
 
 import com.rerag.service.retrieval.ChunkIndexWriter;
+import com.rerag.service.retrieval.EmbeddingProvider;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.EvidenceRetriever;
+import com.rerag.service.retrieval.HttpReranker;
 import com.rerag.service.retrieval.IndexedChunk;
+import com.rerag.service.retrieval.RerankProperties;
+import com.rerag.service.retrieval.Reranker;
 import com.rerag.service.retrieval.RetrievalSourceAware;
 import com.rerag.service.retrieval.UpsertOutcome;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -32,14 +37,35 @@ public class ElasticsearchRetrievalConfig {
 
     @Bean
     @ConditionalOnMissingBean(EvidenceRetriever.class)
-    public EvidenceRetriever elasticsearchEvidenceRetriever(ElasticsearchClient client) {
-        return new ElasticsearchEvidenceRetriever(new ElasticsearchEvidenceIndex(client));
+    public EvidenceRetriever elasticsearchEvidenceRetriever(
+            ElasticsearchClient client, ObjectProvider<EmbeddingProvider> embeddingProvider,
+            ObjectProvider<Reranker> reranker) {
+        return new ElasticsearchEvidenceRetriever(new ElasticsearchEvidenceIndex(client,
+                embeddingProvider.getIfAvailable(), reranker.getIfAvailable()));
     }
 
     @Bean
     @ConditionalOnMissingBean(ChunkIndexWriter.class)
-    public ChunkIndexWriter elasticsearchChunkIndexWriter(ElasticsearchClient client) {
-        return new ElasticsearchChunkIndexWriter(new ElasticsearchEvidenceIndex(client));
+    public ChunkIndexWriter elasticsearchChunkIndexWriter(
+            ElasticsearchClient client, ObjectProvider<EmbeddingProvider> embeddingProvider,
+            ObjectProvider<Reranker> reranker) {
+        return new ElasticsearchChunkIndexWriter(new ElasticsearchEvidenceIndex(client,
+                embeddingProvider.getIfAvailable(), reranker.getIfAvailable()));
+    }
+
+    /** Registers the HTTP reranker only when a rerank URL is configured and hybrid mode is on. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(prefix = "rerag.rerank", name = "url")
+    @EnableConfigurationProperties(RerankProperties.class)
+    static class RerankConfig {
+
+        @Bean
+        @ConditionalOnMissingBean(Reranker.class)
+        @ConditionalOnProperty(prefix = "rerag.elasticsearch", name = "hybrid-enabled",
+                havingValue = "true")
+        public Reranker httpReranker(RerankProperties properties) {
+            return new HttpReranker(properties);
+        }
     }
 
     private static final class ElasticsearchEvidenceRetriever
