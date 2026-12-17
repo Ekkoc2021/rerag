@@ -81,3 +81,5 @@ Python 可单独启动。完成上面的同步后，从根目录运行（仅监�
 ```bash
 (cd rerag-parser && uv run --locked --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8081)
 ```
+
+Java 启动后，浏览器打开 `http://127.0.0.1:8080/debug/index.html` 可使用调试页面：输入 `X-User-Id` 后发起问答、查询轨迹、上传或删除文档。页面不需要构建；它只是开发调试工具，不含登录认证。

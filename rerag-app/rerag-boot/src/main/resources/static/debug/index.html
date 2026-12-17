@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReRAG Debug Console</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --text: #1c2430;
+    --muted: #5a6675;
+    --border: #cfd6df;
+    --accent: #1f5fbf;
+    --error-bg: #fdf0f0;
+    --error-border: #c0392b;
+    --ok-bg: #eef7ee;
+    --ok-border: #2e7d32;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14181e;
+      --panel: #1d232c;
+      --text: #e7ecf2;
+      --muted: #a3afbd;
+      --border: #39424e;
+      --accent: #6ea8ff;
+      --error-bg: #35201f;
+      --error-border: #e57368;
+      --ok-bg: #1c2d1d;
+      --ok-border: #7bc67e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header, main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1 { margin: 8px 0 4px; font-size: 1.5rem; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  h3 { margin: 16px 0 6px; font-size: 1rem; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .note { color: var(--muted); font-size: 0.9rem; margin: 4px 0 12px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  label { font-weight: 600; font-size: 0.92rem; }
+  input, textarea, select, button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 9px;
+  }
+  textarea { min-height: 90px; resize: vertical; width: 100%; }
+  input[type="checkbox"], input[type="radio"] { width: auto; }
+  button {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 8px 14px;
+  }
+  button.secondary { background: transparent; color: var(--text); border-color: var(--border); }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .result { margin-top: 12px; min-height: 1.5rem; }
+  .card { border: 1px solid var(--border); border-radius: 6px; padding: 12px; }
+  .card.error { background: var(--error-bg); border-color: var(--error-border); }
+  .card.ok { background: var(--ok-bg); border-color: var(--ok-border); }
+  .error-title { font-weight: 700; margin: 0 0 8px; }
+  dl.fields {
+    display: grid;
+    grid-template-columns: minmax(120px, 220px) 1fr;
+    gap: 4px 12px;
+    margin: 0;
+  }
+  dl.fields dt { font-weight: 600; color: var(--muted); }
+  dl.fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  ul.citations { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+  ul.citations li { border: 1px solid var(--border); border-radius: 5px; padding: 8px; }
+  .citation-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 4px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px;
+    overflow: auto;
+    max-height: 360px;
+    font-size: 0.85rem;
+  }
+  .inline-check { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ReRAG Debug Console</h1>
+  <p class="note">
+    Development tool only. The page itself has no authentication and calls the same local APIs as
+    the command line. The <code>X-User-Id</code> header is a development identity: the server maps
+    it to knowledge spaces through <code>rerag.identity.users</code>; unconfigured identities are
+    rejected with 403. Answers are non-streaming; raw responses are shown as JSON for debugging.
+  </p>
+</header>
+<main>
+  <section aria-labelledby="identity-heading">
+    <h2 id="identity-heading">Identity</h2>
+    <div class="field">
+      <label for="userId">X-User-Id (development identity)</label>
+      <input id="userId" name="userId" type="text" autocomplete="off"
+             placeholder="e.g. agent-1" aria-describedby="identity-note">
+    </div>
+    <p class="note" id="identity-note">
+      Sent as the <code>X-User-Id</code> request header on every call. Optionally kept in this
+      tab's sessionStorage; clear the field to stop sending the header.
+    </p>
+  </section>
+
+  <section aria-labelledby="answer-heading">
+    <h2 id="answer-heading">Question &amp; Answer</h2>
+    <form id="answerForm">
+      <div class="field">
+        <label for="question">Question</label>
+        <textarea id="question" name="question" required maxlength="2000"
+                  placeholder="e.g. How much is plan A at the shop?"></textarea>
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label for="answerProductCode">Product code</label>
+          <input id="answerProductCode" name="productCode" type="text" required
+                 maxlength="64" pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="answerRegion">Region</label>
+          <input id="answerRegion" name="region" type="text" required maxlength="64"
+                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="answerChannel">Channel</label>
+          <input id="answerChannel" name="channel" type="text" required maxlength="64"
+                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="answerAsOf">As of (optional ISO-8601 instant)</label>
+          <input id="answerAsOf" name="asOf" type="text" autocomplete="off"
+                 placeholder="2026-06-01T00:00:00Z">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="answerSubmit">Ask</button>
+        <span class="note">POST /api/v1/answers</span>
+      </div>
+    </form>
+    <div id="answerResult" class="result" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="trace-heading">
+    <h2 id="trace-heading">Trace Lookup</h2>
+    <form id="traceForm">
+      <div class="field">
+        <label for="traceId">Trace ID</label>
+        <input id="traceId" name="traceId" type="text" required autocomplete="off"
+               placeholder="traceId from an answer response">
+      </div>
+      <div class="actions">
+        <button type="submit" id="traceSubmit">Look up trace</button>
+        <span class="note">GET /api/v1/traces/{traceId} with X-User-Id</span>
+      </div>
+    </form>
+    <div id="traceResult" class="result" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="documents-heading">
+    <h2 id="documents-heading">Document Upload &amp; Withdrawal</h2>
+    <p class="note">
+      Document management requires the server property
+      <code>rerag.document-api.enabled=true</code>; otherwise these routes are absent and answer
+      404. Process-local retrieval requires <code>rerag.retrieval.mode=memory</code> on the server.
+      Markdown and plain text are sent as <code>content</code>; PDF files are read in the browser
+      as base64 and sent as <code>contentBase64</code>.
+    </p>
+    <form id="uploadForm">
+      <div class="grid">
+        <div class="field">
+          <label for="knowledgeBaseId">Knowledge base ID</label>
+          <input id="knowledgeBaseId" name="knowledgeBaseId" type="text" required
+                 maxlength="128" autocomplete="off" placeholder="retail">
+        </div>
+        <div class="field">
+          <label for="documentId">Document ID</label>
+          <input id="documentId" name="documentId" type="text" required maxlength="128"
+                 pattern="[A-Za-z0-9_.-]+" autocomplete="off" placeholder="shop-tariff">
+        </div>
+        <div class="field">
+          <label for="documentFilename">Filename</label>
+          <input id="documentFilename" name="filename" type="text" required maxlength="255"
+                 autocomplete="off" placeholder="shop.md">
+        </div>
+        <div class="field">
+          <label for="documentVersion">Version</label>
+          <input id="documentVersion" name="version" type="number" required min="1" step="1"
+                 value="1">
+        </div>
+        <div class="field">
+          <label for="documentProductCode">Product code</label>
+          <input id="documentProductCode" name="productCode" type="text" required
+                 maxlength="64" pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="documentRegion">Region</label>
+          <input id="documentRegion" name="region" type="text" required maxlength="64"
+                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="documentChannel">Channel</label>
+          <input id="documentChannel" name="channel" type="text" required maxlength="64"
+                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="documentTrustLevel">Trust level (optional; defaults to OFFICIAL)</label>
+          <select id="documentTrustLevel" name="trustLevel">
+            <option value="">OFFICIAL (server default)</option>
+            <option value="OFFICIAL">OFFICIAL</option>
+            <option value="EXPERIENCE">EXPERIENCE</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="documentValidFrom">Valid from (optional)</label>
+          <input id="documentValidFrom" name="validFrom" type="text" autocomplete="off"
+                 placeholder="2026-01-01T00:00:00Z">
+        </div>
+        <div class="field">
+          <label for="documentValidUntil">Valid until (optional)</label>
+          <input id="documentValidUntil" name="validUntil" type="text" autocomplete="off"
+                 placeholder="2026-12-31T23:59:59Z">
+        </div>
+      </div>
+      <div class="field">
+        <label for="documentContent">Content (Markdown or plain text)</label>
+        <textarea id="documentContent" name="content"
+                  placeholder="# Tariff&#10;|product|fee|&#10;|---|---|&#10;|A|30 GEL|"></textarea>
+      </div>
+      <div class="field">
+        <label for="pdfFile">Or PDF file (optional; overrides the content textarea)</label>
+        <input id="pdfFile" name="pdfFile" type="file" accept=".pdf,application/pdf"
+               aria-describedby="pdf-note">
+        <span class="note" id="pdf-note">
+          The selected PDF is read with FileReader and uploaded as base64. Choose a non-PDF file
+          and it is rejected in the browser.
+        </span>
+      </div>
+      <div class="actions">
+        <button type="submit" id="uploadSubmit">Upload document</button>
+        <button type="button" id="clearPdf" class="secondary">Clear selected PDF</button>
+        <span class="note">POST /api/v1/knowledge-bases/{kb}/documents</span>
+      </div>
+    </form>
+    <div id="uploadResult" class="result" aria-live="polite"></div>
+
+    <h3>Withdraw document</h3>
+    <form id="deleteForm">
+      <div class="grid">
+        <div class="field">
+          <label for="deleteDocumentId">Document ID to withdraw</label>
+          <input id="deleteDocumentId" name="deleteDocumentId" type="text" required
+                 maxlength="128" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="deleteVersion">Version (optional; blank withdraws all)</label>
+          <input id="deleteVersion" name="deleteVersion" type="number" min="1" step="1">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" id="deleteSubmit" class="secondary">Withdraw document</button>
+        <span class="note">DELETE /api/v1/documents/{documentId}</span>
+      </div>
+    </form>
+    <div id="deleteResult" class="result" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /*
+   * Defensive rendering rules:
+   * - All model, user and server content is written with textContent (never HTML markup) so an
+   *   answer or document cannot inject script into this page.
+   * - API URLs are relative to the page's origin; this file has no external dependencies.
+   * - Every request sends X-User-Id only when the identity field is non-empty.
+   */
+
+  var SESSION_KEY = "rerag.debug.userId";
+  var CITATION_TEXT_LIMIT = 240;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function readStoredUserId() {
+    try {
+      return window.sessionStorage.getItem(SESSION_KEY) || "";
+    } catch (ignore) {
+      return "";
+    }
+  }
+
+  function storeUserId(value) {
+    try {
+      if (value) {
+        window.sessionStorage.setItem(SESSION_KEY, value);
+      } else {
+        window.sessionStorage.removeItem(SESSION_KEY);
+      }
+    } catch (ignore) {
+      /* sessionStorage can be disabled; the identity field still works for this page view. */
+    }
+  }
+
+  function currentUserId() {
+    var value = byId("userId").value.trim();
+    return value ? value : null;
+  }
+
+  function trimmedValue(id) {
+    return byId(id).value.trim();
+  }
+
+  function clear(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function appendField(list, label, value) {
+    var dt = document.createElement("dt");
+    dt.textContent = label;
+    var dd = document.createElement("dd");
+    if (Array.isArray(value)) {
+      dd.textContent = value.length ? value.join(", ") : "(none)";
+    } else if (value === null || value === undefined || value === "") {
+      dd.textContent = "(none)";
+    } else {
+      dd.textContent = String(value);
+    }
+    list.appendChild(dt);
+    list.appendChild(dd);
+  }
+
+  function createFields(pairs) {
+    var list = document.createElement("dl");
+    list.className = "fields";
+    pairs.forEach(function (pair) {
+      appendField(list, pair[0], pair[1]);
+    });
+    return list;
+  }
+
+  function appendRawJson(container, data) {
+    var details = document.createElement("details");
+    var summary = document.createElement("summary");
+    summary.textContent = "Raw JSON";
+    var pre = document.createElement("pre");
+    pre.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    details.appendChild(summary);
+    details.appendChild(pre);
+    container.appendChild(details);
+  }
+
+  function truncate(text, limit) {
+    if (typeof text !== "string") {
+      return text === null || text === undefined ? "" : String(text);
+    }
+    if (text.length <= limit) {
+      return text;
+    }
+    return text.slice(0, limit) + "... (" + (text.length - limit) + " more characters)";
+  }
+
+  function clientErrorResult(code, message) {
+    return {
+      status: 0,
+      statusText: "client validation",
+      body: { code: code, message: message },
+      rawText: ""
+    };
+  }
+
+  function unexpectedErrorResult(error) {
+    var message = error && error.message ? error.message : "Unexpected client error";
+    return clientErrorResult("DEBUG_CONSOLE_CLIENT_ERROR", message);
+  }
+
+  function renderError(container, result) {
+    var card = document.createElement("div");
+    card.className = "card error";
+    card.setAttribute("role", "alert");
+    var title = document.createElement("p");
+    title.className = "error-title";
+    title.textContent = "Request failed (HTTP " + result.status +
+      (result.statusText ? " " + result.statusText : "") + ")";
+    card.appendChild(title);
+
+    var body = result.body && typeof result.body === "object" ? result.body : null;
+    card.appendChild(createFields([
+      ["code", body ? body.code : null],
+      ["message", body ? body.message : (result.rawText || "(no response body)")],
+      ["traceId", body ? body.traceId : null]
+    ]));
+
+    if (body && result.rawText) {
+      appendRawJson(card, result.rawText);
+    } else if (!body && result.rawText) {
+      appendRawJson(card, { rawResponse: result.rawText });
+    }
+    container.appendChild(card);
+  }
+
+  async function callApi(method, url, body) {
+    var headers = {};
+    var userId = currentUserId();
+    if (userId) {
+      headers["X-User-Id"] = userId;
+    }
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    var response;
+    try {
+      response = await fetch(url, {
+        method: method,
+        headers: headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+    } catch (error) {
+      return {
+        networkError: true,
+        status: 0,
+        statusText: "network error",
+        body: null,
+        rawText: error && error.message ? error.message : "Request could not be sent"
+      };
+    }
+    var rawText = await response.text();
+    var parsed = null;
+    if (rawText) {
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (ignore) {
+        parsed = null;
+      }
+    }
+    return {
+      networkError: false,
+      ok: response.ok,
+      status: response.status,
+      statusText: response.statusText,
+      body: parsed,
+      rawText: rawText
+    };
+  }
+
+  function withBusy(button, resultContainer, task) {
+    return async function (event) {
+      event.preventDefault();
+      button.disabled = true;
+      try {
+        await task();
+      } catch (error) {
+        clear(resultContainer);
+        renderError(resultContainer, unexpectedErrorResult(error));
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+
+  function renderSuccessBody(container, response, renderFn) {
+    if (!response || !response.body || typeof response.body !== "object" ||
+        Array.isArray(response.body)) {
+      renderError(container, {
+        status: response ? response.status : 0,
+        statusText: response && response.statusText ? response.statusText : "invalid response",
+        body: {
+          code: "DEBUG_CONSOLE_INVALID_RESPONSE",
+          message: "Server returned an empty or non-JSON success response."
+        },
+        rawText: response && response.rawText ? response.rawText : ""
+      });
+      return;
+    }
+    renderFn(response.body);
+  }
+
+  function renderAnswer(container, data) {
+    data = data && typeof data === "object" ? data : {};
+    var card = document.createElement("div");
+    card.className = "card ok";
+    card.appendChild(createFields([
+      ["outcome", data.outcome],
+      ["answer", data.answer],
+      ["refusalReason", data.refusalReason],
+      ["refusalDetail", data.refusalDetail],
+      ["degraded", data.degraded],
+      ["degradationReason", data.degradationReason],
+      ["rounds", data.rounds],
+      ["cached", data.cached],
+      ["traceId", data.traceId]
+    ]));
+
+    var heading = document.createElement("h3");
+    heading.textContent = "Citations (" + (Array.isArray(data.citations) ? data.citations.length : 0) + ")";
+    card.appendChild(heading);
+    if (!Array.isArray(data.citations) || data.citations.length === 0) {
+      var none = document.createElement("p");
+      none.className = "note";
+      none.textContent = "No citations returned.";
+      card.appendChild(none);
+    } else {
+      var list = document.createElement("ul");
+      list.className = "citations";
+      data.citations.forEach(function (citation, index) {
+        citation = citation && typeof citation === "object" ? citation : {};
+        var item = document.createElement("li");
+        item.appendChild(createFields([
+          ["#", index + 1],
+          ["chunkId", citation.chunkId],
+          ["version", citation.documentVersion],
+          ["sourceAnchor", citation.sourceAnchor]
+        ]));
+        var text = document.createElement("p");
+        text.className = "citation-text";
+        text.textContent = truncate(citation.text, CITATION_TEXT_LIMIT);
+        item.appendChild(text);
+        list.appendChild(item);
+      });
+      card.appendChild(list);
+    }
+    container.appendChild(card);
+    appendRawJson(container, data);
+  }
+
+  function renderTrace(container, data) {
+    data = data && typeof data === "object" ? data : {};
+    var card = document.createElement("div");
+    card.className = "card ok";
+    card.appendChild(createFields([
+      ["traceId", data.traceId],
+      ["userId", data.userId],
+      ["knowledgeSpaces", data.knowledgeSpaces],
+      ["question", data.question],
+      ["productCode", data.productCode],
+      ["region", data.region],
+      ["channel", data.channel],
+      ["asOf", data.asOf],
+      ["outcome", data.outcome],
+      ["refusalReason", data.refusalReason],
+      ["degraded", data.degraded],
+      ["rounds", data.rounds],
+      ["cached", data.cached],
+      ["citationCount", data.citationCount],
+      ["durationMillis", data.durationMillis],
+      ["createdAt", data.createdAt]
+    ]));
+    container.appendChild(card);
+    appendRawJson(container, data);
+  }
+
+  function renderUpload(container, data) {
+    data = data && typeof data === "object" ? data : {};
+    var card = document.createElement("div");
+    card.className = "card ok";
+    card.appendChild(createFields([
+      ["documentId", data.documentId],
+      ["version", data.version],
+      ["chunkCount", data.chunkCount]
+    ]));
+    container.appendChild(card);
+    appendRawJson(container, data);
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = typeof reader.result === "string" ? reader.result : "";
+        var comma = result.indexOf(",");
+        resolve(comma >= 0 ? result.slice(comma + 1) : result);
+      };
+      reader.onerror = function () {
+        reject(reader.error || new Error("File could not be read"));
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function selectedPdf() {
+    var input = byId("pdfFile");
+    return input.files && input.files.length > 0 ? input.files[0] : null;
+  }
+
+  function ensureUserId() {
+    var input = byId("userId");
+    var stored = readStoredUserId();
+    if (stored && !input.value) {
+      input.value = stored;
+    }
+    input.addEventListener("input", function () {
+      storeUserId(input.value.trim());
+    });
+  }
+
+  function wireAnswerForm() {
+    var form = byId("answerForm");
+    var button = byId("answerSubmit");
+    var result = byId("answerResult");
+    form.addEventListener("submit", withBusy(button, result, async function () {
+      clear(result);
+      var payload = {
+        question: byId("question").value,
+        productCode: trimmedValue("answerProductCode"),
+        region: trimmedValue("answerRegion"),
+        channel: trimmedValue("answerChannel")
+      };
+      var asOf = trimmedValue("answerAsOf");
+      if (asOf) {
+        payload.asOf = asOf;
+      }
+      var response = await callApi("POST", "/api/v1/answers", payload);
+      if (!response.ok) {
+        renderError(result, response);
+        return;
+      }
+      renderSuccessBody(result, response, function (body) {
+        renderAnswer(result, body);
+      });
+    }));
+  }
+
+  function wireTraceForm() {
+    var form = byId("traceForm");
+    var button = byId("traceSubmit");
+    var result = byId("traceResult");
+    form.addEventListener("submit", withBusy(button, result, async function () {
+      clear(result);
+      var traceId = trimmedValue("traceId");
+      if (!traceId) {
+        return;
+      }
+      var response = await callApi("GET", "/api/v1/traces/" + encodeURIComponent(traceId));
+      if (!response.ok) {
+        renderError(result, response);
+        return;
+      }
+      renderSuccessBody(result, response, function (body) {
+        renderTrace(result, body);
+      });
+    }));
+  }
+
+  function wirePdfPicker() {
+    var pdfInput = byId("pdfFile");
+    var result = byId("uploadResult");
+    var lastAutoFilename = null;
+    pdfInput.addEventListener("change", function () {
+      clear(result);
+      var file = selectedPdf();
+      if (!file) {
+        return;
+      }
+      if (!/\.pdf$/i.test(file.name)) {
+        pdfInput.value = "";
+        renderError(result,
+          clientErrorResult("DEBUG_CONSOLE_PDF_ONLY", "Please choose a .pdf file."));
+        return;
+      }
+      byId("documentFilename").value = file.name;
+      lastAutoFilename = file.name;
+    });
+    byId("clearPdf").addEventListener("click", function () {
+      pdfInput.value = "";
+      var filenameInput = byId("documentFilename");
+      if (lastAutoFilename !== null && filenameInput.value === lastAutoFilename) {
+        filenameInput.value = "";
+      }
+      lastAutoFilename = null;
+      clear(result);
+    });
+  }
+
+  function buildUploadPayload() {
+    var payload = {
+      documentId: trimmedValue("documentId"),
+      filename: trimmedValue("documentFilename"),
+      version: Number(byId("documentVersion").value),
+      productCode: trimmedValue("documentProductCode"),
+      region: trimmedValue("documentRegion"),
+      channel: trimmedValue("documentChannel")
+    };
+    var optional = [
+      ["validFrom", "documentValidFrom"],
+      ["validUntil", "documentValidUntil"],
+      ["trustLevel", "documentTrustLevel"]
+    ];
+    optional.forEach(function (pair) {
+      var value = trimmedValue(pair[1]);
+      if (value) {
+        payload[pair[0]] = value;
+      }
+    });
+    return { payload: payload, text: byId("documentContent").value };
+  }
+
+  function wireUploadForm() {
+    var form = byId("uploadForm");
+    var button = byId("uploadSubmit");
+    var result = byId("uploadResult");
+    form.addEventListener("submit", withBusy(button, result, async function () {
+      clear(result);
+      var knowledgeBaseId = trimmedValue("knowledgeBaseId");
+      if (!knowledgeBaseId) {
+        renderError(result,
+          clientErrorResult("DEBUG_CONSOLE_MISSING_KB", "Knowledge base ID is required."));
+        return;
+      }
+      var pdfFile = selectedPdf();
+      if (pdfFile && !trimmedValue("documentFilename").toLowerCase().endsWith(".pdf")) {
+        renderError(result, clientErrorResult("DEBUG_CONSOLE_PDF_FILENAME",
+          "Filename must end with .pdf when a PDF file is selected."));
+        return;
+      }
+      var assembled = buildUploadPayload();
+      var payload = assembled.payload;
+      if (pdfFile) {
+        try {
+          payload.contentBase64 = await readFileAsBase64(pdfFile);
+        } catch (error) {
+          renderError(result, clientErrorResult("DEBUG_CONSOLE_FILE_READ",
+            error && error.message ? error.message : "File could not be read"));
+          return;
+        }
+      } else {
+        payload.content = assembled.text;
+      }
+      var response = await callApi("POST",
+        "/api/v1/knowledge-bases/" + encodeURIComponent(knowledgeBaseId) + "/documents",
+        payload);
+      if (!response.ok) {
+        renderError(result, response);
+        return;
+      }
+      renderSuccessBody(result, response, function (body) {
+        renderUpload(result, body);
+      });
+    }));
+  }
+
+  function wireDeleteForm() {
+    var form = byId("deleteForm");
+    var button = byId("deleteSubmit");
+    var result = byId("deleteResult");
+    form.addEventListener("submit", withBusy(button, result, async function () {
+      clear(result);
+      var documentId = trimmedValue("deleteDocumentId");
+      if (!documentId) {
+        return;
+      }
+      var url = "/api/v1/documents/" + encodeURIComponent(documentId);
+      var version = trimmedValue("deleteVersion");
+      if (version) {
+        url += "?version=" + encodeURIComponent(version);
+      }
+      var response = await callApi("DELETE", url);
+      if (!response.ok) {
+        renderError(result, response);
+        return;
+      }
+      var card = document.createElement("div");
+      card.className = "card ok";
+      card.appendChild(createFields([
+        ["documentId", documentId],
+        ["version", version || "(all versions)"],
+        ["result", "Document withdrawn (HTTP " + response.status + ")"]
+      ]));
+      result.appendChild(card);
+    }));
+  }
+
+  ensureUserId();
+  wireAnswerForm();
+  wireTraceForm();
+  wirePdfPicker();
+  wireUploadForm();
+  wireDeleteForm();
+})();
+</script>
+</body>
+</html>
