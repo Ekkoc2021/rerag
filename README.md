@@ -2,21 +2,23 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**资费场景的检索边界已有内存参考实现。** Java 工程里已有 `EvidenceRetriever`/`ChunkIndexWriter` 端口、不可变的查询与证据值对象，以及进程内 `InMemoryEvidenceIndex`：它按服务端授权范围、精确产品/地区/渠道和生效时点过滤，并由共享契约测试约束版本、撤回、冲突和空授权语义。Java 的规划、检索、反思、生成和核验已在模拟模型和内存索引上联测；Python 侧能单独切分 Markdown 和纯文本。两条链路尚未接成“上传文件即可问答”的产品；ES/Milvus 适配器仍未实现。阅读和测试都不需要启动服务。
+**从零理解 RAG 请先读[教学文档](docs/learn/README.md)**（5 篇，面向不懂 RAG 但熟悉 ES/PostgreSQL 的开发者）。
 
-首版计划使用 Elasticsearch，未来可选 Milvus；两种检索后端目前都未实现，阅读源码无需安装。取舍和迁移步骤见[总体设计 3.4 节](docs/ReRAG-总体设计.md#34-检索边界代码不许认识具体引擎)。
+当前代码已实现：完整推理链路（规划 → 检索 → 反思补查 → 生成 → 确定性核验 → 拒答）；内存与 Elasticsearch 两套检索适配器（同一套契约测试，ES 支持精确过滤、BM25 + 向量 kNN 混合检索与可选重排）；MyBatis-Plus PostgreSQL 持久化（文档版本、目录、轨迹）；Markdown/纯文本/PDF 解析与上传管理 API、业务库/Wiki/历史工单连接器；答案缓存、轨迹、指标、评测框架与静态调试页。
+
+验证状态要分清：Java 1062 个测试中 1010 通过、52 个真实 PostgreSQL / Elasticsearch 用例因未配置 `RERAG_PG_URL` / `RERAG_ES_URL` 而跳过；Python 70 个测试通过。**真实 PostgreSQL、Elasticsearch、模型网关与解析服务尚未联调**，部署要求与已知边界见[教学文档第 5 篇](docs/learn/05-企业级取舍与边界.md)和[总体设计](docs/ReRAG-总体设计.md)。Milvus 是未来可选后端，尚未实现。阅读离线测试和源码不需要启动服务或连接中间件。
 
 ## 建议阅读顺序
 
-先读[源码阅读与设计约定](docs/源码阅读与设计约定.md)，了解为什么要区分「召回了价格」和「价格能作证」。[总体设计](docs/ReRAG-总体设计.md)说明目标系统，[骨架实施计划](docs/plans/2026-12-14-01-project-skeleton.md)说明本阶段范围。再按下面的顺序对照代码：
+先读[教学文档](docs/learn/README.md)按从零到实现的顺序理解 RAG 和本项目；[源码阅读与设计约定](docs/源码阅读与设计约定.md)说明为什么要区分「召回了价格」和「价格能作证」。[总体设计](docs/ReRAG-总体设计.md)说明目标系统与设计取舍。再按下面的顺序对照代码：
 
 1. [GraphApiBaselineTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/GraphApiBaselineTest.java)：沿 `START → increment` 读条件边。计数不足 3 就回到同一节点，到 3 就结束；这是图 API 的验证，并非资费补检索。
 2. [ChatClientConfig](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ChatClientConfig.java) → [ChatClientConfigTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ChatClientConfigTest.java)：看 `ChatClient` 如何由框架提供的 builder 构建，再看测试如何用模拟的 `ChatModel` 验证装配，不发送提示词。
-3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存替身如何满足；ES/Milvus 适配器尚未实现。
+3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存参考实现如何满足；Elasticsearch 实现在 `com.rerag.service.retrieval.es`，用同一份契约测试（有状态本地假 ES 离线跑，真实 ES 由 `RERAG_ES_URL` 开启）；Milvus 尚未实现。
 4. [ReasoningGraph](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java) → [ReasoningGraphAcceptanceTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ReasoningGraphAcceptanceTest.java)：真实 Graph 编排“规划 → 检索 → 反思 → 补查 → 生成 → 核验 → 收尾”。测试用脚本替身固定规划与反思结论，覆盖补查、拒答、冲突、禁答转人工、空授权、子问题证据隔离。生产适配器在 [LlmReasoningAcceptanceTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/LlmReasoningAcceptanceTest.java)，用模拟 `ChatModel` 返回 JSON 联测。
 5. [AnswerVerifier](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java) → [AnswerVerifierTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/AnswerVerifierTest.java)：确定性核验。重点读按句绑定引用、数字带单位和正负号、千分位整体识别、日期整体比对，以及畸形写法一律拒答的用例。
 6. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
-7. [Python 应用](rerag-parser/app/main.py) → [parser.py](rerag-parser/app/parser.py) → [chunker.py](rerag-parser/app/chunker.py)：`/health` 与内部 `POST /internal/v1/chunk`、`POST /internal/v1/chunk-pdf`。支持 Markdown、纯文本和可提取文字的 PDF：按标题路径、表格按行带表头和适用条件、问答对不拆；PDF 按 `p{页}-L{行}` 定位，疑似扫描页明确拒绝。[结构测试](rerag-parser/tests/test_structure.py) 与 [PDF 测试](rerag-parser/tests/test_pdf.py) 覆盖这些规则。Office 尚未支持，Java 上传接口暂只接收 Markdown/纯文本。
+7. [Python 应用](rerag-parser/app/main.py) → [parser.py](rerag-parser/app/parser.py) → [chunker.py](rerag-parser/app/chunker.py)：`/health` 与内部 `POST /internal/v1/chunk`、`POST /internal/v1/chunk-pdf`。支持 Markdown、纯文本和可提取文字的 PDF：按标题路径、表格按行带表头和适用条件、问答对不拆；PDF 按 `p{页}-L{行}` 定位，疑似扫描页明确拒绝。[结构测试](rerag-parser/tests/test_structure.py) 与 [PDF 测试](rerag-parser/tests/test_pdf.py) 覆盖这些规则。Office 尚未支持；Java 上传接口按文件类型接收文本或 PDF（`content` / `contentBase64`）。
 8. [AnswerController](rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java) → [AnswerApiIntegrationTest](rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerApiIntegrationTest.java)：问答 HTTP 接口。身份只从 `X-User-Id` 由服务端映射权限；答案引用编号按返回列表重新编号；核验失败详情对外脱敏。测试用模拟 `ChatModel` 和预置证据走真实 Graph。
 
 ## 复现验证（Windows Git Bash）
