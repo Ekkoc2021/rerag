@@ -28,7 +28,6 @@ import com.rerag.service.retrieval.UpsertOutcome;
 import com.rerag.service.retrieval.es.ElasticsearchRetrievalConfig;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
@@ -129,7 +128,7 @@ class IngestionWiringAutoConfigurationTest {
                     KnowledgeEpoch epoch = context.getBean(KnowledgeEpoch.class);
                     long epochBefore = epoch.current();
                     CacheKey key = new CacheKey("A 套餐多少钱？", List.of("retail"), "A",
-                            "GE", "shop", LocalDate.parse("2026-06-01"), epochBefore,
+                            "GE", "shop", Instant.parse("2026-06-01T00:00:00Z"), epochBefore,
                             AnswerCacheProperties.DEFAULT_PIPELINE_VERSION);
                     cache.put(key, new CachedAnswer("30 GEL [1]。",
                             List.of(new CachedAnswer.Citation("c1", 1, "L1", "30 GEL")),

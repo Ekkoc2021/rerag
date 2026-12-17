@@ -95,16 +95,26 @@ class AnswerServiceCacheTest {
     }
 
     @Test
-    void differentAsOfDatesDoNotShareAnEntryButTheSameDateDoes() {
-        service.answer("alice", request("价格", "A", "GE", "shop",
-                "2026-06-01T01:00:00Z"));
-        service.answer("alice", request("价格", "A", "GE", "shop",
-                "2026-06-02T01:00:00Z"));
-        AnswerResponse sameDay = service.answer("alice", request("价格", "A", "GE", "shop",
-                "2026-06-01T20:00:00Z"));
+    void laterAsOfOnTheSameUtcDateRunsTheGraphAgain() {
+        service.answer("alice", request("价格", "A", "GE", "shop", "2026-06-01T09:00:00Z"));
+        when(graph.run(any(ReasoningRequest.class))).thenReturn(refused());
 
-        assertThat(sameDay.cached()).isTrue();
+        AnswerResponse afternoon = service.answer("alice",
+                request("价格", "A", "GE", "shop", "2026-06-01T15:00:00Z"));
+
+        assertThat(afternoon.cached()).isFalse();
+        assertThat(afternoon.outcome()).isEqualTo("REFUSED");
         verify(graph, times(2)).run(any(ReasoningRequest.class));
+    }
+
+    @Test
+    void equivalentOffsetsForTheSameInstantHitTheSameEntry() {
+        service.answer("alice", request("价格", "A", "GE", "shop", "2026-06-01T12:00:00.123456789Z"));
+        AnswerResponse sameInstant = service.answer("alice",
+                request("价格", "A", "GE", "shop", "2026-06-01T16:00:00.123456789+04:00"));
+
+        assertThat(sameInstant.cached()).isTrue();
+        verify(graph).run(any(ReasoningRequest.class));
     }
 
     @Test

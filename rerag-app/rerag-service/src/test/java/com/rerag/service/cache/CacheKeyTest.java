@@ -32,16 +32,22 @@ class CacheKeyTest {
     }
 
     @Test
-    void truncatesAsOfToItsUtcCalendarDate() {
+    void keepsDifferentInstantsOnTheSameUtcDateSeparate() {
         CacheKey morning = key("价格", "A", "GE", "shop",
                 Instant.parse("2026-06-01T00:00:01Z"), 0, Set.of("retail"));
         CacheKey evening = key("价格", "A", "GE", "shop",
                 Instant.parse("2026-06-01T23:59:59Z"), 0, Set.of("retail"));
-        CacheKey nextDay = key("价格", "A", "GE", "shop",
-                Instant.parse("2026-06-02T00:00:01Z"), 0, Set.of("retail"));
 
-        assertThat(morning).isEqualTo(evening);
-        assertThat(morning).isNotEqualTo(nextDay);
+        assertThat(morning).isNotEqualTo(evening);
+    }
+
+    @Test
+    void nanosecondDifferencesDoNotShare() {
+        CacheKey first = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail"));
+        CacheKey nextNanosecond = key("价格", "A", "GE", "shop", AS_OF.plusNanos(1), 0,
+                Set.of("retail"));
+
+        assertThat(first).isNotEqualTo(nextNanosecond);
     }
 
     @Test
