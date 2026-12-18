@@ -67,6 +67,13 @@ public final class EvalRunner {
         return evalCase -> scopeFor(evalCase, fixed, schemaRegistry);
     }
 
+    /**
+     * 用与生产 API 相同的 schema 规则把 EvalCase 转成 RequestScope：
+     * 1) 决定授权空间：case 显式给了 grantedSpaces 就替换固定授权（空集合也替换），否则用构造时的固定授权；
+     * 2) 按通用维度筛选 effectiveSpaces；授权非空但没有任何空间满足 schema 时直接报错，让评估配置问题暴露；
+     * 3) 若 grants 本身为空，则按“空授权”语义构造 scope（检索层会 fail-closed 返回空证据），便于评测
+     *    “无权限/空授权”类用例得出拒答而不是让 runner 崩溃。
+     */
     private static RequestScope scopeFor(EvalCase evalCase, Set<String> fixed,
                                          KnowledgeSpaceSchemaRegistry schemaRegistry) {
         Set<String> grants = evalCase.grantedSpaces() != null

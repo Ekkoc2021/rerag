@@ -268,11 +268,13 @@ final class AnswerVerifier {
             return Verification.failed(declaredCitationProblem.get());
         }
 
+        // 统一 NFKC 后再检查：全角数字/括号/字母会转成 ASCII，保证后续正则只处理一种形式。
         String normalizedAnswer = Normalizer.normalize(answer, Normalizer.Form.NFKC);
         Optional<String> contentProblem = contentProblem(normalizedAnswer);
         if (contentProblem.isPresent()) {
             return Verification.failed(contentProblem.get());
         }
+        // 逐句核验：每句单独绑定引用，避免前一句的数字"借用"后一句引用的证据。
         Set<EvidenceHit> cited = new LinkedHashSet<>();
         for (String sentence : sentences(normalizedAnswer)) {
             Optional<String> problem = verifySentence(sentence, byNumber, cited);
@@ -283,6 +285,7 @@ final class AnswerVerifier {
         if (cited.isEmpty()) {
             return Verification.failed("answer contains no citation");
         }
+        // 返回实际被引用的证据，并保持 eligible 的原始顺序（即 e1..eN 的编号顺序）。
         List<EvidenceHit> ordered = eligible.stream()
                 .distinct()
                 .filter(cited::contains)
@@ -346,6 +349,9 @@ final class AnswerVerifier {
         if (malformedGrouping.isPresent()) {
             return malformedGrouping;
         }
+        // 扫描顺序很关键：先把日期/时间整体抽取并 mask（避免 2026-06-01 被拆成 2026、06、01
+        // 三个裸数字），再抽取标识符并 mask（避免 A1/WiFi6 里的数字被当量值），最后才扫描数值。
+        // 三类 token 都会在各自校验步骤中与同句引用的证据比对，互不重复计数。
         DateTimeExtraction temporal = extractDateTimes(withoutCitations);
         IdentifierExtraction identifiers = extractIdentifiers(temporal.masked());
         List<NumberOccurrence> numbers = occurrencesIn(identifiers.masked());
@@ -953,6 +959,8 @@ final class AnswerVerifier {
     private static Set<NumberToken> evidenceTokens(List<EvidenceHit> evidence) {
         Set<NumberToken> allowed = new HashSet<>();
         for (EvidenceHit hit : evidence) {
+            // 证据侧使用与生成器相同的截断视图 PromptText.evidenceText，确保模型没看到的内容
+            // （被截断的尾部）不能成为数字佐证来源。
             String evidenceText = PromptText.evidenceText(hit.text());
             if (malformedGroupingProblem(evidenceText).isPresent()) {
                 continue;
@@ -973,6 +981,11 @@ final class AnswerVerifier {
         return allowed;
     }
 
+    /**
+     * 把数值 token 归一化为比较用标准形，使 1,200 与 1 200、06 与 6、30.0 与 30 等价：
+     * 去掉分组逗号/空白、整数部分前导零、小数部分尾随零，并把 -0 归一为 0。
+     * 正号被丢弃（+5 与 5 相同），负号保留。
+     */
     private static String canonicalNumber(String token) {
         String compact = token.replaceAll("[\\s\\x{00A0}\\x{202F}]+", "");
         String sign = compact.startsWith("-") ? "-" : "";

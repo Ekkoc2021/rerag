@@ -9,6 +9,10 @@ import java.util.Map;
  * only from the server-resolved identity, so unknown body properties are ignored rather than
  * merged into the authorization scope. Generic {@code dimensions} are validated against the
  * granted knowledge-space schemas by the mapper; the model never sees or invents them.
+ *
+ * <p>字段语义（中文说明）：{@code question} 是用户原始问题；{@code dimensions} 是服务端按知识空间 schema
+ * 校验过的通用业务维度键值对（全部为字符串），为空/null 表示不附加维度过滤；{@code asOf} 是可选生效时间，
+ * 必须是带时区的 ISO-8601 时间，缺省时使用服务端当前时钟。请求体中的授权信息（如 grantedSpaces）会被忽略。
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record AnswerRequest(

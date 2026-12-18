@@ -141,12 +141,16 @@ public final class IngestService {
 
         Optional<Set<String>> recordedSnapshot = versionStore.chunkIds(
                 metadata.documentId(), metadata.version());
+        // 同版本已有记录：要么是完全相同的幂等重放（changed=false，不 bump epoch、不撤回任何 chunk），
+        // 要么 chunk 集合不同（同版本冲突，直接拒绝，且不改动索引）。
         boolean changed = recordedSnapshot.isEmpty();
         if (recordedSnapshot.isPresent() && !recordedSnapshot.get().equals(currentChunkIds)) {
             throw new IngestException(IngestException.ERROR_CODE_VERSION_CONFLICT,
                     "Document " + metadata.documentId() + " version " + metadata.version()
                             + " was already published with a different chunk set");
         }
+        // 只有真正的新版本才需要对比上一版本快照，计算“本版本消失的 chunk”并稍后撤回；
+        // 同版本重放时 previousChunkIds 为空，不会误撤回当前版本仍存活的 chunk。
         Set<String> previousChunkIds = recordedSnapshot.isPresent() ? Set.of()
                 : versionStore.chunkIdsBefore(metadata.documentId(), metadata.version())
                         .orElse(Set.of());
@@ -169,6 +173,8 @@ public final class IngestService {
             // can fail, so a half-completed call cannot leave a stale answer cacheable.
             knowledgeEpoch.bump();
         }
+        // 新版本已写入索引且 epoch 已提升后才清理旧版本残留 chunk；即使这里失败，缓存也已被失效，
+        // 不会出现“旧价格还能命中缓存”的情况。最后才记录版本快照，保证快照只在索引实际发布后落库。
         for (String chunkId : removedChunkIds) {
             indexWriter.withdraw(chunkId, metadata.version());
         }

@@ -108,6 +108,8 @@ public final class TicketImportService {
                     throw new TicketMappingException("Ticket source returned a null ticket");
                 }
                 RawTicket redacted = redact(ticket);
+                // 提取缓存：指纹一致则复用上次提取结果，不再调用模型；否则重新抽取。
+                // 注意：缓存仅复用“抽取结果”，低置信度过滤、维度/有效期校验与快照发布每次都会重新执行。
                 String fingerprint = fingerprint(redacted);
                 CachedExtraction cached = previousCache.get(ticket.id());
                 CachedExtraction outcome;
@@ -145,6 +147,9 @@ public final class TicketImportService {
             }
         }
 
+        // 去重：同一归一化问题（同一 chunkId）先在本批候选中选出最优（置信度 > 更新时间 > ticketId 字典序），
+        // 再与上次已发布快照比较；若新候选没有优于已发布答案则保留旧答案，避免低质量重答覆盖已验证答案。
+        // 完全从源数据消失的 chunkId 不进入 current，由 publishRows 的快照语义自动撤回。
         Map<String, QaCandidate> previous = publishedSnapshots.getOrDefault(documentId, Map.of());
         TreeMap<String, QaCandidate> current = new TreeMap<>();
         int skippedDuplicate = 0;
@@ -182,6 +187,7 @@ public final class TicketImportService {
             throw new TicketImportException(TicketImportException.ERROR_CODE_MAPPING_FAILED,
                     "Ticket import failed schema validation: " + safeMessage(failure), failure);
         }
+        // 只有快照成功发布后才更新进程内缓存；发布失败时旧缓存保持不动，下次导入可重试。
         publishedSnapshots.put(documentId, Map.copyOf(current));
         extractionCache.put(documentId, Map.copyOf(newCache));
         return new ImportResult(tickets.size(), extracted, skippedLowConfidence, skippedDuplicate,

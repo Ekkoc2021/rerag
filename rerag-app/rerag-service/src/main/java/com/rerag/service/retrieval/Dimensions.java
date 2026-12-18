@@ -32,6 +32,12 @@ public final class Dimensions {
         }
     }
 
+    /**
+     * 校验并标准化一组通用维度。键必须符合 {@link #KEY_PATTERN}；值会去除首尾空白（trim）后要求非空、
+     * 不含控制字符或 NUL，且不超过 {@value #MAX_VALUE_LENGTH} 个 Unicode 码点。
+     * 返回按键字典序排列的不可变 Map：后续的相等比较、缓存键、存库 JSON 与提示词渲染都依赖这一稳定顺序，
+     * 调用方不应再修改或重新排序。
+     */
     public static Map<String, String> of(Map<String, String> raw) {
         Objects.requireNonNull(raw, "dimensions");
         TreeMap<String, String> sorted = new TreeMap<>();

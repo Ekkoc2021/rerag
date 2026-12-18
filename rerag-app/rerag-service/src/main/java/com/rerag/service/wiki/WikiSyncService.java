@@ -144,6 +144,13 @@ public final class WikiSyncService {
         return processLive(page, documentId);
     }
 
+    /**
+     * 处理 Wiki 删除标记。删除采用“水位线”模型：删除标记的版本号 = updatedAt 毫秒值。
+     * 顺序约定：先撤回当前最新版本的所有 chunk（若尚未撤回），再记录空快照并标记该水位线已撤回。
+     * 这样后续任何更新只能使用严格更大的 updatedAt 重新发布；同版本会命中 VERSION_WITHDRAWN，
+     * 旧版本会命中 VERSION_STALE。重复删除同一水位线、或删除从未发布过的页面都幂等跳过。
+     * 注意：withdraw、record、markWithdrawn 不是跨表事务（见类 Javadoc 的限制说明）。
+     */
     private Outcome processDeleted(WikiPage page, String documentId) {
         long markerVersion = positiveVersion(page);
         OptionalLong latest = versionStore.latestVersion(documentId);
@@ -152,11 +159,13 @@ public final class WikiSyncService {
         }
         long latestVersion = latest.getAsLong();
         boolean latestWithdrawn = versionStore.isWithdrawn(documentId, latestVersion);
+        // 已是同一水位线的空快照且标记撤回：重复删除，幂等跳过（不 bump epoch）。
         if (latestVersion == markerVersion && latestWithdrawn
                 && versionStore.chunkIds(documentId, latestVersion)
                         .map(Set::isEmpty).orElse(false)) {
             return Outcome.SKIPPED;
         }
+        // 删除标记比已发布版本还旧：拒绝，避免迟到的删除请求误删更新内容。
         if (markerVersion < latestVersion) {
             throw new IllegalArgumentException("Wiki delete marker for " + page.pageId()
                     + " is older than published version " + latestVersion);
@@ -164,6 +173,7 @@ public final class WikiSyncService {
         if (!latestWithdrawn) {
             ingestService.withdraw(documentId, latestVersion);
         }
+        // 记录空快照 + 标记撤回，建立水位线，阻止 <= markerVersion 的后续发布“复活”该文档。
         versionStore.record(documentId, markerVersion, Set.of());
         versionStore.markWithdrawn(documentId, markerVersion);
         return Outcome.DELETED;

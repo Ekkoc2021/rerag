@@ -55,15 +55,25 @@ public record KnowledgeSpaceSchema(List<String> dimensions, List<String> require
         return Collections.unmodifiableSet(new LinkedHashSet<>(dimensions));
     }
 
+    /**
+     * 查询/文档维度是否全部落在本 schema 声明的键集合内。开放 schema 永远返回 true；
+     * 配置 schema 要求传入的每个键都已在 {@code dimensions} 中声明（不会自动补全或忽略未知键）。
+     */
     public boolean declaresAll(Map<String, String> map) {
         return open || unknownDimensions(map).isEmpty();
     }
 
+    /**
+     * 必填维度是否都已出现在 map 中。这里只检查“键是否存在”，因为 {@link Dimensions#of(Map)}
+     * 已保证所有值非空；开放 schema 没有必填项，永远返回 true。
+     */
     public boolean satisfiesRequired(Map<String, String> map) {
         return open || missingRequired(map).isEmpty();
     }
 
-    /** Sorted dimension keys present in the map but not declared by this schema. */
+    /**
+     * 返回 map 中存在但未被本 schema 声明的键（按字典序）。开放 schema 接受任意合法键，返回空列表。
+     */
     public List<String> unknownDimensions(Map<String, String> map) {
         Objects.requireNonNull(map, "dimensions");
         if (open) {
@@ -79,7 +89,7 @@ public record KnowledgeSpaceSchema(List<String> dimensions, List<String> require
         return List.copyOf(unknown);
     }
 
-    /** Sorted required dimension keys missing from the map. */
+    /** 返回必填维度中未出现在 map 里的键，顺序沿用配置中 requiredDimensions 的声明顺序。 */
     public List<String> missingRequired(Map<String, String> map) {
         Objects.requireNonNull(map, "dimensions");
         if (open) {

@@ -18,9 +18,24 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Converts internal failures into the stable public error envelope. Validation details are kept
- * because the caller can fix them; backend, transport and unexpected failures are reduced to a
- * generic message so no internal detail leaks.
+ * Converts internal failures into the stable public error envelope {@link ApiErrorResponse}
+ * ({@code code}, {@code message}, optional {@code traceId} echoed from {@code X-Trace-Id}).
+ *
+ * <p>稳定错误映射（对外契约，测试会固定这些状态码/错误码）：
+ * <ul>
+ *   <li>400 {@code REQUEST_INVALID}/字段错误：参数校验失败、非法字段、请求体不可解析、持久化输入校验；
+ *       这些信息帮助调用方修正请求，因此保留原因；</li>
+ *   <li>403：用户身份缺失/无授权（不区分“空间不存在”与“无权限”，避免信息泄露）；</li>
+ *   <li>404：文档/轨迹不存在，或当前身份不可见的文档统一返回 404；</li>
+ *   <li>409：版本冲突/过期/已撤回（IngestException 对应码）、删除最新版本但仍有历史版本、跨空间冲突；</li>
+ *   <li>413：文档/PDF 超过大小限制；</li>
+ *   <li>503：解析服务、推理模型、检索后端、目录服务不可用或文档 API 依赖缺失；</li>
+ *   <li>500：未知异常；框架自身抛出的 {@link ErrorResponse} 保留其 HTTP 语义（如 404/415）。</li>
+ * </ul>
+ *
+ * <p>脱敏规则：除上述可操作校验信息外，后端/传输/未知异常一律改写为固定的通用文案，不把内部
+ * 异常消息、堆栈、解析服务原始错误体或模型/ES 地址泄漏给调用方。解析服务 4xx 的原始响应体也被
+ * 丢弃（413 用固定文案，其他 4xx 统一 400），只有可重试状态（429/5xx）才落到 503。
  */
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -70,6 +85,8 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PersistenceValidationException.class)
     public ResponseEntity<ApiErrorResponse> handlePersistenceValidation(
             PersistenceValidationException failure, HttpServletRequest request) {
+        // 持久化层输入校验失败对调用方等同 400 非法上传请求；不直接透传底层异常消息，
+        // 统一使用 InvalidIngestionRequestException 的稳定错误码与文案。
         InvalidIngestionRequestException mapped = new InvalidIngestionRequestException();
         return error(HttpStatus.BAD_REQUEST, mapped.getCode(), mapped.getMessage(), request);
     }
@@ -142,6 +159,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(IngestException.class)
     public ResponseEntity<ApiErrorResponse> handleIngestFailure(IngestException failure,
                                                                 HttpServletRequest request) {
+        // 版本冲突/过期/已撤回都是“版本状态冲突” → 409；快照不存在 → 404；其他未知 Ingest 错误脱敏为 500。
         HttpStatus status = switch (failure.getCode()) {
             case IngestException.ERROR_CODE_VERSION_CONFLICT,
                  IngestException.ERROR_CODE_VERSION_STALE,

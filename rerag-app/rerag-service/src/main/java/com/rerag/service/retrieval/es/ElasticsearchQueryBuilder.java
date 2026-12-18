@@ -109,6 +109,8 @@ final class ElasticsearchQueryBuilder {
         filters.add(terms("knowledgeSpace", query.grantedSpaces().stream()
                 .sorted(Comparator.naturalOrder()).toList()));
         filters.add(term("withdrawn", false));
+        // 半开有效期 [validFrom, validUntil)：起点用 lte（含边界），终点用 gt（不含边界）。
+        // 每个边界单独成组，是为了让“字段缺失（无界）”也能通过，见 validityGroup。
         filters.add(validityGroup("validFrom", "lte", asOf));
         filters.add(validityGroup("validUntil", "gt", asOf));
         return filters;
@@ -187,6 +189,8 @@ final class ElasticsearchQueryBuilder {
         properties.putObject("documentVersion").put("type", "long");
         properties.putObject("sourceAnchor").put("type", "keyword");
         properties.putObject("text").put("type", "text");
+        // dimensions 使用 flattened 而不是固定字段：键名由各知识空间 schema 动态声明，无法在建模时穷举。
+        // flattened 允许写入任意字符串键，并支持查询时按 "dimensions.<key>" 做精确 term 过滤。
         properties.putObject("dimensions").put("type", "flattened");
         properties.putObject("validFrom").put("type", "date_nanos")
                 .put("format", "strict_date_optional_time_nanos");
@@ -223,10 +227,18 @@ final class ElasticsearchQueryBuilder {
         return node;
     }
 
+    /**
+     * 构造单个有效期边界的 OR 组：{@code range(field op asOf)} 或者 {@code must_not exists(field)}。
+     *
+     * <p>文档缺少 validFrom/validUntil 表示该方向无界，但 ES 的 range 查询不会匹配“字段不存在”的文档；
+     * 若只用 range，会把没有设置有效期的证据错误地过滤掉。因此这里用 minimum_should_match=1 的两个分支：
+     * 有界且满足比较，或者该字段压根不存在。must_not exists 在外层 filter 布尔上下文中依然按 AND 生效。
+     */
     private static ObjectNode validityGroup(String field, String operator, String asOfIso) {
         ObjectNode range = NODES.objectNode();
         range.putObject("range").putObject(field).put(operator, asOfIso);
 
+        // 字段不存在：无边界，总是视为满足该方向的有效期约束。
         ObjectNode missing = NODES.objectNode();
         ArrayNode mustNot = missing.putObject("bool").putArray("must_not");
         mustNot.addObject().putObject("exists").put("field", field);

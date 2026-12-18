@@ -82,6 +82,7 @@ public class JdbcTraceStore implements TraceStore {
                     () -> traceMapper.updateTrace(entity),
                     () -> traceMapper.insert(entity));
         }
+        // 保留策略：save 后在同一事务中按 created_at、trace_id 排序删除超出 maxRows 的最旧行。
         traceMapper.deleteBeyondRetention(maxRows);
     }
 

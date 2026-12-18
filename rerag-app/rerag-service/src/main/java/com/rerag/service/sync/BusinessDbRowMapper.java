@@ -82,6 +82,12 @@ public final class BusinessDbRowMapper {
         return new IndexedChunk(hit, metadata.knowledgeSpace());
     }
 
+    /**
+     * 读取“业务维度键 -> 行内列名”的配置，把该行映射成通用维度 Map。
+     * 配置中的每个维度列都必填（缺失/为 null/空白都会让整行失败），因为缺少适用范围的行无法安全参与检索；
+     * 映射对列名大小写不敏感，键和值再交给 {@link Dimensions#of(Map)} 做键名、去空白、长度校验。
+     * 若配置了多个不同维度键指向同一列，各自独立取值并按维度键稳定排序。
+     */
     private static Map<String, String> rowDimensions(BusinessDbSourceConfig source,
                                                      RowAccessor accessor,
                                                      String primaryKeyText) {

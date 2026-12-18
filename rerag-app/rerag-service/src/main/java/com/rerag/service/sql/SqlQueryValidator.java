@@ -91,6 +91,20 @@ public final class SqlQueryValidator {
         }
     }
 
+    /**
+     * 对管理员配置的自定义 {@code selectSql} 做保守的线性扫描校验（不解析 SQL 语法树）：
+     * <ul>
+     *   <li>跳过单引号字符串字面量与双引号标识符（支持 {@code ''}/{@code ""} 转义），其中的分号、
+     *       注释符和关键字不会被误判；</li>
+     *   <li>在引号之外：遇到 {@code ;} 直接拒绝（只允许单条语句）；遇到 {@code --} 或 {@code /*}
+     *       直接拒绝（禁止注释，避免“注释掉过滤条件”绕过）；</li>
+     *   <li>首个词必须是 {@code SELECT}（因此 {@code WITH ... SELECT} CTE 暂不支持），之后任何
+     *       {@link #FORBIDDEN_SQL_WORDS} 中的关键字（INSERT/UPDATE/DELETE/INTO/SET 等）都会被拒绝。</li>
+     * </ul>
+     * 局限（因此必须配合只读数据库账号与绑定参数使用）：这是基于词法扫描的防御纵深，不是完整 SQL
+     * 解析器；不识别 PostgreSQL 美元符引用（{@code $$...$$}），不分析函数调用的副作用，也不防注入
+     * （那是绑定参数的职责）。拒绝可能产生误报（例如列名恰好是保留字），但宁可拒绝也不放宽。
+     */
     public static void validateSelectSql(String sql) {
         int length = sql.length();
         int index = 0;

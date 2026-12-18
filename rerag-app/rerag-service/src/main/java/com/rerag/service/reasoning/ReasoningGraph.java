@@ -134,6 +134,18 @@ public final class ReasoningGraph {
         return Map.copyOf(initial);
     }
 
+    /**
+     * Reflection 之后的确定性路由，按优先级依次判断：
+     * <ol>
+     *   <li>评估器契约违规（REFLECTION_UNAVAILABLE）→ 直接 finalize 拒答，不再重试或生成；</li>
+     *   <li>没有任何 Unanswerable/Conflict，且至少有一个 Gap，且未超过 {@link #MAX_RETRIEVAL_ROUNDS}
+     *       → 回到 plan 进入下一轮补查（注意：轮次 ROUND 在 RetrieveNode 中递增，因此最多执行
+     *       MAX_RETRIEVAL_ROUNDS 次检索）；</li>
+     *   <li>存在阻止项（Unanswerable/Conflict）或没有 Gap → 不再补查；若
+     *       {@link AnswerEligibility#ready} 通过则进入 generate，否则 finalize 拒答。</li>
+     * </ol>
+     * 这里只决定下一步路由，不修改任何 state；最终结果仍由 {@link FinalizeNode} 统一构造。
+     */
     static String routeAfterReflection(OverAllState state) {
         if (state.value(ReasoningStateKeys.REFLECTION_UNAVAILABLE, false)) {
             return "finalize";

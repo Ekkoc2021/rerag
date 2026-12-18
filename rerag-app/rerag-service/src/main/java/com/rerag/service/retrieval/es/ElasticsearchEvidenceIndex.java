@@ -483,6 +483,16 @@ public final class ElasticsearchEvidenceIndex
         return checkBulkResponse(client.parseJson(response.body(), "bulk write"));
     }
 
+    /**
+     * 解析 {@code /_bulk} 的逐项结果，区分两类失败：
+     * <ul>
+     *   <li>非版本冲突的失败（如 4xx/5xx）：bulk 不是事务性的，部分项可能已经写入，因此立即抛出
+     *       {@link RetrievalUnavailableException}，由调用方感知“可能部分生效”；</li>
+     *   <li>纯版本冲突（409 / version_conflict_engine_exception）：返回 false，让上层重新 mget、
+     *       重新规划并重试，直到 {@code MAX_WRITE_ATTEMPTS} 耗尽。</li>
+     * </ul>
+     * 若 {@code errors=true} 但 items 中找不到任何具体失败项，则作为未知部分失败处理（保守失败）。
+     */
     private static boolean checkBulkResponse(JsonNode response) {
         boolean errors = response.path("errors").asBoolean(false);
         JsonNode items = response.get("items");

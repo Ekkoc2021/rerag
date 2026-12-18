@@ -15,6 +15,12 @@ import java.util.Map;
  * and plain text) or {@code contentBase64} (PDF) must be supplied; the parser and ingestion layers
  * enforce content limits and supported extensions. Generic {@code dimensions} are validated against
  * the target knowledge-space schema.
+ *
+ * <p>字段语义（中文说明）：{@code documentId} + 正整数 {@code version} 唯一标识一个文档版本；
+ * {@code filename} 的扩展名决定走文本还是 PDF 解析路径；{@code content}/{@code contentBase64} 二选一；
+ * {@code validFrom}/{@code validUntil} 为可选的半开有效期（带时区 ISO-8601，左闭右开）；
+ * {@code trustLevel} 缺省为 OFFICIAL；{@code knowledgeSpace} 仅用于和路径中的知识空间做一致性校验；
+ * {@code dimensions} 为通用维度 Map，会按目标知识空间 schema 校验未知键与必填键。
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DocumentUploadRequest(

@@ -292,6 +292,11 @@
    * - Every request sends X-User-Id only when the identity field is non-empty.
    */
 
+  /*
+   * 一、页面状态与通用工具
+   * - SESSION_KEY 把用户输入的 X-User-Id 暂存在 sessionStorage，刷新后回填；存储不可用时静默降级。
+   * - 本页只是开发调试工具：不带登录认证，所有请求都依赖手填的 X-User-Id 由服务端映射授权空间。
+   */
   var SESSION_KEY = "rerag.debug.userId";
   var CITATION_TEXT_LIMIT = 240;
 
@@ -328,6 +333,10 @@
     return byId(id).value.trim();
   }
 
+  /*
+   * 解析页面上的“通用维度”文本框：留空返回 null（请求中不带 dimensions 字段，表示不附加维度条件）；
+   * 否则必须是 JSON 对象且值全部为字符串，与服务端 Map<String,String> 的通用维度契约一致。
+   */
   function parseDimensionsField(id) {
     var raw = trimmedValue(id);
     if (!raw) {
@@ -442,6 +451,12 @@
     container.appendChild(card);
   }
 
+  /*
+   * 二、统一 API 调用与错误/成功结果渲染
+   * - callApi 负责拼 X-User-Id、JSON body、捕获网络异常，并把成功/失败都归一成 result 对象；
+   *   业务层只用 response.ok 判断成败，错误统一交给 renderError 展示 code/message/traceId。
+   * - renderSuccessBody 防御“2xx 但响应体不是 JSON 对象”的情况，避免页面脚本抛错卡死。
+   */
   async function callApi(method, url, body) {
     var headers = {};
     var userId = currentUserId();
@@ -518,6 +533,7 @@
     renderFn(response.body);
   }
 
+  /* 三、各业务结果的卡片渲染：只读展示字段 + 引用列表 + 可折叠原始 JSON，所有文本用 textContent。 */
   function renderAnswer(container, data) {
     data = data && typeof data === "object" ? data : {};
     var card = document.createElement("div");
@@ -603,6 +619,7 @@
     appendRawJson(container, data);
   }
 
+  /* PDF 上传辅助：文件选择器读取为 data URL 后截掉前缀，得到 contentBase64。 */
   function readFileAsBase64(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
@@ -634,6 +651,10 @@
     });
   }
 
+  /*
+   * 四、问答表单：POST /api/v1/answers
+   * 组装 {question, dimensions?, asOf?} → 成功渲染 outcome/answer/引用/raw JSON；失败渲染统一错误卡片。
+   */
   function wireAnswerForm() {
     var form = byId("answerForm");
     var button = byId("answerSubmit");
@@ -662,6 +683,7 @@
     }));
   }
 
+  /* 五、轨迹查询表单：GET /api/v1/traces/{traceId}（只能查询与当前 X-User-Id 匹配的轨迹）。 */
   function wireTraceForm() {
     var form = byId("traceForm");
     var button = byId("traceSubmit");
@@ -683,6 +705,11 @@
     }));
   }
 
+  /*
+   * 六、PDF 文件选择与上传表单：POST /api/v1/knowledge-bases/{knowledgeBaseId}/documents
+   * - 选 PDF 时自动回填文件名并要求 .pdf 扩展名，提交时用 contentBase64 发送；否则用文本框 content 发送文本。
+   * - 成功/失败后都通过 withBusy 恢复按钮状态；documentId + version 唯一标识一次发布。
+   */
   function wirePdfPicker() {
     var pdfInput = byId("pdfFile");
     var result = byId("uploadResult");
@@ -781,6 +808,10 @@
     }));
   }
 
+  /*
+   * 七、文档撤回表单：DELETE /api/v1/documents/{documentId}?version=N
+   * - version 留空表示删除整个文档（所有版本）；填版本号则只撤回该版本（最新版本仍有历史版本时服务端返回 409）。
+   */
   function wireDeleteForm() {
     var form = byId("deleteForm");
     var button = byId("deleteSubmit");
@@ -812,6 +843,7 @@
     }));
   }
 
+  /* 页面初始化：回填已保存身份并绑定四个功能区的事件处理。 */
   ensureUserId();
   wireAnswerForm();
   wireTraceForm();
