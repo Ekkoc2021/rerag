@@ -64,11 +64,16 @@ import org.springframework.web.context.WebApplicationContext;
         "rerag.identity.users.bob=retail",
         "rerag.identity.users.carol=travel,city-guide",
         "rerag.identity.users.dave=general",
+        "rerag.identity.users.erin=open",
         "rerag.knowledge-spaces.spaces.travel.dimensions=city,employeeLevel,expenseType",
         "rerag.knowledge-spaces.spaces.travel.required-dimensions=city,employeeLevel",
         "rerag.knowledge-spaces.spaces.city-guide.dimensions=city",
         "rerag.knowledge-spaces.spaces.city-guide.required-dimensions=city",
-        "rerag.knowledge-spaces.spaces.general.dimensions=topic"
+        "rerag.knowledge-spaces.spaces.general.dimensions=topic",
+        "rerag.knowledge-spaces.spaces.retail.dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.retail.required-dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.private.dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.private.required-dimensions=product,region,channel"
 })
 @Import(DimensionScopeApiIntegrationTest.FixedClockConfig.class)
 class DimensionScopeApiIntegrationTest {
@@ -185,7 +190,38 @@ class DimensionScopeApiIntegrationTest {
                 {"question":"A 套餐多少钱？","dimensions":{}}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("productCode")));
+                .andExpect(jsonPath("$.message").value(containsString("product")));
+    }
+
+    @Test
+    void unconfiguredOpenSpaceAcceptsArbitraryAndEmptyDimensions() throws Exception {
+        upload("erin", "open", document("open-doc", "policy.md",
+                "base:开放空间制度年假为 10 天", 1L,
+                Map.of("topic", "leave", "team", "hr")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.documentId").value("open-doc"));
+
+        document("erin", "open-doc")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dimensions.topic").value("leave"))
+                .andExpect(jsonPath("$.dimensions.team").value("hr"));
+
+        scriptModel(planJson(), sufficient("e1"),
+                answerJson("开放空间制度年假为 10 天 [e1]。", "e1"),
+                planJson(), sufficient("e1"),
+                answerJson("开放空间制度年假为 10 天 [e1]。", "e1"));
+        answer("erin", """
+                {"question":"开放空间年假有几天？",
+                 "dimensions":{"topic":"leave","team":"hr"}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.citations.length()").value(1));
+        answer("erin", """
+                {"question":"开放空间年假有几天？"}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"));
     }
 
     @Test
@@ -205,9 +241,8 @@ class DimensionScopeApiIntegrationTest {
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
                 .andExpect(jsonPath("$.message").value(containsString("employeeLevel")));
 
-        answer("alice", """
-                {"question":"A 套餐多少钱？","productCode":"B","region":"GE","channel":"shop",
-                 "dimensions":{"product":"A","region":"GE","channel":"shop"}}
+        answer("bob", """
+                {"question":"A 套餐多少钱？","productCode":"B","region":"GE","channel":"shop"}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
@@ -285,23 +320,23 @@ class DimensionScopeApiIntegrationTest {
     }
 
     @Test
-    void legacySpaceStillRejectsMissingLegacyDimensionsOnBothApis() throws Exception {
+    void configuredRetailSpaceRejectsMissingDimensionsOnBothApis() throws Exception {
         answer("bob", """
                 {"question":"A 套餐多少钱？","dimensions":{"region":"GE","channel":"shop"}}
                 """)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("productCode")));
+                .andExpect(jsonPath("$.message").value(containsString("product")));
 
-        upload("bob", "retail", document("legacy-missing", "tariff.md",
+        upload("bob", "retail", document("missing-dim", "tariff.md",
                 "base:30 GEL", 1L, Map.of("region", "GE", "channel", "shop")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("productCode")));
+                .andExpect(jsonPath("$.message").value(containsString("product")));
 
-        upload("bob", "retail", document("legacy-ok", "tariff.md",
+        upload("bob", "retail", document("configured-ok", "tariff.md",
                 "base:30 GEL", 1L,
                 Map.of("product", "A", "region", "GE", "channel", "shop")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.documentId").value("legacy-ok"));
+                .andExpect(jsonPath("$.documentId").value("configured-ok"));
     }
 
     private Map<String, Object> document(String documentId, String filename, String content,

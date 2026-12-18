@@ -1000,7 +1000,9 @@ class AnswerVerifierTest {
     @Test
     void numbersInNonTextEvidenceFieldsDoNotValidate() {
         EvidenceHit metadataOnly = new EvidenceHit("field-only", 1, "catalog/A#30-GEL",
-                "营业厅资费说明", "A", "GE", "shop", AS_OF, TOMORROW, TrustLevel.OFFICIAL);
+                "营业厅资费说明",
+                java.util.Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, TOMORROW, TrustLevel.OFFICIAL);
         String answer = "营业厅价格为 30 GEL [e1]。";
 
         AnswerVerifier.Verification verification =

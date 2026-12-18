@@ -84,12 +84,14 @@ class GenericSpaceIngestTest {
         DocumentMetadata sentinel = new DocumentMetadata("tariff-doc", 1, "retail",
                 TrustLevel.OFFICIAL, Map.of(), null, null);
         IndexedChunk row = new IndexedChunk(new EvidenceHit("tariff-doc:row", 1, "row:1",
-                "30 GEL", "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "retail");
+                "30 GEL", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail");
 
         service.publishRows(sentinel, List.of(row));
 
         assertThat(index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "月费多少？", "A", "GE", "shop", AS_OF, 10), Set.of("retail"))))
+                "月费多少？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, 10), Set.of("retail"))))
                 .containsExactly(row.hit());
     }
 
@@ -98,7 +100,8 @@ class GenericSpaceIngestTest {
         int[] parserCalls = {0};
         IngestService service = service(travelRegistry(), parserCalls);
         DocumentMetadata legacyMetadata = new DocumentMetadata("legacy-doc", 1, "travel",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+                TrustLevel.OFFICIAL, Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null);
 
         assertThatThrownBy(() -> service.ingest(legacyMetadata, "page.md", "# 内容"))
                 .isInstanceOf(IngestValidationException.class);
@@ -107,10 +110,33 @@ class GenericSpaceIngestTest {
         DocumentMetadata sentinel = new DocumentMetadata("legacy-rows", 1, "travel",
                 TrustLevel.OFFICIAL, Map.of(), null, null);
         IndexedChunk legacyRow = new IndexedChunk(new EvidenceHit("legacy-rows:r1", 1, "row:1",
-                "内容", "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "travel");
+                "内容", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "travel");
         assertThatThrownBy(() -> service.publishRows(sentinel, List.of(legacyRow)))
                 .isInstanceOf(IngestValidationException.class);
         assertThat(store.latestVersion("legacy-rows")).isEmpty();
+    }
+
+    @Test
+    void emptySnapshotsStillValidateMetadataDimensionsAgainstTheSchema() {
+        IngestService service = service(travelRegistry(), new int[1]);
+        DocumentMetadata unknown = new DocumentMetadata("empty-doc", 1, "travel",
+                TrustLevel.OFFICIAL, Map.of("unknown", "x"), null, null);
+        DocumentMetadata missingRequired = new DocumentMetadata("empty-doc", 1, "travel",
+                TrustLevel.OFFICIAL, Map.of("city", "Tbilisi"), null, null);
+
+        assertThatThrownBy(() -> service.publishRows(unknown, List.of()))
+                .isInstanceOf(IngestValidationException.class)
+                .hasMessageContaining("unknown");
+        assertThatThrownBy(() -> service.publishRows(missingRequired, List.of()))
+                .isInstanceOf(IngestValidationException.class)
+                .hasMessageContaining("employeeLevel");
+        assertThat(store.latestVersion("empty-doc")).isEmpty();
+
+        DocumentMetadata sentinel = new DocumentMetadata("empty-doc", 1, "travel",
+                TrustLevel.OFFICIAL, Map.of(), null, null);
+        service.publishRows(sentinel, List.of());
+        assertThat(store.latestVersion("empty-doc")).hasValue(1);
     }
 
     private List<EvidenceHit> search(KnowledgeSpaceSchemaRegistry registry) {

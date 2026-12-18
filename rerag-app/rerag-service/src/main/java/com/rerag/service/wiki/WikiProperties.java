@@ -1,8 +1,10 @@
 package com.rerag.service.wiki;
 
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.TrustLevel;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -26,20 +28,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * and the literal {@code includeDeleted=false} is flipped to {@code includeDeleted=true} when true
  * is requested.
  *
- * <p>{@code knowledgeSpace}, {@code region} and {@code channel} are required source defaults;
- * {@code productCode} is optional because individual pages may provide it, though ingestion
- * currently rejects any live page without a product code. {@code documentIdPrefix} defaults to
- * {@code wiki}; a page becomes {@code <prefix>-<pageId>}. {@code failOnPageError} defaults to
- * {@code false} (collect per-page errors and continue); when true the first failing page aborts
- * the batch while preserving earlier committed page progress.
+ * <p>{@code knowledgeSpace} is a required source default; {@code dimensions} are optional source
+ * default dimensions that live pages may override per key. Schema validation happens during
+ * ingestion for the target knowledge space. {@code documentIdPrefix} defaults to {@code wiki}; a
+ * page becomes {@code <prefix>-<pageId>}. {@code failOnPageError} defaults to {@code false}
+ * (collect per-page errors and continue); when true the first failing page aborts the batch while
+ * preserving earlier committed page progress.
  */
 @ConfigurationProperties(prefix = "rerag.wiki")
 public record WikiProperties(String baseUrl, String token, String tokenHeader,
                              String tokenPrefix, String listPath, String knowledgeSpace,
-                             String productCode, String region, String channel,
-                             TrustLevel trustLevelDefault, String documentIdPrefix,
-                             Duration connectTimeout, Duration readTimeout,
-                             boolean failOnPageError) {
+                             Map<String, String> dimensions, TrustLevel trustLevelDefault,
+                             String documentIdPrefix, Duration connectTimeout,
+                             Duration readTimeout, boolean failOnPageError) {
 
     public static final String DEFAULT_LIST_PATH =
             "/api/pages?updatedSince={since}&includeDeleted=true";
@@ -62,9 +63,7 @@ public record WikiProperties(String baseUrl, String token, String tokenHeader,
                 ? DEFAULT_TOKEN_PREFIX : requireNoControl(tokenPrefix, "tokenPrefix");
         listPath = listPath == null ? DEFAULT_LIST_PATH : requireListPath(listPath);
         knowledgeSpace = requireResourceId(knowledgeSpace, "knowledgeSpace");
-        productCode = optionalText(productCode, "productCode");
-        region = requireText(region, "region").strip();
-        channel = requireText(channel, "channel").strip();
+        dimensions = dimensions == null ? Map.of() : Dimensions.of(dimensions);
         trustLevelDefault = trustLevelDefault == null ? TrustLevel.OFFICIAL : trustLevelDefault;
         documentIdPrefix = documentIdPrefix == null
                 ? DEFAULT_DOCUMENT_ID_PREFIX : requireResourceId(documentIdPrefix, "documentIdPrefix");
@@ -82,9 +81,7 @@ public record WikiProperties(String baseUrl, String token, String tokenHeader,
                 + ", tokenPrefix=" + tokenPrefix
                 + ", listPath=" + listPath
                 + ", knowledgeSpace=" + knowledgeSpace
-                + ", productCode=" + productCode
-                + ", region=" + region
-                + ", channel=" + channel
+                + ", dimensions=" + dimensions
                 + ", trustLevelDefault=" + trustLevelDefault
                 + ", documentIdPrefix=" + documentIdPrefix
                 + ", connectTimeout=" + connectTimeout
@@ -181,13 +178,6 @@ public record WikiProperties(String baseUrl, String token, String tokenHeader,
                     name + " must match [A-Za-z0-9_-]{1,64}: " + value);
         }
         return stripped;
-    }
-
-    private static String optionalText(String value, String name) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return requireText(value, name).strip();
     }
 
     private static String requireText(String value, String name) {

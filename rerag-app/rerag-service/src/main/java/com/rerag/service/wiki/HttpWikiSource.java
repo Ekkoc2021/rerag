@@ -15,8 +15,11 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -42,9 +45,7 @@ import java.util.Set;
  *   "updatedAt": "2026-01-02T03:04:05Z",
  *   "deleted": false,
  *   "space": "retail",
- *   "productCode": "A",
- *   "region": "GE",
- *   "channel": "shop",
+ *   "dimensions": {"plan": "A", "market": "GE"},
  *   "validFrom": "2026-01-01T00:00:00Z",
  *   "validUntil": "2027-01-01T00:00:00Z",
  *   "trustLevel": "OFFICIAL"
@@ -180,14 +181,12 @@ public final class HttpWikiSource implements WikiSource {
             Instant updatedAt = requiredInstant(entry, "updatedAt");
             boolean deleted = optionalBoolean(entry, "deleted", false);
             String space = optionalText(entry, "space");
-            String productCode = optionalText(entry, "productCode");
-            String region = optionalText(entry, "region");
-            String channel = optionalText(entry, "channel");
+            Map<String, String> dimensions = optionalDimensions(entry);
             Instant validFrom = optionalInstant(entry, "validFrom");
             Instant validUntil = optionalInstant(entry, "validUntil");
             TrustLevel trustLevel = optionalTrustLevel(entry);
-            return new WikiPage(id, title, content, updatedAt, deleted, space, productCode,
-                    region, channel, validFrom, validUntil, trustLevel);
+            return new WikiPage(id, title, content, updatedAt, deleted, space, dimensions,
+                    validFrom, validUntil, trustLevel);
         } catch (IllegalArgumentException failure) {
             throw responseError("Wiki response entry " + index + " is malformed: "
                     + redact(failure.getMessage()));
@@ -228,6 +227,27 @@ public final class HttpWikiSource implements WikiSource {
             throw new IllegalArgumentException(field + " must be a string");
         }
         return node.asText();
+    }
+
+    private static Map<String, String> optionalDimensions(JsonNode entry) {
+        JsonNode node = entry.get("dimensions");
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isObject()) {
+            throw new IllegalArgumentException("dimensions must be an object of strings");
+        }
+        Map<String, String> dimensions = new LinkedHashMap<>();
+        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            if (!field.getValue().isTextual()) {
+                throw new IllegalArgumentException(
+                        "dimensions." + field.getKey() + " must be a string");
+            }
+            dimensions.put(field.getKey(), field.getValue().asText());
+        }
+        return dimensions;
     }
 
     private static boolean optionalBoolean(JsonNode entry, String field, boolean fallback) {

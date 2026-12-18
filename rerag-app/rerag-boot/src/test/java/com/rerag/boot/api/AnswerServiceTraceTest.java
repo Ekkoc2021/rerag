@@ -34,6 +34,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -49,8 +50,8 @@ class AnswerServiceTraceTest {
     private static final AnswerCacheProperties CACHE_PROPERTIES =
             new AnswerCacheProperties(Duration.ofHours(1), "pipeline-v1");
     private static final EvidenceHit HIT = new EvidenceHit("chunk-1", 1, "anchor#1", "30 GEL",
-            "A", "GE", "shop", NOW.minusSeconds(3600), NOW.plusSeconds(3600),
-            TrustLevel.OFFICIAL);
+            Map.of("product", "A", "region", "GE", "channel", "shop"),
+            NOW.minusSeconds(3600), NOW.plusSeconds(3600), TrustLevel.OFFICIAL);
     private static final UserGrantResolver RESOLVER = userId -> Optional.of(Set.of("retail"));
 
     private final ReasoningGraph graph = mock(ReasoningGraph.class);
@@ -75,9 +76,8 @@ class AnswerServiceTraceTest {
         assertThat(trace.userId()).isEqualTo("alice");
         assertThat(trace.knowledgeSpaces()).containsExactly("retail");
         assertThat(trace.question()).isEqualTo("价格？");
-        assertThat(trace.productCode()).isEqualTo("A");
-        assertThat(trace.region()).isEqualTo("GE");
-        assertThat(trace.channel()).isEqualTo("shop");
+        assertThat(trace.dimensions()).containsEntry("product", "A")
+                .containsEntry("region", "GE").containsEntry("channel", "shop");
         assertThat(trace.asOf()).isEqualTo(NOW);
         assertThat(trace.outcome()).isEqualTo("ANSWER_READY");
         assertThat(trace.refusalReason()).isNull();
@@ -304,7 +304,8 @@ class AnswerServiceTraceTest {
     }
 
     private static AnswerRequest request(String question) {
-        return new AnswerRequest(question, "A", "GE", "shop", null);
+        return new AnswerRequest(question,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null);
     }
 
     /** Fails every meter lookup so the fail-open boundary is exercised. */

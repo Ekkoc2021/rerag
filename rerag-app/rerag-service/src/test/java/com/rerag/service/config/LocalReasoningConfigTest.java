@@ -19,6 +19,7 @@ import com.rerag.service.retrieval.RetrievalSourceAware;
 import com.rerag.service.retrieval.TrustLevel;
 import com.rerag.service.retrieval.UpsertOutcome;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -72,7 +73,9 @@ class LocalReasoningConfigTest {
                 .run(context -> {
                     IngestService ingestService = context.getBean(IngestService.class);
                     DocumentMetadata metadata = new DocumentMetadata("doc-7", 1, "retail",
-                            TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+                            TrustLevel.OFFICIAL,
+                            Map.of("product", "A", "region", "GE", "channel", "shop"),
+                            null, null);
 
                     assertThatThrownBy(() -> ingestService.ingest(metadata, "manual.md", "正文"))
                             .isInstanceOf(ParserClientException.class)

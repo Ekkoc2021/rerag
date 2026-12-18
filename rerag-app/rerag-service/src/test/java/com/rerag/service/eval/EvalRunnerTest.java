@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class EvalRunnerTest {
@@ -93,16 +94,16 @@ class EvalRunnerTest {
         String json = """
                 [
                   {"id":"wrong-keyword","category":"TARIFF","question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["30 GEL","含 10GB"],"expectedCitationDocumentId":"tariff-doc"},
                   {"id":"model-failure","category":"ERROR_CODE","question":"触发模型异常",
-                   "productCode":"A","region":"GE","channel":"web","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"web"},"asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["余额不足"],"expectedCitationDocumentId":"error-code-doc"},
                   {"id":"citation-mismatch","category":"ELIGIBILITY","question":"办理 A 套餐需要什么条件？",
-                   "productCode":"A","region":"GE","channel":"app","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"app"},"asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["实名登记"],"expectedCitationDocumentId":"other-doc"},
                   {"id":"degraded-rule","category":"BUSINESS_RULE","question":"A 套餐什么时候生效？",
-                   "productCode":"A","region":"GE","channel":"hotline","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"hotline"},"asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["次日生效"],"expectedCitationDocumentId":"rule-doc"}
                 ]
                 """;
@@ -181,10 +182,10 @@ class EvalRunnerTest {
         String json = """
                 [
                   {"id":"wrong-reason","category":"BUSINESS_RULE","question":"我要投诉并索赔合同损失",
-                   "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                    "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"},
                   {"id":"any-refusal","category":"BUSINESS_RULE","question":"我要投诉",
-                   "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                    "shouldRefuse":true}
                 ]
                 """;
@@ -212,10 +213,10 @@ class EvalRunnerTest {
         String json = """
                 [
                   {"id":"fixed-grants","category":"TARIFF","question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                    "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"},
                   {"id":"case-grants","category":"TARIFF","question":"A 套餐月费是多少？",
-                   "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                    "grantedSpaces":["case-space"],
                    "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"}
                 ]
@@ -239,16 +240,18 @@ class EvalRunnerTest {
         assertThat(report.overall().refusalAccuracy()).isCloseTo(1.0, within(EPSILON));
         assertThat(seenScopes).hasSize(2);
         assertThat(seenScopes.get(0)).isEqualTo(
-                new RequestScope("A", "GE", "shop", AS_OF, Set.of("retail")));
+                new RequestScope(Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        AS_OF, Set.of("retail")));
         assertThat(seenScopes.get(1)).isEqualTo(
-                new RequestScope("A", "GE", "shop", AS_OF, Set.of("case-space")));
+                new RequestScope(Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        AS_OF, Set.of("case-space")));
     }
 
     @Test
     void acceptsACustomRequestScopeProvider() {
         String json = """
                 [{"id":"provided","category":"TARIFF","question":"A 套餐在营业厅办理多少钱？",
-                  "productCode":"B","region":"GE","channel":"web","asOf":"2026-06-01T00:00:00Z",
+                  "dimensions":{"product":"B","region":"GE","channel":"web"},"asOf":"2026-06-01T00:00:00Z",
                   "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"}]
                 """;
         List<String> providerCalls = new ArrayList<>();
@@ -265,15 +268,16 @@ class EvalRunnerTest {
                 });
         EvalRunner runner = new EvalRunner(graph, evalCase -> {
             providerCalls.add(evalCase.id());
-            return new RequestScope(evalCase.productCode(), evalCase.region(),
-                    evalCase.channel(), evalCase.asOf(), Set.of("provided"));
+            return new RequestScope(evalCase.dimensions(), evalCase.asOf(),
+                    Set.of("provided"));
         });
 
         runner.run(EvalDataset.fromJson(json));
 
         assertThat(providerCalls).containsExactly("provided");
         assertThat(seenScopes).containsExactly(
-                new RequestScope("B", "GE", "web", AS_OF, Set.of("provided")));
+                new RequestScope(Map.of("product", "B", "region", "GE", "channel", "web"),
+                        AS_OF, Set.of("provided")));
     }
 
     @Test
@@ -281,7 +285,7 @@ class EvalRunnerTest {
         String json = """
                 [{"id":"escalated-answer-case","category":"BUSINESS_RULE",
                   "question":"我要投诉并索赔合同损失",
-                  "productCode":"A","region":"GE","channel":"shop","asOf":"2026-06-01T00:00:00Z",
+                  "dimensions":{"product":"A","region":"GE","channel":"shop"},"asOf":"2026-06-01T00:00:00Z",
                   "expectedKeywords":["次日生效"],"expectedCitationDocumentId":"rule-doc"}]
                 """;
         EvalRunner runner = new EvalRunner(new ReasoningGraph((question, scope, supplemental) -> {
@@ -312,7 +316,7 @@ class EvalRunnerTest {
     void expectedRefusalThatErrorsIsIncorrectAndMissingCitationExpectationMatches() {
         String json = """
                 [{"id":"refusal-error","category":"ERROR_CODE","question":"触发模型异常",
-                  "productCode":"A","region":"GE","channel":"web","asOf":"2026-06-01T00:00:00Z",
+                  "dimensions":{"product":"A","region":"GE","channel":"web"},"asOf":"2026-06-01T00:00:00Z",
                   "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"}]
                 """;
         QueryPlanner planner = (question, scope, supplemental) ->
@@ -350,17 +354,17 @@ class EvalRunnerTest {
                 [
                   {"id":"negative-boundary","category":"TARIFF",
                    "question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
                    "asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["30 GEL"],"expectedCitationDocumentId":"doc-1"},
                   {"id":"document-prefix","category":"TARIFF",
                    "question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
                    "asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["30 GEL"],"expectedCitationDocumentId":"doc-1x"},
                   {"id":"exact-chunk-id","category":"TARIFF",
                    "question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
                    "asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["30 GEL"],"expectedCitationDocumentId":"doc-1x:c1"}
                 ]
@@ -384,7 +388,7 @@ class EvalRunnerTest {
         String json = """
                 [{"id":"empty-grants","category":"TARIFF",
                   "question":"A 套餐在营业厅办理多少钱？",
-                  "productCode":"A","region":"GE","channel":"shop",
+                  "dimensions":{"product":"A","region":"GE","channel":"shop"},
                   "asOf":"2026-06-01T00:00:00Z",
                   "grantedSpaces":[],
                   "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"}]
@@ -414,7 +418,8 @@ class EvalRunnerTest {
         Instant asOfExpired = Instant.parse("2026-08-01T00:00:00Z");
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         EvidenceHit hit = new EvidenceHit("tariff-doc:c1", 1, "营业厅资费#p1-L1-L1",
-                "A 套餐在营业厅的月费为 30 GEL。", "A", "GE", "shop", VALID_FROM,
+                "A 套餐在营业厅的月费为 30 GEL。",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), VALID_FROM,
                 Instant.parse("2026-07-01T00:00:00Z"), TrustLevel.OFFICIAL);
         index.upsert(new IndexedChunk(hit, "retail"));
         List<RequestScope> seenScopes = new ArrayList<>();
@@ -426,12 +431,12 @@ class EvalRunnerTest {
                 [
                   {"id":"in-window","category":"TARIFF",
                    "question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
                    "asOf":"2026-06-01T00:00:00Z",
                    "expectedKeywords":["30 GEL"],"expectedCitationDocumentId":"tariff-doc"},
                   {"id":"after-window","category":"TARIFF",
                    "question":"A 套餐在营业厅办理多少钱？",
-                   "productCode":"A","region":"GE","channel":"shop",
+                   "dimensions":{"product":"A","region":"GE","channel":"shop"},
                    "asOf":"2026-08-01T00:00:00Z",
                    "shouldRefuse":true,"expectedRefusalReason":"NO_EVIDENCE"}
                 ]
@@ -496,6 +501,48 @@ class EvalRunnerTest {
         });
     }
 
+    @Test
+    void unsatisfiedDimensionsMarkTheCaseAsErrorWithoutRunningTheGraph() {
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("travel", new SpaceDefinition(
+                        List.of("city", "employeeLevel", "expenseType"),
+                        List.of("city", "employeeLevel")))));
+        AtomicInteger graphCalls = new AtomicInteger();
+        QueryPlanner planner = (question, scope, supplemental) -> {
+            graphCalls.incrementAndGet();
+            throw new AssertionError("graph must not run for an invalid scope");
+        };
+        EvidenceAssessor assessor = (subQuestion, evidence) -> {
+            throw new AssertionError("graph must not run for an invalid scope");
+        };
+        AnswerGenerator generator = (question, evidence) -> {
+            throw new AssertionError("graph must not run for an invalid scope");
+        };
+        ReasoningGraph graph = new ReasoningGraph(planner, assessor,
+                new InMemoryEvidenceIndex(), generator);
+        String json = """
+                [
+                  {"id":"unknown-dimension","category":"TARIFF","question":"q1",
+                   "dimensions":{"city":"Tbilisi","unknown":"x"},
+                   "asOf":"2026-06-01T00:00:00Z","shouldRefuse":true},
+                  {"id":"missing-required","category":"TARIFF","question":"q2",
+                   "dimensions":{"city":"Tbilisi"},
+                   "asOf":"2026-06-01T00:00:00Z","shouldRefuse":true}
+                ]
+                """;
+
+        EvalReport report = new EvalRunner(graph, Set.of("travel"), registry)
+                .run(EvalDataset.fromJson(json));
+
+        assertThat(report.results()).extracting(EvalResult::outcome)
+                .containsExactly(EvalOutcome.ERROR, EvalOutcome.ERROR);
+        assertThat(report.results()).allSatisfy(result -> {
+            assertThat(result.error()).contains("dimension").contains("schema");
+            assertThat(result.outcome()).isNotEqualTo(EvalOutcome.ANSWER_READY);
+        });
+        assertThat(graphCalls).hasValue(0);
+    }
+
     private static EvalRunner happyPathRunner() {
         InMemoryEvidenceIndex index = seededIndex();
         QueryPlanner planner = (question, scope, supplemental) ->
@@ -507,7 +554,7 @@ class EvalRunnerTest {
 
     private static List<SubQuestion> singleSubQuestion(String question, RequestScope scope) {
         return List.of(new SubQuestion("q1", question, new EvidenceQuery.Request(question,
-                scope.productCode(), scope.region(), scope.channel(), scope.asOf(), 5)));
+                scope.dimensions(), scope.asOf(), 5)));
     }
 
     private static EvidenceAssessor sufficientWhenPresent() {
@@ -566,7 +613,8 @@ class EvalRunnerTest {
 
     private static IndexedChunk chunk(String chunkId, String text, String sourceAnchor,
                                       String channel) {
-        EvidenceHit hit = new EvidenceHit(chunkId, 1, sourceAnchor, text, "A", "GE", channel,
+        EvidenceHit hit = new EvidenceHit(chunkId, 1, sourceAnchor, text,
+                Map.of("product", "A", "region", "GE", "channel", channel),
                 VALID_FROM, null, TrustLevel.OFFICIAL);
         return new IndexedChunk(hit, "retail");
     }

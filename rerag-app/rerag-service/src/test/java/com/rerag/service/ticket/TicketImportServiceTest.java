@@ -85,7 +85,11 @@ class TicketImportServiceTest {
             parserCalls.incrementAndGet();
             throw new AssertionError("Ticket import must not call the parser client");
         };
-        ingestService = new IngestService(unusedParser, index, store, epoch);
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("retail", new SpaceDefinition(
+                        List.of("product", "region", "channel"),
+                        List.of("product", "region", "channel")))));
+        ingestService = new IngestService(unusedParser, index, store, epoch, registry);
     }
 
     @Test
@@ -110,9 +114,8 @@ class TicketImportServiceTest {
             assertThat(hit.sourceAnchor()).isEqualTo("ticket:t1");
             assertThat(hit.text()).isEqualTo(
                     "问题：无法上网怎么办？\n原因：光猫故障\n解决方案：重启光猫并等待上线");
-            assertThat(hit.productCode()).isEqualTo("A");
-            assertThat(hit.region()).isEqualTo("GE");
-            assertThat(hit.channel()).isEqualTo("shop");
+            assertThat(hit.dimensions()).containsEntry("product", "A")
+                    .containsEntry("region", "GE").containsEntry("channel", "shop");
             assertThat(hit.validFrom()).isNull();
             assertThat(hit.validUntil()).isNull();
             assertThat(hit.trust()).isEqualTo(TrustLevel.EXPERIENCE);
@@ -526,14 +529,23 @@ class TicketImportServiceTest {
         script.put("t1", qa("无法上网怎么办？", "光猫故障", "重启光猫并等待上线", 0.9));
         TicketProperties travelProperties = new TicketProperties("helpdesk", "tickets", null,
                 "id", "description", "resolution", "updated_at", "created_at",
-                "knowledge_space", "product_code", "region", "channel", "valid_from",
-                "valid_until", "travel", "A", "GE", "shop", null, null, null, 0, 0, null,
-                false);
+                "knowledge_space",
+                Map.of("product", "product_code", "region", "region", "channel", "channel"),
+                "valid_from", "valid_until", "travel",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null, null,
+                0, 0, null, false);
 
         assertThatThrownBy(() -> service(travelProperties).importTickets(1))
-                .isInstanceOf(IngestValidationException.class);
+                .isInstanceOf(TicketImportException.class)
+                .satisfies(exception -> {
+                    TicketImportException failure = (TicketImportException) exception;
+                    assertThat(failure.getCode()).isEqualTo(
+                            TicketImportException.ERROR_CODE_MAPPING_FAILED);
+                    assertThat(failure.getMessage()).contains("dimension");
+                });
         assertThat(index.search(new EvidenceQuery(new EvidenceQuery.Request("无法上网怎么办？",
-                "A", "GE", "shop", AS_OF, 20), Set.of("travel")))).isEmpty();
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, 20), Set.of("travel")))).isEmpty();
         assertThat(store.latestVersion("tickets-helpdesk")).isEmpty();
     }
 
@@ -554,7 +566,9 @@ class TicketImportServiceTest {
 
     private List<EvidenceHit> search(String product, String region, String channel, String space) {
         return index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "无法上网怎么办？", product, region, channel, AS_OF, 20), Set.of(space)));
+                "无法上网怎么办？",
+                Map.of("product", product, "region", region, "channel", channel),
+                AS_OF, 20), Set.of(space)));
     }
 
     private void insertTicket(String id, String description, String resolution, Instant updatedAt,
@@ -572,8 +586,10 @@ class TicketImportServiceTest {
     private static TicketProperties properties(Double minConfidence, String textTemplate,
                                                boolean failOnTicketError) {
         return new TicketProperties("helpdesk", "tickets", null, "id", "description",
-                "resolution", "updated_at", "created_at", "knowledge_space", "product_code",
-                "region", "channel", "valid_from", "valid_until", "retail", "A", "GE", "shop",
+                "resolution", "updated_at", "created_at", "knowledge_space",
+                Map.of("product", "product_code", "region", "region", "channel", "channel"),
+                "valid_from", "valid_until", "retail",
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
                 null, null, textTemplate, 0, 0, minConfidence, failOnTicketError);
     }
 

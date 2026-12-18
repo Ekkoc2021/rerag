@@ -4,7 +4,6 @@ import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.config.KnowledgeSpaceSchema;
 import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.retrieval.ChunkIndexWriter;
-import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
 import java.nio.charset.StandardCharsets;
@@ -62,7 +61,7 @@ public final class IngestService {
     public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
                          DocumentVersionStore versionStore, KnowledgeEpoch knowledgeEpoch) {
         this(parserClient, indexWriter, versionStore, knowledgeEpoch,
-                KnowledgeSpaceSchemaRegistry.legacyDefault());
+                KnowledgeSpaceSchemaRegistry.openDefault());
     }
 
     public IngestService(ParserClient parserClient, ChunkIndexWriter indexWriter,
@@ -209,9 +208,8 @@ public final class IngestService {
         }
         List<String> missing = schema.missingRequired(metadata.dimensions());
         if (!missing.isEmpty()) {
-            String field = Dimensions.legacyFieldName(missing.get(0));
             throw new IngestValidationException(
-                    field + " is required by the knowledge space schema");
+                    missing.get(0) + " is required by the knowledge space schema");
         }
     }
 
@@ -269,11 +267,34 @@ public final class IngestService {
         return chunks;
     }
 
+    /**
+     * Structured snapshots may leave document-level dimensions empty as a sentinel because every
+     * chunk carries its own applicability. Any non-empty metadata dimensions map must still obey
+     * the target space schema, and this check runs even for an empty snapshot.
+     */
+    private void requireValidSnapshotMetadata(DocumentMetadata metadata) {
+        KnowledgeSpaceSchema schema = schemaRegistry.schemaFor(metadata.knowledgeSpace());
+        if (metadata.dimensions().isEmpty()) {
+            return;
+        }
+        List<String> unknown = schema.unknownDimensions(metadata.dimensions());
+        if (!unknown.isEmpty()) {
+            throw new IngestValidationException(
+                    "unknown dimension(s) for knowledge space: " + String.join(", ", unknown));
+        }
+        List<String> missing = schema.missingRequired(metadata.dimensions());
+        if (!missing.isEmpty()) {
+            throw new IngestValidationException(
+                    missing.get(0) + " is required by the knowledge space schema");
+        }
+    }
+
     private List<IndexedChunk> validateIndexedChunks(DocumentMetadata metadata,
                                                      List<IndexedChunk> chunks) {
         if (chunks == null) {
             throw new IngestValidationException("Chunks must not be null");
         }
+        requireValidSnapshotMetadata(metadata);
         if (chunks.isEmpty()) {
             // A structured source can become empty; an empty snapshot is valid and withdraws all
             // chunks from the previous version. Parser-backed ingestion still requires chunks.
@@ -311,8 +332,7 @@ public final class IngestService {
             List<String> missing = schema.missingRequired(hit.dimensions());
             if (!missing.isEmpty()) {
                 throw new IngestValidationException("Chunk " + hit.chunkId()
-                        + " is missing required dimension "
-                        + Dimensions.legacyFieldName(missing.get(0)));
+                        + " is missing required dimension " + missing.get(0));
             }
             if (!ids.add(hit.chunkId())) {
                 throw new IngestValidationException("Duplicate chunk id: " + hit.chunkId());

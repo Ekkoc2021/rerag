@@ -12,6 +12,7 @@ import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class IngestServicePublishRowsTest {
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> service.publishRows(
                 new DocumentMetadata("tar\0iff", 1, "retail", TrustLevel.OFFICIAL,
-                        null, "*", "*", null, null),
+                        Map.of(), null, null),
                 List.of(chunk("A", 1, "30 GEL"))))
                 .isInstanceOf(IngestValidationException.class);
         assertThatThrownBy(() -> service.publishRows(metadata(1), null))
@@ -81,7 +82,8 @@ class IngestServicePublishRowsTest {
                 .isInstanceOf(IngestValidationException.class);
         assertThatThrownBy(() -> service.publishRows(metadata(1),
                 List.of(new IndexedChunk(new EvidenceHit("tariff:A", 1, "row:A", "30 GEL",
-                        "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "other"))))
+                        Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        FROM, UNTIL, TrustLevel.OFFICIAL), "other"))))
                 .isInstanceOf(IngestValidationException.class);
 
         assertThat(search()).isEmpty();
@@ -144,16 +146,18 @@ class IngestServicePublishRowsTest {
 
     private List<EvidenceHit> search() {
         return index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "月费多少？", "A", "GE", "shop", AS_OF, 10), Set.of("retail")));
+                "月费多少？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, 10), Set.of("retail")));
     }
 
     private static DocumentMetadata metadata(long version) {
         return new DocumentMetadata("tariff", version, "retail", TrustLevel.OFFICIAL,
-                null, "*", "*", null, null);
+                Map.of(), null, null);
     }
 
     private static IndexedChunk chunk(String key, long version, String text) {
         return new IndexedChunk(new EvidenceHit("tariff:" + key, version, "row:" + key, text,
-                "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "retail");
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail");
     }
 }

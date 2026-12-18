@@ -12,9 +12,9 @@ import java.util.Set;
 
 /**
  * Validates the wire request and combines it with the server-resolved grants. The caller cannot
- * influence dimensions or time through the question text; dimensions are merged from the generic
- * map and legacy fields only, validated against the granted knowledge-space schemas, and the
- * applicability time defaults to the server clock.
+ * influence dimensions or time through the question text; dimensions come only from the generic
+ * map and are validated against the granted knowledge-space schemas, and the applicability time
+ * defaults to the server clock.
  */
 public final class AnswerRequestMapper {
 
@@ -22,7 +22,7 @@ public final class AnswerRequestMapper {
     private final DimensionScopeResolver scopeResolver;
 
     public AnswerRequestMapper(Clock clock) {
-        this(clock, KnowledgeSpaceSchemaRegistry.legacyDefault());
+        this(clock, KnowledgeSpaceSchemaRegistry.openDefault());
     }
 
     public AnswerRequestMapper(Clock clock, KnowledgeSpaceSchemaRegistry registry) {
@@ -36,9 +36,7 @@ public final class AnswerRequestMapper {
         boolean questionInvalid = question == null || question.isBlank();
         DimensionScopeResolver.ResolvedScope resolved;
         try {
-            resolved = scopeResolver.resolveScope(
-                    request.productCode(), request.region(), request.channel(),
-                    request.dimensions(), grantedSpaces);
+            resolved = scopeResolver.resolveScope(request.dimensions(), grantedSpaces);
         } catch (InvalidRequestFieldException scopeFailure) {
             if (questionInvalid) {
                 throw new InvalidRequestFieldException("question",

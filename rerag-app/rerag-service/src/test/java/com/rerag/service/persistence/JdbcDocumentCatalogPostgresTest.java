@@ -10,6 +10,7 @@ import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -63,13 +64,16 @@ class JdbcDocumentCatalogPostgresTest extends DocumentCatalogContract {
     void acceptsLongTextValuesAndRejectsNulCharacters() {
         String longValue = "x".repeat(5000);
         DocumentMetadata metadata = new DocumentMetadata(longValue, 1, longValue,
-                TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null);
         catalog.save(metadata, Set.of("c".repeat(8000)), UPDATED);
 
         assertThat(catalog.find(longValue, 1))
                 .contains(new DocumentCatalogEntry(metadata, 1, UPDATED));
         assertThatThrownBy(() -> catalog.save(new DocumentMetadata("doc\0", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", null, null), Set.of("c1"), UPDATED))
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null),
+                Set.of("c1"), UPDATED))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> catalog.save(metadata("doc", 1, "retail\0"), Set.of("c1"),
                 UPDATED)).isInstanceOf(IllegalArgumentException.class);
@@ -81,7 +85,9 @@ class JdbcDocumentCatalogPostgresTest extends DocumentCatalogContract {
         Instant validUntil = Instant.parse("2026-06-02T00:00:00.987654321Z");
         Instant updatedAt = Instant.parse("2026-06-03T04:05:06.111222333Z");
         DocumentMetadata metadata = new DocumentMetadata("pg-nanos-doc", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", validFrom, validUntil);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                validFrom, validUntil);
 
         catalog.save(metadata, Set.of("c1"), updatedAt);
 

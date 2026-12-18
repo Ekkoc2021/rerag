@@ -10,6 +10,7 @@ import com.rerag.service.persistence.mapper.AnswerTraceMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,8 +76,7 @@ class JdbcTraceStoreTest extends TraceStoreContract {
     void defaultConstructorUsesTheDocumentedRetentionBound() {
         JdbcTraceStore store = new JdbcTraceStore(traceMapper);
         AnswerTrace trace = new AnswerTrace("trace-default", "alice", List.of("retail"),
-                "问题？", "A", "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1,
-                1L, NOW);
+                "问题？", dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
 
         store.save(trace);
 
@@ -99,30 +99,35 @@ class JdbcTraceStoreTest extends TraceStoreContract {
         String longValue = "x".repeat(5000);
         String longDimension = "d".repeat(256);
         AnswerTrace longTrace = new AnswerTrace("t".repeat(5000), longValue,
-                List.of(longValue), "问题", longDimension, longDimension, longDimension, NOW,
-                longValue, longValue, true, 2, true, 3, 99L, NOW);
+                List.of(longValue), "问题",
+                Map.of("product", longDimension, "region", longDimension,
+                        "channel", longDimension),
+                NOW, longValue, longValue, true, 2, true, 3, 99L, NOW);
         traceStore.save(longTrace);
         assertThat(traceStore.find(longTrace.traceId())).contains(longTrace);
 
         List<java.util.function.Supplier<AnswerTrace>> badTraces = List.of(
-                () -> new AnswerTrace("trace\0id", "alice", List.of("retail"), "问题", "A", "GE",
-                        "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-user", "alice\0", List.of("retail"), "问题", "A", "GE",
-                        "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-space", "alice", List.of("retail\0"), "问题", "A",
-                        "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-question", "alice", List.of("retail"), "问题\0", "A",
-                        "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-product", "alice", List.of("retail"), "问题", "A\0",
-                        "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-region", "alice", List.of("retail"), "问题", "A",
-                        "GE\0", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-channel", "alice", List.of("retail"), "问题", "A",
-                        "GE", "shop\0", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-outcome", "alice", List.of("retail"), "问题", "A",
-                        "GE", "shop", NOW, "ANSWER_READY\0", null, false, 1, false, 1, 1L, NOW),
-                () -> new AnswerTrace("trace-refusal", "alice", List.of("retail"), "问题", "A",
-                        "GE", "shop", NOW, "REFUSED", "NO\0", false, 1, false, 1, 1L, NOW));
+                () -> new AnswerTrace("trace\0id", "alice", List.of("retail"), "问题", dims(),
+                        NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-user", "alice\0", List.of("retail"), "问题", dims(),
+                        NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-space", "alice", List.of("retail\0"), "问题",
+                        dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-question", "alice", List.of("retail"), "问题\0",
+                        dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-product", "alice", List.of("retail"), "问题",
+                        Map.of("product", "A\0", "region", "GE", "channel", "shop"),
+                        NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-region", "alice", List.of("retail"), "问题",
+                        Map.of("product", "A", "region", "GE\0", "channel", "shop"),
+                        NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-channel", "alice", List.of("retail"), "问题",
+                        Map.of("product", "A", "region", "GE", "channel", "shop\0"),
+                        NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-outcome", "alice", List.of("retail"), "问题", dims(),
+                        NOW, "ANSWER_READY\0", null, false, 1, false, 1, 1L, NOW),
+                () -> new AnswerTrace("trace-refusal", "alice", List.of("retail"), "问题", dims(),
+                        NOW, "REFUSED", "NO\0", false, 1, false, 1, 1L, NOW));
         for (java.util.function.Supplier<AnswerTrace> bad : badTraces) {
             assertThatThrownBy(() -> traceStore.save(bad.get()))
                     .isInstanceOf(IllegalArgumentException.class);
@@ -137,7 +142,7 @@ class JdbcTraceStoreTest extends TraceStoreContract {
         Instant asOf = Instant.parse("2026-06-01T00:00:00.123456789Z");
         Instant createdAt = Instant.parse("2026-06-01T00:00:01.987654321Z");
         AnswerTrace trace = new AnswerTrace("nanos-trace", "alice", List.of("retail"),
-                "问题？", "A", "GE", "shop", asOf, "ANSWER_READY", null, false, 1, false, 1,
+                "问题？", dims(), asOf, "ANSWER_READY", null, false, 1, false, 1,
                 12L, createdAt);
 
         traceStore.save(trace);
@@ -145,5 +150,9 @@ class JdbcTraceStoreTest extends TraceStoreContract {
         AnswerTrace loaded = traceStore.find("nanos-trace").orElseThrow();
         assertThat(loaded.asOf()).isEqualTo(asOf.truncatedTo(ChronoUnit.MICROS));
         assertThat(loaded.createdAt()).isEqualTo(createdAt.truncatedTo(ChronoUnit.MICROS));
+    }
+
+    private static Map<String, String> dims() {
+        return Map.of("product", "A", "region", "GE", "channel", "shop");
     }
 }

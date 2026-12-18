@@ -98,9 +98,9 @@ class TicketConfigTest {
                         "rerag.tickets.question-column=description",
                         "rerag.tickets.resolution-column=resolution",
                         "rerag.tickets.knowledge-space=retail",
-                        "rerag.tickets.product-code=A",
-                        "rerag.tickets.region=GE",
-                        "rerag.tickets.channel=shop")
+                        "rerag.tickets.dimensions.product=A",
+                        "rerag.tickets.dimensions.region=GE",
+                        "rerag.tickets.dimensions.channel=shop")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(TicketSource.class);
@@ -123,9 +123,9 @@ class TicketConfigTest {
                 "rerag.tickets.question-column=description",
                 "rerag.tickets.resolution-column=resolution",
                 "rerag.tickets.knowledge-space=retail",
-                "rerag.tickets.product-code=A",
-                "rerag.tickets.region=GE",
-                "rerag.tickets.channel=shop"
+                "rerag.tickets.dimensions.product=A",
+                "rerag.tickets.dimensions.region=GE",
+                "rerag.tickets.dimensions.channel=shop"
         };
     }
 

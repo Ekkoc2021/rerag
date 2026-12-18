@@ -311,7 +311,8 @@ class ElasticsearchHybridWriteHttpTest {
 
     private static IndexedChunk chunk(String id, long version, String text) {
         return new IndexedChunk(new EvidenceHit(id, version, "catalog/A#" + id, text,
-                "A", "GE", "shop", YESTERDAY, null, TrustLevel.OFFICIAL), "retail");
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                YESTERDAY, null, TrustLevel.OFFICIAL), "retail");
     }
 
     private static String mgetResponse(List<String> requestedIds, Map<String, IndexedChunk> live,

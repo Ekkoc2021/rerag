@@ -94,7 +94,8 @@ public abstract class DocumentCatalogContract {
     void savingTheSameVersionReplacesEveryMetadataFieldAndTheChunkCount() {
         catalog().save(metadata("doc", 1, "retail"), Set.of("c1"), UPDATED);
         DocumentMetadata replacement = new DocumentMetadata("doc", 1, "other",
-                TrustLevel.EXPERIENCE, null, "GB", "web", UPDATED, UPDATED.plusSeconds(3600));
+                TrustLevel.EXPERIENCE, Map.of("region", "GB", "channel", "web"),
+                UPDATED, UPDATED.plusSeconds(3600));
         Instant later = UPDATED.plusSeconds(60);
 
         catalog().save(replacement, Set.of("c1", "c2", "c3"), later);
@@ -142,6 +143,6 @@ public abstract class DocumentCatalogContract {
     protected static DocumentMetadata metadata(String documentId, long version,
                                                 String knowledgeSpace) {
         return new DocumentMetadata(documentId, version, knowledgeSpace, TrustLevel.OFFICIAL,
-                "A", "GE", "shop", null, null);
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null);
     }
 }

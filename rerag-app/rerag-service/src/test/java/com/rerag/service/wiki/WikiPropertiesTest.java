@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -19,7 +20,7 @@ class WikiPropertiesTest {
     void appliesDefaultsForOptionalSettings() {
         WikiProperties properties = new WikiProperties(
                 "http://127.0.0.1:18080/", "secret-token", null, null, null,
-                "retail", null, "GE", "shop", null, null, null, null, false);
+                "retail", null, null, null, null, null, false);
 
         assertThat(properties.tokenHeader()).isEqualTo("Authorization");
         assertThat(properties.tokenPrefix()).isEqualTo("Bearer ");
@@ -29,7 +30,7 @@ class WikiPropertiesTest {
         assertThat(properties.documentIdPrefix()).isEqualTo("wiki");
         assertThat(properties.connectTimeout()).isEqualTo(Duration.ofSeconds(5));
         assertThat(properties.readTimeout()).isEqualTo(Duration.ofSeconds(30));
-        assertThat(properties.productCode()).isNull();
+        assertThat(properties.dimensions()).isEmpty();
         assertThat(properties.failOnPageError()).isFalse();
     }
 
@@ -42,9 +43,9 @@ class WikiPropertiesTest {
                         "rerag.wiki.token-prefix=Token",
                         "rerag.wiki.list-path=/v2/pages?since={since}&deleted={includeDeleted}",
                         "rerag.wiki.knowledge-space=retail",
-                        "rerag.wiki.product-code=A",
-                        "rerag.wiki.region=GE",
-                        "rerag.wiki.channel=shop",
+                        "rerag.wiki.dimensions.product=A",
+                        "rerag.wiki.dimensions.region=GE",
+                        "rerag.wiki.dimensions.channel=shop",
                         "rerag.wiki.trust-level-default=EXPERIENCE",
                         "rerag.wiki.document-id-prefix=docs",
                         "rerag.wiki.connect-timeout=2s",
@@ -60,9 +61,8 @@ class WikiPropertiesTest {
                     assertThat(properties.listPath())
                             .isEqualTo("/v2/pages?since={since}&deleted={includeDeleted}");
                     assertThat(properties.knowledgeSpace()).isEqualTo("retail");
-                    assertThat(properties.productCode()).isEqualTo("A");
-                    assertThat(properties.region()).isEqualTo("GE");
-                    assertThat(properties.channel()).isEqualTo("shop");
+                    assertThat(properties.dimensions()).containsEntry("product", "A")
+                            .containsEntry("region", "GE").containsEntry("channel", "shop");
                     assertThat(properties.trustLevelDefault()).isEqualTo(TrustLevel.EXPERIENCE);
                     assertThat(properties.documentIdPrefix()).isEqualTo("docs");
                     assertThat(properties.connectTimeout()).isEqualTo(Duration.ofSeconds(2));
@@ -72,12 +72,10 @@ class WikiPropertiesTest {
     }
 
     @Test
-    void bindingFailsWhenRequiredScopeIsMissing() {
+    void bindingFailsWhenRequiredKnowledgeSpaceIsMissing() {
         runner.withPropertyValues(
                         "rerag.wiki.base-url=http://127.0.0.1:18080/",
-                        "rerag.wiki.token=top-secret",
-                        "rerag.wiki.knowledge-space=retail",
-                        "rerag.wiki.channel=shop")
+                        "rerag.wiki.token=top-secret")
                 .run(context -> assertThat(context).hasFailed());
     }
 
@@ -85,7 +83,7 @@ class WikiPropertiesTest {
     void toStringRedactsToken() {
         WikiProperties properties = new WikiProperties(
                 "http://127.0.0.1:18080/", "super-secret-token", null, null, null,
-                "retail", "A", "GE", "shop", null, null, null, null, false);
+                "retail", Map.of("product", "A"), null, null, null, null, false);
 
         assertThat(properties.toString())
                 .doesNotContain("super-secret-token")
@@ -93,20 +91,20 @@ class WikiPropertiesTest {
     }
 
     @Test
-    void trimsScopeAndOptionalProductCodeAndSupportsRawTokenPrefix() {
+    void trimsScopeAndDimensionsAndSupportsRawTokenPrefix() {
         WikiProperties properties = new WikiProperties(
                 " http://127.0.0.1:18080/ ", " secret ", " X-Token ", "",
                 " /api/pages?updatedSince={since}&includeDeleted={includeDeleted} ",
-                " retail ", "   ", " GE ", " shop ", null, " docs ", null, null, true);
+                " retail ", Map.of("product", " A ", "region", " GE "), null,
+                " docs ", null, null, true);
 
         assertThat(properties.baseUrl()).isEqualTo("http://127.0.0.1:18080/");
         assertThat(properties.token()).isEqualTo("secret");
         assertThat(properties.tokenHeader()).isEqualTo("X-Token");
         assertThat(properties.tokenPrefix()).isEmpty();
         assertThat(properties.knowledgeSpace()).isEqualTo("retail");
-        assertThat(properties.productCode()).isNull();
-        assertThat(properties.region()).isEqualTo("GE");
-        assertThat(properties.channel()).isEqualTo("shop");
+        assertThat(properties.dimensions()).containsEntry("product", "A")
+                .containsEntry("region", "GE");
         assertThat(properties.documentIdPrefix()).isEqualTo("docs");
     }
 
@@ -138,11 +136,11 @@ class WikiPropertiesTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("token");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", "Bad Header", null, null,
-                "retail", null, "GE", "shop", null, null, null, null, false))
+                "retail", null, null, null, null, null, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tokenHeader");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, "Bearer\r\n", null,
-                "retail", null, "GE", "shop", null, null, null, null, false))
+                "retail", null, null, null, null, null, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tokenPrefix");
     }
 
@@ -150,27 +148,23 @@ class WikiPropertiesTest {
     void rejectsInvalidScopeAndPrefix() {
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                null, null, "GE", "shop", null, null, null, null, false))
+                null, null, null, null, null, null, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("knowledgeSpace");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "bad space", null, "GE", "shop", null, null, null, null, false))
+                "bad space", null, null, null, null, null, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("knowledgeSpace");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", null, " ", "shop", null, null, null, null, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("region");
+                "retail", Map.of("product", " "), null, null, null, null, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("product");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", null, "GE", null, null, null, null, null, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("channel");
+                "retail", Map.of("Product", "A"), null, null, null, null, false))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Product");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", "bad\0product", "GE", "shop", null, null, null, null, false))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("productCode");
-        assertThatThrownBy(() -> new WikiProperties(
-                "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", null, "GE", "shop", null, "bad prefix", null, null, false))
+                "retail", null, null, "bad prefix", null, null, false))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("documentIdPrefix");
     }
 
@@ -190,13 +184,13 @@ class WikiPropertiesTest {
     void rejectsNonPositiveTimeouts() {
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", null, "GE", "shop", null, null,
+                "retail", null, null, null,
                 Duration.ZERO, null, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("connectTimeout");
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, null,
-                "retail", null, "GE", "shop", null, null,
+                "retail", null, null, null,
                 null, Duration.ofSeconds(-1), false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("readTimeout");
@@ -205,19 +199,19 @@ class WikiPropertiesTest {
     private static void assertListPathRejected(String listPath) {
         assertThatThrownBy(() -> new WikiProperties(
                 "http://127.0.0.1:18080/", "secret", null, null, listPath,
-                "retail", null, "GE", "shop", null, null, null, null, false))
+                "retail", null, null, null, null, null, false))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("listPath");
     }
 
     private static WikiProperties withBaseUrl(String baseUrl) {
         return new WikiProperties(baseUrl, "secret", null, null, null,
-                "retail", null, "GE", "shop", null, null, null, null, false);
+                "retail", null, null, null, null, null, false);
     }
 
     private static WikiProperties withToken(String token) {
         return new WikiProperties("http://127.0.0.1:18080/", token, null, null, null,
-                "retail", null, "GE", "shop", null, null, null, null, false);
+                "retail", null, null, null, null, null, false);
     }
 
     @Configuration(proxyBeanMethods = false)

@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.common.ReragException;
 import com.rerag.service.cache.InMemoryKnowledgeEpoch;
+import com.rerag.service.config.KnowledgeSpaceProperties;
+import com.rerag.service.config.KnowledgeSpaceProperties.SpaceDefinition;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
@@ -13,6 +16,7 @@ import com.rerag.service.retrieval.UpsertOutcome;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,11 @@ class IngestServicePdfTest {
     private static final DocumentMetadata V2 = metadata(2);
     private static final byte[] PDF = {'%', 'P', 'D', 'F', '-', 1, 2, 3, (byte) 0xFF};
     private final InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
+    private static final KnowledgeSpaceSchemaRegistry REGISTRY =
+            KnowledgeSpaceSchemaRegistry.fromProperties(new KnowledgeSpaceProperties(Map.of(
+                    "retail", new SpaceDefinition(
+                            List.of("product", "region", "channel"),
+                            List.of("product", "region", "channel")))));
 
     @Test
     void ingestPdfSendsExactBytesAndMapsPageAnchoredChunks() {
@@ -51,11 +60,13 @@ class IngestServicePdfTest {
         assertThat(result.chunkIds()).containsExactlyInAnyOrder("doc-7:p1-1", "doc-7:p1-2");
         assertThat(writer.published).containsExactly(
                 new IndexedChunk(new EvidenceHit("doc-7:p1-1", 1, "Travel/Hotels#p1-L3-L4",
-                        "Q: Book?\nA: Yes.", "A", "GE", "shop", FROM, UNTIL,
-                        TrustLevel.OFFICIAL), "retail"),
+                        "Q: Book?\nA: Yes.",
+                        Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        FROM, UNTIL, TrustLevel.OFFICIAL), "retail"),
                 new IndexedChunk(new EvidenceHit("doc-7:p1-2", 1, "p1-L5",
-                        "City: Berlin; Limit: 90", "A", "GE", "shop", FROM, UNTIL,
-                        TrustLevel.OFFICIAL), "retail"));
+                        "City: Berlin; Limit: 90",
+                        Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
         assertThat(epoch.current()).isEqualTo(1);
     }
 
@@ -69,13 +80,13 @@ class IngestServicePdfTest {
         RecordingWriter writer = new RecordingWriter();
         IngestService service = service(parser, writer, new InMemoryDocumentVersionStore());
         DocumentMetadata noProduct = new DocumentMetadata("doc-7", 1, "retail",
-                TrustLevel.OFFICIAL, null, "GE", "shop", FROM, UNTIL);
+                TrustLevel.OFFICIAL, Map.of("region", "GE", "channel", "shop"), FROM, UNTIL);
 
         assertThatThrownBy(() -> service.ingestPdf(null, "manual.pdf", PDF))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> service.ingestPdf(noProduct, "manual.pdf", PDF))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("productCode");
+                .hasMessageContaining("product");
         assertThatThrownBy(() -> service.ingestPdf(V1, " ", PDF))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.ingestPdf(V1, null, PDF))
@@ -192,7 +203,7 @@ class IngestServicePdfTest {
 
     private IngestService service(ParserClient parser, ChunkIndexWriter writer,
                                   DocumentVersionStore store) {
-        return new IngestService(parser, writer, store, epoch);
+        return new IngestService(parser, writer, store, epoch, REGISTRY);
     }
 
     private static ParserClient pdfParser(PdfParse parser) {
@@ -220,7 +231,8 @@ class IngestServicePdfTest {
 
     private static DocumentMetadata metadata(long version) {
         return new DocumentMetadata("doc-7", version, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", FROM, UNTIL);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), FROM, UNTIL);
     }
 
     private static final class RecordingWriter implements ChunkIndexWriter {

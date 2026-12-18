@@ -35,10 +35,9 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
 
     @Test
     void absentProductDimensionIsSimplyNotFiltered() {
-        // Generic semantics: the legacy constructor omits a null product key, so the query filters
-        // only the dimensions it actually carries. This intentionally replaces the old hard failure
-        // that required a fixed product code.
-        var request = new EvidenceQuery.Request("A in shop", null, "GE", "shop", TODAY, 5);
+        // Generic semantics: the query filters only the dimensions it actually carries.
+        var request = new EvidenceQuery.Request("A in shop",
+                Map.of("region", "GE", "channel", "shop"), TODAY, 5);
         var withoutProduct = new IndexedChunk(new EvidenceHit("no-product", 1, "catalog#no-product",
                 "10 GEL", Map.of("region", "GE", "channel", "shop"), YESTERDAY, null,
                 TrustLevel.OFFICIAL), "retail");
@@ -66,12 +65,12 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
 
     @Test
     void malformedRequestsAndGrantsCannotBroadenTheSearch() {
-        var request = new EvidenceQuery.Request("quote?", "A", "GE", "shop", TODAY, 1);
+        var request = new EvidenceQuery.Request("quote?", EvidenceBackendContract.dims("A", "GE", "shop"), TODAY, 1);
         assertThatThrownBy(() -> new EvidenceQuery(request, null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new EvidenceQuery(request, Set.of(" "))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", " ", "GE", "shop", TODAY, 1))
+        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", Map.of("product", " ", "region", "GE", "channel", "shop"), TODAY, 1))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", "A", "", "shop", TODAY, 1))
+        assertThatThrownBy(() -> new EvidenceQuery.Request("quote?", Map.of("product", "A", "region", "", "channel", "shop"), TODAY, 1))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> query(RETAIL, TODAY, 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> query(RETAIL, null, 1)).isInstanceOf(NullPointerException.class);
@@ -80,27 +79,27 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
     @Test
     void malformedEvidenceAndWithdrawalAreRejected() {
         var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
-                "A", "GE", "shop", TODAY, TOMORROW, TrustLevel.OFFICIAL);
+                EvidenceBackendContract.dims("A", "GE", "shop"), TODAY, TOMORROW, TrustLevel.OFFICIAL);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
-                "A", "GE", "shop", TODAY, TODAY, TrustLevel.OFFICIAL))
+                EvidenceBackendContract.dims("A", "GE", "shop"), TODAY, TODAY, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
-                "A", "GE", "shop", TODAY, YESTERDAY, TrustLevel.OFFICIAL))
+                EvidenceBackendContract.dims("A", "GE", "shop"), TODAY, YESTERDAY, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", -1, "source", "30 GEL",
-                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                EvidenceBackendContract.dims("A", "GE", "shop"), null, null, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "  ", "30 GEL",
-                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                EvidenceBackendContract.dims("A", "GE", "shop"), null, null, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
-                "A", "GE", "shop", null, null, null))
+                EvidenceBackendContract.dims("A", "GE", "shop"), null, null, null))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
-                null, "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                null, null, null, TrustLevel.OFFICIAL))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new EvidenceHit("row", 1, "source", "30 GEL",
-                " ", "GE", "shop", null, null, TrustLevel.OFFICIAL))
+                Map.of("product", " ", "region", "GE", "channel", "shop"), null, null, TrustLevel.OFFICIAL))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new IndexedChunk(hit, " "))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -111,7 +110,7 @@ class InMemoryEvidenceIndexTest extends EvidenceBackendContract {
     @Test
     void returnedHitsCarryTheirApplicabilityMetadata() {
         var hit = new EvidenceHit("row", 1, "catalog/A#row", "30 GEL",
-                "A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
+                EvidenceBackendContract.dims("A", "GE", "shop"), YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
         index.upsert(new IndexedChunk(hit, "retail"));
         assertThat(index.search(query(RETAIL, TODAY, 1))).containsExactly(hit);
     }

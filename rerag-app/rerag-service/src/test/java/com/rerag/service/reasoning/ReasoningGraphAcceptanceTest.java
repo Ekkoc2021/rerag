@@ -63,7 +63,8 @@ class ReasoningGraphAcceptanceTest {
         assertThat(assessor.evidenceOnCall(2)).containsExactly(currentShop.hit());
         assertThat(retriever.searchCount()).isEqualTo(2);
         assertThat(retriever.queries()).allSatisfy(query ->
-                assertThat(query.request().channel()).isEqualTo(ReasoningFixtures.SHOP));
+                assertThat(query.request().dimensions())
+                        .containsEntry("channel", ReasoningFixtures.SHOP));
         assertThat(planner.supplementalCriteriaOnCall(2)).containsExactly(shopSearch);
     }
 
@@ -122,23 +123,24 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(retriever.queries()).singleElement().satisfies(query -> {
-            assertThat(query.request().productCode()).isEqualTo(ReasoningFixtures.PRODUCT);
-            assertThat(query.request().region()).isEqualTo(ReasoningFixtures.REGION);
-            assertThat(query.request().channel()).isEqualTo(ReasoningFixtures.SHOP);
+            assertThat(query.request().dimensions())
+                    .containsEntry("product", ReasoningFixtures.PRODUCT)
+                    .containsEntry("region", ReasoningFixtures.REGION)
+                    .containsEntry("channel", ReasoningFixtures.SHOP);
             assertThat(query.request().asOf()).isEqualTo(ReasoningFixtures.TODAY);
         });
     }
 
     @Test
-    void plannerProductIsUsedOnlyWhenServerScopeHasNoProduct() {
+    void plannerDimensionsCannotAddProductToAScopeWithoutOne() {
         InMemoryEvidenceIndex index = new InMemoryEvidenceIndex();
         var currentShop = ReasoningFixtures.tariff("current-shop", ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
         index.upsert(currentShop);
 
         String question = "A 套餐在营业厅办理多少钱？";
-        var planned = ReasoningFixtures.criteria(question, ReasoningFixtures.PRODUCT, "US",
-                ReasoningFixtures.WEB, ReasoningFixtures.YESTERDAY);
+        var planned = ReasoningFixtures.criteria(question, "B", "US", ReasoningFixtures.WEB,
+                ReasoningFixtures.YESTERDAY);
         var planner = new ScriptedQueryPlannerTestDouble(
                 List.of(ReasoningFixtures.subQuestion("sq-1", question, planned)));
         var assessor = new ScriptedEvidenceAssessorTestDouble(
@@ -154,9 +156,10 @@ class ReasoningGraphAcceptanceTest {
         assertThat(result.outcome()).isEqualTo(ReasoningOutcome.ANSWER_READY);
         assertThat(result.citations()).containsExactly(currentShop.hit());
         assertThat(retriever.queries()).singleElement().satisfies(query -> {
-            assertThat(query.request().productCode()).isEqualTo(ReasoningFixtures.PRODUCT);
-            assertThat(query.request().region()).isEqualTo(ReasoningFixtures.REGION);
-            assertThat(query.request().channel()).isEqualTo(ReasoningFixtures.SHOP);
+            assertThat(query.request().dimensions()).isEqualTo(scope.dimensions())
+                    .doesNotContainKey("product")
+                    .containsEntry("region", ReasoningFixtures.REGION)
+                    .containsEntry("channel", ReasoningFixtures.SHOP);
             assertThat(query.request().asOf()).isEqualTo(ReasoningFixtures.TODAY);
         });
     }
@@ -326,7 +329,8 @@ class ReasoningGraphAcceptanceTest {
     @Test
     void aSufficientVerdictCitingEvidenceFromAnotherRegionIsRefused() {
         var otherRegion = new EvidenceHit("us-price", 1, "catalog/A#us-price", "20 GEL",
-                ReasoningFixtures.PRODUCT, "US", ReasoningFixtures.SHOP,
+                Map.of("product", ReasoningFixtures.PRODUCT, "region", "US",
+                        "channel", ReasoningFixtures.SHOP),
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, TrustLevel.OFFICIAL);
 
         ReasoningResult result = runWithFixedEvidence(otherRegion,
@@ -735,7 +739,9 @@ class ReasoningGraphAcceptanceTest {
         var assessor = new ScriptedEvidenceAssessorTestDouble(Map.<String, List<Assessment>>of(
                 "sq-a", List.of(new Assessment.Sufficient(List.of(productB.hit()))),
                 "sq-b", List.of(new Assessment.Sufficient(List.of(productB.hit())))));
-        var retriever = new RecordingEvidenceRetrieverTestDouble(index);
+        var retriever = new RecordingEvidenceRetrieverTestDouble(query ->
+                query.request().question().equals(questionA)
+                        ? List.of(productA.hit()) : List.of(productB.hit()));
         var graph = new ReasoningGraph(planner, assessor, retriever, ReasoningFixtures.answeringWithAllEvidence());
         var scope = ReasoningFixtures.scope(null, ReasoningFixtures.REGION, ReasoningFixtures.SHOP,
                 ReasoningFixtures.TODAY, ReasoningFixtures.RETAIL);
@@ -755,8 +761,8 @@ class ReasoningGraphAcceptanceTest {
         // opportunity to borrow another sub-question's evidence no longer exists.
         assertThat(assessor.evidenceOnCall(1)).containsExactly(productA.hit());
         assertThat(assessor.evidenceOnCall(2)).containsExactly(productB.hit());
-        assertThat(retriever.queries()).extracting(query -> query.request().productCode())
-                .containsExactly(ReasoningFixtures.PRODUCT, "B");
+        assertThat(retriever.queries()).extracting(query -> query.request().dimensions())
+                .containsExactly(scope.dimensions(), scope.dimensions());
         assertThat(planner.subQuestionIdsOnCall(1)).containsExactly("sq-a", "sq-b");
     }
 
@@ -768,8 +774,8 @@ class ReasoningGraphAcceptanceTest {
         index.upsert(currentShop);
         var original = currentShop.hit();
         var altered = new EvidenceHit(original.chunkId(), original.documentVersion(),
-                original.sourceAnchor(), "999 GEL", original.productCode(), original.region(),
-                original.channel(), original.validFrom(), original.validUntil(), original.trust());
+                original.sourceAnchor(), "999 GEL", original.dimensions(),
+                original.validFrom(), original.validUntil(), original.trust());
 
         String question = "A 套餐在营业厅办理多少钱？";
         var shopSearch = ReasoningFixtures.criteria(question, ReasoningFixtures.SHOP);

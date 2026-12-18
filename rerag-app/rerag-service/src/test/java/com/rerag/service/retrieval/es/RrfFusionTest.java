@@ -42,9 +42,11 @@ class RrfFusionTest {
     @Test
     void duplicatesCollapseToDistinctHitsPreservingFirstMetadata() {
         EvidenceHit official = new EvidenceHit("dup", 1, "catalog/A#dup", "first",
-                "A", "GE", "shop", FROM, null, TrustLevel.OFFICIAL);
+                java.util.Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, null, TrustLevel.OFFICIAL);
         EvidenceHit duplicate = new EvidenceHit("dup", 2, "catalog/A#dup", "second",
-                "A", "GE", "shop", FROM, null, TrustLevel.EXPERIENCE);
+                java.util.Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, null, TrustLevel.EXPERIENCE);
         EvidenceHit other = hit("other");
 
         List<EvidenceHit> fused = RrfFusion.fuse(
@@ -77,6 +79,7 @@ class RrfFusionTest {
 
     private static EvidenceHit hit(String id) {
         return new EvidenceHit(id, 1, "catalog/A#" + id, "price " + id,
-                "A", "GE", "shop", FROM, null, TrustLevel.OFFICIAL);
+                java.util.Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, null, TrustLevel.OFFICIAL);
     }
 }

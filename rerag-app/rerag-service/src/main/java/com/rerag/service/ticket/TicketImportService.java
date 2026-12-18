@@ -3,9 +3,11 @@ package com.rerag.service.ticket;
 import com.rerag.common.ReragException;
 import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.ingest.IngestService;
+import com.rerag.service.ingest.IngestValidationException;
 import com.rerag.service.ingest.PublishResult;
 import com.rerag.service.observ.PiiRedactor;
 import com.rerag.service.retrieval.Dimensions;
+import com.rerag.service.retrieval.DimensionsJson;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.IndexedChunk;
 import com.rerag.service.retrieval.TrustLevel;
@@ -171,11 +173,15 @@ public final class TicketImportService {
             chunks.add(candidate.toChunk(version));
         }
         DocumentMetadata metadata = new DocumentMetadata(documentId, version,
-                properties.knowledgeSpace(), TrustLevel.EXPERIENCE,
-                Dimensions.fromLegacy(properties.productCode(), properties.region(),
-                        properties.channel()),
+                properties.knowledgeSpace(), TrustLevel.EXPERIENCE, properties.dimensions(),
                 properties.validFrom(), properties.validUntil());
-        PublishResult publishResult = ingestService.publishRows(metadata, chunks);
+        PublishResult publishResult;
+        try {
+            publishResult = ingestService.publishRows(metadata, chunks);
+        } catch (IngestValidationException failure) {
+            throw new TicketImportException(TicketImportException.ERROR_CODE_MAPPING_FAILED,
+                    "Ticket import failed schema validation: " + safeMessage(failure), failure);
+        }
         publishedSnapshots.put(documentId, Map.copyOf(current));
         extractionCache.put(documentId, Map.copyOf(newCache));
         return new ImportResult(tickets.size(), extracted, skippedLowConfidence, skippedDuplicate,
@@ -201,8 +207,7 @@ public final class TicketImportService {
                 PiiRedactor.redact(ticket.questionOrDescription()),
                 PiiRedactor.redact(ticket.resolution()),
                 ticket.updatedAt(), ticket.createdAt(), ticket.knowledgeSpace(),
-                ticket.productCode(), ticket.region(), ticket.channel(), ticket.validFrom(),
-                ticket.validUntil());
+                ticket.dimensions(), ticket.validFrom(), ticket.validUntil());
     }
 
     private String fingerprint(RawTicket ticket) {
@@ -210,17 +215,14 @@ public final class TicketImportService {
         appendFingerprintField(input, "question", ticket.questionOrDescription());
         appendFingerprintField(input, "resolution", ticket.resolution());
         appendFingerprintField(input, "knowledgeSpace", ticket.knowledgeSpace());
-        appendFingerprintField(input, "productCode", ticket.productCode());
-        appendFingerprintField(input, "region", ticket.region());
-        appendFingerprintField(input, "channel", ticket.channel());
+        appendFingerprintField(input, "dimensions", DimensionsJson.encode(ticket.dimensions()));
         appendFingerprintField(input, "validFrom",
                 ticket.validFrom() == null ? null : ticket.validFrom().toString());
         appendFingerprintField(input, "validUntil",
                 ticket.validUntil() == null ? null : ticket.validUntil().toString());
         appendFingerprintField(input, "defaultKnowledgeSpace", properties.knowledgeSpace());
-        appendFingerprintField(input, "defaultProductCode", properties.productCode());
-        appendFingerprintField(input, "defaultRegion", properties.region());
-        appendFingerprintField(input, "defaultChannel", properties.channel());
+        appendFingerprintField(input, "defaultDimensions",
+                DimensionsJson.encode(properties.dimensions()));
         appendFingerprintField(input, "defaultValidFrom",
                 properties.validFrom() == null ? null : properties.validFrom().toString());
         appendFingerprintField(input, "defaultValidUntil",
@@ -254,10 +256,15 @@ public final class TicketImportService {
                     + " differs from source default " + properties.knowledgeSpace()
                     + "; one snapshot must share one knowledge space");
         }
-        String productCode = resolveOptional(ticket.productCode(), properties.productCode(),
-                "productCode");
-        String region = resolveOptional(ticket.region(), properties.region(), "region");
-        String channel = resolveOptional(ticket.channel(), properties.channel(), "channel");
+        Map<String, String> dimensions;
+        try {
+            Map<String, String> merged = new LinkedHashMap<>(properties.dimensions());
+            merged.putAll(ticket.dimensions());
+            dimensions = Dimensions.of(merged);
+        } catch (IllegalArgumentException failure) {
+            throw new TicketMappingException(
+                    "Ticket dimensions are invalid: " + failure.getMessage(), failure);
+        }
         Instant validFrom = ticket.validFrom() != null
                 ? ticket.validFrom() : properties.validFrom();
         Instant validUntil = ticket.validUntil() != null
@@ -273,8 +280,8 @@ public final class TicketImportService {
             throw new TicketMappingException("Rendered ticket text must not be blank");
         }
         return new QaCandidate(chunkId, normalized, ticket.id(), qa.confidence(),
-                ticket.lastActivityAt(), knowledgeSpace, anchor, text, productCode, region,
-                channel, validFrom, validUntil);
+                ticket.lastActivityAt(), knowledgeSpace, anchor, text, dimensions,
+                validFrom, validUntil);
     }
 
     private String renderTemplate(String question, String cause, String solution) {
@@ -378,14 +385,12 @@ public final class TicketImportService {
 
     private record QaCandidate(String chunkId, String normalizedQuestion, String ticketId,
                                double confidence, Instant timestamp, String space,
-                               String sourceAnchor, String text, String productCode,
-                               String region, String channel, Instant validFrom,
-                               Instant validUntil) {
+                               String sourceAnchor, String text, Map<String, String> dimensions,
+                               Instant validFrom, Instant validUntil) {
 
         IndexedChunk toChunk(long version) {
             EvidenceHit hit = new EvidenceHit(chunkId, version, sourceAnchor, text,
-                    Dimensions.fromLegacy(productCode, region, channel), validFrom, validUntil,
-                    TrustLevel.EXPERIENCE);
+                    dimensions, validFrom, validUntil, TrustLevel.EXPERIENCE);
             return new IndexedChunk(hit, space);
         }
     }

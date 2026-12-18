@@ -11,23 +11,44 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Declared dimension schema for one knowledge space. Lists are validated and stored in declared
- * order as immutable lists. Conflict detection compares the full dimensions map (no configurable
- * conflict key in this phase).
+ * Declared dimension schema for one knowledge space. A configured space lists the dimension keys
+ * it accepts and the subset it requires; lists are validated and stored in declared order as
+ * immutable lists. An unconfigured space uses {@link #OPEN}: it accepts any valid dimension keys
+ * (including none) and imposes no required dimensions. Conflict detection compares the full
+ * dimensions map.
  */
-public record KnowledgeSpaceSchema(List<String> dimensions, List<String> requiredDimensions) {
+public record KnowledgeSpaceSchema(List<String> dimensions, List<String> requiredDimensions,
+                                   boolean open) {
 
-    public static final KnowledgeSpaceSchema LEGACY = new KnowledgeSpaceSchema(
-            List.of(Dimensions.PRODUCT, Dimensions.REGION, Dimensions.CHANNEL),
-            List.of(Dimensions.PRODUCT, Dimensions.REGION, Dimensions.CHANNEL));
+    /** Permissive schema used for spaces without explicit configuration. */
+    public static final KnowledgeSpaceSchema OPEN = new KnowledgeSpaceSchema(List.of(), List.of(),
+            true);
+
+    public KnowledgeSpaceSchema(List<String> dimensions, List<String> requiredDimensions) {
+        this(dimensions, requiredDimensions, false);
+    }
 
     public KnowledgeSpaceSchema {
-        dimensions = normalize(dimensions, "dimensions", true);
-        requiredDimensions = normalize(requiredDimensions, "requiredDimensions", false);
-        if (!dimensions.containsAll(requiredDimensions)) {
-            throw new IllegalArgumentException(
-                    "requiredDimensions must be a subset of dimensions");
+        if (open) {
+            if ((dimensions != null && !dimensions.isEmpty())
+                    || (requiredDimensions != null && !requiredDimensions.isEmpty())) {
+                throw new IllegalArgumentException(
+                        "an open knowledge space schema must not declare dimensions");
+            }
+            dimensions = List.of();
+            requiredDimensions = List.of();
+        } else {
+            dimensions = normalize(dimensions, "dimensions", true);
+            requiredDimensions = normalize(requiredDimensions, "requiredDimensions", false);
+            if (!dimensions.containsAll(requiredDimensions)) {
+                throw new IllegalArgumentException(
+                        "requiredDimensions must be a subset of dimensions");
+            }
         }
+    }
+
+    public boolean isOpen() {
+        return open;
     }
 
     public Set<String> dimensionSet() {
@@ -35,16 +56,19 @@ public record KnowledgeSpaceSchema(List<String> dimensions, List<String> require
     }
 
     public boolean declaresAll(Map<String, String> map) {
-        return unknownDimensions(map).isEmpty();
+        return open || unknownDimensions(map).isEmpty();
     }
 
     public boolean satisfiesRequired(Map<String, String> map) {
-        return missingRequired(map).isEmpty();
+        return open || missingRequired(map).isEmpty();
     }
 
     /** Sorted dimension keys present in the map but not declared by this schema. */
     public List<String> unknownDimensions(Map<String, String> map) {
         Objects.requireNonNull(map, "dimensions");
+        if (open) {
+            return List.of();
+        }
         Set<String> declared = new TreeSet<>(dimensions);
         Set<String> unknown = new TreeSet<>();
         for (String key : map.keySet()) {
@@ -58,6 +82,9 @@ public record KnowledgeSpaceSchema(List<String> dimensions, List<String> require
     /** Sorted required dimension keys missing from the map. */
     public List<String> missingRequired(Map<String, String> map) {
         Objects.requireNonNull(map, "dimensions");
+        if (open) {
+            return List.of();
+        }
         List<String> missing = new ArrayList<>();
         for (String key : requiredDimensions) {
             if (!map.containsKey(key)) {

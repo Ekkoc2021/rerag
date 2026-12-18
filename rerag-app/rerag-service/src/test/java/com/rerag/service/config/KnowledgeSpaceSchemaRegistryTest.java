@@ -12,13 +12,15 @@ import org.junit.jupiter.api.Test;
 class KnowledgeSpaceSchemaRegistryTest {
 
     @Test
-    void unconfiguredSpacesUseTheLegacySchema() {
+    void unconfiguredSpacesUseAnOpenPermissiveSchema() {
         KnowledgeSpaceSchema schema =
                 new KnowledgeSpaceSchemaRegistry(Map.of()).schemaFor("retail");
 
-        assertThat(schema.dimensions()).containsExactly("product", "region", "channel");
-        assertThat(schema.requiredDimensions())
-                .containsExactly("product", "region", "channel");
+        assertThat(schema.open()).isTrue();
+        assertThat(schema.dimensions()).isEmpty();
+        assertThat(schema.requiredDimensions()).isEmpty();
+        assertThat(schema.unknownDimensions(Map.of("anything", "x"))).isEmpty();
+        assertThat(schema.missingRequired(Map.of())).isEmpty();
     }
 
     @Test
@@ -74,24 +76,29 @@ class KnowledgeSpaceSchemaRegistryTest {
 
         assertThat(registry.effectiveSpaces(Set.of("travel", "retail"),
                 Map.of("city", "Tbilisi", "employeeLevel", "gold")))
-                .containsExactly("travel");
+                .containsExactly("retail", "travel");
         assertThat(registry.effectiveSpaces(Set.of("travel", "city-guide"),
                 Map.of("city", "Tbilisi")))
                 .containsExactly("city-guide");
         assertThat(registry.effectiveSpaces(Set.of("general"), Map.of()))
                 .containsExactly("general");
         assertThat(registry.effectiveSpaces(Set.of("retail"), Map.of()))
-                .isEmpty();
+                .containsExactly("retail");
+        assertThat(registry.effectiveSpaces(Set.of("retail"),
+                Map.of("anyDimension", "value")))
+                .containsExactly("retail");
     }
 
     @Test
-    void legacyIngestRequiresProductRegionChannelAndRejectsUnknownDimensions() {
-        KnowledgeSpaceSchema legacy =
-                new KnowledgeSpaceSchemaRegistry(Map.of()).schemaFor("retail");
+    void configuredSpaceStillRequiresDeclaredAndRequiredDimensions() {
+        KnowledgeSpaceSchema strict = registry(Map.of("retail", new SpaceDefinition(
+                List.of("product", "region", "channel"),
+                List.of("product", "region", "channel")))).schemaFor("retail");
 
-        assertThat(legacy.missingRequired(Map.of("region", "GE", "channel", "shop")))
+        assertThat(strict.open()).isFalse();
+        assertThat(strict.missingRequired(Map.of("region", "GE", "channel", "shop")))
                 .containsExactly("product");
-        assertThat(legacy.unknownDimensions(Map.of("city", "Tbilisi")))
+        assertThat(strict.unknownDimensions(Map.of("city", "Tbilisi")))
                 .containsExactly("city");
     }
 

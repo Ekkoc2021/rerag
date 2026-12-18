@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,8 @@ class AnswerCacheIngestInvalidationTest {
     private static final Instant UNTIL = NOW.plusSeconds(86_400);
     private static final String PIPELINE = "pipeline-v1";
     private static final DocumentMetadata V1 = new DocumentMetadata("doc-7", 1, "retail",
-            TrustLevel.OFFICIAL, "A", "GE", "shop", FROM, UNTIL);
+            TrustLevel.OFFICIAL, Map.of("product", "A", "region", "GE", "channel", "shop"),
+            FROM, UNTIL);
 
     private final InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
     private final InMemoryAnswerCache cache = new InMemoryAnswerCache(10, epoch,
@@ -111,7 +113,8 @@ class AnswerCacheIngestInvalidationTest {
 
     private static CacheKey key(long epoch) {
         return CacheKey.from(new ReasoningRequest("A 套餐价格？",
-                new RequestScope("A", "GE", "shop", NOW, Set.of("retail"))), epoch, PIPELINE)
+                new RequestScope(Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        NOW, Set.of("retail"))), epoch, PIPELINE)
                 .orElseThrow();
     }
 

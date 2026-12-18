@@ -21,7 +21,6 @@ public final class DocumentResponseMapper {
         DocumentMetadata metadata = entry.metadata();
         return new DocumentDetailResponse(metadata.documentId(), metadata.version(),
                 metadata.knowledgeSpace(), metadata.trustLevel().name(), metadata.dimensions(),
-                metadata.productCode(), metadata.region(), metadata.channel(),
                 metadata.validFrom(), metadata.validUntil(), entry.chunkCount(),
                 entry.updatedAt());
     }

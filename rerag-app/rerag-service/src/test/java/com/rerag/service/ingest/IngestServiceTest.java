@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.rerag.common.ReragException;
 import com.rerag.service.cache.InMemoryKnowledgeEpoch;
 import com.rerag.service.cache.KnowledgeEpoch;
+import com.rerag.service.config.KnowledgeSpaceProperties;
+import com.rerag.service.config.KnowledgeSpaceProperties.SpaceDefinition;
+import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
@@ -16,6 +19,7 @@ import com.rerag.service.retrieval.UpsertOutcome;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -29,6 +33,11 @@ class IngestServiceTest {
     private static final DocumentMetadata V1 = metadata(1);
     private static final DocumentMetadata V2 = metadata(2);
     private final InMemoryKnowledgeEpoch epoch = new InMemoryKnowledgeEpoch();
+    private static final KnowledgeSpaceSchemaRegistry REGISTRY =
+            KnowledgeSpaceSchemaRegistry.fromProperties(new KnowledgeSpaceProperties(Map.of(
+                    "retail", new SpaceDefinition(
+                            List.of("product", "region", "channel"),
+                            List.of("product", "region", "channel")))));
 
     private IngestService service(ParserClient parser, ChunkIndexWriter writer) {
         return service(parser, writer, new InMemoryDocumentVersionStore());
@@ -41,7 +50,7 @@ class IngestServiceTest {
 
     private static IngestService service(ParserClient parser, ChunkIndexWriter writer,
                                          DocumentVersionStore store, KnowledgeEpoch epoch) {
-        return new IngestService(parser, writer, store, epoch);
+        return new IngestService(parser, writer, store, epoch, REGISTRY);
     }
 
     @Test
@@ -67,16 +76,18 @@ class IngestServiceTest {
         assertThat(writer.published).hasSize(2);
         assertThat(writer.published.get(0)).isEqualTo(new IndexedChunk(new EvidenceHit(
                 "doc-7:chunk-a", 1, "手册/办理#L1-L2", "  首段  \n",
-                "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
         assertThat(writer.published.get(1)).isEqualTo(new IndexedChunk(new EvidenceHit(
                 "doc-7:chunk-b", 1, "L4-L4", "表头: 套餐; 月费\n基础: 30 GEL",
-                "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
     }
 
     @Test
-    void rejectsMetadataWithoutProductCodeBeforeCallingParser() {
+    void rejectsMetadataMissingRequiredDimensionBeforeCallingParser() {
         DocumentMetadata metadata = new DocumentMetadata("doc-7", 1, "retail",
-                TrustLevel.OFFICIAL, null, "GE", "shop", FROM, UNTIL);
+                TrustLevel.OFFICIAL, Map.of("region", "GE", "channel", "shop"), FROM, UNTIL);
         AtomicInteger parserCalls = new AtomicInteger();
         RecordingWriter writer = new RecordingWriter();
         ParserClient parser = (documentId, filename, content) -> {
@@ -87,7 +98,7 @@ class IngestServiceTest {
         assertThatThrownBy(() -> service(parser, writer, new InMemoryDocumentVersionStore())
                 .ingest(metadata, "manual.md", "正文"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("productCode");
+                .hasMessageContaining("product");
 
         assertThat(parserCalls).hasValue(0);
         assertThat(writer.published).isEmpty();
@@ -290,7 +301,8 @@ class IngestServiceTest {
         // A pre-existing version-2 row with product B conflicts with the incoming product-A
         // chunk, but is not visible to the product-A search used below.
         index.upsert(new IndexedChunk(new EvidenceHit("doc-7:conflict", 2, "L1-L1", "blocked",
-                "B", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
+                Map.of("product", "B", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
 
         assertThatThrownBy(() -> service.ingest(V2, "manual.md",
                 "base:基础 30 GEL\nconflict:冲突\nnew:新增"))
@@ -377,7 +389,8 @@ class IngestServiceTest {
         IngestService service = service((documentId, filename, content) ->
                 List.of(chunk("c1", content)), index, new InMemoryDocumentVersionStore());
         DocumentMetadata otherRegion = new DocumentMetadata("doc-7", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "US", "shop", FROM, UNTIL);
+                TrustLevel.OFFICIAL, Map.of("product", "A", "region", "US", "channel", "shop"),
+                FROM, UNTIL);
         service.ingest(V1, "manual.md", "30 GEL");
 
         assertThatThrownBy(() -> service.ingest(otherRegion, "manual.md", "30 GEL"))
@@ -481,22 +494,26 @@ class IngestServiceTest {
 
     private static EvidenceHit hit(String chunkId, long version, String text) {
         return new EvidenceHit(chunkId, version, "L1-L1", text,
-                "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL);
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL);
     }
 
     private static EvidenceHit lineHit(String chunkId, long version, String text) {
         return new EvidenceHit(chunkId, version, "资费#L1-L1", text,
-                "A", "GE", "shop", FROM, UNTIL, TrustLevel.OFFICIAL);
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL);
     }
 
     private static DocumentMetadata metadata(long version) {
         return new DocumentMetadata("doc-7", version, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", FROM, UNTIL);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), FROM, UNTIL);
     }
 
     private static List<EvidenceHit> search(InMemoryEvidenceIndex index) {
         return index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "A 套餐多少钱？", "A", "GE", "shop", AS_OF, 10), Set.of("retail")));
+                "A 套餐多少钱？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, 10), Set.of("retail")));
     }
 
     private static final class RecordingWriter implements ChunkIndexWriter {

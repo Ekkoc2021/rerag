@@ -9,9 +9,8 @@ import java.util.Optional;
 /**
  * Deterministic conflict detection. Two applicable official hits with the same full dimensions map
  * whose validity windows overlap but whose text differs are a conflict: the answer must refuse
- * instead of picking a winner. Comparing the full dimensions map equals the legacy
- * product/region/channel comparison for legacy hits and works for any generic schema; a configurable
- * conflict key is a follow-up policy item. Experience notes never conflict with official evidence,
+ * instead of picking a winner. Comparing the full dimensions map works for any generic schema; a
+ * configurable conflict key is a follow-up policy item. Experience notes never conflict with official evidence,
  * so an official answer stands even when a different experience note is retrieved alongside it.
  */
 final class ConflictDetector {

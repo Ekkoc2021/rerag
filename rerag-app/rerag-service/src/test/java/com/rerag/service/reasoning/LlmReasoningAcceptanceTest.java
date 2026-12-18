@@ -272,8 +272,8 @@ class LlmReasoningAcceptanceTest {
                 ReasoningFixtures.TODAY, ReasoningFixtures.TOMORROW, "30 GEL");
         var original = currentShop.hit();
         var altered = new EvidenceHit(original.chunkId(), original.documentVersion(),
-                original.sourceAnchor(), "999 GEL", original.productCode(), original.region(),
-                original.channel(), original.validFrom(), original.validUntil(), original.trust());
+                original.sourceAnchor(), "999 GEL", original.dimensions(),
+                original.validFrom(), original.validUntil(), original.trust());
 
         StubChatModel model = new StubChatModel(planJson());
         ChatClient chatClient = ChatClient.builder(model.model()).build();

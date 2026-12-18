@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -39,15 +40,15 @@ class TicketPropertiesTest {
                         "rerag.tickets.updated-at-column=updated_at",
                         "rerag.tickets.created-at-column=created_at",
                         "rerag.tickets.knowledge-space-column=space",
-                        "rerag.tickets.product-code-column=product",
-                        "rerag.tickets.region-column=region",
-                        "rerag.tickets.channel-column=channel",
+                        "rerag.tickets.dimension-columns.product=product",
+                        "rerag.tickets.dimension-columns.region=region",
+                        "rerag.tickets.dimension-columns.channel=channel",
                         "rerag.tickets.valid-from-column=valid_from",
                         "rerag.tickets.valid-until-column=valid_until",
                         "rerag.tickets.knowledge-space=retail",
-                        "rerag.tickets.product-code=A",
-                        "rerag.tickets.region=GE",
-                        "rerag.tickets.channel=shop",
+                        "rerag.tickets.dimensions.product=A",
+                        "rerag.tickets.dimensions.region=GE",
+                        "rerag.tickets.dimensions.channel=shop",
                         "rerag.tickets.valid-from=2026-01-01T00:00:00Z",
                         "rerag.tickets.valid-until=2027-01-01T00:00:00Z",
                         "rerag.tickets.min-confidence=0.85",
@@ -65,9 +66,12 @@ class TicketPropertiesTest {
                     assertThat(properties.updatedAtColumn()).isEqualTo("updated_at");
                     assertThat(properties.createdAtColumn()).isEqualTo("created_at");
                     assertThat(properties.knowledgeSpace()).isEqualTo("retail");
-                    assertThat(properties.productCode()).isEqualTo("A");
-                    assertThat(properties.region()).isEqualTo("GE");
-                    assertThat(properties.channel()).isEqualTo("shop");
+                    assertThat(properties.dimensionColumns())
+                            .containsEntry("product", "product")
+                            .containsEntry("region", "region")
+                            .containsEntry("channel", "channel");
+                    assertThat(properties.dimensions()).containsEntry("product", "A")
+                            .containsEntry("region", "GE").containsEntry("channel", "shop");
                     assertThat(properties.validFrom())
                             .isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
                     assertThat(properties.minConfidence()).isEqualTo(0.85);
@@ -109,9 +113,10 @@ class TicketPropertiesTest {
         assertRejected(valid().questionColumn(null));
         assertRejected(valid().resolutionColumn(""));
         assertRejected(valid().knowledgeSpace(" "));
-        assertRejected(valid().productCode(null));
-        assertRejected(valid().region(""));
-        assertRejected(valid().channel(" "));
+        assertRejected(valid().dimensionColumns(Map.of("product", " ")));
+        assertRejected(valid().dimensionColumns(Map.of("Product", "product")));
+        assertRejected(valid().dimensions(Map.of("product", " ")));
+        assertRejected(valid().dimensions(Map.of("Product", "A")));
         assertRejected(valid().minConfidence(-0.1));
         assertRejected(valid().minConfidence(1.1));
         assertRejected(valid().minConfidence(Double.NaN));
@@ -125,9 +130,9 @@ class TicketPropertiesTest {
 
     @Test
     void rejectsNulInTextValues() {
-        assertThatThrownBy(() -> valid().productCode("A\0B").build())
+        assertThatThrownBy(() -> valid().dimensions(Map.of("product", "A\0B")).build())
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("productCode")
+                .hasMessageContaining("product")
                 .hasMessageContaining("NUL");
         assertThatThrownBy(() -> valid().table("tickets\0").build())
                 .isInstanceOf(IllegalArgumentException.class)
@@ -159,15 +164,11 @@ class TicketPropertiesTest {
         private String updatedAtColumn = "updated_at";
         private String createdAtColumn;
         private String knowledgeSpaceColumn;
-        private String productCodeColumn;
-        private String regionColumn;
-        private String channelColumn;
+        private Map<String, String> dimensionColumns = Map.of();
         private String validFromColumn;
         private String validUntilColumn;
         private String knowledgeSpace = "retail";
-        private String productCode = "A";
-        private String region = "GE";
-        private String channel = "shop";
+        private Map<String, String> dimensions = Map.of();
         private Instant validFrom;
         private Instant validUntil;
         private String textTemplate;
@@ -211,18 +212,13 @@ class TicketPropertiesTest {
             return this;
         }
 
-        Builder productCode(String value) {
-            productCode = value;
+        Builder dimensionColumns(Map<String, String> value) {
+            dimensionColumns = value;
             return this;
         }
 
-        Builder region(String value) {
-            region = value;
-            return this;
-        }
-
-        Builder channel(String value) {
-            channel = value;
+        Builder dimensions(Map<String, String> value) {
+            dimensions = value;
             return this;
         }
 
@@ -259,10 +255,9 @@ class TicketPropertiesTest {
         TicketProperties build() {
             return new TicketProperties(sourceId, table, selectSql, idColumn, questionColumn,
                     resolutionColumn, updatedAtColumn, createdAtColumn, knowledgeSpaceColumn,
-                    productCodeColumn, regionColumn, channelColumn, validFromColumn,
-                    validUntilColumn, knowledgeSpace, productCode, region, channel, validFrom,
-                    validUntil, textTemplate, queryTimeoutSeconds, maxRows, minConfidence,
-                    failOnTicketError);
+                    dimensionColumns, validFromColumn, validUntilColumn, knowledgeSpace,
+                    dimensions, validFrom, validUntil, textTemplate, queryTimeoutSeconds, maxRows,
+                    minConfidence, failOnTicketError);
         }
     }
 }

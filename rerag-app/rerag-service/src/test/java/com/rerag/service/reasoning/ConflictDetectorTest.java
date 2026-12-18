@@ -16,7 +16,8 @@ class ConflictDetectorTest {
     private static final Instant YESTERDAY = TODAY.minusSeconds(86_400);
     private static final Instant TOMORROW = TODAY.plusSeconds(86_400);
     private static final RequestScope SCOPE = new RequestScope(
-            "A", "GE", "shop", TODAY, Set.of("retail"));
+            Map.of("product", "A", "region", "GE", "channel", "shop"), TODAY,
+            Set.of("retail"));
 
     @Test
     void aNullStartWindowOverlapsABoundedWindow() {
@@ -93,11 +94,13 @@ class ConflictDetectorTest {
     private static EvidenceHit official(String id, long version, Instant from, Instant until,
                                         String text) {
         return new EvidenceHit(id, version, "catalog/A#" + id, text,
-                "A", "GE", "shop", from, until, TrustLevel.OFFICIAL);
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                from, until, TrustLevel.OFFICIAL);
     }
 
     private static EvidenceHit experience(String id, Instant from, Instant until, String text) {
         return new EvidenceHit(id, 1, "catalog/A#" + id, text,
-                "A", "GE", "shop", from, until, TrustLevel.EXPERIENCE);
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                from, until, TrustLevel.EXPERIENCE);
     }
 }

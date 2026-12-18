@@ -39,9 +39,8 @@ class BusinessDbRowMapperTest {
         assertThat(hit.documentVersion()).isEqualTo(1);
         assertThat(hit.text()).isEqualTo(
                 "产品：A；地区：GE；渠道：shop；月费：30 GEL；生效：2026-01-01T00:00:00Z");
-        assertThat(hit.productCode()).isEqualTo("A");
-        assertThat(hit.region()).isEqualTo("GE");
-        assertThat(hit.channel()).isEqualTo("shop");
+        assertThat(hit.dimensions()).containsEntry("product", "A")
+                .containsEntry("region", "GE").containsEntry("channel", "shop");
         assertThat(hit.validFrom()).isEqualTo(Instant.parse("2026-01-01T00:00:00Z"));
         assertThat(hit.validUntil()).isEqualTo(Instant.parse("2026-07-01T00:00:00Z"));
         assertThat(hit.trust()).isEqualTo(TrustLevel.OFFICIAL);
@@ -269,7 +268,7 @@ class BusinessDbRowMapperTest {
 
     private static DocumentMetadata metadata() {
         return new DocumentMetadata("tariff", 1, "retail", TrustLevel.OFFICIAL,
-                null, "*", "*", null, null);
+                Map.of(), null, null);
     }
 
     private static RowMapperConfigBuilder configBuilder() {
@@ -305,7 +304,8 @@ class BusinessDbRowMapperTest {
         BusinessDbSourceConfig build() {
             return new BusinessDbSourceConfig("tariff", "TARIFF", null,
                     primaryKeyColumns, textTemplate,
-                    "product", "region", "channel", "valid_from", "valid_until",
+                    Map.of("product", "product", "region", "region", "channel", "channel"),
+                    "valid_from", "valid_until",
                     trustLevelColumn, trustLevelDefault, "updated_at", "retail", null, 0, 0);
         }
     }

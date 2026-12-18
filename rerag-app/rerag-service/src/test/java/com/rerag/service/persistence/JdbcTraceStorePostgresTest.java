@@ -9,6 +9,7 @@ import com.rerag.service.observ.TraceStoreContract;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -65,17 +66,19 @@ class JdbcTraceStorePostgresTest extends TraceStoreContract {
         String longValue = "x".repeat(5000);
         String longDimension = "d".repeat(256);
         AnswerTrace longTrace = new AnswerTrace("t".repeat(5000), longValue,
-                List.of(longValue), "问题", longDimension, longDimension, longDimension, NOW,
-                longValue, longValue, true, 2, true, 3, 99L, NOW);
+                List.of(longValue), "问题",
+                Map.of("product", longDimension, "region", longDimension,
+                        "channel", longDimension),
+                NOW, longValue, longValue, true, 2, true, 3, 99L, NOW);
         traceStore.save(longTrace);
         assertThat(traceStore.find(longTrace.traceId())).contains(longTrace);
 
         assertThatThrownBy(() -> traceStore.save(new AnswerTrace("trace\0id", "alice",
-                List.of("retail"), "问题", "A", "GE", "shop", NOW, "ANSWER_READY", null,
+                List.of("retail"), "问题", dims(), NOW, "ANSWER_READY", null,
                 false, 1, false, 1, 1L, NOW)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> traceStore.save(new AnswerTrace("trace-user", "alice\0",
-                List.of("retail"), "问题", "A", "GE", "shop", NOW, "ANSWER_READY", null,
+                List.of("retail"), "问题", dims(), NOW, "ANSWER_READY", null,
                 false, 1, false, 1, 1L, NOW)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -85,7 +88,7 @@ class JdbcTraceStorePostgresTest extends TraceStoreContract {
         Instant asOf = Instant.parse("2026-06-01T00:00:00.123456789Z");
         Instant createdAt = Instant.parse("2026-06-01T00:00:01.987654321Z");
         AnswerTrace trace = new AnswerTrace("pg-nanos-trace", "alice", List.of("retail"),
-                "问题？", "A", "GE", "shop", asOf, "ANSWER_READY", null, false, 1, false, 1,
+                "问题？", dims(), asOf, "ANSWER_READY", null, false, 1, false, 1,
                 12L, createdAt);
 
         traceStore.save(trace);
@@ -93,5 +96,9 @@ class JdbcTraceStorePostgresTest extends TraceStoreContract {
         AnswerTrace loaded = traceStore.find("pg-nanos-trace").orElseThrow();
         assertThat(loaded.asOf()).isEqualTo(asOf.truncatedTo(ChronoUnit.MICROS));
         assertThat(loaded.createdAt()).isEqualTo(createdAt.truncatedTo(ChronoUnit.MICROS));
+    }
+
+    private static Map<String, String> dims() {
+        return Map.of("product", "A", "region", "GE", "channel", "shop");
     }
 }

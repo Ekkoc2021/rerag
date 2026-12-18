@@ -17,6 +17,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -62,10 +63,7 @@ public final class BusinessDbRowMapper {
         RowAccessor accessor = new RowAccessor(row);
         List<String> primaryKeyValues = primaryKeyValues(source, accessor);
         String primaryKeyText = String.join(KEY_SEPARATOR, primaryKeyValues);
-        String productCode = requiredApplicability(source.productCodeColumn(), "productCode",
-                accessor);
-        String region = requiredApplicability(source.regionColumn(), "region", accessor);
-        String channel = requiredApplicability(source.channelColumn(), "channel", accessor);
+        Map<String, String> dimensions = rowDimensions(source, accessor, primaryKeyText);
         Instant validFrom = parseValidity(source.validFromColumn(), "validFrom", accessor);
         Instant validUntil = parseValidity(source.validUntilColumn(), "validUntil", accessor);
         if (validFrom != null && validUntil != null && !validFrom.isBefore(validUntil)) {
@@ -80,9 +78,24 @@ public final class BusinessDbRowMapper {
         }
         String chunkId = chunkId(source.id(), primaryKeyValues);
         EvidenceHit hit = new EvidenceHit(chunkId, metadata.version(), "row:" + primaryKeyText,
-                text, Dimensions.fromLegacy(productCode, region, channel), validFrom, validUntil,
-                trust);
+                text, dimensions, validFrom, validUntil, trust);
         return new IndexedChunk(hit, metadata.knowledgeSpace());
+    }
+
+    private static Map<String, String> rowDimensions(BusinessDbSourceConfig source,
+                                                     RowAccessor accessor,
+                                                     String primaryKeyText) {
+        Map<String, String> dimensions = new LinkedHashMap<>();
+        for (Map.Entry<String, String> mapping : source.dimensionColumns().entrySet()) {
+            String value = requiredApplicability(mapping.getValue(), mapping.getKey(), accessor);
+            dimensions.put(mapping.getKey(), value);
+        }
+        try {
+            return Dimensions.of(dimensions);
+        } catch (IllegalArgumentException failure) {
+            throw new BusinessDbMappingException("Row " + primaryKeyText
+                    + " has invalid applicability dimensions: " + failure.getMessage(), failure);
+        }
     }
 
     private static List<String> primaryKeyValues(BusinessDbSourceConfig source,

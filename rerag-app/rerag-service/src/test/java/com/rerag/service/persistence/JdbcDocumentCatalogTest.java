@@ -10,6 +10,7 @@ import com.rerag.service.ingest.DocumentMetadata;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,8 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
     void failedReplacementLeavesThePreviousEntryUntouched() {
         catalog.save(metadata("doc", 1, "retail"), Set.of("c1"), UPDATED);
         DocumentMetadata failing = new DocumentMetadata("doc", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "FAIL", null, null);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "FAIL"), null, null);
 
         jdbcTemplate.execute("ALTER TABLE document_catalog ADD CONSTRAINT"
                 + " chk_catalog_replace_fail CHECK (dimensions NOT LIKE '%FAIL%')");
@@ -88,7 +90,9 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
         String longRegion = "r".repeat(256);
         String longChannel = "c".repeat(256);
         DocumentMetadata metadata = new DocumentMetadata(longDocumentId, 1, longSpace,
-                TrustLevel.OFFICIAL, longProduct, longRegion, longChannel, null, null);
+                TrustLevel.OFFICIAL,
+                Map.of("product", longProduct, "region", longRegion, "channel", longChannel),
+                null, null);
         String longChunkId = "c".repeat(10000);
 
         catalog.save(metadata, Set.of(longChunkId), UPDATED);
@@ -118,7 +122,9 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
         Instant validUntil = Instant.parse("2026-06-02T00:00:00.987654321Z");
         Instant updatedAt = Instant.parse("2026-06-03T04:05:06.111222333Z");
         DocumentMetadata metadata = new DocumentMetadata("nanos-doc", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", validFrom, validUntil);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                validFrom, validUntil);
 
         catalog.save(metadata, Set.of("c1"), updatedAt);
 
@@ -133,7 +139,8 @@ class JdbcDocumentCatalogTest extends DocumentCatalogContract {
     private static DocumentMetadata metadataWithNul(String documentId, String space,
                                                     String productCode, String region,
                                                     String channel) {
-        return new DocumentMetadata(documentId, 1, space, TrustLevel.OFFICIAL, productCode,
-                region, channel, null, null);
+        return new DocumentMetadata(documentId, 1, space, TrustLevel.OFFICIAL,
+                Map.of("product", productCode, "region", region, "channel", channel),
+                null, null);
     }
 }

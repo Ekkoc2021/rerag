@@ -30,9 +30,8 @@ class EvalDatasetTest {
         assertThat(tariff.id()).isEqualTo("tariff-shop-a");
         assertThat(tariff.category()).isEqualTo(EvalCategory.TARIFF);
         assertThat(tariff.question()).isEqualTo("A 套餐在营业厅办理多少钱？");
-        assertThat(tariff.productCode()).isEqualTo("A");
-        assertThat(tariff.region()).isEqualTo("GE");
-        assertThat(tariff.channel()).isEqualTo("shop");
+        assertThat(tariff.dimensions()).containsEntry("product", "A")
+                .containsEntry("region", "GE").containsEntry("channel", "shop");
         assertThat(tariff.asOf()).isEqualTo(AS_OF);
         assertThat(tariff.expectedKeywords()).containsExactly("30 GEL");
         assertThat(tariff.expectedCitationDocumentId()).isEqualTo("tariff-doc");
@@ -96,7 +95,7 @@ class EvalDatasetTest {
     }
 
     @Test
-    void parsesTravelCaseWithGenericDimensionsAndOptionalLegacyFields() {
+    void parsesTravelCaseWithGenericDimensions() {
         String json = """
                 [{"id":"travel-meal","category":"TARIFF","question":"Tbilisi 出差餐费多少？",
                   "dimensions":{"city":"Tbilisi","employeeLevel":"gold"},
@@ -108,33 +107,30 @@ class EvalDatasetTest {
 
         assertThat(evalCase.dimensions())
                 .containsEntry("city", "Tbilisi").containsEntry("employeeLevel", "gold");
-        assertThat(evalCase.productCode()).isNull();
-        assertThat(evalCase.region()).isNull();
-        assertThat(evalCase.channel()).isNull();
         assertThat(evalCase.grantedSpaces()).containsExactly("travel");
     }
 
     @Test
-    void rejectsInvalidGenericDimensionsAndMissingLegacyFieldsWithoutDimensions() {
+    void rejectsMissingInvalidAndLegacyDimensionFields() {
         assertThatThrownBy(() -> EvalDataset.fromJson(
-                "[" + baseCase("c1").replace("\"productCode\":\"A\",\"region\":\"GE\","
-                        + "\"channel\":\"shop\",", "") + "]"))
+                "[" + caseWithout("dimensions") + "]"))
                 .isInstanceOf(EvalDatasetException.class)
-                .hasMessageContaining("productCode");
-        String travelWithoutLegacy = """
+                .hasMessageContaining("dimensions");
+        String invalidKey = """
                 [{"id":"t","category":"TARIFF","question":"q","asOf":"2026-06-01T00:00:00Z",
                   "dimensions":{"City":"Tbilisi"},"shouldRefuse":true}]
                 """;
-        assertThatThrownBy(() -> EvalDataset.fromJson(travelWithoutLegacy))
+        assertThatThrownBy(() -> EvalDataset.fromJson(invalidKey))
                 .isInstanceOf(EvalDatasetException.class)
                 .hasMessageContaining("dimensions");
-        String conflicting = """
+        String legacyFields = """
                 [{"id":"t","category":"TARIFF","question":"q","asOf":"2026-06-01T00:00:00Z",
-                  "productCode":"B","dimensions":{"product":"A"},"shouldRefuse":true}]
+                  "productCode":"B","region":"GE","channel":"shop","shouldRefuse":true}]
                 """;
-        assertThatThrownBy(() -> EvalDataset.fromJson(conflicting))
+        assertThatThrownBy(() -> EvalDataset.fromJson(legacyFields))
                 .isInstanceOf(EvalDatasetException.class)
-                .hasMessageContaining("conflicts");
+                .hasMessageContaining("unknown")
+                .hasMessageContaining("productCode");
     }
 
     @Test
@@ -148,7 +144,7 @@ class EvalDatasetTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"id", "category", "question", "productCode", "region", "channel", "asOf"})
+    @ValueSource(strings = {"id", "category", "question", "dimensions", "asOf"})
     void rejectsMissingRequiredFields(String field) {
         String json = "[" + caseWithout(field) + "]";
 
@@ -333,9 +329,8 @@ class EvalDatasetTest {
         fields.put("id", "\"" + id + "\"");
         fields.put("category", "\"TARIFF\"");
         fields.put("question", "\"A 套餐多少钱？\"");
-        fields.put("productCode", "\"A\"");
-        fields.put("region", "\"GE\"");
-        fields.put("channel", "\"shop\"");
+        fields.put("dimensions",
+                "{\"product\":\"A\",\"region\":\"GE\",\"channel\":\"shop\"}");
         fields.put("asOf", "\"2026-06-01T00:00:00Z\"");
         return fields;
     }

@@ -1,7 +1,11 @@
 package com.rerag.service.ticket;
 
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.sql.SqlQueryValidator;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -11,14 +15,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * validated while binding so a bad mapping, unsafe SQL or missing source default fails at startup.
  *
  * <p>Column mappings are safe SQL identifiers; the cursor is always bound as a parameter, never
- * interpolated into SQL. Source defaults supply the retrieval scope required by every evidence
- * chunk: {@code knowledgeSpace}, {@code productCode}, {@code region} and {@code channel} are
- * mandatory because {@code EvidenceHit} requires a product and the index filters by exact scope.
- * A ticket may override product, region, channel and validity; a ticket-level
+ * interpolated into SQL. {@code knowledgeSpace} is required and source default {@code dimensions}
+ * supply fallback dimensions for every evidence chunk; {@code dimensionColumns} map dimension
+ * names to optional per-row columns. A ticket may override dimensions and validity; a ticket-level
  * {@code knowledgeSpace} override is only accepted when it equals the source default, because a
- * single document snapshot can only carry one knowledge space. Only the legacy
- * product/region/channel columns and defaults are supported in this phase; generic dimension column
- * mapping is a follow-up.
+ * single document snapshot can only carry one knowledge space. Schema validation runs during
+ * publishing against the target knowledge space's schema.
  *
  * <p>There are no credential fields here: the JDBC connection is supplied by the application's
  * {@code DataSource}/{@code JdbcTemplate}, so this record contains no secret and its default
@@ -36,15 +38,11 @@ public record TicketProperties(
         String updatedAtColumn,
         String createdAtColumn,
         String knowledgeSpaceColumn,
-        String productCodeColumn,
-        String regionColumn,
-        String channelColumn,
+        Map<String, String> dimensionColumns,
         String validFromColumn,
         String validUntilColumn,
         String knowledgeSpace,
-        String productCode,
-        String region,
-        String channel,
+        Map<String, String> dimensions,
         Instant validFrom,
         Instant validUntil,
         String textTemplate,
@@ -86,16 +84,11 @@ public record TicketProperties(
         createdAtColumn = SqlQueryValidator.optionalIdentifier(createdAtColumn, "createdAtColumn");
         knowledgeSpaceColumn = SqlQueryValidator.optionalIdentifier(knowledgeSpaceColumn,
                 "knowledgeSpaceColumn");
-        productCodeColumn = SqlQueryValidator.optionalIdentifier(productCodeColumn,
-                "productCodeColumn");
-        regionColumn = SqlQueryValidator.optionalIdentifier(regionColumn, "regionColumn");
-        channelColumn = SqlQueryValidator.optionalIdentifier(channelColumn, "channelColumn");
+        dimensionColumns = normalizeDimensionColumns(dimensionColumns);
         validFromColumn = SqlQueryValidator.optionalIdentifier(validFromColumn, "validFromColumn");
         validUntilColumn = SqlQueryValidator.optionalIdentifier(validUntilColumn, "validUntilColumn");
         knowledgeSpace = SqlQueryValidator.requireResourceId(knowledgeSpace, "knowledgeSpace");
-        productCode = requireTrimmedText(productCode, "productCode");
-        region = requireTrimmedText(region, "region");
-        channel = requireTrimmedText(channel, "channel");
+        dimensions = dimensions == null ? Map.of() : Dimensions.of(dimensions);
         if (validFrom != null && validUntil != null && !validFrom.isBefore(validUntil)) {
             throw new IllegalArgumentException("validUntil must be after validFrom");
         }
@@ -123,13 +116,29 @@ public record TicketProperties(
         }
     }
 
+    private static Map<String, String> normalizeDimensionColumns(Map<String, String> columns) {
+        if (columns == null || columns.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> normalized = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : columns.entrySet()) {
+            String dimension = entry.getKey();
+            if (dimension == null || dimension.isBlank()) {
+                throw new IllegalArgumentException(
+                        "dimensionColumns must not contain a blank dimension name");
+            }
+            String key = dimension.strip();
+            Dimensions.requireValidKey(key);
+            String column = SqlQueryValidator.requireIdentifier(entry.getValue(),
+                    "dimensionColumns." + key);
+            normalized.put(key, column);
+        }
+        return Collections.unmodifiableMap(normalized);
+    }
+
     /** Document snapshot id derived from the configured source id. */
     public String documentId() {
         return "tickets-" + sourceId;
-    }
-
-    private static String requireTrimmedText(String value, String name) {
-        return SqlQueryValidator.requireText(value, name).strip();
     }
 
     private static void validateTemplate(String template) {

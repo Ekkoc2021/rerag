@@ -9,7 +9,9 @@ import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -49,10 +51,11 @@ import java.util.regex.Pattern;
  * withdrawal may already have removed some chunks and bumped the epoch; if recording fails after
  * a successful withdrawal, retrying the same marker completes the watermark idempotently.
  *
- * <p><strong>Scope and defaults:</strong> {@code knowledgeSpace}, {@code productCode},
- * {@code region}, {@code channel}, {@code validFrom}, {@code validUntil} and {@code trustLevel}
- * fall back to {@link WikiProperties} when absent on the page; present values override the
- * defaults and are validated per page. A per-page {@code knowledgeSpace} override is treated as
+ * <p><strong>Scope and defaults:</strong> {@code knowledgeSpace}, {@code dimensions},
+ * {@code validFrom}, {@code validUntil} and {@code trustLevel} fall back to
+ * {@link WikiProperties} when absent on the page; present values override the defaults (page
+ * dimensions override matching default keys) and are validated per page, including schema
+ * validation during ingestion. A per-page {@code knowledgeSpace} override is treated as
  * trusted Wiki configuration (from the same trusted source that supplies the credentials), not as
  * end-user input; retrieval authorization still requires the caller to hold a grant for that
  * knowledge space. Existing knowledge-space grants are the only permission model — inherited Wiki
@@ -171,12 +174,18 @@ public final class WikiSyncService {
         if (page.content() == null || page.content().isBlank()) {
             throw new IllegalArgumentException("content must not be blank");
         }
-        String productCode = resolveProductCode(page);
-        String region = resolveRequiredOverride(page.region(), properties.region(), "region");
-        String channel = resolveRequiredOverride(page.channel(), properties.channel(), "channel");
+        Map<String, String> mergedDimensions = new LinkedHashMap<>(properties.dimensions());
+        if (page.dimensions() != null) {
+            mergedDimensions.putAll(page.dimensions());
+        }
+        Map<String, String> dimensions;
+        try {
+            dimensions = Dimensions.of(mergedDimensions);
+        } catch (IllegalArgumentException failure) {
+            throw new IllegalArgumentException("dimensions: " + failure.getMessage(), failure);
+        }
         DocumentMetadata metadata = new DocumentMetadata(documentId, version,
-                resolveKnowledgeSpace(page), resolveTrustLevel(page),
-                Dimensions.fromLegacy(productCode, region, channel),
+                resolveKnowledgeSpace(page), resolveTrustLevel(page), dimensions,
                 page.validFrom(), page.validUntil());
         PublishResult result = ingestService.ingest(metadata, page.pageId() + ".md",
                 page.content());
@@ -204,19 +213,8 @@ public final class WikiSyncService {
         return value;
     }
 
-    private String resolveProductCode(WikiPage page) {
-        if (page.productCode() == null) {
-            return properties.productCode();
-        }
-        return requireNonBlankOverride(page.productCode(), "productCode");
-    }
-
     private TrustLevel resolveTrustLevel(WikiPage page) {
         return page.trustLevel() == null ? properties.trustLevelDefault() : page.trustLevel();
-    }
-
-    private static String resolveRequiredOverride(String override, String fallback, String name) {
-        return override == null ? fallback : requireNonBlankOverride(override, name);
     }
 
     private static String requireNonBlankOverride(String value, String name) {

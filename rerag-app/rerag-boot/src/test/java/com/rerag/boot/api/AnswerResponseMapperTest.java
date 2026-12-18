@@ -12,6 +12,7 @@ import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AnswerResponseMapperTest {
@@ -160,7 +161,8 @@ class AnswerResponseMapperTest {
     }
 
     private static EvidenceHit hit(String chunkId, String text) {
-        return new EvidenceHit(chunkId, 1, "anchor/" + chunkId, text, "A", "GE", "shop",
+        return new EvidenceHit(chunkId, 1, "anchor/" + chunkId, text,
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
                 FROM, UNTIL, TrustLevel.OFFICIAL);
     }
 }

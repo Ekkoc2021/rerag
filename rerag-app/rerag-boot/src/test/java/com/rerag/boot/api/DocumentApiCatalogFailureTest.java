@@ -243,9 +243,8 @@ class DocumentApiCatalogFailureTest {
         body.put("filename", "tariff.md");
         body.put("content", content);
         body.put("version", version);
-        body.put("productCode", productCode);
-        body.put("region", "GE");
-        body.put("channel", "shop");
+        body.put("dimensions", Map.of("product", productCode, "region", "GE",
+                "channel", "shop"));
         return body;
     }
 
@@ -261,9 +260,8 @@ class DocumentApiCatalogFailureTest {
             throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("question", question);
-        body.put("productCode", productCode);
-        body.put("region", "GE");
-        body.put("channel", "shop");
+        body.put("dimensions", Map.of("product", productCode, "region", "GE",
+                "channel", "shop"));
         return perform(post("/api/v1/answers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)), userId);

@@ -52,9 +52,7 @@ class HttpWikiSourceTest {
                     "updatedAt": "2026-01-02T03:04:05.123Z",
                     "deleted": false,
                     "space": "retail",
-                    "productCode": "A",
-                    "region": "GE",
-                    "channel": "shop",
+                    "dimensions": {"product": "A", "region": "GE", "channel": "shop"},
                     "validFrom": "2026-01-01T00:00:00Z",
                     "validUntil": "2027-01-01T00:00:00Z",
                     "trustLevel": "EXPERIENCE"
@@ -82,12 +80,12 @@ class HttpWikiSourceTest {
         assertThat(pages.get(0)).isEqualTo(new WikiPage(
                 "page-1", "A plan", "# A plan\nmonthly 30 GEL",
                 Instant.parse("2026-01-02T03:04:05.123Z"), false,
-                "retail", "A", "GE", "shop",
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
                 Instant.parse("2026-01-01T00:00:00Z"),
                 Instant.parse("2027-01-01T00:00:00Z"), TrustLevel.EXPERIENCE));
         assertThat(pages.get(1)).isEqualTo(new WikiPage(
                 "gone", "", null, Instant.parse("2026-01-03T00:00:00Z"), true,
-                null, null, null, null, null, null, null));
+                null, null, null, null, null));
         assertThat(source.toString()).doesNotContain(SECRET);
     }
 
@@ -97,7 +95,8 @@ class HttpWikiSourceTest {
         WikiProperties properties = new WikiProperties(
                 server.url() + "/", SECRET, "X-Wiki-Token", "",
                 "/v2/docs?since={since}&deleted={includeDeleted}&limit=50",
-                "retail", null, "GE", "shop", null, "docs", null, null, false);
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, "docs", null, null, false);
         HttpWikiSource source = new HttpWikiSource(properties);
 
         assertThat(source.fetchUpdatedSince(SINCE, false)).isEmpty();
@@ -130,7 +129,8 @@ class HttpWikiSourceTest {
         WikiProperties properties = new WikiProperties(
                 server.url(), SECRET, null, null,
                 "/api/pages?updatedSince={since}&includeDeleted=false",
-                "retail", "A", "GE", "shop", null, null, null, null, false);
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null, null, null, false);
         HttpWikiSource source = new HttpWikiSource(properties);
 
         source.fetchUpdatedSince(SINCE, true);
@@ -218,7 +218,11 @@ class HttpWikiSourceTest {
                 "[{\"id\":\"page-1\",\"updatedAt\":\"2026-01-02T03:04:05Z\","
                         + "\"deleted\":\"yes\"}]",
                 "[{\"id\":\"page-1\",\"updatedAt\":\"2026-01-02T03:04:05Z\","
-                        + "\"content\":123}]"
+                        + "\"content\":123}]",
+                "[{\"id\":\"page-1\",\"updatedAt\":\"2026-01-02T03:04:05Z\","
+                        + "\"dimensions\":\"not-an-object\"}]",
+                "[{\"id\":\"page-1\",\"updatedAt\":\"2026-01-02T03:04:05Z\","
+                        + "\"dimensions\":{\"product\":123}}]"
         };
         for (String body : malformedBodies) {
             server.respond(200, body);
@@ -267,7 +271,8 @@ class HttpWikiSourceTest {
     private static WikiProperties properties(String baseUrl, String tokenHeader,
                                              String tokenPrefix, String listPath) {
         return new WikiProperties(baseUrl, SECRET, tokenHeader, tokenPrefix, listPath,
-                "retail", "A", "GE", "shop", null, null, null, null, false);
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null, null, null, false);
     }
 
     private static String describe(Throwable failure) {

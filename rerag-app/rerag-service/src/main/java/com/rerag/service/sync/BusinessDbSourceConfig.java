@@ -1,11 +1,15 @@
 package com.rerag.service.sync;
 
+import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.TrustLevel;
 import com.rerag.service.sql.SqlQueryValidator;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -23,10 +27,8 @@ import java.util.regex.Pattern;
  * JDBC connection). Incremental cursors are supported by the source port but not persisted yet,
  * so a partial incremental result must not be published as a full snapshot. There is no catalog,
  * scheduler, content-fingerprint skip or HTTP trigger integration yet. The structured document
- * snapshot metadata uses a {@code "*"} document-level scope sentinel that does not enter
- * retrieval (applicability is per chunk); wiring structured snapshots into the document catalog
- * later must handle that sentinel. Only legacy productCodeColumn/regionColumn/channelColumn
- * mappings are supported in this phase; generic per-row dimension columns are a follow-up.
+ * snapshot metadata uses an empty dimensions map; applicability is configured per row through
+ * {@code dimensionColumns} (dimension name to column name).
  */
 public record BusinessDbSourceConfig(
         String id,
@@ -34,9 +36,7 @@ public record BusinessDbSourceConfig(
         String selectSql,
         List<String> primaryKeyColumns,
         String textTemplate,
-        String productCodeColumn,
-        String regionColumn,
-        String channelColumn,
+        Map<String, String> dimensionColumns,
         String validFromColumn,
         String validUntilColumn,
         String trustLevelColumn,
@@ -70,10 +70,7 @@ public record BusinessDbSourceConfig(
         primaryKeyColumns = normalizePrimaryKey(primaryKeyColumns);
         textTemplate = SqlQueryValidator.requireText(textTemplate, "textTemplate");
         validateTemplate(textTemplate);
-        productCodeColumn = SqlQueryValidator.requireIdentifier(productCodeColumn,
-                "productCodeColumn");
-        regionColumn = SqlQueryValidator.requireIdentifier(regionColumn, "regionColumn");
-        channelColumn = SqlQueryValidator.requireIdentifier(channelColumn, "channelColumn");
+        dimensionColumns = normalizeDimensionColumns(dimensionColumns);
         validFromColumn = SqlQueryValidator.optionalIdentifier(validFromColumn, "validFromColumn");
         validUntilColumn = SqlQueryValidator.optionalIdentifier(validUntilColumn, "validUntilColumn");
         trustLevelColumn = SqlQueryValidator.optionalIdentifier(trustLevelColumn, "trustLevelColumn");
@@ -92,6 +89,26 @@ public record BusinessDbSourceConfig(
         } else if (maxRows < 0) {
             throw new IllegalArgumentException("maxRows must be positive");
         }
+    }
+
+    private static Map<String, String> normalizeDimensionColumns(Map<String, String> columns) {
+        if (columns == null || columns.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> normalized = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : columns.entrySet()) {
+            String dimension = entry.getKey();
+            if (dimension == null || dimension.isBlank()) {
+                throw new IllegalArgumentException(
+                        "dimensionColumns must not contain a blank dimension name");
+            }
+            String key = dimension.strip();
+            Dimensions.requireValidKey(key);
+            String column = SqlQueryValidator.requireIdentifier(entry.getValue(),
+                    "dimensionColumns." + key);
+            normalized.put(key, column);
+        }
+        return Collections.unmodifiableMap(normalized);
     }
 
     private static List<String> normalizePrimaryKey(List<String> columns) {

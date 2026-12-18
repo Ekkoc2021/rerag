@@ -80,9 +80,8 @@ class BusinessDbSyncServiceTest {
             assertThat(hit.chunkId()).isEqualTo(dbChunkId("tariff", "A", "GE", "shop"));
             assertThat(hit.documentVersion()).isEqualTo(1);
             assertThat(hit.text()).startsWith("产品：A；地区：GE；渠道：shop；月费：30 GEL；生效：");
-            assertThat(hit.productCode()).isEqualTo("A");
-            assertThat(hit.region()).isEqualTo("GE");
-            assertThat(hit.channel()).isEqualTo("shop");
+            assertThat(hit.dimensions()).containsEntry("product", "A")
+                    .containsEntry("region", "GE").containsEntry("channel", "shop");
             assertThat(hit.validFrom()).isEqualTo(FROM);
             assertThat(hit.validUntil()).isEqualTo(UNTIL);
             assertThat(hit.trust()).isEqualTo(TrustLevel.OFFICIAL);
@@ -258,8 +257,9 @@ class BusinessDbSyncServiceTest {
         insert("B", "GE", "shop", 40, FROM, UNTIL);
         index.upsert(new IndexedChunk(new EvidenceHit(
                 dbChunkId("tariff", "B", "GE", "shop"), 2,
-                "row:B|GE|shop", "blocked", "B", "US", "shop", FROM, UNTIL,
-                TrustLevel.OFFICIAL), "retail"));
+                "row:B|GE|shop", "blocked",
+                Map.of("product", "B", "region", "US", "channel", "shop"),
+                FROM, UNTIL, TrustLevel.OFFICIAL), "retail"));
         jdbc.update("UPDATE tariff SET price = ? WHERE product = ?", 60, "A");
 
         assertThatThrownBy(() -> syncService.sync("tariff", 2))
@@ -344,7 +344,7 @@ class BusinessDbSyncServiceTest {
         insert("A", "GE", "shop", 30, FROM, UNTIL);
         BusinessDbSourceConfig custom = new BusinessDbSourceConfig(
                 "tariff", "tariff", null, List.of("product", "region", "channel"),
-                TEMPLATE, "product", "region", "channel", "valid_from", "valid_until",
+                TEMPLATE, dimColumns(), "valid_from", "valid_until",
                 null, TrustLevel.OFFICIAL, "updated_at", "retail", "shop-tariff", 0, 0);
         IngestService ingestService = new IngestService((documentId, filename, content) ->
                 List.of(), index, store, epoch);
@@ -366,7 +366,7 @@ class BusinessDbSyncServiceTest {
         jdbc.update("UPDATE tariff SET trust_level = ?", "EXPERIENCE");
         BusinessDbSourceConfig withTrust = new BusinessDbSourceConfig(
                 "tariff", "tariff", null, List.of("product", "region", "channel"),
-                TEMPLATE, "product", "region", "channel", "valid_from", "valid_until",
+                TEMPLATE, dimColumns(), "valid_from", "valid_until",
                 "trust_level", TrustLevel.OFFICIAL, "updated_at", "retail", null, 0, 0);
         BusinessDbSyncService service = new BusinessDbSyncService(List.of(withTrust),
                 new JdbcBusinessDbSource(jdbc),
@@ -388,7 +388,7 @@ class BusinessDbSyncServiceTest {
         BusinessDbSourceConfig errorConfig = new BusinessDbSourceConfig(
                 "error-code", "error_code", null, List.of("code"),
                 "错误码：{code}；说明：{meaning}",
-                "product", "region", "channel", null, null,
+                dimColumns(), null, null,
                 null, null, null, "retail", null, 0, 0);
         BusinessDbSyncService service = new BusinessDbSyncService(List.of(errorConfig),
                 new JdbcBusinessDbSource(jdbc), ingestService);
@@ -422,9 +422,13 @@ class BusinessDbSyncServiceTest {
     private static BusinessDbSourceConfig config(String template, int timeout, int maxRows) {
         return new BusinessDbSourceConfig("tariff", "tariff", null,
                 List.of("product", "region", "channel"), template,
-                "product", "region", "channel", "valid_from", "valid_until",
+                dimColumns(), "valid_from", "valid_until",
                 null, TrustLevel.OFFICIAL, "updated_at", "retail", null,
                 timeout, maxRows);
+    }
+
+    private static Map<String, String> dimColumns() {
+        return Map.of("product", "product", "region", "region", "channel", "channel");
     }
 
     private static String dbChunkId(String sourceId, String... pkValues) {
@@ -438,11 +442,13 @@ class BusinessDbSyncServiceTest {
 
     private List<EvidenceHit> search(String product, String region, String channel) {
         return index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "月费多少？", product, region, channel, AS_OF, 20), Set.of("retail")));
+                "月费多少？", Map.of("product", product, "region", region, "channel", channel),
+                AS_OF, 20), Set.of("retail")));
     }
 
     private List<EvidenceHit> searchAll() {
         return index.search(new EvidenceQuery(new EvidenceQuery.Request(
-                "月费多少？", "A", "GE", "shop", AS_OF, 20), Set.of("retail")));
+                "月费多少？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                AS_OF, 20), Set.of("retail")));
     }
 }

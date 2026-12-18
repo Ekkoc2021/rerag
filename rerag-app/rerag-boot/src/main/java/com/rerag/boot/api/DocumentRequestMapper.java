@@ -13,8 +13,8 @@ import java.util.Objects;
 /**
  * Validates the wire upload body and combines it with the knowledge space taken from the path. The
  * path is authoritative: an optional body {@code knowledgeSpace} is only checked for equality, so a
- * caller cannot move a document into another space. Dimensions are merged from the generic map and
- * legacy fields and validated against the target space's schema. Extension and size limits stay in
+ * caller cannot move a document into another space. Generic dimensions are normalized and
+ * validated against the target space's schema. Extension and size limits stay in
  * {@link com.rerag.service.ingest.IngestService} so ingestion policy has one owner.
  */
 public final class DocumentRequestMapper {
@@ -22,7 +22,7 @@ public final class DocumentRequestMapper {
     private final DimensionScopeResolver scopeResolver;
 
     public DocumentRequestMapper() {
-        this(KnowledgeSpaceSchemaRegistry.legacyDefault());
+        this(KnowledgeSpaceSchemaRegistry.openDefault());
     }
 
     public DocumentRequestMapper(KnowledgeSpaceSchemaRegistry registry) {
@@ -42,9 +42,8 @@ public final class DocumentRequestMapper {
         if (validFrom != null && validUntil != null && !validFrom.isBefore(validUntil)) {
             throw new InvalidRequestFieldException("validUntil", "must be after validFrom");
         }
-        Map<String, String> dimensions = scopeResolver.resolveForUpload(knowledgeSpace,
-                request.productCode(), request.region(), request.channel(),
-                request.dimensions());
+        Map<String, String> dimensions =
+                scopeResolver.resolveForUpload(knowledgeSpace, request.dimensions());
         return new DocumentMetadata(
                 requireText(request.documentId(), "documentId"),
                 version,

@@ -16,9 +16,6 @@ import java.util.regex.Pattern;
  */
 public final class Dimensions {
 
-    public static final String PRODUCT = "product";
-    public static final String REGION = "region";
-    public static final String CHANNEL = "channel";
     public static final int MAX_VALUE_LENGTH = 256;
     public static final Pattern KEY_PATTERN = Pattern.compile("[a-z][A-Za-z0-9_]{0,63}");
 
@@ -76,43 +73,5 @@ public final class Dimensions {
             }
         }
         return false;
-    }
-
-    /** Display name used in legacy error messages and wire fields. */
-    public static String legacyFieldName(String dimensionKey) {
-        if (PRODUCT.equals(dimensionKey)) {
-            return "productCode";
-        }
-        return dimensionKey;
-    }
-
-    static Map<String, String> legacy(String productCode, String region, String channel) {
-        Map<String, String> dims = new LinkedHashMap<>();
-        if (productCode != null) {
-            dims.put(PRODUCT, productCode);
-        }
-        dims.put(REGION, region);
-        dims.put(CHANNEL, channel);
-        return of(dims);
-    }
-
-    /**
-     * Builds a normalized legacy dimension map from optional productCode/region/channel values.
-     * Used by the legacy connectors (Wiki, tickets, business DB) until they gain configurable
-     * dimension columns.
-     */
-    public static Map<String, String> fromLegacy(String productCode, String region,
-                                                 String channel) {
-        Map<String, String> dims = new LinkedHashMap<>();
-        if (productCode != null) {
-            dims.put(PRODUCT, productCode);
-        }
-        if (region != null) {
-            dims.put(REGION, region);
-        }
-        if (channel != null) {
-            dims.put(CHANNEL, channel);
-        }
-        return of(dims);
     }
 }

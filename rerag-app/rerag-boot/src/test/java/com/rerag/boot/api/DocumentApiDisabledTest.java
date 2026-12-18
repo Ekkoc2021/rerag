@@ -54,8 +54,8 @@ class DocumentApiDisabledTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"documentId":"disabled-doc","filename":"tariff.md",
-                                 "content":"base:30 GEL","version":1,"productCode":"OFF",
-                                 "region":"GE","channel":"shop"}
+                                 "content":"base:30 GEL","version":1,
+                                 "dimensions":{"product":"OFF","region":"GE","channel":"shop"}}
                                 """))
                 .andExpect(status().isNotFound());
     }

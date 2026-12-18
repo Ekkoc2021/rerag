@@ -43,9 +43,9 @@ class WikiConfigTest {
                         "rerag.wiki.base-url=http://127.0.0.1:1",
                         "rerag.wiki.token=wiki-token",
                         "rerag.wiki.knowledge-space=retail",
-                        "rerag.wiki.product-code=A",
-                        "rerag.wiki.region=GE",
-                        "rerag.wiki.channel=shop")
+                        "rerag.wiki.dimensions.product=A",
+                        "rerag.wiki.dimensions.region=GE",
+                        "rerag.wiki.dimensions.channel=shop")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(WikiProperties.class);

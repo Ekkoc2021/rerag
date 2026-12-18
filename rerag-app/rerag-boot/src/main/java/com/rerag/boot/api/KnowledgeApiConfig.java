@@ -22,7 +22,7 @@ public class KnowledgeApiConfig {
     public DocumentRequestMapper documentRequestMapper(
             ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
         return new DocumentRequestMapper(schemaRegistry.getIfAvailable(
-                KnowledgeSpaceSchemaRegistry::legacyDefault));
+                KnowledgeSpaceSchemaRegistry::openDefault));
     }
 
     @Bean

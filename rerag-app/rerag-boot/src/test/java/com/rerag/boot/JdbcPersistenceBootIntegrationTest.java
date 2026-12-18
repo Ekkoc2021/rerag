@@ -15,6 +15,7 @@ import com.rerag.service.retrieval.TrustLevel;
 import com.zaxxer.hikari.HikariDataSource;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,10 +109,12 @@ class JdbcPersistenceBootIntegrationTest {
     @Test
     void catalogSaveRollsBackOnDatabaseFailure() {
         DocumentMetadata original = new DocumentMetadata("rollback-catalog", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null);
         catalog.save(original, Set.of("c1"), NOW);
         DocumentMetadata failing = new DocumentMetadata("rollback-catalog", 1, "retail",
-                TrustLevel.OFFICIAL, "A", "GE", "FAIL", null, null);
+                TrustLevel.OFFICIAL,
+                Map.of("product", "A", "region", "GE", "channel", "FAIL"), null, null);
         jdbcTemplate.execute("ALTER TABLE document_catalog ADD CONSTRAINT"
                 + " chk_boot_catalog_fail CHECK (dimensions NOT LIKE '%FAIL%')");
         try {
@@ -130,12 +133,12 @@ class JdbcPersistenceBootIntegrationTest {
     @Test
     void traceStoreSaveRollsBackOnDatabaseFailure() {
         AnswerTrace original = new AnswerTrace("rollback-trace", "alice", List.of("retail"),
-                "问题？", "A", "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1,
-                1L, NOW);
+                "问题？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
         traceStore.save(original);
         AnswerTrace failing = new AnswerTrace("rollback-trace", "alice", List.of("retail"),
-                "问题？", "A", "GE", "shop", NOW, "FAIL", null, false, 1, false, 1, 1L,
-                NOW.plusSeconds(1));
+                "问题？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "FAIL", null, false, 1, false, 1, 1L, NOW.plusSeconds(1));
         jdbcTemplate.execute("ALTER TABLE answer_trace ADD CONSTRAINT"
                 + " chk_boot_trace_fail CHECK (outcome <> 'FAIL')");
         try {

@@ -14,10 +14,7 @@ class PromptNeutralityTest {
         assertThat(AnswerPrompts.system())
                 .contains("业务知识库")
                 .doesNotContain("电信");
-        assertThat(PlannerPrompts.system(true))
-                .contains("业务知识库")
-                .doesNotContain("电信");
-        assertThat(PlannerPrompts.system(false))
+        assertThat(PlannerPrompts.system())
                 .contains("业务知识库")
                 .doesNotContain("电信", "产品");
     }

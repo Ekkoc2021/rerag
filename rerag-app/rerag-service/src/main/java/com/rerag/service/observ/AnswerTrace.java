@@ -3,7 +3,6 @@ package com.rerag.service.observ;
 import com.rerag.service.reasoning.prompt.PromptText;
 import com.rerag.service.retrieval.Dimensions;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -69,39 +68,6 @@ public record AnswerTrace(
             throw new IllegalArgumentException("durationMillis must not be negative");
         }
         Objects.requireNonNull(createdAt, "createdAt");
-    }
-
-    /** Backward-compatible constructor mapping legacy fields to dimension keys. */
-    public AnswerTrace(String traceId, String userId, List<String> knowledgeSpaces, String question,
-                       String productCode, String region, String channel, Instant asOf,
-                       String outcome, String refusalReason, boolean degraded, int rounds,
-                       boolean cached, int citationCount, long durationMillis, Instant createdAt) {
-        this(traceId, userId, knowledgeSpaces, question,
-                legacyDimensions(productCode, region, channel), asOf, outcome, refusalReason,
-                degraded, rounds, cached, citationCount, durationMillis, createdAt);
-    }
-
-    private static Map<String, String> legacyDimensions(String productCode, String region,
-                                                        String channel) {
-        Map<String, String> dims = new LinkedHashMap<>();
-        if (productCode != null) {
-            dims.put(Dimensions.PRODUCT, productCode);
-        }
-        dims.put(Dimensions.REGION, requireText(region, "region"));
-        dims.put(Dimensions.CHANNEL, requireText(channel, "channel"));
-        return dims;
-    }
-
-    public String productCode() {
-        return dimensions.get(Dimensions.PRODUCT);
-    }
-
-    public String region() {
-        return dimensions.get(Dimensions.REGION);
-    }
-
-    public String channel() {
-        return dimensions.get(Dimensions.CHANNEL);
     }
 
     private static String requireText(String value, String name) {

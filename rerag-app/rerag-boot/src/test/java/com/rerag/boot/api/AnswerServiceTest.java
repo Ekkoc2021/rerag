@@ -10,6 +10,7 @@ import com.rerag.service.reasoning.ReasoningGraph;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,8 @@ class AnswerServiceTest {
                 new AnswerRequestMapper(clock),
                 new AnswerResponseMapper(), null, null, null, AnswerMetrics.disabled(), clock,
                 new AnswerCacheProperties(null, "pipeline-v1"));
-        AnswerRequest request = new AnswerRequest("A 套餐在营业厅办理多少钱？", "A", "GE", "shop", null);
+        AnswerRequest request = new AnswerRequest("A 套餐在营业厅办理多少钱？",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null);
 
         assertThatThrownBy(() -> service.answer("alice", request))
                 .isInstanceOf(UserNotAuthorizedException.class)

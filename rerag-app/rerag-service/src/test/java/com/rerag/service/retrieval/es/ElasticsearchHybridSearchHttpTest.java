@@ -200,7 +200,8 @@ class ElasticsearchHybridSearchHttpTest {
         ScriptedEmbeddingProvider embeddings =
                 ScriptedEmbeddingProvider.returning(Map.of(QUESTION, QUERY_VECTOR));
         Reranker rogue = (question, candidates, limit) ->
-                List.of(new EvidenceHit("not-a-candidate", 1, "x", "y", "A", "GE", "shop",
+                List.of(new EvidenceHit("not-a-candidate", 1, "x", "y",
+                        Map.of("product", "A", "region", "GE", "channel", "shop"),
                         YESTERDAY, null, TrustLevel.OFFICIAL));
         ElasticsearchEvidenceIndex index = new ElasticsearchEvidenceIndex(
                 properties(true, 3, 50, 100, 60, null), embeddings, rogue);
@@ -281,7 +282,8 @@ class ElasticsearchHybridSearchHttpTest {
         var b = chunk("b", "20 GEL");
         var c = chunk("c", "30 GEL");
         var altered = new EvidenceHit("a", 1, "catalog/A#a", "tampered",
-                "A", "GE", "shop", YESTERDAY, null, TrustLevel.EXPERIENCE);
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                YESTERDAY, null, TrustLevel.EXPERIENCE);
         ScriptedEmbeddingProvider embeddings =
                 ScriptedEmbeddingProvider.returning(Map.of(QUESTION, QUERY_VECTOR));
         Reranker altering = (question, candidates, limit) ->
@@ -633,12 +635,15 @@ class ElasticsearchHybridSearchHttpTest {
 
     private static EvidenceQuery query(Set<String> grants, Instant at, int limit) {
         return new EvidenceQuery(
-                new EvidenceQuery.Request(QUESTION, "A", "GE", "shop", at, limit), grants);
+                new EvidenceQuery.Request(QUESTION,
+                        Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        at, limit), grants);
     }
 
     private static IndexedChunk chunk(String id, String text) {
         return new IndexedChunk(new EvidenceHit(id, 1, "catalog/A#" + id, text,
-                "A", "GE", "shop", YESTERDAY, null, TrustLevel.OFFICIAL), "retail");
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                YESTERDAY, null, TrustLevel.OFFICIAL), "retail");
     }
 
     private static String searchResponse(List<IndexedChunk> chunks) {

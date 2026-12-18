@@ -20,21 +20,12 @@ import java.util.Objects;
  * supported by {@link BusinessDbSource#fetchRows(BusinessDbSourceConfig, java.time.Instant)} but
  * are not persisted, and a partial incremental result must never be published as a full snapshot
  * because it would withdraw unchanged rows. There is no document-catalog integration, scheduler,
- * HTTP endpoint, or content-fingerprint skip yet. The structured snapshot metadata uses the
- * {@link #DOCUMENT_SCOPE_WILDCARD} {@code "*"} sentinel for unused document-level scope; it does
- * not enter retrieval (applicability is per chunk), but future catalog integration must recognize
- * and handle that sentinel. Only single SELECT queries or a table/view are supported (no
- * {@code WITH}/CTE); configured SQL is administrator-trusted and should use a read-only database
- * account.
+ * HTTP endpoint, or content-fingerprint skip yet. The structured snapshot metadata uses an empty
+ * document-level dimensions map because applicability is configured per row; only single SELECT
+ * queries or a table/view are supported (no {@code WITH}/CTE); configured SQL is
+ * administrator-trusted and should use a read-only database account.
  */
 public final class BusinessDbSyncService {
-
-    /**
-     * Document-level scope placeholder used for structured sources. Structured rows carry their
-     * own applicability on every chunk, so the snapshot metadata's document-level scope is unused
-     * and does not enter retrieval; a future document catalog must handle this sentinel explicitly.
-     */
-    static final String DOCUMENT_SCOPE_WILDCARD = "*";
 
     private final Map<String, BusinessDbSourceConfig> sources;
     private final BusinessDbSource source;
@@ -84,7 +75,6 @@ public final class BusinessDbSyncService {
 
     private static DocumentMetadata metadata(BusinessDbSourceConfig config, long version) {
         return new DocumentMetadata(config.documentId(), version, config.knowledgeSpace(),
-                config.trustLevelDefault(), null,
-                DOCUMENT_SCOPE_WILDCARD, DOCUMENT_SCOPE_WILDCARD, null, null);
+                config.trustLevelDefault(), Map.of(), null, null);
     }
 }

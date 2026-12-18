@@ -1,7 +1,6 @@
 package com.rerag.service.retrieval;
 
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -25,39 +24,6 @@ public record EvidenceQuery(Request request, Set<String> grantedSpaces) {
             dimensions = Dimensions.of(dimensions);
             Objects.requireNonNull(asOf, "asOf");
             RetrievalChecks.requirePositive(limit, "limit");
-        }
-
-        /** Backward-compatible constructor mapping legacy fields to dimension keys. */
-        public Request(String question, String productCode, String region, String channel,
-                       Instant asOf, int limit) {
-            this(question, legacyDimensions(productCode, region, channel), asOf, limit);
-        }
-
-        private static Map<String, String> legacyDimensions(String productCode, String region,
-                                                            String channel) {
-            Map<String, String> dims = new LinkedHashMap<>();
-            if (productCode != null) {
-                dims.put(Dimensions.PRODUCT, productCode);
-            }
-            if (region != null) {
-                dims.put(Dimensions.REGION, region);
-            }
-            if (channel != null) {
-                dims.put(Dimensions.CHANNEL, channel);
-            }
-            return dims;
-        }
-
-        public String productCode() {
-            return dimensions.get(Dimensions.PRODUCT);
-        }
-
-        public String region() {
-            return dimensions.get(Dimensions.REGION);
-        }
-
-        public String channel() {
-            return dimensions.get(Dimensions.CHANNEL);
         }
     }
 }

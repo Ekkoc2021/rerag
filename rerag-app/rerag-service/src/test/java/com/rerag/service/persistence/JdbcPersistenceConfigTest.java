@@ -15,6 +15,7 @@ import com.rerag.service.observ.TraceStore;
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
@@ -66,14 +67,17 @@ class JdbcPersistenceConfigTest {
 
                     DocumentCatalog catalog = context.getBean(DocumentCatalog.class);
                     DocumentMetadata metadata = new DocumentMetadata("config-doc", 1, "retail",
-                            TrustLevel.OFFICIAL, "A", "GE", "shop", null, null);
+                            TrustLevel.OFFICIAL,
+                            Map.of("product", "A", "region", "GE", "channel", "shop"),
+                            null, null);
                     catalog.save(metadata, Set.of("c1"), Instant.parse("2026-06-01T00:00:00Z"));
                     assertThat(catalog.find("config-doc", 1)).isPresent();
 
                     TraceStore traces = context.getBean(TraceStore.class);
                     Instant now = Instant.parse("2026-06-01T00:00:00Z");
                     AnswerTrace trace = new AnswerTrace("config-trace", "alice",
-                            List.of("retail"), "问题？", "A", "GE", "shop", now,
+                            List.of("retail"), "问题？",
+                            Map.of("product", "A", "region", "GE", "channel", "shop"), now,
                             "ANSWER_READY", null, false, 1, false, 1, 1L, now);
                     traces.save(trace);
                     assertThat(traces.find("config-trace")).contains(trace);

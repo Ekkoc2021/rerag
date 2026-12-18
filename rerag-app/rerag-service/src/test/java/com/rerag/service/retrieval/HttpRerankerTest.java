@@ -187,7 +187,8 @@ class HttpRerankerTest {
     }
 
     private static EvidenceHit hit(String id, String text) {
-        return new EvidenceHit(id, 1, "catalog/A#" + id, text, "A", "GE", "shop",
+        return new EvidenceHit(id, 1, "catalog/A#" + id, text,
+                java.util.Map.of("product", "A", "region", "GE", "channel", "shop"),
                 FROM, null, TrustLevel.OFFICIAL);
     }
 

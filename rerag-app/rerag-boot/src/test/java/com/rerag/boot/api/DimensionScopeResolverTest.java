@@ -19,15 +19,17 @@ class DimensionScopeResolverTest {
                             List.of("city", "employeeLevel", "expenseType"),
                             List.of("city", "employeeLevel")),
                     "city-guide", new SpaceDefinition(List.of("city"), List.of("city")),
-                    "general", new SpaceDefinition(List.of("topic"), List.of()))));
+                    "general", new SpaceDefinition(List.of("topic"), List.of()),
+                    "retail", new SpaceDefinition(
+                            List.of("product", "region", "channel"),
+                            List.of("product", "region", "channel")))));
     private final DimensionScopeResolver resolver = new DimensionScopeResolver(registry);
 
     @Test
-    void grantedTravelAndRetailQueryOnlyEffectiveTravel() {
+    void queryOnlyMatchesConfiguredSpacesThatAcceptTheDimensions() {
         DimensionScopeResolver.ResolvedScope resolved = resolver.resolveScope(
-                null, null, null,
                 Map.of("city", "Tbilisi", "employeeLevel", "gold"),
-                Set.of("travel", "retail"));
+                Set.of("travel", "city-guide"));
 
         assertThat(resolved.effectiveSpaces()).containsExactly("travel");
         assertThat(resolved.allowedDimensions())
@@ -36,40 +38,83 @@ class DimensionScopeResolverTest {
     }
 
     @Test
-    void grantedTravelAndCityGuideQueryCityOnlyEffectiveCityGuide() {
+    void cityOnlyQueryMatchesOnlyCityGuideAmongConfiguredSpaces() {
         DimensionScopeResolver.ResolvedScope resolved = resolver.resolveScope(
-                null, null, null, Map.of("city", "Tbilisi"),
-                Set.of("travel", "city-guide"));
+                Map.of("city", "Tbilisi"), Set.of("travel", "city-guide"));
 
         assertThat(resolved.effectiveSpaces()).containsExactly("city-guide");
         assertThat(resolved.allowedDimensions()).containsExactly("city");
     }
 
     @Test
-    void emptyDimensionsOnlyMatchSchemaWithoutRequiredDimensions() {
+    void emptyDimensionsOnlyMatchSchemasWithoutRequiredDimensions() {
         DimensionScopeResolver.ResolvedScope resolved = resolver.resolveScope(
-                null, null, null, Map.of(), Set.of("general", "retail"));
+                Map.of(), Set.of("general", "retail"));
 
         assertThat(resolved.effectiveSpaces()).containsExactly("general");
         assertThat(resolved.allowedDimensions()).containsExactly("topic");
 
-        assertThatThrownBy(() -> resolver.resolveScope(null, null, null, Map.of(),
-                Set.of("retail")))
+        assertThatThrownBy(() -> resolver.resolveScope(Map.of(), Set.of("retail")))
                 .isInstanceOf(InvalidRequestFieldException.class)
-                .hasMessageContaining("productCode");
+                .hasMessageContaining("product");
     }
 
     @Test
-    void legacyFieldsMergeWithDimensionsAndConflictsAreRejected() {
+    void resolvesDimensionsOnlyAndTrimsValues() {
         DimensionScopeResolver.ResolvedScope resolved = resolver.resolveScope(
-                "A", "GE", "shop", Map.of("product", " A ", "region", "GE"), Set.of("retail"));
+                Map.of("product", " A ", "region", "GE", "channel", "shop"),
+                Set.of("retail"));
+
         assertThat(resolved.effectiveSpaces()).containsExactly("retail");
         assertThat(resolved.dimensions()).containsEntry("product", "A")
-                .containsEntry("channel", "shop");
+                .containsEntry("region", "GE").containsEntry("channel", "shop");
+    }
+
+    @Test
+    void unknownDimensionsAreRejectedForConfiguredSpaces() {
+        assertThatThrownBy(() -> resolver.resolveScope(
+                Map.of("city", "Tbilisi", "unknown", "x"), Set.of("travel")))
+                .isInstanceOf(InvalidRequestFieldException.class)
+                .hasMessageContaining("unknown");
+    }
+
+    @Test
+    void openSpaceAcceptsArbitraryAndEmptyDimensions() {
+        DimensionScopeResolver.ResolvedScope arbitrary = resolver.resolveScope(
+                Map.of("anything", "x", "another", "y"), Set.of("open-space"));
+        assertThat(arbitrary.effectiveSpaces()).containsExactly("open-space");
+        assertThat(arbitrary.dimensions())
+                .containsEntry("anything", "x").containsEntry("another", "y");
+        assertThat(arbitrary.allowedDimensions()).containsExactly("another", "anything");
+
+        DimensionScopeResolver.ResolvedScope empty =
+                resolver.resolveScope(Map.of(), Set.of("open-space"));
+        assertThat(empty.effectiveSpaces()).containsExactly("open-space");
+        assertThat(empty.dimensions()).isEmpty();
+        assertThat(empty.allowedDimensions()).isEmpty();
 
         assertThatThrownBy(() -> resolver.resolveScope(
-                "B", "GE", "shop", Map.of("product", "A"), Set.of("retail")))
+                Map.of("anything", "x"), Set.of("travel")))
+                .isInstanceOf(InvalidRequestFieldException.class)
+                .hasMessageContaining("unknown");
+    }
+
+    @Test
+    void uploadScopeValidatesAgainstConfiguredOrOpenSchema() {
+        assertThat(resolver.resolveForUpload("retail",
+                Map.of("product", "A", "region", "GE", "channel", "shop")))
+                .containsEntry("product", "A");
+        assertThat(resolver.resolveForUpload("open-space",
+                Map.of("anything", "x"))).containsEntry("anything", "x");
+        assertThat(resolver.resolveForUpload("open-space", Map.of())).isEmpty();
+
+        assertThatThrownBy(() -> resolver.resolveForUpload("retail",
+                Map.of("region", "GE", "channel", "shop")))
                 .isInstanceOf(InvalidRequestFieldException.class)
                 .hasMessageContaining("product");
+        assertThatThrownBy(() -> resolver.resolveForUpload("retail",
+                Map.of("product", "A", "region", "GE", "channel", "shop", "extra", "x")))
+                .isInstanceOf(InvalidRequestFieldException.class)
+                .hasMessageContaining("extra");
     }
 }

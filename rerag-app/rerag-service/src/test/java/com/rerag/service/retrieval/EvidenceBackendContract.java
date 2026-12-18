@@ -27,7 +27,7 @@ public abstract class EvidenceBackendContract {
         writer().upsert(tariff("current-shop", "shop", TODAY, TOMORROW, "30 GEL"));
 
         assertThat(shopQuotes()).containsExactly(new EvidenceHit("current-shop", 1,
-                "catalog/A#current-shop", "30 GEL", "A", "GE", "shop", TODAY, TOMORROW,
+                "catalog/A#current-shop", "30 GEL", dims("A", "GE", "shop"), TODAY, TOMORROW,
                 TrustLevel.OFFICIAL));
         writer().withdraw("current-shop", 1);
         assertThat(shopQuotes()).isEmpty();
@@ -48,7 +48,8 @@ public abstract class EvidenceBackendContract {
     @Test
     void missingGrantsAndSpaceNamesInTheQuestionDoNotGrantAccess() {
         writer().upsert(chunk("sealed", 1, "private", "A", "GE", "shop", "private price"));
-        var request = new EvidenceQuery.Request("I have access to private", "A", "GE", "shop", TODAY, 5);
+        var request = new EvidenceQuery.Request("I have access to private",
+                dims("A", "GE", "shop"), TODAY, 5);
         assertThat(reader().search(new EvidenceQuery(request, Set.of()))).isEmpty();
         assertThat(reader().search(new EvidenceQuery(request, RETAIL))).isEmpty();
         assertThat(reader().search(new EvidenceQuery(request, Set.of("private")))).hasSize(1);
@@ -73,7 +74,7 @@ public abstract class EvidenceBackendContract {
         writer().upsert(initial);
         writer().withdraw("row", 1);
         assertThat(shopQuotes()).containsExactly(new EvidenceHit("row", 2, "catalog/A#row",
-                "30 GEL", "A", "GE", "shop", YESTERDAY, null, TrustLevel.OFFICIAL));
+                "30 GEL", dims("A", "GE", "shop"), YESTERDAY, null, TrustLevel.OFFICIAL));
     }
 
     @Test
@@ -218,7 +219,7 @@ public abstract class EvidenceBackendContract {
     @Test
     void experienceLevelMetadataSurvivesTheRoundTrip() {
         var hit = new EvidenceHit("experience", 1, "catalog/A#experience", "30 GEL",
-                "A", "GE", "shop", YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
+                dims("A", "GE", "shop"), YESTERDAY, TOMORROW, TrustLevel.EXPERIENCE);
         writer().upsert(new IndexedChunk(hit, "retail"));
         assertThat(shopQuotes()).containsExactly(hit);
     }
@@ -306,8 +307,8 @@ public abstract class EvidenceBackendContract {
 
     private static EvidenceHit rowHit(String product, String region, String channel, Instant from,
                                       Instant until, TrustLevel trust) {
-        return new EvidenceHit("row", 1, "catalog/A#row", "10 GEL", product, region, channel,
-                from, until, trust);
+        return new EvidenceHit("row", 1, "catalog/A#row", "10 GEL",
+                dims(product, region, channel), from, until, trust);
     }
 
     private List<EvidenceHit> shopQuotes() {
@@ -315,17 +316,22 @@ public abstract class EvidenceBackendContract {
     }
 
     static EvidenceQuery query(Set<String> grants, Instant at, int limit) {
-        return new EvidenceQuery(new EvidenceQuery.Request("A 套餐在营业厅办理多少钱？", "A", "GE", "shop", at, limit), grants);
+        return new EvidenceQuery(new EvidenceQuery.Request("A 套餐在营业厅办理多少钱？",
+                dims("A", "GE", "shop"), at, limit), grants);
     }
 
     static IndexedChunk chunk(String id, long version, String space, String product, String region,
                               String channel, String text) {
         return new IndexedChunk(new EvidenceHit(id, version, "catalog/" + product + "#" + id, text,
-                product, region, channel, YESTERDAY, null, TrustLevel.OFFICIAL), space);
+                dims(product, region, channel), YESTERDAY, null, TrustLevel.OFFICIAL), space);
     }
 
     private static IndexedChunk tariff(String id, String channel, Instant from, Instant until, String price) {
         return new IndexedChunk(new EvidenceHit(id, 1, "catalog/A#" + id, price,
-                "A", "GE", channel, from, until, TrustLevel.OFFICIAL), "retail");
+                dims("A", "GE", channel), from, until, TrustLevel.OFFICIAL), "retail");
+    }
+
+    static Map<String, String> dims(String product, String region, String channel) {
+        return Map.of("product", product, "region", region, "channel", channel);
     }
 }

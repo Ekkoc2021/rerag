@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -91,7 +92,8 @@ class InMemoryAnswerCacheTest {
 
     private static CacheKey key(String question, long epoch) {
         return CacheKey.from(new com.rerag.service.reasoning.ReasoningRequest(question,
-                new com.rerag.service.reasoning.RequestScope("A", "GE", "shop", NOW,
+                new com.rerag.service.reasoning.RequestScope(
+                        Map.of("product", "A", "region", "GE", "channel", "shop"), NOW,
                         Set.of("retail"))), epoch, PIPELINE).orElseThrow();
     }
 

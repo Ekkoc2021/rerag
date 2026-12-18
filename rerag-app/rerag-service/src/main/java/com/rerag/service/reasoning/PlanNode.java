@@ -2,11 +2,9 @@ package com.rerag.service.reasoning;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
-import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceQuery;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -58,7 +56,8 @@ final class PlanNode implements NodeAction {
     /**
      * On the first round there is no gap to reuse, so the original question is the only safe
      * fallback. On a retry the assessor has already told us what is missing: use those criteria
-     * instead of discarding the gap and repeating the original question.
+     * instead of discarding the gap and repeating the original question. Dimensions always come
+     * from the server scope.
      */
     private static List<SubQuestion> fallbackPlan(String question, RequestScope scope,
                                                   List<EvidenceQuery.Request> supplemental) {
@@ -68,14 +67,8 @@ final class PlanNode implements NodeAction {
         List<SubQuestion> plan = new ArrayList<>(supplemental.size());
         int index = 1;
         for (EvidenceQuery.Request gap : supplemental) {
-            Map<String, String> dimensions = new LinkedHashMap<>(scope.dimensions());
-            if (!dimensions.containsKey(Dimensions.PRODUCT)
-                    && scope.allowsDimension(Dimensions.PRODUCT)
-                    && gap.dimensions().containsKey(Dimensions.PRODUCT)) {
-                dimensions.put(Dimensions.PRODUCT, gap.dimensions().get(Dimensions.PRODUCT));
-            }
             plan.add(new SubQuestion(GAP_FALLBACK_ID_PREFIX + index++, gap.question(),
-                    new EvidenceQuery.Request(gap.question(), Dimensions.of(dimensions),
+                    new EvidenceQuery.Request(gap.question(), scope.dimensions(),
                             scope.asOf(), gap.limit())));
         }
         return List.copyOf(plan);

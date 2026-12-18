@@ -118,7 +118,7 @@ public final class ElasticsearchEvidenceIndex
 
     private boolean hybridSearchEnabled(EvidenceQuery.Request request) {
         // EvidenceQuery.Request rejects blank questions at construction; this check is defensive
-        // only so the legacy exact-lookup path remains reachable if that contract ever changes.
+        // only so the exact-lookup path remains reachable if that contract ever changes.
         return properties.hybridEnabled() && !request.question().isBlank();
     }
 

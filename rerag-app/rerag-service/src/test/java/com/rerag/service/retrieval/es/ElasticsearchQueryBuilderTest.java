@@ -12,6 +12,7 @@ import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ class ElasticsearchQueryBuilderTest {
     @Test
     void buildSearchRequestAppliesEveryExactFilterBeforeSizeAndSortsByChunkId() {
         var query = new EvidenceQuery(
-                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                new EvidenceQuery.Request("A 套餐多少钱？", dims(), AS_OF, 2),
                 Set.of("retail", "private"));
 
         ObjectNode body = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
@@ -64,7 +65,7 @@ class ElasticsearchQueryBuilderTest {
     @Test
     void emptyGrantSetFailsClosedWithoutBuildingASearchQuery() {
         var query = new EvidenceQuery(
-                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                new EvidenceQuery.Request("A 套餐多少钱？", dims(), AS_OF, 2),
                 Set.of());
 
         Optional<ObjectNode> request = ElasticsearchQueryBuilder.searchRequest(query);
@@ -95,7 +96,7 @@ class ElasticsearchQueryBuilderTest {
         Instant from = Instant.parse("2026-05-01T00:00:00.123456789Z");
         Instant until = Instant.parse("2026-07-01T00:00:00.987654321Z");
         var hit = new EvidenceHit("chunk-1", 3, "catalog/A#chunk-1", "30 GEL",
-                "A", "GE", "shop", from, until, TrustLevel.EXPERIENCE);
+                dims(), from, until, TrustLevel.EXPERIENCE);
         ObjectNode live = ElasticsearchQueryBuilder.liveDocument(new IndexedChunk(hit, "retail"));
 
         assertThat(live.path("chunkId").asText()).isEqualTo("chunk-1");
@@ -115,7 +116,7 @@ class ElasticsearchQueryBuilderTest {
         assertThat(live.path("withdrawn").asBoolean()).isFalse();
 
         var unbounded = new EvidenceHit("chunk-2", 1, "catalog/A#chunk-2", "10 GEL",
-                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL);
+                dims(), null, null, TrustLevel.OFFICIAL);
         ObjectNode unboundedDoc =
                 ElasticsearchQueryBuilder.liveDocument(new IndexedChunk(unbounded, "retail"));
         assertThat(unboundedDoc.has("validFrom")).isFalse();
@@ -170,7 +171,7 @@ class ElasticsearchQueryBuilderTest {
     @Test
     void hybridBm25RequestKeepsFiltersAndAddsMultiMatchWithoutChunkIdSort() {
         var query = new EvidenceQuery(
-                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                new EvidenceQuery.Request("A 套餐多少钱？", dims(), AS_OF, 2),
                 Set.of("retail", "private"));
 
         ObjectNode body = ElasticsearchQueryBuilder.bm25SearchRequest(query, 50);
@@ -198,7 +199,7 @@ class ElasticsearchQueryBuilderTest {
     @Test
     void hybridKnnRequestDuplicatesFiltersAndUsesConfiguredKAndNumCandidates() {
         var query = new EvidenceQuery(
-                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                new EvidenceQuery.Request("A 套餐多少钱？", dims(), AS_OF, 2),
                 Set.of("retail", "private"));
 
         ObjectNode body = ElasticsearchQueryBuilder.knnSearchRequest(query,
@@ -238,7 +239,7 @@ class ElasticsearchQueryBuilderTest {
         assertThat(termValue(knnFilters, "dimensions.employeeLevel")).isEqualTo("gold");
 
         var noGrants = new EvidenceQuery(
-                new EvidenceQuery.Request("A 套餐多少钱？", "A", "GE", "shop", AS_OF, 2),
+                new EvidenceQuery.Request("A 套餐多少钱？", dims(), AS_OF, 2),
                 Set.of());
         assertThatThrownBy(() -> ElasticsearchQueryBuilder.bm25SearchRequest(noGrants, 50))
                 .isInstanceOf(IllegalStateException.class);
@@ -247,7 +248,7 @@ class ElasticsearchQueryBuilderTest {
     @Test
     void liveDocumentIncludesVectorOnlyWhenProvidedAndTombstoneNeverDoes() {
         var hit = new EvidenceHit("chunk-1", 1, "catalog/A#chunk-1", "30 GEL",
-                "A", "GE", "shop", null, null, TrustLevel.OFFICIAL);
+                dims(), null, null, TrustLevel.OFFICIAL);
         var chunk = new IndexedChunk(hit, "retail");
 
         ObjectNode withoutVector = ElasticsearchQueryBuilder.liveDocument(chunk);
@@ -261,6 +262,10 @@ class ElasticsearchQueryBuilderTest {
 
         ObjectNode tombstone = ElasticsearchQueryBuilder.tombstoneDocument("chunk-1", 2);
         assertThat(tombstone.has("vector")).isFalse();
+    }
+
+    private static Map<String, String> dims() {
+        return Map.of("product", "A", "region", "GE", "channel", "shop");
     }
 
     private static String termValue(JsonNode filters, String field) {

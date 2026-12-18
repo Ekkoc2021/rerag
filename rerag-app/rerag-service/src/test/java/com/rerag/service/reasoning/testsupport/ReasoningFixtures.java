@@ -12,8 +12,10 @@ import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Synthetic tariff fixtures shared by the acceptance tests. */
@@ -34,6 +36,20 @@ public final class ReasoningFixtures {
     private ReasoningFixtures() {
     }
 
+    public static Map<String, String> dims(String product, String region, String channel) {
+        Map<String, String> dimensions = new LinkedHashMap<>();
+        if (product != null) {
+            dimensions.put("product", product);
+        }
+        dimensions.put("region", region);
+        dimensions.put("channel", channel);
+        return dimensions;
+    }
+
+    public static Map<String, String> dims() {
+        return dims(PRODUCT, REGION, SHOP);
+    }
+
     public static ReasoningRequest request(String question, Set<String> grants) {
         return new ReasoningRequest(question, shopScope(grants));
     }
@@ -43,12 +59,12 @@ public final class ReasoningFixtures {
     }
 
     public static RequestScope shopScope(Set<String> grants) {
-        return new RequestScope(PRODUCT, REGION, SHOP, TODAY, grants);
+        return new RequestScope(dims(PRODUCT, REGION, SHOP), TODAY, grants);
     }
 
     public static RequestScope scope(String productCode, String region, String channel, Instant asOf,
                                      Set<String> grants) {
-        return new RequestScope(productCode, region, channel, asOf, grants);
+        return new RequestScope(dims(productCode, region, channel), asOf, grants);
     }
 
     public static EvidenceQuery.Request criteria(String question, String channel) {
@@ -61,7 +77,7 @@ public final class ReasoningFixtures {
 
     public static EvidenceQuery.Request criteria(String question, String productCode, String region,
                                                  String channel, Instant asOf) {
-        return new EvidenceQuery.Request(question, productCode, region, channel, asOf, 5);
+        return new EvidenceQuery.Request(question, dims(productCode, region, channel), asOf, 5);
     }
 
     public static SubQuestion subQuestion(String id, String question, EvidenceQuery.Request criteria) {
@@ -102,7 +118,7 @@ public final class ReasoningFixtures {
     public static EvidenceHit hit(String productCode, String id, String channel, Instant from,
                                   Instant until, String text, TrustLevel trust) {
         return new EvidenceHit(id, 1, "catalog/" + productCode + "#" + id, text,
-                productCode, REGION, channel, from, until, trust);
+                dims(productCode, REGION, channel), from, until, trust);
     }
 
     /**

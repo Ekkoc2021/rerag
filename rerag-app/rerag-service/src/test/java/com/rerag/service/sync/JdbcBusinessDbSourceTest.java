@@ -77,8 +77,9 @@ class JdbcBusinessDbSourceTest {
                 "tariff", null,
                 "SELECT product, region, channel, price, updated_at FROM tariff",
                 List.of("product", "region", "channel"),
-                "产品：{product}", "product", "region", "channel", null, null,
-                null, null, "updated_at", "retail", null, 0, 0);
+                "产品：{product}",
+                Map.of("product", "product", "region", "region", "channel", "channel"),
+                null, null, null, null, "updated_at", "retail", null, 0, 0);
 
         List<Map<String, Object>> rows = source.fetchRows(selectConfig, T2);
 
@@ -153,8 +154,8 @@ class JdbcBusinessDbSourceTest {
     private static BusinessDbSourceConfig config(String updatedAtColumn, int timeout, int maxRows) {
         return new BusinessDbSourceConfig("tariff", "tariff", null,
                 List.of("product", "region", "channel"), "产品：{product}",
-                "product", "region", "channel", null, null,
-                null, null, updatedAtColumn, "retail", null, timeout, maxRows);
+                Map.of("product", "product", "region", "region", "channel", "channel"),
+                null, null, null, null, updatedAtColumn, "retail", null, timeout, maxRows);
     }
 
     private static final class RecordingJdbcTemplate extends JdbcTemplate {

@@ -2,7 +2,6 @@ package com.rerag.service.reasoning;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
-import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.EvidenceQuery;
 import com.rerag.service.retrieval.EvidenceRetriever;
@@ -14,14 +13,12 @@ import java.util.Objects;
 
 /**
  * Runs every planned sub-question through the retrieval port. Server-resolved scope always wins
- * for every dimension and applicability time; a planner's extra dimensions are ignored. The one
- * legacy fallback is a product code from the criteria when the server scope has no product
- * dimension. Per-sub-question results are stored
- * for citation isolation and trimmed to the current plan's IDs each round, so a re-plan that
- * replaces a sub-question ID cannot leave stale evidence for the final conflict check. The
- * accumulated list is kept for the trace and the cross-sub-question conflict check; reflection
- * reads only each sub-question's latest-round evidence. Retrieval exceptions propagate; they are
- * not converted into a refusal.
+ * for every dimension and applicability time; a planner's extra dimensions are ignored. Per-sub-
+ * question results are stored for citation isolation and trimmed to the current plan's IDs each
+ * round, so a re-plan that replaces a sub-question ID cannot leave stale evidence for the final
+ * conflict check. The accumulated list is kept for the trace and the cross-sub-question conflict
+ * check; reflection reads only each sub-question's latest-round evidence. Retrieval exceptions
+ * propagate; they are not converted into a refusal.
  */
 final class RetrieveNode implements NodeAction {
 
@@ -59,13 +56,7 @@ final class RetrieveNode implements NodeAction {
 
     private static EvidenceQuery.Request effectiveRequest(EvidenceQuery.Request planned,
                                                           RequestScope scope) {
-        Map<String, String> dimensions = new LinkedHashMap<>(scope.dimensions());
-        if (!dimensions.containsKey(Dimensions.PRODUCT)
-                && scope.allowsDimension(Dimensions.PRODUCT)
-                && planned.dimensions().containsKey(Dimensions.PRODUCT)) {
-            dimensions.put(Dimensions.PRODUCT, planned.dimensions().get(Dimensions.PRODUCT));
-        }
-        return new EvidenceQuery.Request(planned.question(), Dimensions.of(dimensions),
+        return new EvidenceQuery.Request(planned.question(), scope.dimensions(),
                 scope.asOf(), planned.limit());
     }
 

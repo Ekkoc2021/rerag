@@ -1,6 +1,6 @@
 # ReRAG 强耦合分析与通用化设计
 
-> 状态：本文前半部分保留重构前的强耦合分析；本轮已实现“通用维度 map + 知识空间维度 schema + 业务转换层 + 动态检索/持久化/缓存/评测”。已实现范围与残余限制见文末第 7 节。
+> 状态：本文前半部分保留重构前的强耦合分析与通用化目标推演；当前代码已彻底移除了固定的产品/地区/渠道字段及其兼容层，唯一适用范围契约是通用 `dimensions` map。当前实现与残余限制见文末第 7 节，那里描述的是最新代码，不再有旧字段兼容或 LEGACY 默认 schema。
 
 ## 1. 先直接回答几个问题
 
@@ -29,10 +29,10 @@
 
 ### 1.2 强耦合针对的业务场景确实很少吗？
 
-当前实现适合：
+**重构前**的实现适合以下形态（下述结论描述的是固定四字段时代；当前通用维度模型已能通过配置表达更多维度集合）：
 
 - 知识能表达为“某个产品/服务在一组适用条件下有一条官方结论”；
-- 适用条件稳定且可枚举（本实现假定为产品、地区、渠道、有效期）；
+- 适用条件稳定且可枚举（重构前假定为产品、地区、渠道、有效期）；
 - 同一组合同一时间只有一条权威有效证据；
 - 坐席问题能明确带上这组条件；
 - 答案需要严格拒答而不是开放式创作。
@@ -43,20 +43,22 @@
 - 同一主题有多段官方说明（互补而非冲突），当前冲突规则会误判；
 - 适用条件不是这四类（如目的地国家、服务类型、员工等级、卡等级、软件版本、地址）；
 - 需要查询客户实时状态（余额、欠费、合约、订单、地址覆盖）而非静态知识；
-- 纯自由文本知识库（当前检索要求产品编码，纯自由文本查询未支持）。
+- 纯自由文本知识库（重构前检索要求产品编码；当前配置为开放 schema 的空间允许空维度/任意维度检索）。
 
 ### 1.3 这些字段是 AI 生成的吗？
 
-**不是。当前实现中，AI 不能生成权威的适用字段。**
+**不是。当前实现中，AI 不能生成、新增或改写任何权威适用维度。**
 
-- 问答请求：调用方通过 HTTP JSON 传入 `productCode/region/channel/asOf`；服务端 `X-User-Id` 映射出知识空间凭证（开发用）。
-- 规划模型：`LlmQueryPlanner` 只生成子问题、搜索文本，以及**在服务端 scope 没有产品编码时**才可能给出产品编码；地区、渠道、生效时间在 `RetrieveNode` 中始终由服务端 `RequestScope` 覆盖，模型给的会被忽略。
-- 文档上传：产品/地区/渠道/有效期来自上传请求字段，或业务库/Wiki/工单来源的配置列/默认值。
-- Python 解析：只按文档结构切分，产出 id、类型、章节路径、正文、锚点；**不从正文自动抽取产品/地区/渠道**。表格的表头、表名只是拼进正文，不转为结构字段。
+- 问答请求：调用方通过 HTTP JSON 只传 `question`、`dimensions` map 和可选 `asOf`；服务端 `X-User-Id` 映射出知识空间凭证（开发用）。旧 `productCode/region/channel` 字段已从 DTO 移除，即使出现在 JSON 中也会被当作未知属性忽略，不能替代 `dimensions`。
+- 规划模型：`LlmQueryPlanner` 只生成子问题与搜索文本（`searchQuestion`）；模型输出中的任何编码/维度都不被接受，`RetrieveNode` 与 `PlanNode` 始终使用服务端 `RequestScope.dimensions` 与 `asOf`。反思模型同样只提出新的搜索语句，不提出维度。
+- 文档上传：适用范围只来自上传请求的 `dimensions` map，或业务库/Wiki/工单连接器配置的 `dimensionColumns`/`dimensions` 映射。
+- Python 解析：只按文档结构切分，产出 id、类型、章节路径、正文、锚点；**不从正文自动抽取维度**。表格的表头、表名只是拼进正文，不转为结构字段。
 
-这是为了安全：避免模型“编一个渠道”导致查错证据。但它把“哪些字段必须成立”写死在代码里，而不是让每个知识空间自己声明。
+这是为了安全：避免模型“编一个维度值”导致查错证据。同时，哪些维度允许/必填已由每个知识空间自己的 schema 声明（未配置空间使用开放 schema），不再写死在核心类型中。
 
 ## 2. 十个跨领域问题看当前模型够不够
+
+> 说明：下表是**重构前固定四字段模型**的评估；当前代码支持按知识空间配置 `dimensions`/`required-dimensions`，未配置空间为开放 schema，因此第 2、4、5、6、9、10 类场景可以直接用不同维度集合接入（实时客户/资源数据仍需业务工具）。
 
 | # | 场景 | 示例问题 | 答对需要哪些过滤/来源 | 当前模型表现 |
 |---|---|---|---|---|
@@ -77,24 +79,24 @@
 
 ```mermaid
 flowchart TD
-    U["提问 JSON<br/>question + productCode + region + channel + 可选 asOf"] --> H["HTTP 头 X-User-Id"]
+    U["提问 JSON<br/>question + dimensions map + 可选 asOf"] --> H["HTTP 头 X-User-Id"]
     H --> R["UserGrantResolver<br/>得到知识空间集合"]
-    U --> S["RequestScope 固定字段<br/>productCode / region / channel / asOf / grantedSpaces"]
+    U --> S["DimensionScopeResolver<br/>校验 dimensions map 与授权空间 schema<br/>计算 effectiveSpaces / allowedDimensions"]
     R --> S
-    S --> P["LlmQueryPlanner 模型调用<br/>可生成子问题/搜索语句<br/>产品码仅 scope 为空时可用；地区/渠道/时间不能改"]
-    P --> V["RetrieveNode 覆盖<br/>地区/渠道/asOf 强制取服务端 scope"]
-    V --> Q["EvidenceQuery(Request固定字段, grants)"]
-    Q --> I["InMemory / Elasticsearch 过滤<br/>product + region + channel + grant + withdrawn + 有效期 + size"]
-    I --> E["EvidenceHit 固定字段"]
-    E --> C["ReflectNode/ConflictDetector<br/>同 product/region/channel/有效期重叠判官方冲突"]
+    S --> P["LlmQueryPlanner 模型调用<br/>仅生成子问题与 searchQuestion，不能输出维度"]
+    P --> V["RetrieveNode / PlanNode<br/>维度与 asOf 强制取服务端 RequestScope"]
+    V --> Q["EvidenceQuery(Request dimensions map, effectiveSpaces)"]
+    Q --> I["InMemory / Elasticsearch 过滤<br/>逐查询维度精确过滤 + grant + withdrawn + 有效期 + size"]
+    I --> E["EvidenceHit dimensions map"]
+    E --> C["ReflectNode/ConflictDetector<br/>完整 dimensions map 相等 + 有效期重叠判官方冲突"]
     C --> G["Generate → AnswerVerifier → Finalize"]
 ```
 
 字段来源一句话：
 
-- 查询条件：调用方 HTTP 参数 + 服务端身份权限；AI 不能改地区/渠道/时间；
-- 文档元数据：上传请求/连接器配置；Python 不从正文抽取；
-- 当前没有“知识空间自定义维度”的机制。
+- 查询条件：只有 HTTP 请求的 `dimensions` map + 服务端身份权限；AI 不能修改/新增维度或时间；
+- 文档元数据：上传请求的 `dimensions`、Wiki 的 `dimensions`、业务库/工单的 `dimensionColumns` + 默认 `dimensions`；Python 不从正文抽取；
+- 维度 schema：配置在 `rerag.knowledge-spaces`；未配置空间使用开放 schema（接受任意合法维度、无必填），配置空间按声明与必填校验。
 
 ## 4. 通用化目标设计
 
@@ -166,7 +168,7 @@ flowchart LR
 ## 5. 演进步骤建议（本轮已完成第 2、3、5 步的主体）
 
 1. **拆开结构化查询与文档 RAG**：产品/资费/错误码/客户状态优先作为精确查询工具；文档 RAG 聚焦规则与说明类知识。
-2. **引入知识空间维度 schema**：把 `productCode/region/channel/validFrom/validUntil` 从 Java 记录里的固定字段下沉为可配置的维度定义；旧电信空间保留原配置作为兼容默认。
+2. **引入知识空间维度 schema（已实现）**：把适用范围从 Java 记录里的固定字段下沉为通用 `dimensions` map + 可配置维度定义；未配置空间使用开放 schema，需要严格约束的空间显式配置 `dimensions`/`required-dimensions`，不存在 LEGACY 默认 schema。
 3. **通用化证据契约**：`EvidenceHit` 保留通用基础属性（id、版本、锚点、正文、权限空间、权威级别），适用范围改为 `dimensions` map；检索端口接收 map 并由后端动态构造过滤；`EvidenceBackendContract` 增加按空间维度 schema 的用例。
 4. **策略可配置**：冲突策略（强冲突拒答/最新版本优先/按文档章节）、数字核验单位白名单/语言、拒答类别按空间配置。
 5. **API 调整**：问答请求允许只传 question + 上下文；必需的维度由服务端校验/澄清；保留 `asOf` 可选默认当前时间。
@@ -174,26 +176,35 @@ flowchart LR
 
 ## 6. 结论
 
-- 当前强耦合是**为了实现确定性证据资格与冲突规则做的第一版建模选择**，适合作为教学/电信资费垂直切片，但不是通用 RAG 平台。
-- 字段是调用方/配置/服务端提供的，不是 AI 生成的；AI 当前只能在受限位置建议产品编码，不能决定地区/渠道/时间。
-- 若要支持其他场景，需要把“适用范围”从固定四元组改为**每个知识空间声明的维度模型 + 可信上下文校验 + 可配置冲突/核验策略**，并把精确实时数据交给业务接口工具，而不是硬塞进文档切片。
+- 固定四字段强耦合是**重构前为了实现确定性证据资格与冲突规则做的第一版建模选择**；当前已重构为通用 `dimensions` map，不再有业务字段耦合或旧字段兼容层。
+- 维度值由调用方/配置/服务端提供，不是 AI 生成的；模型只负责子问题与搜索文本，不能新增/修改权威维度或 `asOf`。
+- 当前仍保留在通用维度模型之外的可配置策略（冲突键/冲突策略、核验单位白名单）是后续项；实时数据仍应交给业务接口工具，而不是硬塞进文档切片。
 
 
-## 7. 本轮已实现的通用维度模型与残余限制
+## 7. 当前状态：通用维度模型（终审后）
+
+> 2026-12-18 终审：主代码中已不存在 `productCode` / `region` / `channel` / `LEGACY` 硬编码字段或兼容层（除一次性 PostgreSQL 迁移脚本必须引用旧列外，且由 `MainCodeDecouplingTest` 守卫）。
 
 ### 7.1 已实现
 
-- **通用维度值对象**：`Dimensions` 负责 key 校验（`[a-z][A-Za-z0-9_]{0,63}`，兼容 `employeeLevel`）、值 trim、拒绝空值/控制字符/NUL、值长度上限 256，返回按 key 排序的不可变 map，保证相等性、缓存键、JSON 与提示词输出确定。
-- **领域契约通用化**：`EvidenceHit`、`EvidenceQuery.Request`、`DocumentMetadata`、`RequestScope`、`CacheKey`、`AnswerTrace` 的规范字段改为 `Map<String,String> dimensions`；旧 `productCode/region/channel` 构造器和访问器保留为兼容层，映射到 `product/region/channel` 维度。
-- **知识空间维度 schema**：`rerag.knowledge-spaces.spaces.<space>.dimensions / required-dimensions`（也支持紧凑 `rerag.knowledge-spaces.<space>.*` 与 `RERAG_KNOWLEDGE_SPACES_<SPACE>_DIMENSIONS` 环境变量风格）。未配置空间回退到 LEGACY schema `{product, region, channel}`，旧电信行为不变。配置校验维度 key、必填为维度子集、禁止重复。
-- **业务转换层**：`DimensionScopeResolver` 合并 legacy 字段与 `dimensions` map（同键不一致返回 400），校验维度属于授权空间并集，计算 **effectiveSpaces**（schema 声明全部查询维度且满足必填的空间）；检索 `RequestScope.grantedSpaces` 只使用 effectiveSpaces，避免“多授权空间”绕过 schema 过滤。空维度只命中无必填维度的空间，legacy 空间仍返回 400。
-- **上传/检索/推理/缓存**：`DocumentUploadRequest/AnswerRequest` 支持可选 `dimensions` map；上传与入索引（含 `publishRows` 每个结构化行切片）按目标空间 schema 校验；内存检索与 Elasticsearch（`dimensions` 为 `flattened` 字段，动态生成 `dimensions.<key>` term，BM25 与 kNN 共用）按查询维度精确过滤；空查询维度表示不做维度过滤；Planner/Assessor/Retrieve/Plan 仅在 effective schema 允许 `product` 维度时才接受模型 legacy `productCode` 回退；提示词改为领域中性“业务知识库/适用范围维度”。
-- **持久化与评测**：`document_catalog` 和 `answer_trace` 改为 `dimensions TEXT`（JSON，确定性排序）；文档详情/轨迹 DTO 同时返回 `dimensions` 与兼容的 legacy 字段；新增 PostgreSQL 升级脚本 `db/migration-from-fixed-dimensions.sql`；`EvalCase/EvalDataset/EvalRunner` 支持可选 `dimensions` map 并按 effective scope 构造 `RequestScope`（新增 travel 评测用例）。
+- **通用维度值对象**：`Dimensions` 负责 key 校验（`[a-z][A-Za-z0-9_]{0,63}`，兼容 `employeeLevel`）、值 trim、拒绝空值/控制字符/NUL、值长度上限 256，返回按 key 排序的不可变 map，保证相等性、缓存键、JSON 与提示词输出确定。已删除固定的产品/地区/渠道常量、`fromLegacy` 与 legacy 字段名映射。
+- **领域契约只保留 dimensions map**：`EvidenceHit`、`EvidenceQuery.Request`、`DocumentMetadata`、`RequestScope`、`CacheKey`、`AnswerTrace` 的适用范围唯一字段是 `Map<String,String> dimensions`；旧构造器、访问器（如 `productCode()`）、`LEGACY` 常量与 `fromLegacy` 已全部删除。上传/响应/轨迹 DTO 也只暴露 `dimensions` map，不再派生旧字段。
+- **知识空间维度 schema**：通过 `rerag.knowledge-spaces.spaces.<space>.dimensions / required-dimensions`（以及紧凑/环境变量形式）配置。**未配置空间使用开放 `OPEN` schema**：接受任意合法维度键（包括空 map），不声明也不要求必填维度；已配置空间严格按声明维度与必填维度校验。`knowlege-spaces` 配置校验维度 key、必填为维度子集、禁止重复。
+- **业务转换层 `DimensionScopeResolver`**：只读取通用 `dimensions` map（不再合并任何 legacy 字段），规范化并校验键值格式；未知维度、缺少必填维度、无效键值均返回 400。`effectiveSpaces` 只保留接受本次查询空间：开放空间始终有效，已配置空间必须声明全部查询维度并满足必填；`allowedDimensions` 为有效空间允许的维度集合。检索 `RequestScope.grantedSpaces` 只使用 `effectiveSpaces`。
+- **上传/检索/推理/缓存**：`AnswerRequest` / `DocumentUploadRequest` 仅接受 `dimensions` map（`@JsonIgnoreProperties` 忽略未知属性，旧字段即使传入也不会生效）；上传与 `publishRows` 按目标空间 schema 校验（`publishRows` 即使空快照也校验非空 metadata 维度；空 map 作为结构化快照的文档级 sentinel，每行 chunk 仍逐条校验并必须满足 schema）。内存检索与 Elasticsearch（`dimensions: flattened`，动态 `dimensions.<key>` term，BM25/kNN 共用）按查询维度精确过滤；空查询维度不做维度过滤。Planner/Assessor/Retrieve/Plan 全部以服务端 `RequestScope.dimensions` 为准，**没有任何模型 product 回退**；提示词领域中性，模型不能新增维度。
+- **持久化与评测**：`document_catalog` / `answer_trace` 使用 `dimensions TEXT` 存储确定性排序 JSON；API 只返回 `dimensions` map。`EvalCase/EvalDataset` JSON 只接受 `dimensions` map（旧字段会作为未知字段被拒绝）；`EvalRunner` 在配置 schema 下有效空间为空时把该用例记为 `ERROR`（错误信息说明维度不满足 schema，不执行推理图），不再回退到全部授权。
+- **连接器与调试页**：
+  - 业务库：`BusinessDbSourceConfig.dimensionColumns`（维度名 → 列名 Map）声明行级维度，`BusinessDbRowMapper` 每行构造 `dimensions`，缺失/null/空白维度列使该行映射失败；模板占位符不变；文档级 metadata 使用空维度 map，发布时按 schema 校验每行切片。
+  - Wiki：`WikiProperties.dimensions` 为默认维度 map，`WikiPage.dimensions` 为可选页面覆盖（按 key 合并覆盖）；`HttpWikiSource` 解析页面 JSON 的 `dimensions` 对象；入库时经 `IngestService` 做 schema 校验。
+  - 历史工单：`TicketProperties.dimensionColumns` + 默认 `dimensions` map，`JdbcTicketSource` 映射行级维度，`TicketImportService` 按行合并并交由 `publishRows` 做 schema 校验（批量校验失败映射为明确的导入异常）；模板不变。
+  - 调试页改用通用 `dimensions` JSON 输入与展示，不再出现旧业务字段输入框。
+- **验证**：`MainCodeDecouplingTest` 用词边界/正则检查主代码中不存在 bare `product`、`product*` 标识符（含 `product_code`/`productCode`）、`region`、`channel`、`LEGACY`（排除 `production/Production` 误报与迁移脚本）；全量 Maven `verify` 通过，真实 PG/ES 用例仍按环境变量跳过。
 
 ### 7.2 残余限制 / 后续项
 
-- **连接器列配置**：Wiki、工单、业务库仍只支持 legacy `productCode/region/channel` 列/默认值，通过 `Dimensions.fromLegacy` 转换；通用 `dimensionColumns/dimensions` 配置是后续工作。legacy 文档/行写入 generic 空间会按 schema 失败关闭（400 / `IngestValidationException`）。
-- **冲突策略**：已移除 `conflict-key` 假承诺配置；当前冲突判定仍是“同完整 dimensions map、有效期重叠、正文不同、不同 chunk 的官方证据”。按空间配置冲突键/最新版本优先等策略是后续项。
-- **评测与提示词**：评测 JSON 已支持通用 `dimensions`，但电信样例与部分回答生成器仍沿用 legacy 字段；提示词已改为领域中性，但数字单位核验白名单仍偏电信/中文业务。
-- **迁移与 ES reindex**：旧 PostgreSQL 库需手动执行 `migration-from-fixed-dimensions.sql`（PG 专用、应用不自动执行）；现有 Elasticsearch 索引需重建/reindex 为 `dimensions: flattened` 映射；旧答案缓存需清理。
-- **维度值来源**：维度仍由调用方/配置/服务端提供（API 为业务转换层），AI 不能自行新增权威维度；除 legacy product 回退外，模型输出的其他维度一律忽略。
+- **冲突策略**：当前冲突判定仍是“官方证据、完整 `dimensions` map 相等、有效期重叠、正文不同、不同 chunk”；按空间配置冲突键/最新版本优先等策略仍未做。
+- **数字核验**：`AnswerVerifier` 单位白名单仍偏电信/中文常见单位；按空间配置单位/语言/拒答类别仍未做。
+- **连接器运维能力**：业务库/Wiki/工单已支持通用维度配置，但仍无调度入口/HTTP 触发/持久化游标；工单指纹缓存与 Wiki 删除水位为进程内实现，Wiki 删除两步操作仍非事务。
+- **迁移与 ES reindex**：旧 PostgreSQL 库需手动执行 `db/migration-from-fixed-dimensions.sql`（脚本必须引用旧列来回填并删除旧列，应用不自动执行）；现有 Elasticsearch 索引需重建/reindex 为 `dimensions: flattened` 映射；旧答案缓存需清理。
+- **真实环境**：真实 PostgreSQL、Elasticsearch、模型网关、Embedding、Rerank、解析服务未联调；真实环境用例按 `RERAG_PG_URL` / `RERAG_ES_URL` 条件跳过。
+- **维度来源**：维度仍由调用方/配置/受信任服务端提供；模型不能自行新增、修改或覆盖维度与 `asOf`。

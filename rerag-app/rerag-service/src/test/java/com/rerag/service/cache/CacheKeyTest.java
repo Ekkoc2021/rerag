@@ -75,7 +75,8 @@ class CacheKeyTest {
     void separatesPipelineVersions() {
         CacheKey first = key("价格", "A", "GE", "shop", AS_OF, 0, Set.of("retail"));
         CacheKey second = CacheKey.from(new ReasoningRequest("价格",
-                        new RequestScope("A", "GE", "shop", AS_OF, Set.of("retail"))), 0,
+                        new RequestScope(Map.of("product", "A", "region", "GE", "channel", "shop"),
+                                AS_OF, Set.of("retail"))), 0,
                 "pipeline-v2").orElseThrow();
 
         assertThat(first).isNotEqualTo(second);
@@ -118,7 +119,8 @@ class CacheKeyTest {
                                 String channel, Instant asOf, long epoch,
                                 Set<String> grantedSpaces) {
         return CacheKey.from(new ReasoningRequest(question,
-                new RequestScope(productCode, region, channel, asOf, grantedSpaces)), epoch,
+                new RequestScope(Map.of("product", productCode, "region", region,
+                        "channel", channel), asOf, grantedSpaces)), epoch,
                 PIPELINE).orElseThrow();
     }
 }

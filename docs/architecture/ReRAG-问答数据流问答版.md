@@ -1,6 +1,6 @@
 # ReRAG 问答数据流：问答式说明
 
-> 状态：前文保留问答式分析与设计推演；本轮已实现通用维度 map 与知识空间 schema，实际数据流和残余限制见文末第 6 节。
+> 状态：前文保留问答式分析与重构前/设计推演；当前代码已彻底移除固定业务字段与旧字段兼容，唯一适用范围契约是通用 `dimensions` map，未配置空间为开放 schema。当前实际数据流和残余限制见文末第 6 节。
 >
 > **读图说明**：流程图中的方框写“数据长什么样”，箭头写“哪一步把数据变成下一形态”。
 
@@ -73,26 +73,26 @@ flowchart LR
 
 **不是 AI 生成的。** 当前实现：
 
-- 问答 API：调用方直接传 `question + productCode + region + channel + asOf`；
+- 问答 API：调用方只传 `question + dimensions map + 可选 asOf`；旧 `productCode/region/channel` 字段已移除，传入也会被忽略；
 - 权限：服务端根据 `X-User-Id` 映射出知识空间集合；
-- 文档上传：上传请求里传 `productCode / region / channel / validFrom / validUntil`；
-- 业务库、Wiki、工单：从配置列或来源默认值映射；
-- Python 解析：只按标题、表格、段落、页码切块，**不从正文自动识别**产品/地区/渠道；
-- 模型：`LlmQueryPlanner` 只生成子问题、检索文本，以及服务端没有产品编码时才允许给一个产品编码；地区、渠道、查询时间在 `RetrieveNode` 由服务端范围强制覆盖。
+- 文档上传：上传请求只传通用 `dimensions` map（以及 `validFrom`/`validUntil` 等元数据）；
+- 业务库、Wiki、工单：业务库/工单通过 `dimensionColumns` + 默认 `dimensions` 映射；Wiki 通过默认 `dimensions` + 页面 `dimensions` 对象覆盖；
+- Python 解析：只按标题、表格、段落、页码切块，**不从正文自动识别维度**；
+- 模型：`LlmQueryPlanner` 只生成子问题和搜索文本；反思模型只提出新的搜索语句；任何模型给出的维度或时间都被忽略，始终使用服务端 `RequestScope`。
 
 ### Q5：为什么不都让 AI 提取，省得用户传？
 
-错一个字段就会查错证据：模型把营业厅理解成线上，就会拿线上价回答营业厅问题。当前选择宁可查不到或拒答，也不让模型决定权威条件。代价是字段写死在代码与接口里，换领域不灵活。通用化方向是：AI 只提候选，服务端用维度 schema 和业务系统校验后再用。
+错一个字段就会查错证据：模型把营业厅理解成线上，就会拿线上价回答营业厅问题。当前选择宁可查不到或拒答，也不让模型决定权威条件。通用化后通过知识空间维度 schema 与业务转换层校验调用方可信输入，模型仍然只负责子问题与检索文本，不产出权威维度。
 
 ### Q6：那为什么不直接把字段做成每个知识空间可配置？
 
-这正是通用化方案。当前代码还没实现；现状是固定四字段，详见第 3 节。
+已经实现：每个知识空间可配置 `dimensions`/`required-dimensions`；未配置空间使用开放 schema（接受任意合法维度、无必填）。当前实际数据流见第 6 节 Q23。
 
 ---
 
-## 2. 当前代码实际数据流
+## 2. 重构前固定字段数据流（历史分析）
 
-### Q7：当前代码里，一次问答的数据具体怎么走？
+### Q7：重构前一次问答的数据怎么走？（历史）
 
 ```mermaid
 flowchart TD
@@ -109,7 +109,7 @@ flowchart TD
     G --> O["AnswerResponse<br/>答案 / 引用 / 拒答原因 / traceId"]
 ```
 
-### Q8：当前代码为什么强耦合？
+### Q8：重构前为什么强耦合？
 
 最早示例是“A 套餐在营业厅多少钱”，为了让“证据有没有资格”可确定性测试，把适用范围固定成产品/地区/渠道/有效期；这个假设随后出现在：
 
@@ -122,11 +122,11 @@ flowchart TD
 | 上传接口/连接器 | 默认必须提供产品/地区/渠道 |
 | `AnswerVerifier` | 数字单位白名单偏电信/中文业务 |
 
-### Q9：当前模型只适合什么业务？
+### Q9：重构前的固定字段模型只适合什么业务？
 
 适合：知识能表达为“某产品/服务在一组静态条件下有一条官方结论”，且条件就是产品/地区/渠道/有效期，同一组合同一时间只有一条权威有效证据。主要覆盖电信资费、部分政策规则、部分故障处理手册。
 
-不适合直接套用：一份文档混多个适用条件；同一主题多段互补官方说明（会被当前冲突规则误判）；适用维度不是这四类；需要实时客户/资源数据；纯自由文本知识库（当前检索要求产品编码）。
+不适合直接套用（指重构前）：一份文档混多个适用条件；同一主题多段互补官方说明（会被当前冲突规则误判）；适用维度不是这四类；需要实时客户/资源数据。当前通用维度模型已允许配置不同维度集合，开放 schema 也支持无维度检索。
 
 ---
 
@@ -170,13 +170,13 @@ sequenceDiagram
     V-->>U: 核验数字与来源后输出答案 + 引用
 ```
 
-**当前代码差异**：还没接产品资费接口；现在是文档/业务库同步进索引后用固定字段过滤检索。
+**当前代码差异**：还没接产品资费接口；现在是文档/业务库同步进索引后用通用 `dimensions` 过滤检索（示例空间可声明 `product`/`region`/`channel` 等维度）。
 
 ### Q12：国际漫游问题（第 2 题）的数据流？
 
 问：“B 套餐去 A 国，流量怎么收费？”
 
-需要的过滤维度：产品 B、**目的地国家 A**、**服务类型=数据流量**、有效期（可能还有是否开通漫游）。当前只有一个 `region` 字段，无法同时表达客户所在地区和漫游目的地，也没有服务类型字段；需要用新维度或改代码。
+需要的过滤维度：产品 B、**目的地国家 A**、**服务类型=数据流量**、有效期（可能还有是否开通漫游）。重构前只有一个 `region` 字段无法表达；现在可为该知识空间配置 `product`/`destinationCountry`/`serviceType` 等通用维度，无需修改核心代码。
 
 ### Q13：宽带问题（第 3 题）的数据流？
 
@@ -216,7 +216,7 @@ sequenceDiagram
     V-->>U: 反思充分 → 生成 600 元/晚 [1] → 核验数字/单位 → 输出
 ```
 
-当前代码没有这些维度，只能硬编码映射到产品/地区/渠道，或改代码。
+重构前没有这些维度，只能硬编码映射或改代码；当前可通过 `travel` 空间的 `dimensions` 配置直接声明 `city`/`employeeLevel`/`expenseType`，由调用方传入后过滤（模型不自动提取）。
 
 ### Q15：HR 年假、银行费率、保险条款、合同条款（第 5、6、9、10 题）的共同数据流？
 
@@ -285,30 +285,21 @@ flowchart TD
 
 ### Q19：维度 schema 应长什么样？
 
-设计示意（尚未实现）：
+当前实际配置格式（已实现）：
 
 ```yaml
-knowledge-spaces:
-  telecom-tariff:
-    dimensions:
-      - {name: product, type: string, required: true}
-      - {name: region, type: string, required: true}
-      - {name: channel, type: string, required: true}
-    validity: {from: validFrom, until: validUntil}
-    conflict-policy: official-same-key-different-body
-    verification-profile: telecom-units
-
-  travel-policy:
-    dimensions:
-      - {name: city, type: string, required: true}
-      - {name: employeeLevel, type: string, required: true}
-      - {name: expenseType, type: string, required: false}
-    validity: {from: effectiveFrom, until: effectiveUntil}
-    conflict-policy: latest-version-preferred
-    verification-profile: generic
+rerag:
+  knowledge-spaces:
+    spaces:
+      travel:
+        dimensions: [city, employeeLevel, expenseType]
+        required-dimensions: [city, employeeLevel]
+      retail:
+        dimensions: [product, region, channel]
+        required-dimensions: [product, region, channel]
 ```
 
-切片适用范围从固定字段变成可校验 map；检索端口接收 map，Elasticsearch 适配器按知识空间声明动态生成 `term`/`terms` 过滤条件。
+未配置的空间使用开放 schema：接受任意合法维度键（含空 map），无必填维度。可选的按空间配置有效期字段映射、冲突策略、核验配置属于后续项。切片适用范围是通用可校验 map；检索端口接收 map，内存与 Elasticsearch 适配器按查询维度动态生成过滤条件。
 
 ### Q20：冲突、核验策略怎么支持不同领域？
 
@@ -331,50 +322,54 @@ knowledge-spaces:
 
 ## 5. 现状与限制总结
 
-- 当前代码只实现了“固定产品/地区/渠道/有效期 + 文档/结构化行入库 + 推理核验”的垂直切片；
-- 所有字段来自调用方/配置/服务端，不由 AI 自动生成；AI 只生成子问题、检索文本和受限的产品编码建议；
-- 多领域支持需要：知识空间维度 schema、可信上下文校验、可配置冲突与核验策略，以及把产品资费/客户/资源等实时数据交给业务接口工具，而不是全部塞进文档切片；
-- 以上第 4 节是设计目标，尚未在代码实现。
+- 重构前代码只支持“固定产品/地区/渠道/有效期”的垂直切片；当前已实现通用 `dimensions` map、知识空间维度 schema（未配置空间为开放 schema）、业务转换层、动态检索/持久化/缓存/评测与通用连接器，详见第 6 节；
+- 所有维度来自调用方/配置/受信任服务端，不由 AI 自动生成，模型也不能新增或覆盖维度；模型只生成子问题、搜索文本与答案/评估结论；
+- 仍未实现的可配置策略：按空间配置冲突策略、数字核验单位白名单/语言、拒答类别；实时客户/资源数据仍应交给业务接口工具，而不是全部塞进文档切片。
 
 
 ---
 
-## 6. 本轮已实现的通用维度数据流与残余限制
+## 6. 当前通用维度数据流与残余限制（终审后）
+
+> 2026-12-18 终审：主代码已彻底移除固定业务字段、旧字段兼容层与 LEGACY 默认 schema。只有通用 `dimensions` map；未配置空间为开放 schema。
 
 ### Q23：现在一次问答的数据实际怎么走？
 
 ```mermaid
 flowchart TD
-    U["HTTP 请求<br/>question + 可选 dimensions map<br/>可选 legacy productCode/region/channel + asOf<br/>Header: X-User-Id"] --> H["UserGrantResolver<br/>X-User-Id → 用户授权空间集合"]
-    U --> M["DimensionScopeResolver（业务转换层）<br/>合并 legacy 字段与 dimensions map（冲突 400）<br/>按授权空间 schema 校验维度/必填<br/>计算 effectiveSpaces（schema 声明全部维度且满足必填）"]
+    U["HTTP 请求<br/>question + dimensions map + 可选 asOf<br/>（旧 productCode/region/channel 字段已移除，若传入按未知属性忽略）<br/>Header: X-User-Id"] --> H["UserGrantResolver<br/>X-User-Id → 用户授权空间集合"]
+    U --> M["DimensionScopeResolver（业务转换层）<br/>只规范化/校验 dimensions map<br/>按授权空间 schema 校验维度/必填<br/>计算 effectiveSpaces（开放空间始终有效；配置空间须声明全部维度且满足必填）"]
     H --> M
-    M -->|"无有效空间/缺必填/未知维度"| E400["400 InvalidRequestFieldException"]
+    M -->|"无有效空间/缺必填/未知维度/格式非法"| E400["400 InvalidRequestFieldException"]
     M --> S["RequestScope<br/>dimensions / allowedDimensions / asOf / effectiveSpaces"]
-    S --> P["LlmQueryPlanner（模型）<br/>子问题 + 搜索文本<br/>仅当 effective schema 允许 product 时才可回退 productCode<br/>其他模型维度/时间全部忽略"]
-    P --> V["RetrieveNode / PlanNode<br/>强制用 scope.dimensions 与 asOf 覆盖; 按 allowedDimensions 判断 product 回退"]
+    S --> P["LlmQueryPlanner（模型）<br/>仅子问题 + searchQuestion<br/>模型不能输出/覆盖维度或时间"]
+    P --> V["RetrieveNode / PlanNode<br/>强制使用 scope.dimensions 与 asOf"]
     V --> Q["EvidenceQuery(Request 通用 dimensions map, effectiveSpaces)"]
     Q --> I["InMemory 或 Elasticsearch<br/>逐查询维度精确过滤（空 map 不做维度过滤）<br/>+ effectiveSpaces + withdrawn + validFrom<=asOf<validUntil<br/>ES 使用 dimensions flattened + dimensions.&lt;key&gt; term"]
     I --> EH["EvidenceHit<br/>通用 dimensions map + 版本/有效期/trust"]
     EH --> C["ReflectNode / ConflictDetector<br/>scope 每个维度必须匹配; 官方证据同完整 dimensions map + 时间重叠 + 正文不同 → CONFLICT"]
     C --> G["GenerateNode → VerifyNode → FinalizeNode"]
-    G --> O["AnswerResponse + traceId<br/>AnswerTrace 记录实际检索 effectiveSpaces 与 dimensions"]
+    G --> O["AnswerResponse + traceId<br/>AnswerTrace 只记录 dimensions map 与 effectiveSpaces"]
 ```
 
-### Q24：上传文档的数据流有什么变化？
+### Q24：上传文档和连接器的数据流有什么变化？
 
-- 上传请求可只传 `dimensions` map（例如 `{"city":"Tbilisi","employeeLevel":"gold"}`），legacy `productCode/region/channel` 变为可选；
-- `DimensionScopeResolver.resolveForUpload` 用目标知识空间 schema 校验未知维度与必填维度；`IngestService`（解析文档与 `publishRows` 结构化行）再次按 `schemaFor(knowledgeSpace)` 校验每个切片的维度后才发布；
-- 未配置空间使用 LEGACY schema `{product, region, channel}`，旧上传请求/测试行为不变；generic 空间中的 legacy Wiki/工单行会因未知维度/缺必填失败关闭。
+- 上传请求 `DocumentUploadRequest` 只传 `dimensions` map（例如 `{"city":"Tbilisi","employeeLevel":"gold"}`）；旧 `productCode/region/channel` 字段已从 DTO 删除，未知属性被忽略，不能替代 `dimensions`；
+- `DimensionScopeResolver.resolveForUpload` 用目标知识空间 schema 校验未知维度与必填维度；`IngestService`（解析文档与 `publishRows` 结构化行）再次按 `schemaFor(knowledgeSpace)` 校验后才发布；
+- 未配置空间使用开放 schema：接受任意合法维度键（包括空 map）、无必填维度；已配置空间严格按 `dimensions`/`required-dimensions` 校验；
+- `publishRows` 即使发布空快照也会校验非空 metadata 维度对 schema 的合法性；空 metadata 维度 map 是结构化快照的文档级 sentinel（applicability 在每行 chunk 上），chunk 维度仍逐条校验；
+- 连接器均已通用化：业务库 `dimensionColumns` map、Wiki 默认 `dimensions` + 页面 `dimensions` 覆盖、工单 `dimensionColumns` + 默认 `dimensions`；模板占位符未变；三条链路最终都经 schema 校验。
 
 ### Q25：缓存、持久化和迁移需要注意什么？
 
-- 缓存键包含规范化问题、effectiveSpaces、排序后的 dimensions map、精确 `asOf`、知识版本、流水线版本；不同 city/employeeLevel 不会互相命中。
-- `document_catalog` / `answer_trace` 已改为 `dimensions TEXT` 存储有序 JSON；API DTO 同时暴露 `dimensions` 与由它派生的 legacy `productCode/region/channel`。
-- PostgreSQL 存量库需手动执行 `rerag-service/src/main/resources/db/migration-from-fixed-dimensions.sql`；Elasticsearch 需重建/reindex 为新 `dimensions: flattened` 映射；旧缓存需清空。应用启动不自动迁移。
+- 缓存键包含规范化问题、effectiveSpaces、排序后的 dimensions map、精确 `asOf`、知识版本、流水线版本；不同维度值不会互相命中；无维度 scope 不缓存（保持既有策略）。
+- `document_catalog` / `answer_trace` 用 `dimensions TEXT` 存储有序 JSON；`DocumentDetailResponse`、`TraceResponse` 只暴露 `dimensions` map，不再派生旧业务字段。
+- PostgreSQL 存量库需手动执行 `rerag-service/src/main/resources/db/migration-from-fixed-dimensions.sql`（脚本必须引用旧列完成回填并删除旧列，应用启动不自动迁移）；Elasticsearch 需重建/reindex 为新 `dimensions: flattened` 映射；旧缓存需清空。
 
 ### Q26：还有哪些没做？
 
-- Wiki/工单/业务库连接器仍只支持 legacy `productCode/region/channel` 列配置（已标注限制，通用列配置为后续工作）。
-- 冲突策略仍固定为“同完整 dimensions map 的官方证据冲突”；`conflict-key` 配置已移除以避免假承诺，按空间配置冲突策略为后续项。
-- 提示词已去掉电信业务措辞，但 AnswerVerifier 的单位白名单仍偏电信/中文业务；评测已支持通用 `dimensions` 样例，但历史电信数据集仍是 legacy 字段。
-- 模型仍不能新增权威维度；除 schema 允许的 legacy product 回退外，模型提供的其他维度不会被接受。
+- 冲突策略仍固定为“同完整 dimensions map 的官方证据冲突”；按空间配置冲突策略为后续项（`conflict-key` 配置已移除，避免假承诺）。
+- 提示词已去掉电信业务措辞，模型也不能新增/覆盖维度；但 AnswerVerifier 的单位白名单仍偏电信/中文业务，按空间配置核验单位/拒答类别尚未实现。
+- 评测 JSON 已统一为通用 `dimensions` map；`EvalRunner` 在配置 schema 下有效空间为空时把用例记为 `ERROR`（说明维度不满足 schema，不执行图），不再回退到全部授权。
+- 连接器仍缺调度、HTTP 触发和持久化游标；业务库/Wiki/工单配置示例和连接器实现均已使用通用维度配置。
+- 真实 PostgreSQL、Elasticsearch、模型网关、解析服务联调与真实 300+ 评测集仍未完成。

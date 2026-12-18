@@ -1,7 +1,7 @@
 package com.rerag.service.ingest;
 
 /**
- * An input-policy violation that the caller can fix: a missing product code, a blank name or body,
+ * An input-policy violation that the caller can fix: a missing required dimension, a blank name or body,
  * an unsupported extension, or a parser result that breaks the chunk contract. Exceeding the 2 MiB
  * limit uses {@link IngestTooLargeException} so HTTP callers can map it to 413 Payload Too Large.
  *

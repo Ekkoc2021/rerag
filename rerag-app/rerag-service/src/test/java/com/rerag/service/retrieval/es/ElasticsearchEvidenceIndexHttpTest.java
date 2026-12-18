@@ -156,9 +156,9 @@ class ElasticsearchEvidenceIndexHttpTest {
 
         assertThat(hits).containsExactly(
                 new EvidenceHit("current-shop", 2, "catalog/A#current-shop", "30 GEL",
-                        "A", "GE", "shop", TODAY, TOMORROW, TrustLevel.EXPERIENCE),
+                        dims(), TODAY, TOMORROW, TrustLevel.EXPERIENCE),
                 new EvidenceHit("next-shop", 1, "catalog/A#next-shop", "35 GEL",
-                        "A", "GE", "shop", null, null, TrustLevel.OFFICIAL));
+                        dims(), null, null, TrustLevel.OFFICIAL));
     }
 
     @Test
@@ -516,7 +516,7 @@ class ElasticsearchEvidenceIndexHttpTest {
         Instant nanosFrom = Instant.parse("2026-05-01T00:00:00.123456789Z");
         Instant nanosUntil = Instant.parse("2026-07-01T00:00:00.987654321Z");
         var hit = new EvidenceHit("nano", 1, "catalog/A#nano", "30 GEL",
-                "A", "GE", "shop", nanosFrom, nanosUntil, TrustLevel.OFFICIAL);
+                dims(), nanosFrom, nanosUntil, TrustLevel.OFFICIAL);
         var chunk = new IndexedChunk(hit, "retail");
         respond(request -> switch (request.path()) {
             case INDEX_PATH + "/_mget" -> new FakeElasticsearchServer.Response(200,
@@ -769,13 +769,18 @@ class ElasticsearchEvidenceIndexHttpTest {
 
     private static EvidenceQuery query(Set<String> grants, Instant at, int limit) {
         return new EvidenceQuery(new EvidenceQuery.Request("A 套餐在营业厅办理多少钱？",
-                "A", "GE", "shop", at, limit), grants);
+                dims(), at, limit), grants);
     }
 
     private static IndexedChunk chunk(String id, long version, String space, String product,
                                       String region, String channel, String text) {
         return new IndexedChunk(new EvidenceHit(id, version, "catalog/" + product + "#" + id,
-                text, product, region, channel, YESTERDAY, null, TrustLevel.OFFICIAL), space);
+                text, Map.of("product", product, "region", region, "channel", channel),
+                YESTERDAY, null, TrustLevel.OFFICIAL), space);
+    }
+
+    private static Map<String, String> dims() {
+        return Map.of("product", "A", "region", "GE", "channel", "shop");
     }
 
     private static String searchResponse(List<IndexedChunk> chunks) {

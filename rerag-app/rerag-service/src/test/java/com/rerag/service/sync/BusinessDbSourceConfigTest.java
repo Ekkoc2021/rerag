@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.rerag.service.retrieval.TrustLevel;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -20,12 +21,15 @@ class BusinessDbSourceConfigTest {
     void defaultsDocumentIdToSourceIdAndTrustLevelToOfficial() {
         BusinessDbSourceConfig config = new BusinessDbSourceConfig(
                 "tariff", "TARIFF", null, List.of("product", "region", "channel"),
-                "产品：{product}", "product", "region", "channel", null, null,
+                "产品：{product}", Map.of("product", "product", "region", "region",
+                        "channel", "channel"), null, null,
                 null, null, null, "retail", null, 0, 0);
 
         assertThat(config.documentId()).isEqualTo("tariff");
         assertThat(config.trustLevelDefault()).isEqualTo(TrustLevel.OFFICIAL);
         assertThat(config.primaryKeyColumns()).containsExactly("product", "region", "channel");
+        assertThat(config.dimensionColumns()).containsEntry("product", "product")
+                .containsEntry("region", "region").containsEntry("channel", "channel");
         assertThat(config.queryTimeoutSeconds()).isEqualTo(30);
         assertThat(config.maxRows()).isEqualTo(100_000);
     }
@@ -105,12 +109,14 @@ class BusinessDbSourceConfigTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("documentId");
         assertThatThrownBy(() -> validConfigBuilder().textTemplate(" ").build())
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("textTemplate");
-        assertThatThrownBy(() -> validConfigBuilder().productCodeColumn(null).build())
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("productCodeColumn");
-        assertThatThrownBy(() -> validConfigBuilder().regionColumn(" ").build())
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("regionColumn");
-        assertThatThrownBy(() -> validConfigBuilder().channelColumn(null).build())
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("channelColumn");
+        assertThatThrownBy(() -> validConfigBuilder()
+                .dimensionColumns(Map.of("product", " ")).build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("dimensionColumns");
+        assertThatThrownBy(() -> validConfigBuilder()
+                .dimensionColumns(Map.of("Product", "product")).build())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Product");
         assertThatThrownBy(() -> validConfigBuilder().primaryKeyColumns(List.of()).build())
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("primaryKey");
         assertThatThrownBy(() -> validConfigBuilder().primaryKeyColumns(List.of("product", " ")).build())
@@ -150,7 +156,8 @@ class BusinessDbSourceConfigTest {
     void rejectsUnsafeIdentifiersAndMalformedTemplatePlaceholders() {
         assertThatThrownBy(() -> validConfigBuilder().table("tariff; DROP TABLE tariff").build())
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> validConfigBuilder().productCodeColumn("product; DROP").build())
+        assertThatThrownBy(() -> validConfigBuilder()
+                .dimensionColumns(Map.of("product", "product; DROP")).build())
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> validConfigBuilder().validFromColumn("valid from").build())
                 .isInstanceOf(IllegalArgumentException.class);
@@ -183,9 +190,9 @@ class BusinessDbSourceConfigTest {
                         "rerag.business-db.sources[0].table=TARIFF",
                         "rerag.business-db.sources[0].primary-key-columns=product,region,channel",
                         "rerag.business-db.sources[0].text-template=产品：{product}；地区：{region}",
-                        "rerag.business-db.sources[0].product-code-column=product",
-                        "rerag.business-db.sources[0].region-column=region",
-                        "rerag.business-db.sources[0].channel-column=channel",
+                        "rerag.business-db.sources[0].dimension-columns.product=product",
+                        "rerag.business-db.sources[0].dimension-columns.region=region",
+                        "rerag.business-db.sources[0].dimension-columns.channel=channel",
                         "rerag.business-db.sources[0].valid-from-column=valid_from",
                         "rerag.business-db.sources[0].valid-until-column=valid_until",
                         "rerag.business-db.sources[0].updated-at-column=updated_at",
@@ -202,6 +209,10 @@ class BusinessDbSourceConfigTest {
                             .containsExactly("product", "region", "channel");
                     assertThat(config.trustLevelDefault()).isEqualTo(TrustLevel.OFFICIAL);
                     assertThat(config.textTemplate()).isEqualTo("产品：{product}；地区：{region}");
+                    assertThat(config.dimensionColumns())
+                            .containsEntry("product", "product")
+                            .containsEntry("region", "region")
+                            .containsEntry("channel", "channel");
                     assertThat(config.queryTimeoutSeconds()).isEqualTo(5);
                     assertThat(config.maxRows()).isEqualTo(20);
                 });
@@ -213,8 +224,7 @@ class BusinessDbSourceConfigTest {
                         "rerag.business-db.sources[0].id=tariff",
                         "rerag.business-db.sources[0].table=TARIFF",
                         "rerag.business-db.sources[0].primary-key-columns=product",
-                        "rerag.business-db.sources[0].text-template=产品：{product}",
-                        "rerag.business-db.sources[0].product-code-column=product",
+                        "rerag.business-db.sources[0].dimension-columns.product=product",
                         "rerag.business-db.sources[0].knowledge-space=retail")
                 .run(context -> assertThat(context).hasFailed());
     }
@@ -240,9 +250,8 @@ class BusinessDbSourceConfigTest {
         private String selectSql;
         private List<String> primaryKeyColumns = List.of("product", "region", "channel");
         private String textTemplate = "产品：{product}；地区：{region}；渠道：{channel}；月费：{price} GEL";
-        private String productCodeColumn = "product";
-        private String regionColumn = "region";
-        private String channelColumn = "channel";
+        private Map<String, String> dimensionColumns = Map.of(
+                "product", "product", "region", "region", "channel", "channel");
         private String validFromColumn = "valid_from";
         private String validUntilColumn = "valid_until";
         private String trustLevelColumn;
@@ -284,18 +293,8 @@ class BusinessDbSourceConfigTest {
             return this;
         }
 
-        ConfigBuilder productCodeColumn(String value) {
-            this.productCodeColumn = value;
-            return this;
-        }
-
-        ConfigBuilder regionColumn(String value) {
-            this.regionColumn = value;
-            return this;
-        }
-
-        ConfigBuilder channelColumn(String value) {
-            this.channelColumn = value;
+        ConfigBuilder dimensionColumns(Map<String, String> value) {
+            this.dimensionColumns = value;
             return this;
         }
 
@@ -336,7 +335,7 @@ class BusinessDbSourceConfigTest {
 
         BusinessDbSourceConfig build() {
             return new BusinessDbSourceConfig(id, table, selectSql, primaryKeyColumns,
-                    textTemplate, productCodeColumn, regionColumn, channelColumn,
+                    textTemplate, dimensionColumns,
                     validFromColumn, validUntilColumn, trustLevelColumn, trustLevelDefault,
                     updatedAtColumn, knowledgeSpace, documentId, queryTimeoutSeconds, maxRows);
         }

@@ -6,7 +6,6 @@ import com.rerag.service.reasoning.ReasoningOutcome;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.ReasoningResult;
 import com.rerag.service.reasoning.RequestScope;
-import com.rerag.service.retrieval.Dimensions;
 import com.rerag.service.retrieval.EvidenceHit;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,10 +44,10 @@ public final class EvalRunner {
 
     /**
      * Uses fixed evaluator grants unless a case declares its own {@code grantedSpaces}. Unconfigured
-     * spaces use the legacy schema for effective-space resolution.
+     * spaces use the open schema for effective-space resolution.
      */
     public EvalRunner(ReasoningGraph graph, Set<String> grantedSpaces) {
-        this(graph, grantedSpaces, KnowledgeSpaceSchemaRegistry.legacyDefault());
+        this(graph, grantedSpaces, KnowledgeSpaceSchemaRegistry.openDefault());
     }
 
     public EvalRunner(ReasoningGraph graph, Set<String> grantedSpaces,
@@ -72,15 +71,19 @@ public final class EvalRunner {
                                          KnowledgeSpaceSchemaRegistry schemaRegistry) {
         Set<String> grants = evalCase.grantedSpaces() != null
                 ? evalCase.grantedSpaces() : fixed;
-        if (evalCase.dimensions() == null) {
-            return new RequestScope(evalCase.productCode(), evalCase.region(),
-                    evalCase.channel(), evalCase.asOf(), grants);
-        }
         Map<String, String> dimensions = evalCase.dimensions();
         Set<String> effective = schemaRegistry.effectiveSpaces(grants, dimensions);
+        if (effective.isEmpty() && !grants.isEmpty()) {
+            Set<String> unknown = schemaRegistry.unknownDimensions(grants, dimensions);
+            String reason = unknown.isEmpty()
+                    ? "missing required dimension(s)"
+                    : "unknown dimension(s): " + String.join(", ", unknown);
+            throw new IllegalArgumentException(
+                    "dimensions do not satisfy any granted knowledge space schema: " + reason);
+        }
         Set<String> effectiveGrants = effective.isEmpty() ? grants : effective;
         Set<String> allowed = effective.isEmpty()
-                ? dimensions.keySet() : schemaRegistry.allowedDimensions(effective);
+                ? dimensions.keySet() : schemaRegistry.allowedDimensions(effective, dimensions);
         return new RequestScope(dimensions, allowed, evalCase.asOf(), effectiveGrants);
     }
 

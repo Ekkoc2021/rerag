@@ -10,6 +10,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -87,16 +88,20 @@ public final class JdbcTicketSource implements TicketSource {
         Instant createdAt = optionalTimestamp(accessor, properties.createdAtColumn(), "createdAt");
         String knowledgeSpace = optionalString(accessor, properties.knowledgeSpaceColumn(),
                 "knowledgeSpace");
-        String productCode = optionalString(accessor, properties.productCodeColumn(),
-                "productCode");
-        String region = optionalString(accessor, properties.regionColumn(), "region");
-        String channel = optionalString(accessor, properties.channelColumn(), "channel");
+        Map<String, String> dimensions = new LinkedHashMap<>();
+        for (Map.Entry<String, String> mapping : properties.dimensionColumns().entrySet()) {
+            String value = optionalString(accessor, mapping.getValue(),
+                    "dimensions." + mapping.getKey());
+            if (value != null) {
+                dimensions.put(mapping.getKey(), value);
+            }
+        }
         Instant validFrom = optionalTimestamp(accessor, properties.validFromColumn(), "validFrom");
         Instant validUntil = optionalTimestamp(accessor, properties.validUntilColumn(),
                 "validUntil");
         try {
             return new RawTicket(id, question, resolution, updatedAt, createdAt, knowledgeSpace,
-                    productCode, region, channel, validFrom, validUntil);
+                    dimensions, validFrom, validUntil);
         } catch (IllegalArgumentException failure) {
             throw new TicketMappingException(
                     "Ticket row " + safeId(id) + " is invalid: " + failure.getMessage(), failure);

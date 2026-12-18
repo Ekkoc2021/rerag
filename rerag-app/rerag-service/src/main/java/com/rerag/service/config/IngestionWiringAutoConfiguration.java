@@ -71,7 +71,7 @@ public class IngestionWiringAutoConfiguration {
         return new IngestService(
                 parserClient.getIfAvailable(IngestionWiringAutoConfiguration::unconfiguredParser),
                 indexWriter, versionStore, knowledgeEpoch,
-                schemaRegistry.getIfAvailable(KnowledgeSpaceSchemaRegistry::legacyDefault));
+                schemaRegistry.getIfAvailable(KnowledgeSpaceSchemaRegistry::openDefault));
     }
 
     private static ParserClient unconfiguredParser() {

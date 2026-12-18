@@ -53,7 +53,7 @@ public class AnswerApiConfig {
     public AnswerRequestMapper answerRequestMapper(
             Clock clock, ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
         return new AnswerRequestMapper(clock, schemaRegistry.getIfAvailable(
-                KnowledgeSpaceSchemaRegistry::legacyDefault));
+                KnowledgeSpaceSchemaRegistry::openDefault));
     }
 
     @Bean

@@ -1,6 +1,8 @@
 package com.rerag.service.ticket;
 
+import com.rerag.service.retrieval.Dimensions;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,9 +18,7 @@ public record RawTicket(
         Instant updatedAt,
         Instant createdAt,
         String knowledgeSpace,
-        String productCode,
-        String region,
-        String channel,
+        Map<String, String> dimensions,
         Instant validFrom,
         Instant validUntil) {
 
@@ -27,9 +27,7 @@ public record RawTicket(
         questionOrDescription = requireText(questionOrDescription, "questionOrDescription");
         resolution = resolution == null ? "" : noNul(resolution, "resolution");
         knowledgeSpace = optionalText(knowledgeSpace, "knowledgeSpace");
-        productCode = optionalText(productCode, "productCode");
-        region = optionalText(region, "region");
-        channel = optionalText(channel, "channel");
+        dimensions = Dimensions.of(dimensions == null ? Map.of() : dimensions);
         if (validFrom != null && validUntil != null && !validFrom.isBefore(validUntil)) {
             throw new IllegalArgumentException("validUntil must be after validFrom");
         }
@@ -37,10 +35,9 @@ public record RawTicket(
 
     /** Convenience constructor for sources without validity columns. */
     public RawTicket(String id, String questionOrDescription, String resolution, Instant updatedAt,
-                     Instant createdAt, String knowledgeSpace, String productCode, String region,
-                     String channel) {
+                     Instant createdAt, String knowledgeSpace, Map<String, String> dimensions) {
         this(id, questionOrDescription, resolution, updatedAt, createdAt, knowledgeSpace,
-                productCode, region, channel, null, null);
+                dimensions, null, null);
     }
 
     /** Timestamp used for dedupe tie-breaking: updatedAt, then createdAt, then epoch. */

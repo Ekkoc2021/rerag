@@ -109,9 +109,12 @@ class TraceApiIntegrationTest {
                 .andExpect(jsonPath("$.userId").value(ALICE))
                 .andExpect(jsonPath("$.knowledgeSpaces[0]").value("retail"))
                 .andExpect(jsonPath("$.question").value("TRACE 套餐在营业厅办理多少钱？"))
-                .andExpect(jsonPath("$.productCode").value("TRACE"))
-                .andExpect(jsonPath("$.region").value("GE"))
-                .andExpect(jsonPath("$.channel").value("shop"))
+                .andExpect(jsonPath("$.dimensions.product").value("TRACE"))
+                .andExpect(jsonPath("$.dimensions.region").value("GE"))
+                .andExpect(jsonPath("$.dimensions.channel").value("shop"))
+                .andExpect(jsonPath("$.productCode").doesNotExist())
+                .andExpect(jsonPath("$.region").doesNotExist())
+                .andExpect(jsonPath("$.channel").doesNotExist())
                 .andExpect(jsonPath("$.asOf").value("2026-06-01T00:00:00Z"))
                 .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
                 .andExpect(jsonPath("$.degraded").value(false))
@@ -146,7 +149,7 @@ class TraceApiIntegrationTest {
                 });
 
         assertThat(body.keySet()).containsExactlyInAnyOrder("traceId", "userId",
-                "knowledgeSpaces", "question", "dimensions", "productCode", "region", "channel",
+                "knowledgeSpaces", "question", "dimensions",
                 "asOf", "outcome", "refusalReason", "degraded", "rounds", "cached",
                 "citationCount", "durationMillis", "createdAt");
     }
@@ -261,7 +264,8 @@ class TraceApiIntegrationTest {
         Instant from = FixedClockConfig.NOW.minusSeconds(86_400);
         Instant until = FixedClockConfig.NOW.plusSeconds(86_400);
         EvidenceHit hit = new EvidenceHit(chunkId, 1, "catalog/" + productCode + "#" + chunkId,
-                text, productCode, "GE", "shop", from, until, TrustLevel.OFFICIAL);
+                text, Map.of("product", productCode, "region", "GE", "channel", "shop"),
+                from, until, TrustLevel.OFFICIAL);
         chunkIndexWriter.upsert(new IndexedChunk(hit, "retail"));
     }
 
@@ -295,8 +299,9 @@ class TraceApiIntegrationTest {
     }
 
     private static String request(String question, String productCode) {
-        return "{\"question\":\"" + question + "\",\"productCode\":\"" + productCode
-                + "\",\"region\":\"GE\",\"channel\":\"shop\"}";
+        return "{\"question\":\"" + question
+                + "\",\"dimensions\":{\"product\":\"" + productCode
+                + "\",\"region\":\"GE\",\"channel\":\"shop\"}}";
     }
 
     private static String plan(String productCode) {

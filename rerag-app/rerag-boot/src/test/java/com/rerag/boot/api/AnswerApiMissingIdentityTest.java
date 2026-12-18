@@ -44,8 +44,8 @@ class AnswerApiMissingIdentityTest {
                         .header("X-User-Id", "alice")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"question":"A 套餐在营业厅办理多少钱？","productCode":"A",
-                                 "region":"GE","channel":"shop"}
+                                {"question":"A 套餐在营业厅办理多少钱？",
+                                 "dimensions":{"product":"A","region":"GE","channel":"shop"}}
                                 """))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("RERAG_USER_NOT_AUTHORIZED"));

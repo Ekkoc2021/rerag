@@ -53,13 +53,6 @@ public record CacheKey(String question, List<String> grantedSpaces,
         pipelineVersion = requireText(pipelineVersion, "pipelineVersion");
     }
 
-    /** Backward-compatible constructor mapping legacy fields to dimension keys. */
-    public CacheKey(String question, List<String> grantedSpaces, String productCode, String region,
-                    String channel, Instant asOf, long knowledgeEpoch, String pipelineVersion) {
-        this(question, grantedSpaces, legacyDimensions(productCode, region, channel), asOf,
-                knowledgeEpoch, pipelineVersion);
-    }
-
     /**
      * Builds a key when the request carries every component a cache entry must be scoped by.
      * A request without any dimensions or without granted spaces is not cached.
@@ -73,27 +66,6 @@ public record CacheKey(String question, List<String> grantedSpaces,
         }
         return Optional.of(new CacheKey(request.question(), List.copyOf(scope.grantedSpaces()),
                 scope.dimensions(), scope.asOf(), knowledgeEpoch, pipelineVersion));
-    }
-
-    private static Map<String, String> legacyDimensions(String productCode, String region,
-                                                        String channel) {
-        java.util.LinkedHashMap<String, String> dims = new java.util.LinkedHashMap<>();
-        dims.put(Dimensions.PRODUCT, requireText(productCode, "productCode"));
-        dims.put(Dimensions.REGION, requireText(region, "region"));
-        dims.put(Dimensions.CHANNEL, requireText(channel, "channel"));
-        return dims;
-    }
-
-    public String productCode() {
-        return dimensions.get(Dimensions.PRODUCT);
-    }
-
-    public String region() {
-        return dimensions.get(Dimensions.REGION);
-    }
-
-    public String channel() {
-        return dimensions.get(Dimensions.CHANNEL);
     }
 
     /**

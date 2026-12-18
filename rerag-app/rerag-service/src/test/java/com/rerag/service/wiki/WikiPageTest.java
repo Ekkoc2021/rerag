@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rerag.service.retrieval.TrustLevel;
 import java.time.Instant;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class WikiPageTest {
@@ -13,8 +14,10 @@ class WikiPageTest {
 
     @Test
     void trimsPageIdAndTitleAndKeepsContentAndOptionalFields() {
+        Map<String, String> dimensions = Map.of("product", " A ", "region", " GE ",
+                "channel", " shop ");
         WikiPage page = new WikiPage(" page_1-A ", " 标题 ", "# 正文\r\n", UPDATED, false,
-                " retail ", " A ", " GE ", " shop ", UPDATED, UPDATED.plusSeconds(1),
+                " retail ", dimensions, UPDATED, UPDATED.plusSeconds(1),
                 TrustLevel.EXPERIENCE);
 
         assertThat(page.pageId()).isEqualTo("page_1-A");
@@ -23,9 +26,7 @@ class WikiPageTest {
         assertThat(page.updatedAt()).isEqualTo(UPDATED);
         assertThat(page.deleted()).isFalse();
         assertThat(page.knowledgeSpace()).isEqualTo(" retail ");
-        assertThat(page.productCode()).isEqualTo(" A ");
-        assertThat(page.region()).isEqualTo(" GE ");
-        assertThat(page.channel()).isEqualTo(" shop ");
+        assertThat(page.dimensions()).isEqualTo(dimensions);
         assertThat(page.validFrom()).isEqualTo(UPDATED);
         assertThat(page.validUntil()).isEqualTo(UPDATED.plusSeconds(1));
         assertThat(page.trustLevel()).isEqualTo(TrustLevel.EXPERIENCE);
@@ -34,12 +35,13 @@ class WikiPageTest {
     @Test
     void defaultsMissingTitleToEmptyAndAllowsNullContentForDeleteMarkers() {
         WikiPage page = new WikiPage("gone", null, null, UPDATED, true,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null);
 
         assertThat(page.title()).isEmpty();
         assertThat(page.content()).isNull();
         assertThat(page.deleted()).isTrue();
         assertThat(page.trustLevel()).isNull();
+        assertThat(page.dimensions()).isNull();
     }
 
     @Test
@@ -72,13 +74,13 @@ class WikiPageTest {
     @Test
     void rejectsNullUpdatedAt() {
         assertThatThrownBy(() -> new WikiPage("page", "t", "c", null, false,
-                null, null, null, null, null, null, null))
+                null, null, null, null, null))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("updatedAt");
     }
 
     private static WikiPage pageWithId(String pageId) {
         return new WikiPage(pageId, "t", "c", UPDATED, false,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null);
     }
 }

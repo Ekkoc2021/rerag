@@ -147,19 +147,9 @@
       </div>
       <div class="grid">
         <div class="field">
-          <label for="answerProductCode">Product code</label>
-          <input id="answerProductCode" name="productCode" type="text" required
-                 maxlength="64" pattern="[A-Za-z0-9_-]+" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="answerRegion">Region</label>
-          <input id="answerRegion" name="region" type="text" required maxlength="64"
-                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="answerChannel">Channel</label>
-          <input id="answerChannel" name="channel" type="text" required maxlength="64"
-                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+          <label for="answerDimensions">Dimensions (optional JSON object of strings)</label>
+          <input id="answerDimensions" name="dimensions" type="text" autocomplete="off"
+                 placeholder='{"plan":"A","market":"GE"}'>
         </div>
         <div class="field">
           <label for="answerAsOf">As of (optional ISO-8601 instant)</label>
@@ -223,19 +213,9 @@
                  value="1">
         </div>
         <div class="field">
-          <label for="documentProductCode">Product code</label>
-          <input id="documentProductCode" name="productCode" type="text" required
-                 maxlength="64" pattern="[A-Za-z0-9_-]+" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="documentRegion">Region</label>
-          <input id="documentRegion" name="region" type="text" required maxlength="64"
-                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="documentChannel">Channel</label>
-          <input id="documentChannel" name="channel" type="text" required maxlength="64"
-                 pattern="[A-Za-z0-9_-]+" autocomplete="off">
+          <label for="documentDimensions">Dimensions (optional JSON object of strings)</label>
+          <input id="documentDimensions" name="dimensions" type="text" autocomplete="off"
+                 placeholder='{"plan":"A","market":"GE"}'>
         </div>
         <div class="field">
           <label for="documentTrustLevel">Trust level (optional; defaults to OFFICIAL)</label>
@@ -259,7 +239,7 @@
       <div class="field">
         <label for="documentContent">Content (Markdown or plain text)</label>
         <textarea id="documentContent" name="content"
-                  placeholder="# Tariff&#10;|product|fee|&#10;|---|---|&#10;|A|30 GEL|"></textarea>
+                  placeholder="# Tariff&#10;|plan|fee|&#10;|---|---|&#10;|A|30 GEL|"></textarea>
       </div>
       <div class="field">
         <label for="pdfFile">Or PDF file (optional; overrides the content textarea)</label>
@@ -346,6 +326,30 @@
 
   function trimmedValue(id) {
     return byId(id).value.trim();
+  }
+
+  function parseDimensionsField(id) {
+    var raw = trimmedValue(id);
+    if (!raw) {
+      return null;
+    }
+    var parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      throw new Error("Dimensions must be a valid JSON object of string values.");
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("Dimensions must be a JSON object of string values.");
+    }
+    var result = {};
+    Object.keys(parsed).forEach(function (key) {
+      if (typeof parsed[key] !== "string") {
+        throw new Error("Dimensions values must be strings.");
+      }
+      result[key] = parsed[key];
+    });
+    return result;
   }
 
   function clear(node) {
@@ -571,9 +575,7 @@
       ["userId", data.userId],
       ["knowledgeSpaces", data.knowledgeSpaces],
       ["question", data.question],
-      ["productCode", data.productCode],
-      ["region", data.region],
-      ["channel", data.channel],
+      ["dimensions", data.dimensions ? JSON.stringify(data.dimensions) : null],
       ["asOf", data.asOf],
       ["outcome", data.outcome],
       ["refusalReason", data.refusalReason],
@@ -639,11 +641,12 @@
     form.addEventListener("submit", withBusy(button, result, async function () {
       clear(result);
       var payload = {
-        question: byId("question").value,
-        productCode: trimmedValue("answerProductCode"),
-        region: trimmedValue("answerRegion"),
-        channel: trimmedValue("answerChannel")
+        question: byId("question").value
       };
+      var dimensions = parseDimensionsField("answerDimensions");
+      if (dimensions !== null) {
+        payload.dimensions = dimensions;
+      }
       var asOf = trimmedValue("answerAsOf");
       if (asOf) {
         payload.asOf = asOf;
@@ -714,11 +717,12 @@
     var payload = {
       documentId: trimmedValue("documentId"),
       filename: trimmedValue("documentFilename"),
-      version: Number(byId("documentVersion").value),
-      productCode: trimmedValue("documentProductCode"),
-      region: trimmedValue("documentRegion"),
-      channel: trimmedValue("documentChannel")
+      version: Number(byId("documentVersion").value)
     };
+    var dimensions = parseDimensionsField("documentDimensions");
+    if (dimensions !== null) {
+      payload.dimensions = dimensions;
+    }
     var optional = [
       ["validFrom", "documentValidFrom"],
       ["validUntil", "documentValidUntil"],

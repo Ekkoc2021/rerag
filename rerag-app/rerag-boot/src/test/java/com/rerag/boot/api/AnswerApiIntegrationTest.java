@@ -60,7 +60,11 @@ import org.springframework.web.context.WebApplicationContext;
         "RERAG_LLM_EMBEDDING_MODEL=synthetic-embedding",
         "rerag.identity.users.alice=retail",
         "rerag.identity.users.bob=private",
-        "rerag.retrieval.mode=memory"
+        "rerag.retrieval.mode=memory",
+        "rerag.knowledge-spaces.spaces.retail.dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.retail.required-dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.private.dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.private.required-dimensions=product,region,channel"
 })
 @Import(AnswerApiIntegrationTest.FixedClockConfig.class)
 class AnswerApiIntegrationTest {
@@ -124,6 +128,21 @@ class AnswerApiIntegrationTest {
 
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(body).doesNotContain("grantedSpaces", "validFrom", "validUntil");
+    }
+
+    @Test
+    void servesADimensionsOnlyRequestWithoutAnyLegacyFields() throws Exception {
+        seed("dims-only", "retail", "DIMS", "shop", "营业厅办理 DIMS 套餐当前资费 30 GEL");
+        scriptModel(plan("DIMS"), sufficient("e1"),
+                answerJson("营业厅办理 DIMS 套餐需要 30 GEL [e1]。", "e1"));
+
+        answer(USER, """
+                {"question":"DIMS 套餐在营业厅办理多少钱？",
+                 "dimensions":{"product":"DIMS","region":"GE","channel":"shop"}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
+                .andExpect(jsonPath("$.citations[0].chunkId").value("dims-only"));
     }
 
     @Test
@@ -385,19 +404,38 @@ class AnswerApiIntegrationTest {
     @Test
     void rejectsAMissingRequiredFieldWithItsName() throws Exception {
         answer(USER, """
-                {"region":"GE","channel":"shop"}
+                {"question":"A 套餐在营业厅办理多少钱？"}
                 """)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
-                .andExpect(jsonPath("$.message").value(containsString("question")))
-                .andExpect(jsonPath("$.message").value(containsString("productCode")));
+                .andExpect(jsonPath("$.message").value(containsString("product")));
+    }
+
+    @Test
+    void legacyProductRegionChannelFieldsAreIgnoredAndDoNotSatisfyConfiguredDimensions()
+            throws Exception {
+        answer(USER, """
+                {"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE",
+                 "channel":"shop"}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andExpect(jsonPath("$.message").value(containsString("product")));
+
+        seed("legacy-ignored", "retail", "A", "shop", "营业厅办理 A 套餐当前资费 30 GEL");
+        scriptModel(plan("A"), sufficient("e1"),
+                answerJson("营业厅办理 A 套餐需要 30 GEL [e1]。", "e1"));
+        answer(USER, """
+                {"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE",
+                 "channel":"shop","dimensions":{"product":"A","region":"GE","channel":"shop"}}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("ANSWER_READY"));
     }
 
     @Test
     void rejectsABlankQuestion() throws Exception {
-        answer(USER, """
-                {"question":"   ","productCode":"A","region":"GE","channel":"shop"}
-                """)
+        answer(USER, request("   ", "A"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
                 .andExpect(jsonPath("$.message").value(containsString("question")));
@@ -414,22 +452,28 @@ class AnswerApiIntegrationTest {
     }
 
     @Test
-    void rejectsUnsafeOrOverlongScopeFields() throws Exception {
-        String longProduct = "P".repeat(65);
+    void rejectsInvalidDimensionKeysAndOverlongValues() throws Exception {
+        String longProduct = "P".repeat(257);
 
-        answer(USER, "{\"question\":\"A 套餐\",\"productCode\":\"" + longProduct
-                + "\",\"region\":\"G E\",\"channel\":\"shop/retail\"}")
+        answer(USER, requestWithDimensions("A 套餐",
+                "{\"Product\":\"A\",\"region\":\"GE\",\"channel\":\"shop\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
-                .andExpect(jsonPath("$.message").value(containsString("productCode")))
-                .andExpect(jsonPath("$.message").value(containsString("region")))
-                .andExpect(jsonPath("$.message").value(containsString("channel")));
+                .andExpect(jsonPath("$.message").value(containsString("dimensions")));
+
+        answer(USER, requestWithDimensions("A 套餐",
+                "{\"product\":\"" + longProduct + "\",\"region\":\"GE\","
+                        + "\"channel\":\"shop\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andExpect(jsonPath("$.message").value(containsString("dimensions")));
     }
 
     @Test
     void rejectsANonIsoAsOfValue() throws Exception {
         answer(USER, """
-                {"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE","channel":"shop",
+                {"question":"A 套餐在营业厅办理多少钱？",
+                 "dimensions":{"product":"A","region":"GE","channel":"shop"},
                  "asOf":"not-a-date"}
                 """)
                 .andExpect(status().isBadRequest())
@@ -459,8 +503,9 @@ class AnswerApiIntegrationTest {
                 answerJson("营业厅办理 SEC 套餐需要 30 GEL [e1]。", "e1"));
 
         answer(USER, """
-                {"question":"SEC 套餐在营业厅办理多少钱？","productCode":"SEC","region":"GE",
-                 "channel":"shop","grantedSpaces":["private"]}
+                {"question":"SEC 套餐在营业厅办理多少钱？",
+                 "dimensions":{"product":"SEC","region":"GE","channel":"shop"},
+                 "grantedSpaces":["private"]}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outcome").value("ANSWER_READY"))
@@ -492,7 +537,8 @@ class AnswerApiIntegrationTest {
         Instant from = FixedClockConfig.NOW.minusSeconds(86_400);
         Instant until = FixedClockConfig.NOW.plusSeconds(86_400);
         EvidenceHit hit = new EvidenceHit(chunkId, 1, "catalog/" + productCode + "#" + chunkId, text,
-                productCode, "GE", channel, from, until, trust);
+                java.util.Map.of("product", productCode, "region", "GE", "channel", channel),
+                from, until, trust);
         chunkIndexWriter.upsert(new IndexedChunk(hit, space));
     }
 
@@ -519,13 +565,18 @@ class AnswerApiIntegrationTest {
     }
 
     private static String request(String question, String productCode) {
-        return "{\"question\":\"" + question + "\",\"productCode\":\"" + productCode
-                + "\",\"region\":\"GE\",\"channel\":\"shop\"}";
+        return requestWithDimensions(question,
+                "{\"product\":\"" + productCode + "\",\"region\":\"GE\",\"channel\":\"shop\"}");
     }
 
     private static String requestWithAsOf(String question, String productCode, String asOf) {
-        return "{\"question\":\"" + question + "\",\"productCode\":\"" + productCode
-                + "\",\"region\":\"GE\",\"channel\":\"shop\",\"asOf\":\"" + asOf + "\"}";
+        return "{\"question\":\"" + question + "\",\"dimensions\":"
+                + "{\"product\":\"" + productCode + "\",\"region\":\"GE\",\"channel\":\"shop\"},"
+                + "\"asOf\":\"" + asOf + "\"}";
+    }
+
+    private static String requestWithDimensions(String question, String dimensionsJson) {
+        return "{\"question\":\"" + question + "\",\"dimensions\":" + dimensionsJson + "}";
     }
 
     private static String plan(String productCode) {

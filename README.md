@@ -6,7 +6,7 @@
 
 当前代码已实现：完整推理链路（规划 → 检索 → 反思补查 → 生成 → 确定性核验 → 拒答）；内存与 Elasticsearch 两套检索适配器（同一套契约测试，ES 支持精确过滤、BM25 + 向量 kNN 混合检索与可选重排）；MyBatis-Plus PostgreSQL 持久化（文档版本、目录、轨迹）；Markdown/纯文本/PDF 解析与上传管理 API、业务库/Wiki/历史工单连接器；答案缓存、轨迹、指标、评测框架与静态调试页。
 
-验证状态要分清：Java 1062 个测试中 1010 通过、52 个真实 PostgreSQL / Elasticsearch 用例因未配置 `RERAG_PG_URL` / `RERAG_ES_URL` 而跳过；Python 70 个测试通过。**真实 PostgreSQL、Elasticsearch、模型网关与解析服务尚未联调**，部署要求与已知边界见[教学文档第 5 篇](docs/learn/05-企业级取舍与边界.md)和[总体设计](docs/ReRAG-总体设计.md)。Milvus 是未来可选后端，尚未实现。阅读离线测试和源码不需要启动服务或连接中间件。
+验证状态要分清：Java 1119 个测试中 1064 通过、55 个真实 PostgreSQL / Elasticsearch 用例因未配置 `RERAG_PG_URL` / `RERAG_ES_URL` 而跳过；Python 70 个测试通过。**真实 PostgreSQL、Elasticsearch、模型网关与解析服务尚未联调**，部署要求与已知边界见[教学文档第 5 篇](docs/learn/05-企业级取舍与边界.md)和[总体设计](docs/ReRAG-总体设计.md)。Milvus 是未来可选后端，尚未实现。阅读离线测试和源码不需要启动服务或连接中间件。
 
 ## 建议阅读顺序
 
@@ -62,7 +62,7 @@ D:/ProgramFile/java/jdk-21.0.9/bin/java -jar rerag-app/rerag-boot/target/rerag-b
 curl -s http://127.0.0.1:8080/api/v1/answers \
   -H 'Content-Type: application/json' \
   -H 'X-User-Id: agent-1' \
-  -d '{"question":"A 套餐在营业厅办理多少钱？","productCode":"A","region":"GE","channel":"shop"}'
+  -d '{"question":"A 套餐在营业厅办理多少钱？","dimensions":{"product":"A","region":"GE","channel":"shop"}}'
 ```
 
 上传一份带产品适用范围的资费文档，然后就能被问答检索到：
@@ -71,7 +71,7 @@ curl -s http://127.0.0.1:8080/api/v1/answers \
 curl -s http://127.0.0.1:8080/api/v1/knowledge-bases/retail/documents \
   -H 'Content-Type: application/json' \
   -H 'X-User-Id: agent-1' \
-  -d '{"documentId":"shop-tariff","filename":"shop.md","version":1,"productCode":"A","region":"GE","channel":"shop","content":"# 营业厅资费\n|产品|月费|\n|---|---|\n|A|30 GEL|\n"}'
+  -d '{"documentId":"shop-tariff","filename":"shop.md","version":1,"dimensions":{"product":"A","region":"GE","channel":"shop"},"content":"# 营业厅资费\n|产品|月费|\n|---|---|\n|A|30 GEL|\n"}'
 ```
 
 需要先启动 Python 解析服务，并配置 `rerag.parser.base-url` 与 `rerag.parser.token`。身份映射是开发用的：在 `application.yml` 或环境变量中配置 `rerag.identity.users.<userId>=space1,space2`，`retail` 就是这里的一个知识空间。

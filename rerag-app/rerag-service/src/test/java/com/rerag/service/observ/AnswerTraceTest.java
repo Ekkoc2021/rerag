@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AnswerTraceTest {
@@ -70,7 +71,8 @@ class AnswerTraceTest {
     }
 
     private static AnswerTrace trace(String question) {
-        return new AnswerTrace("trace-1", "alice", List.of("retail", "private"), question, "A",
-                "GE", "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
+        return new AnswerTrace("trace-1", "alice", List.of("retail", "private"), question,
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
     }
 }

@@ -68,7 +68,11 @@ class WikiSyncServiceTest {
             return List.of(new ParsedChunk(chunkIdFor(content), "PARAGRAPH", List.of(),
                     content, "L1-L1"));
         };
-        ingestService = new IngestService(parser, index, store, epoch);
+        KnowledgeSpaceSchemaRegistry registry = KnowledgeSpaceSchemaRegistry.fromProperties(
+                new KnowledgeSpaceProperties(Map.of("retail", new SpaceDefinition(
+                        List.of("product", "region", "channel"),
+                        List.of("product", "region", "channel")))));
+        ingestService = new IngestService(parser, index, store, epoch, registry);
         service = new WikiSyncService(source, ingestService, store, defaultProperties());
     }
 
@@ -94,9 +98,8 @@ class WikiSyncServiceTest {
                     assertThat(hit.chunkId()).isEqualTo(expectedChunkId);
                     assertThat(hit.documentVersion()).isEqualTo(version);
                     assertThat(hit.text()).isEqualTo(content);
-                    assertThat(hit.productCode()).isEqualTo("A");
-                    assertThat(hit.region()).isEqualTo("GE");
-                    assertThat(hit.channel()).isEqualTo("shop");
+                    assertThat(hit.dimensions()).containsEntry("product", "A")
+                            .containsEntry("region", "GE").containsEntry("channel", "shop");
                     assertThat(hit.validFrom()).isNull();
                     assertThat(hit.validUntil()).isNull();
                     assertThat(hit.trust()).isEqualTo(TrustLevel.OFFICIAL);
@@ -359,7 +362,7 @@ class WikiSyncServiceTest {
                 .containsExactly("bad-space", "bad-window", "blank-product");
         assertThat(result.errors().get(0).message()).contains("knowledgeSpace");
         assertThat(result.errors().get(1).message()).contains("validUntil");
-        assertThat(result.errors().get(2).message()).contains("productCode");
+        assertThat(result.errors().get(2).message()).contains("product");
         assertThat(result.errors()).allSatisfy(error ->
                 assertThat(error.errorCode()).isEqualTo("IllegalArgumentException"));
         assertThat(store.latestVersion("wiki-good-page")).hasValue(UPDATED.toEpochMilli());
@@ -416,10 +419,27 @@ class WikiSyncServiceTest {
     }
 
     @Test
-    void missingProductCodeFailsOnlyPagesWithoutOneWhenNoDefaultIsConfigured() {
+    void pageDimensionsOverrideMatchingDefaultsAndKeepOtherDefaults() {
+        WikiPage partial = fullPage("partial-page", "# Partial", UPDATED,
+                null, null, null, "web", null, null, null);
+        source.pages = List.of(partial);
+
+        SyncResult result = service.sync(Instant.EPOCH);
+
+        assertThat(result.synced()).isEqualTo(1);
+        assertThat(search("A", "GE", "web", Set.of("retail"), AS_OF))
+                .singleElement().satisfies(hit -> assertThat(hit.dimensions())
+                        .containsEntry("product", "A")
+                        .containsEntry("region", "GE")
+                        .containsEntry("channel", "web"));
+    }
+
+    @Test
+    void missingRequiredDimensionFailsOnlyPagesWithoutOneWhenNoDefaultIsConfigured() {
         WikiProperties noDefaultProduct = new WikiProperties(
                 "http://127.0.0.1:1", SECRET, null, null, null,
-                "retail", null, "GE", "shop", null, null, null, null, false);
+                "retail", Map.of("region", "GE", "channel", "shop"),
+                null, null, null, null, false);
         WikiSyncService scoped = new WikiSyncService(source, ingestService, store,
                 noDefaultProduct);
         WikiPage withProduct = fullPage("with-product", "# A", UPDATED,
@@ -433,7 +453,7 @@ class WikiSyncServiceTest {
         assertThat(result.errors()).singleElement().satisfies(error -> {
             assertThat(error.pageId()).isEqualTo("no-product");
             assertThat(error.errorCode()).isEqualTo("IngestValidationException");
-            assertThat(error.message()).contains("productCode");
+            assertThat(error.message()).contains("product");
         });
     }
 
@@ -441,7 +461,8 @@ class WikiSyncServiceTest {
     void failOnPageErrorPreservesCauseAndKeepsEarlierPageProgress() {
         WikiProperties strict = new WikiProperties(
                 "http://127.0.0.1:1", SECRET, null, null, null,
-                "retail", "A", "GE", "shop", null, null, null, null, true);
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null, null, null, true);
         WikiSyncService strictService = new WikiSyncService(source, ingestService, store, strict);
         source.pages = List.of(
                 livePage("good-page", "# Good", T10),
@@ -473,7 +494,8 @@ class WikiSyncServiceTest {
         ParserClient failingParser = (documentId, filename, content) -> {
             throw new IllegalStateException("upstream rejected " + SECRET);
         };
-        IngestService failingIngest = new IngestService(failingParser, index, store, epoch);
+        IngestService failingIngest = new IngestService(failingParser, index, store, epoch,
+                KnowledgeSpaceSchemaRegistry.openDefault());
         WikiSyncService redacting = new WikiSyncService(source, failingIngest, store,
                 defaultProperties());
         source.pages = List.of(livePage("pricing", "# A plan", UPDATED));
@@ -519,7 +541,8 @@ class WikiSyncServiceTest {
                 registry);
         WikiProperties travelDefaults = new WikiProperties(
                 "http://127.0.0.1:1", SECRET, null, null, null,
-                "travel", "A", "GE", "shop", null, null, null, null, false);
+                "travel", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null, null, null, false);
         WikiSyncService genericService = new WikiSyncService(source, genericIngest, store,
                 travelDefaults);
         source.pages = List.of(livePage("legacy-page", "# A plan", UPDATED));
@@ -550,14 +573,17 @@ class WikiSyncServiceTest {
     private List<EvidenceHit> search(String product, String region, String channel,
                                      Set<String> spaces, Instant asOf) {
         return index.search(new EvidenceQuery(
-                new EvidenceQuery.Request("question", product, region, channel, asOf, 10),
+                new EvidenceQuery.Request("question",
+                        Map.of("product", product, "region", region, "channel", channel),
+                        asOf, 10),
                 spaces));
     }
 
     private static WikiProperties defaultProperties() {
         return new WikiProperties(
                 "http://127.0.0.1:1", SECRET, null, null, null,
-                "retail", "A", "GE", "shop", null, null, null, null, false);
+                "retail", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                null, null, null, null, false);
     }
 
     private static WikiPage livePage(String pageId, String content, Instant updatedAt) {
@@ -566,15 +592,26 @@ class WikiSyncServiceTest {
 
     private static WikiPage deletedPage(String pageId, Instant updatedAt) {
         return new WikiPage(pageId, "", null, updatedAt, true,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null);
     }
 
     private static WikiPage fullPage(String pageId, String content, Instant updatedAt,
                                      String space, String productCode, String region,
                                      String channel, Instant validFrom, Instant validUntil,
                                      TrustLevel trustLevel) {
+        Map<String, String> dimensions = new java.util.LinkedHashMap<>();
+        if (productCode != null) {
+            dimensions.put("product", productCode);
+        }
+        if (region != null) {
+            dimensions.put("region", region);
+        }
+        if (channel != null) {
+            dimensions.put("channel", channel);
+        }
         return new WikiPage(pageId, "Title " + pageId, content, updatedAt, false,
-                space, productCode, region, channel, validFrom, validUntil, trustLevel);
+                space, dimensions.isEmpty() ? null : dimensions, validFrom, validUntil,
+                trustLevel);
     }
 
     private static String chunkIdFor(String content) {

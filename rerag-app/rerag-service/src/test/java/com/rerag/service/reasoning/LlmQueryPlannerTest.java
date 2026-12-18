@@ -16,8 +16,8 @@ import org.springframework.ai.chat.client.ChatClient;
 class LlmQueryPlannerTest {
 
     private static final Instant AS_OF = Instant.parse("2026-06-01T00:00:00Z");
-    private static final RequestScope SCOPE = new RequestScope("A", "GE", "shop", AS_OF,
-            Set.of("retail"));
+    private static final RequestScope SCOPE = new RequestScope(
+            Map.of("product", "A", "region", "GE", "channel", "shop"), AS_OF, Set.of("retail"));
     private static final String QUESTION = "A 套餐在营业厅办理多少钱？";
 
     @Test
@@ -33,26 +33,29 @@ class LlmQueryPlannerTest {
             assertThat(subQuestion.id()).isEqualTo("sq-1");
             assertThat(subQuestion.text()).isEqualTo("营业厅当前价格");
             assertThat(subQuestion.criteria().question()).isEqualTo("A 套餐 营业厅 当前生效资费");
-            assertThat(subQuestion.criteria().productCode()).isEqualTo("A");
-            assertThat(subQuestion.criteria().region()).isEqualTo("GE");
-            assertThat(subQuestion.criteria().channel()).isEqualTo("shop");
+            assertThat(subQuestion.criteria().dimensions()).isEqualTo(
+                    Map.of("product", "A", "region", "GE", "channel", "shop"));
             assertThat(subQuestion.criteria().asOf()).isEqualTo(AS_OF);
             assertThat(subQuestion.criteria().limit()).isEqualTo(5);
         });
     }
 
     @Test
-    void usesThePlannerProductOnlyWhenTheServerScopeHasNoProduct() {
+    void modelCannotAddDimensionsToTheServerResolvedScope() {
         StubChatModel model = new StubChatModel("""
                 {"subQuestions":[{"id":"sq-1","text":"营业厅当前价格",
-                "searchQuestion":"A 套餐 营业厅 当前生效资费","productCode":"B"}]}
+                "searchQuestion":"A 套餐 营业厅 当前生效资费","productCode":"B",
+                "dimensions":{"product":"B"}}]}
                 """);
-        RequestScope noProduct = new RequestScope(null, "GE", "shop", AS_OF, Set.of("retail"));
+        RequestScope noProduct = new RequestScope(
+                Map.of("region", "GE", "channel", "shop"), AS_OF, Set.of("retail"));
 
         List<SubQuestion> plan = planner(model).plan(QUESTION, noProduct, List.of());
 
-        assertThat(plan).singleElement()
-                .satisfies(subQuestion -> assertThat(subQuestion.criteria().productCode()).isEqualTo("B"));
+        assertThat(plan).singleElement().satisfies(subQuestion ->
+                assertThat(subQuestion.criteria().dimensions())
+                        .isEqualTo(Map.of("region", "GE", "channel", "shop"))
+                        .doesNotContainKey("product"));
     }
 
     @Test
@@ -69,7 +72,6 @@ class LlmQueryPlannerTest {
         assertThat(plan).singleElement().satisfies(subQuestion -> {
             assertThat(subQuestion.criteria().dimensions()).isEqualTo(Map.of(
                     "city", "Tbilisi", "employeeLevel", "gold"));
-            assertThat(subQuestion.criteria().productCode()).isNull();
             assertThat(subQuestion.criteria().asOf()).isEqualTo(AS_OF);
         });
         assertThat(model.prompts()).singleElement().satisfies(prompt ->
@@ -99,7 +101,8 @@ class LlmQueryPlannerTest {
                 "searchQuestion":"A 套餐 营业厅 当前生效资费","productCode":"A"}]}
                 """);
         EvidenceQuery.Request supplemental = new EvidenceQuery.Request(
-                "补充检索：营业厅资费", "A", "GE", "shop", AS_OF, 5);
+                "补充检索：营业厅资费",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), AS_OF, 5);
 
         planner(model).plan(QUESTION, SCOPE, List.of(supplemental));
 

@@ -63,7 +63,9 @@ import org.springframework.web.context.WebApplicationContext;
         "rerag.retrieval.mode=memory",
         "rerag.document-api.enabled=true",
         "rerag.identity.users.alice=retail,other,empty-space,side-space",
-        "rerag.identity.users.bob=elsewhere"
+        "rerag.identity.users.bob=elsewhere",
+        "rerag.knowledge-spaces.spaces.retail.dimensions=product,region,channel",
+        "rerag.knowledge-spaces.spaces.retail.required-dimensions=product,region,channel"
 })
 class DocumentApiIntegrationTest {
 
@@ -388,7 +390,7 @@ class DocumentApiIntegrationTest {
         upload("alice", "retail", missingProduct)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
-                .andExpect(jsonPath("$.message").value(containsString("productCode")));
+                .andExpect(jsonPath("$.message").value(containsString("product")));
 
         document("alice", "mismatch-doc").andExpect(status().isNotFound());
         document("alice", "missing-product-doc").andExpect(status().isNotFound());
@@ -495,9 +497,12 @@ class DocumentApiIntegrationTest {
                 .andExpect(jsonPath("$.version").value(2))
                 .andExpect(jsonPath("$.knowledgeSpace").value("retail"))
                 .andExpect(jsonPath("$.trustLevel").value("OFFICIAL"))
-                .andExpect(jsonPath("$.productCode").value("DETAIL"))
-                .andExpect(jsonPath("$.region").value("GE"))
-                .andExpect(jsonPath("$.channel").value("shop"))
+                .andExpect(jsonPath("$.dimensions.product").value("DETAIL"))
+                .andExpect(jsonPath("$.dimensions.region").value("GE"))
+                .andExpect(jsonPath("$.dimensions.channel").value("shop"))
+                .andExpect(jsonPath("$.productCode").doesNotExist())
+                .andExpect(jsonPath("$.region").doesNotExist())
+                .andExpect(jsonPath("$.channel").doesNotExist())
                 .andExpect(jsonPath("$.chunkCount").value(2))
                 .andExpect(jsonPath("$.updatedAt").exists());
 
@@ -793,14 +798,15 @@ class DocumentApiIntegrationTest {
 
         Map<String, Object> changedRegion = document("meta-doc", "tariff.md",
                 "base:30 GEL", 1L, "META");
-        changedRegion.put("region", "US");
+        changedRegion.put("dimensions",
+                Map.of("product", "META", "region", "US", "channel", "shop"));
         upload("alice", "retail", changedRegion)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("RERAG_INGEST_VERSION_CONFLICT"));
 
         document("alice", "meta-doc")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.region").value("GE"));
+                .andExpect(jsonPath("$.dimensions.region").value("GE"));
     }
 
     @Test
@@ -827,10 +833,14 @@ class DocumentApiIntegrationTest {
                 "NUL"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
-        for (String field : List.of("productCode", "region", "channel")) {
+        for (String field : List.of("product", "region", "channel")) {
             Map<String, Object> body = document("nul-field-" + field, "tariff.md",
                     "base:30 GEL", 1L, "NUL");
-            body.put(field, String.valueOf(body.get(field)) + "\u0000");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> dimensions =
+                    new LinkedHashMap<>((Map<String, Object>) body.get("dimensions"));
+            dimensions.put(field, String.valueOf(dimensions.get(field)) + "\u0000");
+            body.put("dimensions", dimensions);
             upload("alice", "retail", body)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"));
@@ -928,11 +938,7 @@ class DocumentApiIntegrationTest {
         if (version != null) {
             body.put("version", version);
         }
-        if (productCode != null) {
-            body.put("productCode", productCode);
-        }
-        body.put("region", "GE");
-        body.put("channel", "shop");
+        body.put("dimensions", dimensions(productCode));
         return body;
     }
 
@@ -945,12 +951,18 @@ class DocumentApiIntegrationTest {
         if (version != null) {
             body.put("version", version);
         }
-        if (productCode != null) {
-            body.put("productCode", productCode);
-        }
-        body.put("region", "GE");
-        body.put("channel", "shop");
+        body.put("dimensions", dimensions(productCode));
         return body;
+    }
+
+    private static Map<String, Object> dimensions(String productCode) {
+        Map<String, Object> dimensions = new LinkedHashMap<>();
+        if (productCode != null) {
+            dimensions.put("product", productCode);
+        }
+        dimensions.put("region", "GE");
+        dimensions.put("channel", "shop");
+        return dimensions;
     }
 
     private ResultActions upload(String userId, String knowledgeBaseId, Object body)
@@ -990,9 +1002,7 @@ class DocumentApiIntegrationTest {
             throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("question", question);
-        body.put("productCode", productCode);
-        body.put("region", "GE");
-        body.put("channel", "shop");
+        body.put("dimensions", dimensions(productCode));
         return perform(post("/api/v1/answers")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)), userId);

@@ -10,9 +10,9 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 /**
- * Resolves the dimension schema for a knowledge space. Configured spaces use their declared schema;
- * every other space uses {@link KnowledgeSpaceSchema#LEGACY} so existing telecom spaces keep their
- * product/region/channel contract without explicit configuration.
+ * Resolves the dimension schema for a knowledge space. Configured spaces use their declared schema
+ * (declared dimensions plus required dimensions); every other space uses
+ * {@link KnowledgeSpaceSchema#OPEN}, which accepts any valid dimension keys including none.
  */
 public final class KnowledgeSpaceSchemaRegistry {
 
@@ -36,7 +36,8 @@ public final class KnowledgeSpaceSchemaRegistry {
         this.schemas = Collections.unmodifiableMap(copy);
     }
 
-    public static KnowledgeSpaceSchemaRegistry legacyDefault() {
+    /** Registry without configured schemas: every space is open/permissive. */
+    public static KnowledgeSpaceSchemaRegistry openDefault() {
         return new KnowledgeSpaceSchemaRegistry(Map.of());
     }
 
@@ -57,13 +58,13 @@ public final class KnowledgeSpaceSchemaRegistry {
         return new KnowledgeSpaceSchemaRegistry(schemas);
     }
 
-    /** Returns the configured schema or the legacy default for unconfigured spaces. */
+    /** Returns the configured schema or the open default for unconfigured spaces. */
     public KnowledgeSpaceSchema schemaFor(String space) {
         if (space == null || space.isBlank()) {
             throw new IllegalArgumentException("knowledgeSpace must not be blank");
         }
         KnowledgeSpaceSchema configured = schemas.get(space);
-        return configured == null ? KnowledgeSpaceSchema.LEGACY : configured;
+        return configured == null ? KnowledgeSpaceSchema.OPEN : configured;
     }
 
     public boolean isConfigured(String space) {
@@ -79,13 +80,28 @@ public final class KnowledgeSpaceSchemaRegistry {
         return Collections.unmodifiableSet(declared);
     }
 
-    /** Sorted keys in the map not declared by any granted space schema. */
+    /**
+     * Sorted keys in the map not accepted by any granted space. If any granted space is open, every
+     * valid dimension key is accepted.
+     */
     public Set<String> unknownDimensions(Iterable<String> spaces, Map<String, String> dimensions) {
         Objects.requireNonNull(dimensions, "dimensions");
+        for (String key : dimensions.keySet()) {
+            Dimensions.requireValidKey(key);
+        }
+        boolean hasOpenSpace = false;
+        for (String space : spaces) {
+            if (schemaFor(space).open()) {
+                hasOpenSpace = true;
+                break;
+            }
+        }
+        if (hasOpenSpace) {
+            return Collections.unmodifiableSet(new TreeSet<>());
+        }
         Set<String> declared = declaredDimensions(spaces);
         Set<String> unknown = new TreeSet<>();
         for (String key : dimensions.keySet()) {
-            Dimensions.requireValidKey(key);
             if (!declared.contains(key)) {
                 unknown.add(key);
             }
@@ -94,8 +110,9 @@ public final class KnowledgeSpaceSchemaRegistry {
     }
 
     /**
-     * Returns the granted spaces whose schema declares every query dimension and whose required
-     * dimensions are all present. Retrieval must use only these effective spaces so one grant can
+     * Returns the granted spaces whose schema accepts the query: open spaces always match, while a
+     * configured space matches only when it declares every query dimension and all its required
+     * dimensions are present. Retrieval must use only these effective spaces so one grant can
      * never widen another schema's query.
      */
     public Set<String> effectiveSpaces(Iterable<String> spaces, Map<String, String> dimensions) {
@@ -113,5 +130,23 @@ public final class KnowledgeSpaceSchemaRegistry {
     /** Union of every dimension declared by at least one granted space schema. */
     public Set<String> allowedDimensions(Iterable<String> spaces) {
         return declaredDimensions(spaces);
+    }
+
+    /**
+     * Allowed dimension keys for effective spaces, including the query's own keys for open spaces
+     * because an open schema accepts arbitrary dimensions.
+     */
+    public Set<String> allowedDimensions(Iterable<String> spaces, Map<String, String> dimensions) {
+        Objects.requireNonNull(dimensions, "dimensions");
+        Set<String> allowed = new TreeSet<>();
+        for (String space : spaces) {
+            KnowledgeSpaceSchema schema = schemaFor(space);
+            if (schema.open()) {
+                allowed.addAll(dimensions.keySet());
+            } else {
+                allowed.addAll(schema.dimensions());
+            }
+        }
+        return Collections.unmodifiableSet(allowed);
     }
 }

@@ -14,7 +14,7 @@ import java.util.Map;
  * mismatch and can never widen the authorization scope. Exactly one of {@code content} (Markdown
  * and plain text) or {@code contentBase64} (PDF) must be supplied; the parser and ingestion layers
  * enforce content limits and supported extensions. Generic {@code dimensions} are validated against
- * the target knowledge-space schema; legacy productCode/region/channel are optional shorthand.
+ * the target knowledge-space schema.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record DocumentUploadRequest(
@@ -31,18 +31,6 @@ public record DocumentUploadRequest(
         @NotNull(message = "must be provided")
         @Positive(message = "must be positive")
         Long version,
-        @Size(max = 64, message = "must be at most 64 characters")
-        @Pattern(regexp = "[A-Za-z0-9_-]+",
-                message = "must contain only letters, digits, underscore or hyphen")
-        String productCode,
-        @Size(max = 64, message = "must be at most 64 characters")
-        @Pattern(regexp = "[A-Za-z0-9_-]+",
-                message = "must contain only letters, digits, underscore or hyphen")
-        String region,
-        @Size(max = 64, message = "must be at most 64 characters")
-        @Pattern(regexp = "[A-Za-z0-9_-]+",
-                message = "must contain only letters, digits, underscore or hyphen")
-        String channel,
         String validFrom,
         String validUntil,
         String trustLevel,
@@ -51,13 +39,4 @@ public record DocumentUploadRequest(
                 message = "must contain only letters, digits, underscore or hyphen")
         String knowledgeSpace,
         Map<String, String> dimensions) {
-
-    /** Backward-compatible constructor for callers that only send legacy scope fields. */
-    public DocumentUploadRequest(String documentId, String filename, String content,
-                                 String contentBase64, Long version, String productCode,
-                                 String region, String channel, String validFrom,
-                                 String validUntil, String trustLevel, String knowledgeSpace) {
-        this(documentId, filename, content, contentBase64, version, productCode, region, channel,
-                validFrom, validUntil, trustLevel, knowledgeSpace, null);
-    }
 }

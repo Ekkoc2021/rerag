@@ -24,8 +24,8 @@ class KnowledgeSpaceConfigTest {
                             .containsExactly("city", "employeeLevel");
                     assertThat(registry.schemaFor("vehicle").requiredDimensions())
                             .containsExactly("fuelType");
-                    assertThat(registry.schemaFor("retail").dimensions())
-                            .containsExactly("product", "region", "channel");
+                    assertThat(registry.schemaFor("retail").open()).isTrue();
+                    assertThat(registry.schemaFor("retail").dimensions()).isEmpty();
                 });
     }
 

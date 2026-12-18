@@ -35,7 +35,8 @@ public abstract class TraceStoreContract {
     void savingTheSameTraceIdReplacesTheStoredTrace() {
         AnswerTrace first = trace("trace-1", NOW);
         AnswerTrace replacement = new AnswerTrace("trace-1", "alice", List.of("retail"),
-                "更新后的问题？", "A", "GE", "shop", NOW, "REFUSED", "NO_EVIDENCE",
+                "更新后的问题？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "REFUSED", "NO_EVIDENCE",
                 true, 2, true, 0, 42L, NOW.plusSeconds(30));
 
         store().save(first);
@@ -48,8 +49,8 @@ public abstract class TraceStoreContract {
     void roundTripsNullableFieldsAndSpecialKnowledgeSpaceNames() {
         AnswerTrace trace = new AnswerTrace("trace-special", "alice",
                 List.of("retail,west", "quoted\"space", "line\nbreak", "back\\slash"),
-                "问题", null, "GE", "shop", NOW, "ANSWER_READY", null, true, 0, true, 0, 0L,
-                NOW);
+                "问题", Map.of("region", "GE", "channel", "shop"), NOW, "ANSWER_READY", null,
+                true, 0, true, 0, 0L, NOW);
 
         store().save(trace);
 
@@ -88,7 +89,8 @@ public abstract class TraceStoreContract {
             store().save(trace("trace-" + i, NOW.plusSeconds(i)));
         }
         AnswerTrace replacement = new AnswerTrace("trace-1", "alice", List.of("retail"),
-                "替换的问题？", "A", "GE", "shop", NOW, "REFUSED", "NO_EVIDENCE",
+                "替换的问题？", Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "REFUSED", "NO_EVIDENCE",
                 false, 1, false, 0, 5L, NOW.plusSeconds(1));
 
         store().save(replacement);
@@ -98,7 +100,8 @@ public abstract class TraceStoreContract {
     }
 
     protected static AnswerTrace trace(String traceId, Instant createdAt) {
-        return new AnswerTrace(traceId, "alice", List.of("retail"), "A 套餐价格？", "A", "GE",
-                "shop", NOW, "ANSWER_READY", null, false, 1, false, 1, 12L, createdAt);
+        return new AnswerTrace(traceId, "alice", List.of("retail"), "A 套餐价格？",
+                Map.of("product", "A", "region", "GE", "channel", "shop"),
+                NOW, "ANSWER_READY", null, false, 1, false, 1, 12L, createdAt);
     }
 }

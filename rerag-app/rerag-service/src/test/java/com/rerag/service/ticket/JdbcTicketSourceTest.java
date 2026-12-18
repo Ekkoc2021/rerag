@@ -62,9 +62,8 @@ class JdbcTicketSourceTest {
         assertThat(t1.updatedAt()).isEqualTo(T1);
         assertThat(t1.createdAt()).isEqualTo(T1);
         assertThat(t1.knowledgeSpace()).isEqualTo("retail");
-        assertThat(t1.productCode()).isEqualTo("A");
-        assertThat(t1.region()).isEqualTo("GE");
-        assertThat(t1.channel()).isEqualTo("shop");
+        assertThat(t1.dimensions()).containsEntry("product", "A")
+                .containsEntry("region", "GE").containsEntry("channel", "shop");
         assertThat(t1.validFrom()).isEqualTo(FROM);
         assertThat(t1.validUntil()).isEqualTo(UNTIL);
 
@@ -72,7 +71,7 @@ class JdbcTicketSourceTest {
                 .orElseThrow();
         assertThat(t3.resolution()).isEmpty();
         assertThat(t3.knowledgeSpace()).isNull();
-        assertThat(t3.productCode()).isNull();
+        assertThat(t3.dimensions()).isEmpty();
     }
 
     @Test
@@ -201,8 +200,8 @@ class JdbcTicketSourceTest {
     void rejectsUnsafeQueryConfigurationWhenConstructedFromRawProperties() {
         assertThatThrownBy(() -> new TicketProperties("helpdesk", null,
                 "DELETE FROM tickets", "id", "description", "resolution", null, null, null,
-                null, null, null, null, null, "retail", "A", "GE", "shop", null, null, null,
-                0, 0, 0.7, false))
+                Map.of("product", "product_code"), null, null, "retail",
+                Map.of("product", "A"), null, null, null, 0, 0, 0.7, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -225,16 +224,20 @@ class JdbcTicketSourceTest {
     private static TicketProperties selectProperties(String selectSql, String updatedAtColumn) {
         return new TicketProperties("helpdesk", null, selectSql, "id", "description",
                 "resolution", updatedAtColumn, "created_at", "knowledge_space",
-                "product_code", "region", "channel", "valid_from", "valid_until", "retail",
-                "A", "GE", "shop", null, null, null, 30, 100_000, 0.7, false);
+                Map.of("product", "product_code", "region", "region", "channel", "channel"),
+                "valid_from", "valid_until", "retail",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null, null,
+                30, 100_000, 0.7, false);
     }
 
     private static TicketProperties properties(String table, String updatedAtColumn,
                                                String selectSql, int timeout, int maxRows) {
         return new TicketProperties("helpdesk", table, selectSql, "id", "description",
                 "resolution", updatedAtColumn, "created_at", "knowledge_space",
-                "product_code", "region", "channel", "valid_from", "valid_until", "retail",
-                "A", "GE", "shop", null, null, null, timeout, maxRows, 0.7, false);
+                Map.of("product", "product_code", "region", "region", "channel", "channel"),
+                "valid_from", "valid_until", "retail",
+                Map.of("product", "A", "region", "GE", "channel", "shop"), null, null, null,
+                timeout, maxRows, 0.7, false);
     }
 
     private static final class RecordingJdbcTemplate extends JdbcTemplate {
