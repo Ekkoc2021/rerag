@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>ReRAG 一次提问的完整数据流</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --text:#1a2332; --muted:#64748b;
+  --blue:#2563eb; --blue-l:#dbeafe; --green:#059669; --green-l:#d1fae5;
+  --amber:#d97706; --amber-l:#fef3c7; --red:#dc2626; --red-l:#fee2e2;
+  --purple:#7c3aed; --purple-l:#ede9fe; --border:#e2e8f0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC','Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+
+.slide{width:1280px;height:720px;margin:0 auto 40px;padding:40px 56px;position:relative;overflow:hidden;background:var(--bg);page-break-after:always}
+
+h1{font-size:42px;font-weight:700;margin-bottom:8px}
+h2{font-size:32px;font-weight:700;margin-bottom:24px}
+.sub{font-size:16px;color:var(--muted);margin-bottom:32px}
+
+/* ─── layout helpers ─── */
+.row{display:flex;gap:24px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:16px}
+.grow{flex:1}
+
+/* ─── cards ─── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card .num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:14px;font-weight:700;margin-right:8px;flex-shrink:0}
+.card .title{font-size:17px;font-weight:700;display:flex;align-items:center;margin-bottom:6px}
+.card .desc{font-size:13.5px;color:var(--muted);line-height:1.55}
+.card .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;margin-left:8px;vertical-align:2px}
+
+.card.blue{border-left:4px solid var(--blue)} .card.blue .num{background:var(--blue);color:#fff} .card.blue .tag{background:var(--blue-l);color:var(--blue)}
+.card.green{border-left:4px solid var(--green)} .card.green .num{background:var(--green);color:#fff} .card.green .tag{background:var(--green-l);color:var(--green)}
+.card.amber{border-left:4px solid var(--amber)} .card.amber .num{background:var(--amber);color:#fff} .card.amber .tag{background:var(--amber-l);color:var(--amber)}
+.card.red{border-left:4px solid var(--red)} .card.red .num{background:var(--red);color:#fff} .card.red .tag{background:var(--red-l);color:red}
+.card.purple{border-left:4px solid var(--purple)} .card.purple .num{background:var(--purple);color:#fff} .card.purple .tag{background:var(--purple-l);color:var(--purple)}
+
+/* ─── arrows between cards in grid ─── */
+.arrow-down{text-align:center;font-size:22px;color:var(--muted);line-height:1;padding:2px 0}
+
+/* ─── code / json ─── */
+.code{background:#1e293b;color:#e2e8f0;border-radius:10px;padding:16px 20px;font-family:'Inter',monospace;font-size:13px;line-height:1.7;white-space:pre}
+.code .hl{color:#7dd3fc}
+.code .gr{color:#86efac}
+.code .rd{color:#fca5a5}
+
+/* ─── flow arrows ─── */
+.flow-arrow{text-align:center;padding:0;color:var(--muted)}
+.flow-arrow svg{display:block;margin:0 auto}
+
+/* ─── badge ─── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:6px}
+.badge.ok{background:var(--green-l);color:var(--green)}
+.badge.no{background:var(--red-l);color:var(--red)}
+.badge.warn{background:var(--amber-l);color:var(--amber)}
+
+/* ─── footer ─── */
+.footer{position:absolute;bottom:20px;right:56px;font-size:12px;color:var(--muted)}
+
+/* ─── slide 1: hero ─── */
+.hero{display:flex;flex-direction:column;justify-content:center;height:600px}
+.hero h1{font-size:56px;margin-bottom:16px}
+.hero .sub{font-size:20px;margin-bottom:48px}
+.hero .stats{display:flex;gap:16px;margin-top:40px}
+.hero .stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 28px;text-align:center}
+.hero .stat .v{font-size:32px;font-weight:700}
+.hero .stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ─── pipeline overview ─── */
+.pipe{display:flex;align-items:center;gap:0;margin-top:20px}
+.pipe .step{flex:1;text-align:center;padding:14px 8px;border-radius:10px;font-size:14px;font-weight:600;position:relative}
+.pipe .arrow{width:32px;text-align:center;color:var(--muted);font-size:20px;flex-shrink:0}
+.pipe .s1{background:var(--blue-l);color:var(--blue)}
+.pipe .s2{background:var(--green-l);color:var(--green)}
+.pipe .s3{background:var(--amber-l);color:var(--amber)}
+.pipe .s4{background:var(--purple-l);color:var(--purple)}
+.pipe .s5{background:var(--red-l);color:var(--red)}
+
+/* ─── table ─── */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f1f5f9;text-align:left;padding:8px 12px;font-weight:600;border:1px solid var(--border)}
+td{padding:8px 12px;border:1px solid var(--border)}
+tr:nth-child(even){background:#f8fafc}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ Slide 1: Hero ═══════════════ -->
+<section class="slide">
+  <div class="hero">
+    <h1>ReRAG 数据流程</h1>
+    <p class="sub">从坐席提问到带引用回答的完整旅程</p>
+
+    <div style="display:flex;gap:24px">
+      <div style="flex:1">
+        <div class="code" style="font-size:15px;line-height:2">
+<span class="hl">POST</span> /api/v1/answers
+{
+  <span class="gr">"question"</span>:   "A套餐在营业厅办理多少钱？",
+  <span class="gr">"dimensions"</span>: { "product": "A", "region": "GE", "channel": "shop" },
+  <span class="gr">"asOf"</span>:       "2026-12-21T10:00:00+04:00"
+}
+<span class="hl">Header</span>: X-User-Id: agent-1
+        </div>
+      </div>
+      <div style="flex:1">
+        <div class="code" style="font-size:15px;line-height:2">
+{
+  <span class="gr">"outcome"</span>:       <span class="gr">"ANSWER_READY"</span>,
+  <span class="gr">"answer"</span>:        "营业厅月费 30 GEL <span class="hl">[1]</span>。",
+  <span class="gr">"citations"</span>:     [ { "chunkId": "...", "sourceAnchor": <span class="hl">"p1-L3-L4"</span>, "text": "..." } ],
+  <span class="gr">"cached"</span>:         false,
+  <span class="gr">"traceId"</span>:        "6f1c..."
+}
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v">12</div><div class="l">步骤</div></div>
+      <div class="stat"><div class="v">3-5</div><div class="l">模型调用</div></div>
+      <div class="stat"><div class="v">&lt; 5s</div><div class="l">目标 P90</div></div>
+      <div class="stat"><div class="v">4</div><div class="l">拒答原因类型</div></div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Java 21 + Spring AI + ES · 2026-12</div>
+</section>
+
+<!-- ═══════════════ Slide 2: 12-Step Pipeline Overview ═══════════════ -->
+<section class="slide">
+  <h2>整体流程：12 步</h2>
+  <p class="sub">蓝色=入口层 · 绿色=推理图 · 橙色=核验 · 紫色=出口 · 红色=终态</p>
+
+  <div class="pipe">
+    <div class="step s1">①身份<br><span style="font-weight:400;font-size:11px">X-User-Id→grants</span></div>
+    <div class="arrow">→</div>
+    <div class="step s1">②维度校验<br><span style="font-weight:400;font-size:11px">schema+effectiveSpaces</span></div>
+    <div class="arrow">→</div>
+    <div class="step s1">③缓存<br><span style="font-weight:400;font-size:11px">CacheKey查询</span></div>
+    <div class="arrow">→</div>
+    <div class="step s2">④预处理<br><span style="font-weight:400;font-size:11px">错误码/禁答判断</span></div>
+    <div class="arrow">→</div>
+    <div class="step s2">⑤规划<br><span style="font-weight:400;font-size:11px">调模型·拆子问题</span></div>
+  </div>
+
+  <div style="height:8px"></div>
+
+  <div class="pipe">
+    <div class="step s2">⑥检索<br><span style="font-weight:400;font-size:11px">维度过滤+BM25/kNN</span></div>
+    <div class="arrow">→</div>
+    <div class="step s2">⑦反思<br><span style="font-weight:400;font-size:11px">调模型·够不够/冲突</span></div>
+    <div class="arrow">→</div>
+    <div class="step s2">⑧生成<br><span style="font-weight:400;font-size:11px">调模型·带[eN]引用</span></div>
+    <div class="arrow">→</div>
+    <div class="step s3">⑨核验<br><span style="font-weight:400;font-size:11px">纯规则·数字/单位/日期</span></div>
+    <div class="arrow">→</div>
+    <div class="step s3">⑩收尾<br><span style="font-weight:400;font-size:11px">ReasoningResult</span></div>
+  </div>
+
+  <div style="height:8px"></div>
+
+  <div class="pipe">
+    <div class="step s4">⑪出口映射<br><span style="font-weight:400;font-size:11px">[eN]→[1..K]对齐</span></div>
+    <div class="arrow">→</div>
+    <div class="step s5">ANSWER_READY</div>
+    <div class="arrow">/</div>
+    <div class="step s5">REFUSED</div>
+    <div class="arrow">/</div>
+    <div class="step s5">ESCALATED</div>
+    <div class="arrow">→</div>
+    <div class="step s4">⑫后置<br><span style="font-weight:400;font-size:11px">轨迹/指标/缓存</span></div>
+  </div>
+
+  <div style="margin-top:28px;padding:16px 20px;background:#fff;border:1px solid var(--border);border-radius:10px;font-size:13.5px;color:var(--muted)">
+    <b style="color:var(--text)">调模型的节点</b>：⑤规划、⑦反思、⑧生成 = 常规 3 次；补查一轮再加规划+反思 = 最多 5 次。①②③④⑥⑨⑩⑪⑫ 全部不调模型（⑥检索在混合模式下 ES 内部可调向量化/重排）。
+  </div>
+  <div class="footer">ReRAG · Pipeline Overview</div>
+</section>
+
+<!-- ═══════════════ Slide 3: Entry Layer (①②③) ═══════════════ -->
+<section class="slide">
+  <h2>入口层（①②③）：身份 → 维度 → 缓存</h2>
+  <p class="sub">AnswerController → AnswerService → DimensionScopeResolver → CacheKey</p>
+
+  <div class="row">
+    <div class="grow col">
+      <div class="card blue">
+        <div class="title"><span class="num">1</span>身份与权限 <span class="tag">不调模型</span></div>
+        <div class="desc">X-User-Id → UserGrantResolver → grantedSpaces（知识空间集合）<br>空/未知身份 → 403 RERAG_USER_NOT_AUTHORIZED</div>
+      </div>
+      <div class="card blue">
+        <div class="title"><span class="num">2</span>业务转换层 <span class="tag">不调模型</span></div>
+        <div class="desc">DimensionScopeResolver：合并请求 dimensions map → 按知识空间 schema 校验维度名/值/必填 → 计算 effectiveSpaces（实际可检索空间）→ 未知维度或缺必填 → 400</div>
+      </div>
+      <div class="card blue">
+        <div class="title"><span class="num">3</span>缓存查询 <span class="tag">不调模型</span></div>
+        <div class="desc">CacheKey = 问题归一化 + dimensions map + grantedSpaces + 精确 asOf Instant + 知识版本(epoch) + 流水线版本<br>命中已核验答案 → 直接返回 cached=true, rounds=0（不进入推理图）</div>
+      </div>
+    </div>
+    <div style="width:480px">
+      <div class="card" style="height:100%">
+        <div class="title" style="font-size:16px;margin-bottom:12px">知识空间 schema 示例</div>
+        <div class="code" style="font-size:12px;line-height:1.8">
+<span class="hl">rerag:</span>
+  knowledge-spaces:
+    spaces:
+<span class="gr">      tariff:</span>
+        dimensions: [product, region, channel]
+        required: [product, region, channel]
+<span class="gr">      travel-policy:</span>
+        dimensions: [city, employeeLevel, expenseType]
+        required: [city, employeeLevel]
+<span class="gr">      error-code:</span>
+        dimensions: [errorCode, system]
+        required: [errorCode]
+<span class="rd">// 未配置空间 → OPEN schema</span>
+<span class="rd">// 接受任意合法维度,无必填</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Entry Layer</div>
+</section>
+
+<!-- ═══════════════ Slide 4: Reasoning Graph (④⑤⑥⑦) ═══════════════ -->
+<section class="slide">
+  <h2>推理图前半（④⑤⑥⑦）：预处理 → 规划 → 检索 → 反思</h2>
+  <p class="sub">ReasoningGraph.run() · Spring AI Alibaba Graph 编排</p>
+
+  <div class="row" style="gap:16px">
+    <div class="grow col" style="gap:12px">
+      <div class="card green">
+        <div class="title"><span class="num">4</span>AnalyzeNode 预处理 <span class="tag">不调模型</span></div>
+        <div class="desc">识别错误码/产品编码 · 判断禁答类别（合同/赔偿/投诉/个人信息）<br>禁答 → ESCALATED / OUT_OF_SCOPE，不检索不调模型</div>
+      </div>
+      <div class="card green">
+        <div class="title"><span class="num">5</span>PlanNode 查询规划 <span class="tag">调模型</span></div>
+        <div class="desc">拆子问题 · 生成检索文本 · 维度由服务端 scope 决定，模型不能修改渠道/地区/时间 · 规划违约 → 降级用原问题</div>
+      </div>
+    </div>
+    <div class="grow col" style="gap:12px">
+      <div class="card green">
+        <div class="title"><span class="num">6</span>RetrieveNode 检索 <span class="tag">不调模型</span></div>
+        <div class="desc">EvidenceRetriever.search() → 过滤：grantedSpaces + dimensions map + [validFrom, validUntil) + 未撤回 + 官方优先 → 先过滤再截断<br>混合检索：BM25 + kNN → RRF融合 → 可选重排</div>
+      </div>
+      <div class="card green">
+        <div class="title"><span class="num">7</span>ReflectNode 反思 <span class="tag">调模型</span></div>
+        <div class="desc">每个子问题：证据够不够？有缺口？冲突？<br>有缺口且轮次<2 → 回到规划补查 · 无依据/冲突/轮次用尽 → REFUSED</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:16px">
+    <div style="flex:1;padding:14px 18px;background:#fff;border:1px solid var(--border);border-radius:10px;font-size:13px">
+      <b>检索的过滤顺序</b>（全部在截断前执行）：<br>
+      grantedSpaces → dimensions map（每个键精确匹配）→ validFrom ≤ asOf < validUntil → withdrawn=false → 官方优先 → <b>然后</b>才取前 N 条
+    </div>
+    <div style="width:480px;padding:14px 18px;background:#fff;border:1px solid var(--border);border-radius:10px;font-size:13px">
+      <b>模型的权力边界</b>：<br>
+      ✅ 可以：拆子问题、写检索文本、写答案<br>
+      ❌ 不能：修改渠道/地区/时间维度、越权查看知识空间、编造引用
+    </div>
+  </div>
+  <div class="footer">ReRAG · Reasoning Graph (1/2)</div>
+</section>
+
+<!-- ═══════════════ Slide 5: Reasoning Graph (⑧⑨⑩) ═══════════════ -->
+<section class="slide">
+  <h2>推理图后半（⑧⑨⑩）：生成 → 核验 → 收尾</h2>
+  <p class="sub">只有通过反思+适用性检查的子问题才进入生成；核验是纯代码规则</p>
+
+  <div class="row">
+    <div class="grow col">
+      <div class="card green">
+        <div class="title"><span class="num">8</span>GenerateNode 生成 <span class="tag">调模型</span></div>
+        <div class="desc">基于合格证据写答案 · 每句结论后标 [eN] 引用标记 · 模型只能引用检索到的证据（不透明编号 e1..eN）</div>
+      </div>
+      <div class="card amber">
+        <div class="title"><span class="num">9</span>VerifyNode 核验 <span class="tag" style="background:var(--amber-l);color:var(--amber)">纯规则</span></div>
+        <div class="desc">
+          ① 答案按句切分，含数字的句子必须带 [eN] 引用<br>
+          ② 引用必须解析到本次候选证据（不能编造）<br>
+          ③ 数字+正负号+紧随单位必须在<b>该句引用的原文</b>中找到<br>
+          <span style="color:var(--red);font-weight:600">30 GEL ≠ 30GB · -30 ≠ 30 · 1,200 整体识别 · 日期原子比对</span><br>
+          ④ 核验失败 → REFUSED / VERIFICATION_FAILED，草稿只留轨迹
+        </div>
+      </div>
+      <div class="card purple">
+        <div class="title"><span class="num">10</span>FinalizeNode 收尾 <span class="tag">不调模型</span></div>
+        <div class="desc">组装 ReasoningResult：outcome + refusalReason + answer + citations + rounds + degraded + traceId</div>
+      </div>
+    </div>
+    <div style="width:520px">
+      <div class="card" style="height:100%">
+        <div class="title" style="font-size:16px;margin-bottom:16px">拒答原因（独立错误码）</div>
+        <table>
+          <tr><th>原因</th><th>触发场景</th></tr>
+          <tr><td><b>NO_EVIDENCE</b></td><td>检索不到或补查后仍无合格证据</td></tr>
+          <tr><td><b>CONFLICT</b></td><td>同维度官方证据有效期重叠且正文不同</td></tr>
+          <tr><td><b>OUT_OF_SCOPE</b></td><td>合同/赔偿/投诉/个人信息类问题</td></tr>
+          <tr><td><b>VERIFICATION_FAILED</b></td><td>数字/单位/日期在引用原文中找不到</td></tr>
+          <tr><td><b>GENERATION_REFUSED</b></td><td>模型自己判断无法回答</td></tr>
+          <tr><td><b>REFLECTION_UNAVAILABLE</b></td><td>反思器输出违约</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Reasoning Graph (2/2)</div>
+</section>
+
+<!-- ═══════════════ Slide 6: Exit Layer (⑪⑫) ═══════════════ -->
+<section class="slide">
+  <h2>出口层（⑪⑫）：响应映射 → 后置处理</h2>
+  <p class="sub">AnswerResponseMapper · CitationMarkerMapper · TraceStore · Micrometer · AnswerCache</p>
+
+  <div class="row">
+    <div class="grow col">
+      <div class="card purple">
+        <div class="title"><span class="num">11</span>出口映射</div>
+        <div class="desc">
+          内部答案里的 <b>[eN]</b> 按 citations 列表顺序改写为 <b>[1..K]</b>（引用编号与返回列表对齐）<br>
+          拒答详情对外只给稳定短码（如 <b>verification_failed</b>），不泄露核验内部细节<br>
+          citations[].text 返回与生成/核验一致的截断正文视图
+        </div>
+      </div>
+      <div class="card purple">
+        <div class="title"><span class="num">12</span>后置处理</div>
+        <div class="desc">
+          <b>轨迹</b>：问题先脱敏（手机号/证件号/邮箱）再截断 500 码点；存 TraceStore（内存/PG）<br>
+          <b>指标</b>：Micrometer rerag.answers.total / cached / refused{reason} / degraded / errors / duration<br>
+          <b>缓存</b>：仅 ANSWER_READY 且非降级时写入；键含知识版本，文档发布后旧答案自动失效
+        </div>
+      </div>
+    </div>
+    <div style="width:540px">
+      <div class="card" style="height:100%">
+        <div class="title" style="font-size:16px;margin-bottom:16px">一次完整请求的响应示例</div>
+        <div class="code" style="font-size:12.5px;line-height:1.8">
+{
+  <span class="gr">"outcome"</span>:       <span class="gr">"ANSWER_READY"</span>,
+  <span class="gr">"answer"</span>:        <span class="gr">"营业厅月费为 30 GEL </span><span class="hl">[1]</span><span class="gr">。"</span>,
+  <span class="gr">"citations"</span>: [
+    {
+      <span class="gr">"chunkId"</span>:         <span class="gr">"shop-tariff:ab12…"</span>,
+      <span class="gr">"documentVersion"</span>: <span class="hl">1</span>,
+      <span class="gr">"sourceAnchor"</span>:    <span class="gr">"营业厅资费#p1-L3-L4"</span>,
+      <span class="gr">"text"</span>:            <span class="gr">"表名：A套餐…月费30 GEL"</span>
+    }
+  ],
+  <span class="gr">"refusalReason"</span>:   null,
+  <span class="gr">"degraded"</span>:        false,
+  <span class="gr">"rounds"</span>:          2,
+  <span class="gr">"cached"</span>:          false,
+  <span class="gr">"traceId"</span>:         <span class="gr">"6f1c8a…"</span>
+}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Exit Layer</div>
+</section>
+
+<!-- ═══════════════ Slide 7: Key Design Decisions ═══════════════ -->
+<section class="slide">
+  <h2>关键设计决策</h2>
+  <p class="sub">能确定的事不交给模型猜</p>
+
+  <div class="row" style="gap:16px">
+    <div class="grow col" style="gap:12px">
+      <div class="card blue">
+        <div class="title" style="font-size:15px">维度 schema 由知识空间声明</div>
+        <div class="desc">每个知识空间声明自己的维度名/必填项，核心代码只认 dimensions map，不认识任何具体业务字段。未配置空间走开放 schema。</div>
+      </div>
+      <div class="card blue">
+        <div class="title" style="font-size:15px">过滤先于截断</div>
+        <div class="desc">权限/维度/生效期在截断前执行——无权内容不占候选名额、不进日志、不进模型视野。</div>
+      </div>
+      <div class="card blue">
+        <div class="title" style="font-size:15px">模型不能改权威条件</div>
+        <div class="desc">渠道/地区/时间由服务端 scope 决定。模型输出这些字段会被 RetrieveNode 强制覆盖。证据只暴露 e1..eN 不透明编号。</div>
+      </div>
+    </div>
+    <div class="grow col" style="gap:12px">
+      <div class="card blue">
+        <div class="title" style="font-size:15px">缓存键含精确时刻</div>
+        <div class="desc">CacheKey 包含精确 asOf Instant（非日期截断）+ 知识版本 + 流水线版本——同一天不同时刻不命中旧答案，文档发布后旧缓存自动失效。</div>
+      </div>
+      <div class="card blue">
+        <div class="title" style="font-size:15px">拒答不是异常</div>
+        <div class="desc">拒答是正常结果，与 ANSWER_READY 走同一条出口链路。有独立错误码，可统计可告警，用来发现知识缺口。</div>
+      </div>
+      <div class="card blue">
+        <div class="title" style="font-size:15px">可替换检索后端</div>
+        <div class="desc">内存版和 ES 版跑同一份 EvidenceBackendContract 契约测试，保证换引擎不换业务语义（版本/撤回/权限/冲突/过滤先于截断）。</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Key Design Decisions</div>
+</section>
+
+<!-- ═══════════════ Slide 8: Status ═══════════════ -->
+<section class="slide">
+  <h2>当前状态</h2>
+  <p class="sub">已完成 RAG 初期阶段：核心链路全部打通，离线全量测试通过</p>
+
+  <div class="row">
+    <div class="grow">
+      <div class="card" style="height:100%">
+        <div class="title" style="font-size:16px;margin-bottom:16px">已完成</div>
+        <table>
+          <tr><td>✅ 推理图完整闭环</td><td>规划→检索→反思→补查→生成→核验→拒答</td></tr>
+          <tr><td>✅ 通用维度模型</td><td>零业务字段硬编码，schema 由知识空间声明</td></tr>
+          <tr><td>✅ 双检索后端</td><td>内存 + ES（含混合检索 BM25/kNN/RRF/重排）</td></tr>
+          <tr><td>✅ 持久化</td><td>MyBatis-Plus PostgreSQL（版本/目录/轨迹）</td></tr>
+          <tr><td>✅ 四类知识接入</td><td>文档上传 / 业务库 / Wiki / 历史工单</td></tr>
+          <tr><td>✅ HTTP API</td><td>问答 / 文档管理 / 轨迹查询</td></tr>
+          <tr><td>✅ 缓存与指标</td><td>精确 asOf 缓存 / 轨迹脱敏 / Micrometer</td></tr>
+          <tr><td>✅ 评测框架</td><td>离线可运行，支持维度 map</td></tr>
+          <tr><td>✅ 调试页</td><td>通用 dimensions JSON 输入</td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="width:420px" class="col">
+      <div class="card" style="text-align:center;padding:28px">
+        <div style="font-size:48px;font-weight:700;color:var(--blue)">1119</div>
+        <div style="font-size:13px;color:var(--muted)">Java 测试（1064 通过，55 跳过）</div>
+      </div>
+      <div class="card" style="text-align:center;padding:28px">
+        <div style="font-size:48px;font-weight:700;color:var(--green)">70</div>
+        <div style="font-size:13px;color:var(--muted)">Python 测试</div>
+      </div>
+      <div class="card" style="padding:20px">
+        <div class="title" style="font-size:15px">下一步：真机联调（P0）</div>
+        <div class="desc">
+          · PostgreSQL / Elasticsearch / 模型网关<br>
+          · 300+ 真实评测集验证<br>
+          · 统一登录接入<br>
+          · 跨实例共享状态（Redis）
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">ReRAG · Status · 2026-12-21</div>
+</section>
+
+</body>
+</html>
