@@ -108,6 +108,11 @@ public class JdbcTraceStore implements TraceStore {
         }
         JdbcValidation.rejectNulIfPresent(trace.outcome(), "outcome");
         JdbcValidation.rejectNulIfPresent(trace.refusalReason(), "refusalReason");
+        JdbcValidation.rejectNulIfPresent(trace.conversationId(), "conversationId");
+        JdbcValidation.rejectNulIfPresent(trace.messageId(), "messageId");
+        JdbcValidation.rejectNulIfPresent(trace.rewrittenQuestion(), "rewrittenQuestion");
+        JdbcValidation.rejectNulIfPresent(trace.contextStrategy(), "contextStrategy");
+        JdbcValidation.rejectNulIfPresent(trace.summaryVersion(), "summaryVersion");
     }
 
     private static AnswerTraceEntity toEntity(AnswerTrace trace) {
@@ -126,6 +131,17 @@ public class JdbcTraceStore implements TraceStore {
         entity.setCitationCount(trace.citationCount());
         entity.setDurationMillis(trace.durationMillis());
         entity.setCreatedAt(JdbcValidation.offsetDateTime(trace.createdAt()));
+        entity.setConversationId(trace.conversationId());
+        entity.setMessageId(trace.messageId());
+        entity.setTurnSeq(trace.turnSeq());
+        entity.setRewrittenQuestion(trace.rewrittenQuestion());
+        entity.setContextStrategy(trace.contextStrategy());
+        entity.setSummaryVersion(trace.summaryVersion());
+        entity.setContextItemCount(trace.contextItemCount());
+        entity.setContextTokens(trace.contextTokens());
+        entity.setContextDegraded(trace.contextDegraded());
+        entity.setRewriteDegraded(trace.rewriteDegraded());
+        entity.setRecalledSeqs(encodeRecalledSeqs(trace.recalledSeqs()));
         return entity;
     }
 
@@ -145,7 +161,59 @@ public class JdbcTraceStore implements TraceStore {
                 entity.getCitationCount(),
                 entity.getDurationMillis(),
                 Objects.requireNonNull(JdbcValidation.instant(entity.getCreatedAt()),
-                        "created_at"));
+                        "created_at"),
+                entity.getConversationId(),
+                entity.getMessageId(),
+                entity.getTurnSeq(),
+                entity.getRewrittenQuestion(),
+                entity.getContextStrategy(),
+                entity.getSummaryVersion(),
+                entity.getContextItemCount(),
+                entity.getContextTokens(),
+                entity.getContextDegraded(),
+                entity.getRewriteDegraded(),
+                decodeRecalledSeqs(entity.getRecalledSeqs()));
+    }
+
+    private static String encodeRecalledSeqs(List<Long> seqs) {
+        if (seqs == null) {
+            return null;
+        }
+        StringBuilder json = new StringBuilder("[");
+        for (int index = 0; index < seqs.size(); index++) {
+            if (index > 0) {
+                json.append(',');
+            }
+            json.append(seqs.get(index));
+        }
+        return json.append(']').toString();
+    }
+
+    private static List<Long> decodeRecalledSeqs(String json) {
+        if (json == null) {
+            return null;
+        }
+        String trimmed = json.strip();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) {
+            throw new IllegalArgumentException("Malformed recalled_seqs JSON");
+        }
+        String inner = trimmed.substring(1, trimmed.length() - 1).strip();
+        if (inner.isEmpty()) {
+            return List.of();
+        }
+        String[] parts = inner.split(",");
+        List<Long> seqs = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            try {
+                seqs.add(Long.parseLong(part.strip()));
+            } catch (NumberFormatException failure) {
+                throw new IllegalArgumentException("Malformed recalled_seqs JSON", failure);
+            }
+        }
+        return List.copyOf(seqs);
     }
 
     private static String encodeKnowledgeSpaces(List<String> spaces) {

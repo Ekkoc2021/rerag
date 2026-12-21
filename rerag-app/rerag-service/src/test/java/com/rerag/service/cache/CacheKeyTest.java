@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.RequestScope;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -115,6 +116,55 @@ class CacheKeyTest {
         assertThat(base.dimensions()).isEqualTo(Map.of("employeeLevel", "gold", "city", "Tbilisi"));
     }
 
+    @Test
+    void conversationKeysSeparateConversationAndContextFingerprintAndStayDistinctFromSingleTurn() {
+        ReasoningRequest request = new ReasoningRequest("Rewritten Question",
+                new RequestScope(Map.of("product", "A", "region", "GE", "channel", "shop"),
+                        AS_OF, Set.of("retail")));
+        CacheKey base = CacheKey.fromConversation(request, "conv-1", "fp-1", 0, PIPELINE)
+                .orElseThrow();
+        CacheKey same = CacheKey.fromConversation(request, "conv-1", "fp-1", 0, PIPELINE)
+                .orElseThrow();
+        CacheKey otherConversation = CacheKey.fromConversation(request, "conv-2", "fp-1", 0,
+                PIPELINE).orElseThrow();
+        CacheKey otherFingerprint = CacheKey.fromConversation(request, "conv-1", "fp-2", 0,
+                PIPELINE).orElseThrow();
+        CacheKey otherQuestion = CacheKey.fromConversation(new ReasoningRequest(
+                "Other Question", request.scope()), "conv-1", "fp-1", 0, PIPELINE)
+                .orElseThrow();
+        CacheKey singleTurn = CacheKey.from(request, 0, PIPELINE).orElseThrow();
+
+        assertThat(base.question()).isEqualTo("rewritten question");
+        assertThat(base.conversationId()).isEqualTo("conv-1");
+        assertThat(base.contextFingerprint()).isEqualTo("fp-1");
+        assertThat(base).isEqualTo(same)
+                .isNotEqualTo(otherConversation)
+                .isNotEqualTo(otherFingerprint)
+                .isNotEqualTo(otherQuestion)
+                .isNotEqualTo(singleTurn);
+        assertThat(singleTurn.conversationId()).isNull();
+        assertThat(singleTurn.contextFingerprint()).isNull();
+    }
+
+    @Test
+    void conversationIdAndFingerprintMustBeProvidedTogether() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new CacheKey("q",
+                List.of("retail"), Map.of("city", "Tbilisi"), AS_OF, 0, PIPELINE, "conv-1",
+                null)).isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new CacheKey("q",
+                List.of("retail"), Map.of("city", "Tbilisi"), AS_OF, 0, PIPELINE, null,
+                "fp-1")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void conversationRequestsWithoutDimensionsAreNotCacheable() {
+        ReasoningRequest request = new ReasoningRequest("follow up",
+                new RequestScope(Map.of(), AS_OF, Set.of("retail")));
+
+        assertThat(CacheKey.fromConversation(request, "conv-1", "fp-1", 0, PIPELINE))
+                .isEmpty();
+    }
+
     private static CacheKey key(String question, String productCode, String region,
                                 String channel, Instant asOf, long epoch,
                                 Set<String> grantedSpaces) {
@@ -122,5 +172,19 @@ class CacheKeyTest {
                 new RequestScope(Map.of("product", productCode, "region", region,
                         "channel", channel), asOf, grantedSpaces)), epoch,
                 PIPELINE).orElseThrow();
+    }
+
+    @Test
+    void emptyContextFingerprintStillStaysScopedByConversationId() {
+        String emptyFingerprint = com.rerag.service.context.ContextHashing.sha256Hex("");
+        ReasoningRequest request = new ReasoningRequest("follow up",
+                new RequestScope(Map.of("city", "Tbilisi"), AS_OF, Set.of("travel")));
+        CacheKey first = CacheKey.fromConversation(request, "conv-1", emptyFingerprint, 0,
+                PIPELINE).orElseThrow();
+        CacheKey second = CacheKey.fromConversation(request, "conv-2", emptyFingerprint, 0,
+                PIPELINE).orElseThrow();
+
+        assertThat(first).isNotEqualTo(second);
+        assertThat(first.contextFingerprint()).isEqualTo(emptyFingerprint);
     }
 }

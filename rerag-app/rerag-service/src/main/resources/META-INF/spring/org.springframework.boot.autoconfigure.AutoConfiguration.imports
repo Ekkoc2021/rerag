@@ -1,2 +1,3 @@
 rerag.autoconfigure.HybridRetrievalAutoConfiguration
 com.rerag.service.config.IngestionWiringAutoConfiguration
+com.rerag.service.config.ContextWiringAutoConfiguration

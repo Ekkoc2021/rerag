@@ -138,6 +138,50 @@ class JdbcTraceStoreTest extends TraceStoreContract {
     }
 
     @Test
+    void roundTripsConversationAndContextMetadata() {
+        AnswerTrace trace = new AnswerTrace("conv-trace", "alice", List.of("retail"),
+                "原问题？", dims(), NOW, "ANSWER_READY", null, false, 1, false, 2, 15L, NOW,
+                "conv-1", "msg-1", 4L, "改写问题？", "recent+recall", "llm:2", 2, 30,
+                true, false);
+
+        traceStore.save(trace);
+
+        assertThat(traceStore.find("conv-trace")).contains(trace);
+    }
+
+    @Test
+    void rejectsNulCharactersInConversationMetadata() {
+        assertThatThrownBy(() -> traceStore.save(new AnswerTrace("trace-rewritten-nul", "alice",
+                List.of("retail"), "问题", dims(), NOW, "ANSWER_READY", null, false, 1, false,
+                1, 1L, NOW, "conv-1", "msg-1", 1L, "改写\0问题", "recent", "v1", 1, 1, false,
+                false))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> traceStore.save(new AnswerTrace("trace-strategy-nul", "alice",
+                List.of("retail"), "问题", dims(), NOW, "ANSWER_READY", null, false, 1, false,
+                1, 1L, NOW, "conv-1", "msg-1", 1L, null, "recent\0", "v1", 1, 1, false,
+                false))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AnswerTrace("trace-conv-nul", "alice", List.of("retail"),
+                "问题", dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW,
+                "conv\0", "msg-1", 1L, null, "recent", "v1", 1, 1, false, false))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void roundTripsEmptyAndNullRecalledSeqs() {
+        AnswerTrace withEmpty = new AnswerTrace("recalled-empty", "alice", List.of("retail"),
+                "问题？", dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW,
+                "conv-1", "msg-1", 2L, "改写", "recent", "v1", 1, 1, false, false,
+                List.of());
+        AnswerTrace without = new AnswerTrace("recalled-null", "alice", List.of("retail"),
+                "问题？", dims(), NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
+
+        traceStore.save(withEmpty);
+        traceStore.save(without);
+
+        assertThat(traceStore.find("recalled-empty").orElseThrow().recalledSeqs()).isEmpty();
+        assertThat(traceStore.find("recalled-null").orElseThrow().recalledSeqs()).isNull();
+    }
+
+    @Test
     void truncatesTimestampsToMicrosecondsOnRoundTrip() {
         Instant asOf = Instant.parse("2026-06-01T00:00:00.123456789Z");
         Instant createdAt = Instant.parse("2026-06-01T00:00:01.987654321Z");

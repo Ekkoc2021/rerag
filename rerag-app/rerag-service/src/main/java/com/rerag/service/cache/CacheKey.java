@@ -30,10 +30,22 @@ import java.util.Optional;
  * the key. A Redis adapter must share both the knowledge epoch and this pipeline version across
  * instances; a per-process epoch or a locally changed version would let different instances serve
  * incompatible answers for the same request.
+ *
+ * <p>For multi-turn requests {@code conversationId} and {@code contextFingerprint} are present and
+ * the {@code question} is the rewritten standalone question. Single-turn keys leave both fields
+ * null so their equality and cache behavior are unchanged.
  */
 public record CacheKey(String question, List<String> grantedSpaces,
                        Map<String, String> dimensions, Instant asOf, long knowledgeEpoch,
-                       String pipelineVersion) {
+                       String pipelineVersion, String conversationId,
+                       String contextFingerprint) {
+
+    /** Compatibility constructor for single-turn cache keys. */
+    public CacheKey(String question, List<String> grantedSpaces, Map<String, String> dimensions,
+                    Instant asOf, long knowledgeEpoch, String pipelineVersion) {
+        this(question, grantedSpaces, dimensions, asOf, knowledgeEpoch, pipelineVersion, null,
+                null);
+    }
 
     public CacheKey {
         question = normalizeQuestion(Objects.requireNonNull(question, "question"));
@@ -51,6 +63,14 @@ public record CacheKey(String question, List<String> grantedSpaces,
             throw new IllegalArgumentException("knowledgeEpoch must not be negative");
         }
         pipelineVersion = requireText(pipelineVersion, "pipelineVersion");
+        conversationId = conversationId == null ? null
+                : requireText(conversationId, "conversationId");
+        contextFingerprint = contextFingerprint == null ? null
+                : requireText(contextFingerprint, "contextFingerprint");
+        if ((conversationId == null) != (contextFingerprint == null)) {
+            throw new IllegalArgumentException(
+                    "conversationId and contextFingerprint must be provided together");
+        }
     }
 
     /**
@@ -59,20 +79,44 @@ public record CacheKey(String question, List<String> grantedSpaces,
      */
     public static Optional<CacheKey> from(ReasoningRequest request, long knowledgeEpoch,
                                           String pipelineVersion) {
+        return from(request, knowledgeEpoch, pipelineVersion, null, null);
+    }
+
+    /**
+     * Builds a conversation-scoped key from the rewritten question, conversation identity and
+     * context fingerprint. The same cacheability rule applies as for single-turn keys. An empty
+     * context fingerprint is safe because {@code conversationId} is always part of the key, so
+     * two conversations with no assembled context never share an entry.
+     */
+    public static Optional<CacheKey> fromConversation(ReasoningRequest request,
+                                                      String conversationId,
+                                                      String contextFingerprint,
+                                                      long knowledgeEpoch,
+                                                      String pipelineVersion) {
+        Objects.requireNonNull(conversationId, "conversationId");
+        Objects.requireNonNull(contextFingerprint, "contextFingerprint");
+        return from(request, knowledgeEpoch, pipelineVersion, conversationId,
+                contextFingerprint);
+    }
+
+    private static Optional<CacheKey> from(ReasoningRequest request, long knowledgeEpoch,
+                                           String pipelineVersion, String conversationId,
+                                           String contextFingerprint) {
         Objects.requireNonNull(request, "request");
         RequestScope scope = request.scope();
         if (scope.dimensions().isEmpty() || scope.grantedSpaces().isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new CacheKey(request.question(), List.copyOf(scope.grantedSpaces()),
-                scope.dimensions(), scope.asOf(), knowledgeEpoch, pipelineVersion));
+                scope.dimensions(), scope.asOf(), knowledgeEpoch, pipelineVersion,
+                conversationId, contextFingerprint));
     }
 
     /**
-     * NFKC, strip, collapse whitespace and case-fold ASCII. Package-private so the normalization
-     * contract is testable without constructing a full request.
+     * NFKC, strip, collapse whitespace and case-fold ASCII. Public so request fingerprints (for
+     * idempotent requestId replay) use the exact same canonical question form as cache keys.
      */
-    static String normalizeQuestion(String question) {
+    public static String normalizeQuestion(String question) {
         String normalized = Normalizer.normalize(question, Normalizer.Form.NFKC).strip();
         StringBuilder collapsed = new StringBuilder(normalized.length());
         boolean pendingSpace = false;
@@ -99,6 +143,9 @@ public record CacheKey(String question, List<String> grantedSpaces,
     private static String requireText(String value, String name) {
         if (Objects.requireNonNull(value, name).isBlank()) {
             throw new IllegalArgumentException(name + " must not be blank");
+        }
+        if (value.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException(name + " must not contain NUL");
         }
         return value.strip();
     }

@@ -460,7 +460,9 @@ Wiki 同步  ──►  ②解析与切分 ───────────► 
 
 - `question` 必填，最多 2000 字；`dimensions` 是通用维度 map，键值格式由 `Dimensions` 校验，并按键名/必填规则匹配授权知识空间 schema（未配置空间为开放 schema）。旧 `productCode`/`region`/`channel` 字段已移除，传入也会被忽略。
 - `asOf` 可选，默认服务端当前时间。
+- `conversationId` 可选：传入时进入多轮会话流程（维度继承/合并、上下文组装与压缩、问题改写、会话消息落库、上下文指纹缓存键、Trace 扩展）；`requestId` 可选用于幂等重放（相同 payload 才重放，不同 payload 返回 409 `RERAG_REQUEST_ID_CONFLICT`）。`rerag.context.enabled=false` 时忽略会话字段走单轮行为。
 - 权限凭证不接受请求体声明，只由服务端按身份计算。
+- 上下文管理配置见 `rerag.context.*`（`mode=local|external|hybrid`、`compressor=local|remote|auto`、`retriever=local|third-party|auto`、`recent-window-messages`、`summary-trigger-tokens`、`total-max-tokens`、`external.*` 等），详见 `docs/architecture/ReRAG-上下文管理设计.md`。历史上下文只用于问题改写，不作为回答证据，引用仍只来自本轮检索。
 
 成功响应 200：
 
@@ -476,9 +478,15 @@ Wiki 同步  ──►  ②解析与切分 ───────────► 
 
 本地装配：设置 `rerag.retrieval.mode=memory` 使用进程内检索栈；不设置时需要提供自定义的写入和检索适配器，只提供其中一个会在启动时失败。生产必须换成持久化存储。
 
-规划中的接口：
+会话接口（已实现，仅创建者本人可访问）：
 
-- `POST /conversations`、`GET /conversations/{id}/messages`：会话。
+- `POST /api/v1/conversations`：创建会话，返回 `conversationId`、`createdAt`；可选 `title`。
+- `GET /api/v1/conversations/{id}/messages`：按 seq 返回脱敏后的会话消息（含 `truncated` 标记）。
+- `DELETE /api/v1/conversations/{id}`：归档/删除会话（仅本人）。
+- 答复中的多轮字段：`conversationId`、`messageId`、`rewrittenQuestion`（可配置是否回显，默认脱敏后回显）。
+
+仍规划中的接口：
+
 - `POST /feedback`：坐席点赞点踩。
 - `GET /citations/{chunkId}/preview`：引用原文位置，用于高亮。
 

@@ -4,6 +4,14 @@ import com.rerag.service.cache.AnswerCache;
 import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.config.AnswerCacheProperties;
 import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
+import com.rerag.service.context.CharBasedTokenEstimator;
+import com.rerag.service.context.ContextManager;
+import com.rerag.service.context.ContextMetrics;
+import com.rerag.service.context.ContextProperties;
+import com.rerag.service.context.ContextProvider;
+import com.rerag.service.context.QueryRewriter;
+import com.rerag.service.context.TokenEstimator;
+import com.rerag.service.conversation.ConversationStore;
 import com.rerag.service.observ.TraceStore;
 import com.rerag.service.reasoning.ReasoningGraph;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -73,7 +81,13 @@ public class AnswerApiConfig {
                                        ObjectProvider<TraceStore> traceStore,
                                        ObjectProvider<MeterRegistry> meterRegistry,
                                        Clock clock,
-                                       AnswerCacheProperties cacheProperties) {
+                                       AnswerCacheProperties cacheProperties,
+                                       ObjectProvider<ConversationStore> conversationStore,
+                                       ObjectProvider<QueryRewriter> queryRewriter,
+                                       ObjectProvider<ContextManager> contextManager,
+                                       ObjectProvider<ContextProvider> contextProvider,
+                                       ObjectProvider<ContextProperties> contextProperties,
+                                       ObjectProvider<TokenEstimator> tokenEstimator) {
         AnswerCache cache = answerCache.getIfAvailable();
         KnowledgeEpoch epoch = knowledgeEpoch.getIfAvailable();
         if ((cache == null) != (epoch == null)) {
@@ -83,6 +97,32 @@ public class AnswerApiConfig {
         }
         return new AnswerService(reasoningGraph, userGrantResolver, requestMapper, responseMapper,
                 cache, epoch, traceStore.getIfAvailable(),
-                new AnswerMetrics(meterRegistry.getIfAvailable()), clock, cacheProperties);
+                new AnswerMetrics(meterRegistry.getIfAvailable()), clock, cacheProperties,
+                conversationStore.getIfAvailable(), queryRewriter.getIfAvailable(),
+                contextManager.getIfAvailable(),
+                contextProperties.getIfAvailable(ContextProperties::defaults),
+                tokenEstimator.getIfAvailable(CharBasedTokenEstimator::new),
+                contextProvider.getIfAvailable());
+    }
+
+    /** Micrometer-backed context provider failure counter ({@code provider} tag), fail-open. */
+    @Bean
+    @ConditionalOnMissingBean(ContextMetrics.class)
+    public ContextMetrics contextMetrics(ObjectProvider<MeterRegistry> meterRegistry) {
+        MeterRegistry registry = meterRegistry.getIfAvailable();
+        if (registry == null) {
+            return ContextMetrics.noop();
+        }
+        return provider -> {
+            if (provider == null || provider.isBlank()) {
+                return;
+            }
+            try {
+                registry.counter("rerag.context.provider.failures", "provider", provider)
+                        .increment();
+            } catch (RuntimeException ignored) {
+                // Metrics are diagnostic only and must never change an answer outcome.
+            }
+        };
     }
 }

@@ -104,4 +104,19 @@ public abstract class TraceStoreContract {
                 Map.of("product", "A", "region", "GE", "channel", "shop"),
                 NOW, "ANSWER_READY", null, false, 1, false, 1, 12L, createdAt);
     }
+
+    @Test
+    void roundTripsRecalledSeqs() {
+        AnswerTrace trace = new AnswerTrace("trace-recalled-seqs", "alice", List.of("retail"),
+                "问题", Map.of("product", "A", "region", "GE", "channel", "shop"), NOW,
+                "ANSWER_READY", null, false, 1, false, 2, 15L, NOW, "conv-1", "msg-1", 4L,
+                "改写问题？", "recent+recall", "llm:2", 2, 30, false, true,
+                List.of(1L, 5L));
+
+        store().save(trace);
+
+        assertThat(store().find("trace-recalled-seqs")).contains(trace);
+        assertThat(store().find("trace-recalled-seqs").orElseThrow().recalledSeqs())
+                .containsExactly(1L, 5L);
+    }
 }

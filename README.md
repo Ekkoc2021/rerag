@@ -65,6 +65,8 @@ curl -s http://127.0.0.1:8080/api/v1/answers \
   -d '{"question":"A 套餐在营业厅办理多少钱？","dimensions":{"product":"A","region":"GE","channel":"shop"}}'
 ```
 
+多轮会话（上下文管理已实现）：先 `POST /api/v1/conversations` 创建会话得到 `conversationId`，再在 `POST /api/v1/answers` 请求体带上 `conversationId`（可选 `requestId`）；后续追问可省略已继承的 `dimensions`。会话历史只用于问题改写，回答引用仍只来自本轮检索证据。配置见 `rerag.context.*`（默认 `mode=local` 使用本地上下文；`external`/`hybrid` 可接第三方上下文平台并降级本地），完整设计见 [docs/architecture/ReRAG-上下文管理设计.md](docs/architecture/ReRAG-上下文管理设计.md)。已有 PostgreSQL 库升级需执行 `rerag-app/rerag-service/src/main/resources/db/migration-context-management.sql`。
+
 上传一份带产品适用范围的资费文档，然后就能被问答检索到：
 
 ```bash

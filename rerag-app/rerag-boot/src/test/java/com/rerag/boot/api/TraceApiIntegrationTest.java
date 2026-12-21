@@ -151,7 +151,10 @@ class TraceApiIntegrationTest {
         assertThat(body.keySet()).containsExactlyInAnyOrder("traceId", "userId",
                 "knowledgeSpaces", "question", "dimensions",
                 "asOf", "outcome", "refusalReason", "degraded", "rounds", "cached",
-                "citationCount", "durationMillis", "createdAt");
+                "citationCount", "durationMillis", "createdAt",
+                "conversationId", "messageId", "turnSeq", "rewrittenQuestion",
+                "contextStrategy", "summaryVersion", "contextItemCount", "contextTokens",
+                "contextDegraded", "rewriteDegraded", "recalledSeqs");
     }
 
     @Test

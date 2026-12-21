@@ -1,13 +1,18 @@
 package com.rerag.service.config;
 
+import com.rerag.service.conversation.ConversationStore;
 import com.rerag.service.ingest.DocumentCatalog;
 import com.rerag.service.ingest.DocumentVersionStore;
 import com.rerag.service.observ.TraceStore;
+import com.rerag.service.persistence.JdbcConversationStore;
 import com.rerag.service.persistence.JdbcDocumentCatalog;
 import com.rerag.service.persistence.JdbcDocumentVersionStore;
 import com.rerag.service.persistence.JdbcSchemaInitializer;
 import com.rerag.service.persistence.JdbcTraceStore;
 import com.rerag.service.persistence.mapper.AnswerTraceMapper;
+import com.rerag.service.persistence.mapper.ConversationMapper;
+import com.rerag.service.persistence.mapper.ConversationMessageMapper;
+import com.rerag.service.persistence.mapper.ConversationSummaryMapper;
 import com.rerag.service.persistence.mapper.DocumentCatalogMapper;
 import com.rerag.service.persistence.mapper.DocumentVersionChunkMapper;
 import com.rerag.service.persistence.mapper.DocumentVersionMapper;
@@ -71,6 +76,18 @@ public class JdbcPersistenceConfig {
                                            PlatformTransactionManager transactionManager) {
         Objects.requireNonNull(schemaInitializer, "schemaInitializer");
         return new JdbcDocumentCatalog(catalogMapper, transactionManager);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(ConversationStore.class)
+    public ConversationStore conversationStore(ConversationMapper conversationMapper,
+                                               ConversationMessageMapper messageMapper,
+                                               ConversationSummaryMapper summaryMapper,
+                                               JdbcSchemaInitializer schemaInitializer,
+                                               PlatformTransactionManager transactionManager) {
+        Objects.requireNonNull(schemaInitializer, "schemaInitializer");
+        return new JdbcConversationStore(conversationMapper, messageMapper, summaryMapper,
+                transactionManager);
     }
 
     @Bean

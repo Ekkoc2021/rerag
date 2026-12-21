@@ -2,11 +2,14 @@ package com.rerag.boot.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.rerag.service.conversation.ConversationIdempotencyConflictException;
+import com.rerag.service.conversation.ConversationVersionConflictException;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,5 +70,37 @@ class AnswerApiUnexpectedErrorTest {
 
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(body).doesNotContain("kaboom");
+    }
+
+    @Test
+    void mapsConversationConflictsAndRequestIdConflictsTo409WithStableCodes() throws Exception {
+        doThrow(new ConversationVersionConflictException("internal version detail"))
+                .when(answerService).answer(any(), any());
+        MvcResult version = mockMvc.perform(post("/api/v1/answers")
+                        .header("X-User-Id", "alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"价格？\",\"dimensions\":{}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RERAG_CONVERSATION_CONFLICT"))
+                .andReturn();
+        assertThat(version.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .doesNotContain("internal version detail");
+
+        doThrow(new ConversationIdempotencyConflictException("internal dup detail"))
+                .when(answerService).answer(any(), any());
+        mockMvc.perform(post("/api/v1/answers")
+                        .header("X-User-Id", "alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"价格？\",\"dimensions\":{}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RERAG_CONVERSATION_CONFLICT"));
+
+        doThrow(new RequestIdConflictException()).when(answerService).answer(any(), any());
+        mockMvc.perform(post("/api/v1/answers")
+                        .header("X-User-Id", "alice")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"价格？\",\"dimensions\":{}}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_ID_CONFLICT"));
     }
 }

@@ -23,6 +23,12 @@ public final class AnswerResponseMapper {
     static final String VERIFICATION_FAILED_DETAIL = "verification_failed";
 
     public AnswerResponse toResponse(ReasoningResult result, String traceId) {
+        return toResponse(result, traceId, null, null, null);
+    }
+
+    public AnswerResponse toResponse(ReasoningResult result, String traceId,
+                                     String conversationId, String messageId,
+                                     String rewrittenQuestion) {
         List<AnswerResponse.Citation> citations = result.citations().stream()
                 .map(hit -> new AnswerResponse.Citation(hit.chunkId(), hit.documentVersion(),
                         hit.sourceAnchor(), PromptText.evidenceText(hit.text())))
@@ -40,7 +46,14 @@ public final class AnswerResponseMapper {
                 false,
                 traceId,
                 result.answer(),
-                result.refusalDetail());
+                result.refusalDetail(),
+                conversationId,
+                messageId,
+                rewrittenQuestion);
+    }
+
+    public AnswerResponse toCachedResponse(CachedAnswer cached, String traceId) {
+        return toCachedResponse(cached, traceId, null, null, null);
     }
 
     /**
@@ -48,13 +61,16 @@ public final class AnswerResponseMapper {
      * and citation view, so no marker rewrite is repeated. There is no original pre-sanitised
      * detail to retain for audit.
      */
-    public AnswerResponse toCachedResponse(CachedAnswer cached, String traceId) {
+    public AnswerResponse toCachedResponse(CachedAnswer cached, String traceId,
+                                           String conversationId, String messageId,
+                                           String rewrittenQuestion) {
         List<AnswerResponse.Citation> citations = cached.citations().stream()
                 .map(citation -> new AnswerResponse.Citation(citation.chunkId(),
                         citation.documentVersion(), citation.sourceAnchor(), citation.text()))
                 .toList();
         return new AnswerResponse(ReasoningOutcome.ANSWER_READY.name(), cached.answer(), citations,
-                null, null, false, null, 0, true, traceId, null, null);
+                null, null, false, null, 0, true, traceId, null, null,
+                conversationId, messageId, rewrittenQuestion);
     }
 
     private static String publicRefusalDetail(ReasoningResult result) {

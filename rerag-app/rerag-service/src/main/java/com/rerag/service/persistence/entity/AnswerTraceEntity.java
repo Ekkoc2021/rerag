@@ -52,6 +52,39 @@ public class AnswerTraceEntity {
     @TableField("created_at")
     private OffsetDateTime createdAt;
 
+    @TableField("conversation_id")
+    private String conversationId;
+
+    @TableField("message_id")
+    private String messageId;
+
+    @TableField("turn_seq")
+    private Long turnSeq;
+
+    @TableField("rewritten_question")
+    private String rewrittenQuestion;
+
+    @TableField("context_strategy")
+    private String contextStrategy;
+
+    @TableField("summary_version")
+    private String summaryVersion;
+
+    @TableField("context_item_count")
+    private Integer contextItemCount;
+
+    @TableField("context_tokens")
+    private Integer contextTokens;
+
+    @TableField("context_degraded")
+    private Boolean contextDegraded;
+
+    @TableField("rewrite_degraded")
+    private Boolean rewriteDegraded;
+
+    @TableField("recalled_seqs")
+    private String recalledSeqs;
+
     public String getTraceId() {
         return traceId;
     }
@@ -162,5 +195,93 @@ public class AnswerTraceEntity {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getConversationId() {
+        return conversationId;
+    }
+
+    public void setConversationId(String conversationId) {
+        this.conversationId = conversationId;
+    }
+
+    public String getMessageId() {
+        return messageId;
+    }
+
+    public void setMessageId(String messageId) {
+        this.messageId = messageId;
+    }
+
+    public Long getTurnSeq() {
+        return turnSeq;
+    }
+
+    public void setTurnSeq(Long turnSeq) {
+        this.turnSeq = turnSeq;
+    }
+
+    public String getRewrittenQuestion() {
+        return rewrittenQuestion;
+    }
+
+    public void setRewrittenQuestion(String rewrittenQuestion) {
+        this.rewrittenQuestion = rewrittenQuestion;
+    }
+
+    public String getContextStrategy() {
+        return contextStrategy;
+    }
+
+    public void setContextStrategy(String contextStrategy) {
+        this.contextStrategy = contextStrategy;
+    }
+
+    public String getSummaryVersion() {
+        return summaryVersion;
+    }
+
+    public void setSummaryVersion(String summaryVersion) {
+        this.summaryVersion = summaryVersion;
+    }
+
+    public Integer getContextItemCount() {
+        return contextItemCount;
+    }
+
+    public void setContextItemCount(Integer contextItemCount) {
+        this.contextItemCount = contextItemCount;
+    }
+
+    public Integer getContextTokens() {
+        return contextTokens;
+    }
+
+    public void setContextTokens(Integer contextTokens) {
+        this.contextTokens = contextTokens;
+    }
+
+    public Boolean getContextDegraded() {
+        return contextDegraded;
+    }
+
+    public void setContextDegraded(Boolean contextDegraded) {
+        this.contextDegraded = contextDegraded;
+    }
+
+    public Boolean getRewriteDegraded() {
+        return rewriteDegraded;
+    }
+
+    public void setRewriteDegraded(Boolean rewriteDegraded) {
+        this.rewriteDegraded = rewriteDegraded;
+    }
+
+    public String getRecalledSeqs() {
+        return recalledSeqs;
+    }
+
+    public void setRecalledSeqs(String recalledSeqs) {
+        this.recalledSeqs = recalledSeqs;
     }
 }

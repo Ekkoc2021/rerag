@@ -11,6 +11,9 @@ import java.util.Objects;
  * never gains a field just because the internal trace record does; answer text, evidence bodies,
  * refusal details and other internal reasoning data are not part of this contract. Generic
  * {@code dimensions} are exposed as a map.
+ *
+ * <p>Multi-turn fields are optional: single-turn traces serialize them as null. The response
+ * never includes raw context text, only strategy/version/count/degraded metadata.
  */
 public record TraceResponse(
         String traceId,
@@ -26,11 +29,23 @@ public record TraceResponse(
         boolean cached,
         int citationCount,
         long durationMillis,
-        Instant createdAt) {
+        Instant createdAt,
+        String conversationId,
+        String messageId,
+        Long turnSeq,
+        String rewrittenQuestion,
+        String contextStrategy,
+        String summaryVersion,
+        Integer contextItemCount,
+        Integer contextTokens,
+        Boolean contextDegraded,
+        Boolean rewriteDegraded,
+        List<Long> recalledSeqs) {
 
     public TraceResponse {
         knowledgeSpaces = List.copyOf(Objects.requireNonNull(knowledgeSpaces, "knowledgeSpaces"));
         dimensions = Objects.requireNonNull(dimensions, "dimensions");
+        recalledSeqs = recalledSeqs == null ? null : List.copyOf(recalledSeqs);
     }
 
     public static TraceResponse from(AnswerTrace trace) {
@@ -38,6 +53,10 @@ public record TraceResponse(
         return new TraceResponse(trace.traceId(), trace.userId(), trace.knowledgeSpaces(),
                 trace.question(), trace.dimensions(), trace.asOf(), trace.outcome(),
                 trace.refusalReason(), trace.degraded(), trace.rounds(), trace.cached(),
-                trace.citationCount(), trace.durationMillis(), trace.createdAt());
+                trace.citationCount(), trace.durationMillis(), trace.createdAt(),
+                trace.conversationId(), trace.messageId(), trace.turnSeq(),
+                trace.rewrittenQuestion(), trace.contextStrategy(), trace.summaryVersion(),
+                trace.contextItemCount(), trace.contextTokens(), trace.contextDegraded(),
+                trace.rewriteDegraded(), trace.recalledSeqs());
     }
 }

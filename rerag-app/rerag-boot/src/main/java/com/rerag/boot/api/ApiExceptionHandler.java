@@ -1,5 +1,8 @@
 package com.rerag.boot.api;
 
+import com.rerag.service.conversation.ConversationIdempotencyConflictException;
+import com.rerag.service.conversation.ConversationNotFoundException;
+import com.rerag.service.conversation.ConversationVersionConflictException;
 import com.rerag.service.ingest.IngestException;
 import com.rerag.service.ingest.ParserClientException;
 import com.rerag.service.persistence.PersistenceValidationException;
@@ -27,7 +30,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  *       这些信息帮助调用方修正请求，因此保留原因；</li>
  *   <li>403：用户身份缺失/无授权（不区分“空间不存在”与“无权限”，避免信息泄露）；</li>
  *   <li>404：文档/轨迹不存在，或当前身份不可见的文档统一返回 404；</li>
- *   <li>409：版本冲突/过期/已撤回（IngestException 对应码）、删除最新版本但仍有历史版本、跨空间冲突；</li>
+ *   <li>409：版本冲突/过期/已撤回（IngestException 对应码）、删除最新版本但仍有历史版本、跨空间冲突、
+ *       会话并发版本冲突/重复回合（{@code RERAG_CONVERSATION_CONFLICT}）、同 requestId 不同负载
+ *       （{@code RERAG_REQUEST_ID_CONFLICT}）；</li>
  *   <li>413：文档/PDF 超过大小限制；</li>
  *   <li>503：解析服务、推理模型、检索后端、目录服务不可用或文档 API 依赖缺失；</li>
  *   <li>500：未知异常；框架自身抛出的 {@link ErrorResponse} 保留其 HTTP 语义（如 404/415）。</li>
@@ -108,6 +113,32 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleTraceNotFound(TraceNotFoundException failure,
                                                                 HttpServletRequest request) {
         return error(HttpStatus.NOT_FOUND, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(ConversationNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleConversationNotFound(
+            ConversationNotFoundException failure, HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, failure.getCode(), failure.getMessage(), request);
+    }
+
+    @ExceptionHandler(ConversationVersionConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConversationVersionConflict(
+            ConversationVersionConflictException failure, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, ApiErrorCodes.CONVERSATION_CONFLICT,
+                "Conversation was modified concurrently; retry the request", request);
+    }
+
+    @ExceptionHandler(ConversationIdempotencyConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConversationIdempotencyConflict(
+            ConversationIdempotencyConflictException failure, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, ApiErrorCodes.CONVERSATION_CONFLICT,
+                "Conversation turn conflicts with an existing request", request);
+    }
+
+    @ExceptionHandler(RequestIdConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleRequestIdConflict(
+            RequestIdConflictException failure, HttpServletRequest request) {
+        return error(HttpStatus.CONFLICT, failure.getCode(), failure.getMessage(), request);
     }
 
     @ExceptionHandler(IngestionUnavailableException.class)

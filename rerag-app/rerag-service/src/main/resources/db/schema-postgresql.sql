@@ -69,7 +69,18 @@ CREATE TABLE IF NOT EXISTS answer_trace (
     cached BOOLEAN NOT NULL,
     citation_count INTEGER NOT NULL,
     duration_millis BIGINT NOT NULL,
-    created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL
+    created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    conversation_id TEXT,
+    message_id TEXT,
+    turn_seq BIGINT,
+    rewritten_question TEXT,
+    context_strategy TEXT,
+    summary_version TEXT,
+    context_item_count INTEGER,
+    context_tokens INTEGER,
+    context_degraded BOOLEAN,
+    rewrite_degraded BOOLEAN,
+    recalled_seqs TEXT
 );
 
 -- 供按用户 / 创建时间查询与周转使用。
@@ -78,3 +89,56 @@ CREATE INDEX IF NOT EXISTS idx_answer_trace_user
 
 CREATE INDEX IF NOT EXISTS idx_answer_trace_created
     ON answer_trace (created_at);
+
+-- 会话表：保存会话归属、上次服务端校验后的通用维度与乐观锁版本。
+CREATE TABLE IF NOT EXISTS conversation (
+    conversation_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    title TEXT,
+    last_dimensions TEXT NOT NULL DEFAULT '{}',
+    last_seq BIGINT NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_user
+    ON conversation (user_id);
+
+-- 会话消息表：seq 在会话内单调递增；正文已脱敏并截断。
+CREATE TABLE IF NOT EXISTS conversation_message (
+    message_id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversation (conversation_id) ON DELETE CASCADE,
+    seq BIGINT NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    dimensions TEXT NOT NULL DEFAULT '{}',
+    as_of TIMESTAMP(6) WITH TIME ZONE,
+    outcome TEXT,
+    refusal_reason TEXT,
+    citations TEXT,
+    trace_id TEXT,
+    request_id TEXT,
+    request_hash TEXT,
+    token_estimate INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP(6) WITH TIME ZONE NOT NULL,
+    CONSTRAINT uq_conversation_seq UNIQUE (conversation_id, seq)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_conversation_request
+    ON conversation_message (conversation_id, request_id);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_message_conversation
+    ON conversation_message (conversation_id, created_at);
+
+-- 会话滚动摘要表：covered_through_seq 之后的未摘要消息仍保留在最近窗口中。
+CREATE TABLE IF NOT EXISTS conversation_summary (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversation (conversation_id) ON DELETE CASCADE,
+    covered_through_seq BIGINT NOT NULL DEFAULT 0,
+    summary TEXT NOT NULL,
+    strategy TEXT NOT NULL,
+    model_version TEXT,
+    token_count INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP(6) WITH TIME ZONE NOT NULL
+);

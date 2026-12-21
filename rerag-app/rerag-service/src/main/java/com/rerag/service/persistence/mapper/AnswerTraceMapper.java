@@ -14,7 +14,18 @@ public interface AnswerTraceMapper extends BaseMapper<AnswerTraceEntity> {
             + " dimensions = #{dimensions}, as_of = #{asOf}, outcome = #{outcome},"
             + " refusal_reason = #{refusalReason,jdbcType=VARCHAR}, degraded = #{degraded},"
             + " rounds = #{rounds}, cached = #{cached}, citation_count = #{citationCount},"
-            + " duration_millis = #{durationMillis}, created_at = #{createdAt}"
+            + " duration_millis = #{durationMillis}, created_at = #{createdAt},"
+            + " conversation_id = #{conversationId,jdbcType=VARCHAR},"
+            + " message_id = #{messageId,jdbcType=VARCHAR},"
+            + " turn_seq = #{turnSeq,jdbcType=BIGINT},"
+            + " rewritten_question = #{rewrittenQuestion,jdbcType=VARCHAR},"
+            + " context_strategy = #{contextStrategy,jdbcType=VARCHAR},"
+            + " summary_version = #{summaryVersion,jdbcType=VARCHAR},"
+            + " context_item_count = #{contextItemCount,jdbcType=INTEGER},"
+            + " context_tokens = #{contextTokens,jdbcType=INTEGER},"
+            + " context_degraded = #{contextDegraded,jdbcType=BOOLEAN},"
+            + " rewrite_degraded = #{rewriteDegraded,jdbcType=BOOLEAN},"
+            + " recalled_seqs = #{recalledSeqs,jdbcType=VARCHAR}"
             + " WHERE trace_id = #{traceId}")
     int updateTrace(AnswerTraceEntity entity);
 

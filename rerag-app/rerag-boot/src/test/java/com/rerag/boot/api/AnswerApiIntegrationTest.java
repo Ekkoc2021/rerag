@@ -3,6 +3,7 @@ package com.rerag.boot.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -439,6 +440,22 @@ class AnswerApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
                 .andExpect(jsonPath("$.message").value(containsString("question")));
+    }
+
+    @Test
+    void rejectsQuestionsContainingNulOrControlCharactersBeforeCallingTheModel()
+            throws Exception {
+        String dims = "\"dimensions\":{\"product\":\"A\",\"region\":\"GE\","
+                + "\"channel\":\"shop\"}";
+        answer(USER, "{\"question\":\"A\\u0000B\"," + dims + "}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andExpect(jsonPath("$.message").value(containsString("question")));
+        answer(USER, "{\"question\":\"A\\u0001B\"," + dims + "}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RERAG_REQUEST_INVALID"))
+                .andExpect(jsonPath("$.message").value(containsString("question")));
+        verify(chatModel, never()).call(any(Prompt.class));
     }
 
     @Test

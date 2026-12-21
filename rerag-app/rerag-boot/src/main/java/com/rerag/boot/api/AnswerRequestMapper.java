@@ -1,12 +1,14 @@
 package com.rerag.boot.api;
 
 import com.rerag.service.config.KnowledgeSpaceSchemaRegistry;
+import com.rerag.service.context.ContextSanitizer;
 import com.rerag.service.reasoning.ReasoningRequest;
 import com.rerag.service.reasoning.RequestScope;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -32,11 +34,23 @@ public final class AnswerRequestMapper {
 
     public ReasoningRequest toReasoningRequest(AnswerRequest request, Set<String> grantedSpaces) {
         Objects.requireNonNull(request, "request");
-        String question = request.question();
+        return toReasoningRequest(request.question(), request.dimensions(), request.asOf(),
+                grantedSpaces);
+    }
+
+    /**
+     * Builds a reasoning request from explicit question, dimensions and applicability time. The
+     * multi-turn path uses this after resolving conversation dimension inheritance.
+     */
+    public ReasoningRequest toReasoningRequest(String question, Map<String, String> dimensions,
+                                               String asOf, Set<String> grantedSpaces) {
+        if (question != null && !question.isBlank()) {
+            validateQuestionSyntax(question);
+        }
         boolean questionInvalid = question == null || question.isBlank();
         DimensionScopeResolver.ResolvedScope resolved;
         try {
-            resolved = scopeResolver.resolveScope(request.dimensions(), grantedSpaces);
+            resolved = scopeResolver.resolveScope(dimensions, grantedSpaces);
         } catch (InvalidRequestFieldException scopeFailure) {
             if (questionInvalid) {
                 throw new InvalidRequestFieldException("question",
@@ -48,9 +62,27 @@ public final class AnswerRequestMapper {
             throw new InvalidRequestFieldException("question", "must not be blank");
         }
         RequestScope scope = new RequestScope(resolved.dimensions(),
-                resolved.allowedDimensions(), applicabilityTime(request.asOf()),
+                resolved.allowedDimensions(), applicabilityTime(asOf),
                 resolved.effectiveSpaces());
         return new ReasoningRequest(question.trim(), scope);
+    }
+
+    /**
+     * Rejects blank questions, NUL and other control characters with a 400 field error. The
+     * multi-turn path calls this before loading a conversation or running a rewriter so invalid
+     * input never reaches persistence or model prompts.
+     */
+    public static void validateQuestionSyntax(String question) {
+        if (question == null || question.isBlank()) {
+            throw new InvalidRequestFieldException("question", "must not be blank");
+        }
+        if (question.indexOf('\0') >= 0) {
+            throw new InvalidRequestFieldException("question", "must not contain NUL");
+        }
+        if (ContextSanitizer.hasControlCharacter(question)) {
+            throw new InvalidRequestFieldException("question",
+                    "must not contain control characters");
+        }
     }
 
     private Instant applicabilityTime(String asOf) {

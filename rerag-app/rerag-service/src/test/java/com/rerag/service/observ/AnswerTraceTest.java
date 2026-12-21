@@ -70,9 +70,81 @@ class AnswerTraceTest {
         assertThat(trace.question()).isEqualTo(question);
     }
 
+    @Test
+    void storesAndSanitizesMultiTurnContextMetadata() {
+        AnswerTrace trace = new AnswerTrace("trace-mt", "alice", List.of("retail"),
+                "原问题", Map.of("city", "Tbilisi"), NOW, "ANSWER_READY", null, false, 1, false,
+                1, 5L, NOW, "conv-1", "msg-1", 4L,
+                "改写 13800138000 <<< >>>", "recent+recall", "llm:2", 2, 30, false, true);
+
+        assertThat(trace.conversationId()).isEqualTo("conv-1");
+        assertThat(trace.messageId()).isEqualTo("msg-1");
+        assertThat(trace.turnSeq()).isEqualTo(4L);
+        assertThat(trace.contextStrategy()).isEqualTo("recent+recall");
+        assertThat(trace.summaryVersion()).isEqualTo("llm:2");
+        assertThat(trace.contextItemCount()).isEqualTo(2);
+        assertThat(trace.contextTokens()).isEqualTo(30);
+        assertThat(trace.contextDegraded()).isFalse();
+        assertThat(trace.rewriteDegraded()).isTrue();
+        assertThat(trace.rewrittenQuestion()).doesNotContain("13800138000", "<<<", ">>>")
+                .contains("[手机号]");
+    }
+
+    @Test
+    void singleTurnConstructorLeavesConversationMetadataNull() {
+        AnswerTrace trace = trace("问题？");
+
+        assertThat(trace.conversationId()).isNull();
+        assertThat(trace.messageId()).isNull();
+        assertThat(trace.turnSeq()).isNull();
+        assertThat(trace.rewrittenQuestion()).isNull();
+        assertThat(trace.contextStrategy()).isNull();
+        assertThat(trace.summaryVersion()).isNull();
+        assertThat(trace.contextItemCount()).isNull();
+        assertThat(trace.contextTokens()).isNull();
+        assertThat(trace.contextDegraded()).isNull();
+        assertThat(trace.rewriteDegraded()).isNull();
+    }
+
+    @Test
+    void rejectsNegativeOptionalCountsAndNulIdentifiers() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new AnswerTrace("trace-1",
+                "alice", List.of("retail"), "问题", Map.of(), NOW, "ANSWER_READY", null, false,
+                1, false, 1, 1L, NOW, null, null, -1L, null, null, null, null, null, null,
+                null)).isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new AnswerTrace("trace-1",
+                "alice", List.of("retail"), "问题", Map.of(), NOW, "ANSWER_READY", null, false,
+                1, false, 1, 1L, NOW, "conv\0", null, null, null, null, null, null, null, null,
+                null)).isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new AnswerTrace("trace-1",
+                "alice", List.of("retail"), "问题", Map.of(), NOW, "ANSWER_READY", null, false,
+                1, false, 1, 1L, NOW, null, null, null, null, null, null, -1, null, null,
+                null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static AnswerTrace trace(String question) {
         return new AnswerTrace("trace-1", "alice", List.of("retail", "private"), question,
                 Map.of("product", "A", "region", "GE", "channel", "shop"),
                 NOW, "ANSWER_READY", null, false, 1, false, 1, 1L, NOW);
+    }
+
+    @Test
+    void storesAndBoundsRecalledSeqs() {
+        java.util.List<Long> many = java.util.stream.LongStream.range(0, 100)
+                .boxed().toList();
+        AnswerTrace trace = new AnswerTrace("trace-recalled", "alice", List.of("retail"),
+                "问题", Map.of("city", "Tbilisi"), NOW, "ANSWER_READY", null, false, 1, false,
+                1, 1L, NOW, "conv-1", "msg-1", 2L, "改写", "recent+recall", "llm:2", 2, 30,
+                false, true, many);
+
+        assertThat(trace.recalledSeqs()).hasSize(AnswerTrace.MAX_RECALLED_SEQS);
+        assertThat(trace.recalledSeqs().get(0)).isZero();
+        assertThat(trace.recalledSeqs().get(AnswerTrace.MAX_RECALLED_SEQS - 1))
+                .isEqualTo((long) AnswerTrace.MAX_RECALLED_SEQS - 1);
+        assertThat(trace("问题").recalledSeqs()).isNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new AnswerTrace("trace-bad",
+                "alice", List.of("retail"), "问题", Map.of(), NOW, "ANSWER_READY", null, false,
+                1, false, 1, 1L, NOW, "conv-1", "msg-1", 2L, null, "recent", null, 1, 1, false,
+                false, List.of(-1L))).isInstanceOf(IllegalArgumentException.class);
     }
 }
