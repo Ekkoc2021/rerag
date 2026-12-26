@@ -1,0 +1,56 @@
+[
+  {
+    "mode": "warm",
+    "concurrency": 1,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 95.5,
+    "p95ms": 126,
+    "successPerSecond": 11.36
+  },
+  {
+    "mode": "warm",
+    "concurrency": 2,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 51.5,
+    "p95ms": 84,
+    "successPerSecond": 36.46
+  },
+  {
+    "mode": "warm",
+    "concurrency": 4,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 27.5,
+    "p95ms": 40,
+    "successPerSecond": 126.71
+  },
+  {
+    "mode": "rank",
+    "concurrency": 1,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 300.0,
+    "p95ms": 413,
+    "successPerSecond": 3.21
+  },
+  {
+    "mode": "rank",
+    "concurrency": 2,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 301.0,
+    "p95ms": 469,
+    "successPerSecond": 6.07
+  },
+  {
+    "mode": "rank",
+    "concurrency": 4,
+    "n": 12,
+    "errors": 0,
+    "p50ms": 285.0,
+    "p95ms": 574,
+    "successPerSecond": 10.55
+  }
+]

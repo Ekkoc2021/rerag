@@ -1,0 +1,30 @@
+{
+  "warmHit": true,
+  "FIXED": {
+    "chunks": 3,
+    "attempts": 1,
+    "state": "DONE"
+  },
+  "RECURSIVE": {
+    "chunks": 4,
+    "attempts": 1,
+    "state": "DONE"
+  },
+  "STRUCTURED": {
+    "chunks": 9,
+    "attempts": 1,
+    "state": "DONE"
+  },
+  "PARENT": {
+    "chunks": 9,
+    "attempts": 1,
+    "state": "DONE"
+  },
+  "SEMANTIC": {
+    "chunks": 2,
+    "attempts": 1,
+    "state": "DONE"
+  },
+  "invalidated": true,
+  "withdrawn": 5
+}

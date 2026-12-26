@@ -99,9 +99,48 @@ public final class ReasoningGraph {
      * @throws RuntimeException when retrieval, a model invocation or any other node fails
      */
     public ReasoningResult run(ReasoningRequest request) {
-        OverAllState state = compiled.invoke(initialState(request),
+        return result(execute(request));
+    }
+
+    /** Last-round candidates for controlled diagnostics. Never serialize state or an unverified draft. */
+    public record Inspection(ReasoningResult result, Map<String,List<String>> candidates,
+                             List<String> eligible, String verification) {}
+
+    public Inspection inspect(ReasoningRequest request) {
+        OverAllState state = execute(request);
+        var own = StateAccess.<String,List<EvidenceHit>>map(state,
+                ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION);
+        Map<String,List<String>> candidates = new LinkedHashMap<>();
+        own.forEach((id,hits) -> candidates.put(id, hits.stream().map(EvidenceNumbering::key).toList()));
+        var result = result(state);
+        // FinalizeNode deliberately overwrites ELIGIBLE_EVIDENCE with final citations.
+        // Reconstruct the pre-generation selection from the validated final assessments.
+        var eligible = ReflectNode.eligibleEvidence(result.assessments());
+        return new Inspection(result, Map.copyOf(candidates),
+                eligible.stream().map(EvidenceNumbering::key).toList(), verification(result));
+    }
+
+    private static String verification(ReasoningResult result) {
+        if (result.refusalReason() != RefusalReason.VERIFICATION_FAILED) return "NONE";
+        String detail = Objects.toString(result.refusalDetail(), "");
+        if (detail.startsWith("technical literal")) return "TECHNICAL_LITERAL";
+        if (detail.startsWith("malformed grouping")) return "NUMBER_GROUPING";
+        if (detail.contains("unsupported unit")) return "UNIT";
+        if (detail.startsWith("number ")) return "VALUE_OR_UNIT";
+        if (detail.startsWith("identifier ")) return "IDENTIFIER";
+        if (detail.startsWith("date/time ")) return "DATE_OR_TIME";
+        if (detail.contains("Chinese numeral")) return "CHINESE_QUANTITY";
+        if (detail.contains("citation")) return "CITATION";
+        return "OTHER";
+    }
+
+    private OverAllState execute(ReasoningRequest request) {
+        return compiled.invoke(initialState(request),
                         RunnableConfig.builder().threadId("rerag-" + UUID.randomUUID()).build())
                 .orElseThrow(() -> new IllegalStateException("Reasoning graph produced no state"));
+    }
+
+    private static ReasoningResult result(OverAllState state) {
         return state.value(ReasoningStateKeys.RESULT, ReasoningResult.class)
                 .orElseThrow(() -> new IllegalStateException("Reasoning graph produced no result"));
     }

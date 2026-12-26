@@ -44,6 +44,23 @@ class HttpRerankerTest {
     }
 
     @Test
+    void headingsHelpRankOnlyReviewedCourseContentWithoutChangingCitations() throws Exception {
+        server.respondWith(request -> new RerankServer.Response(200,"{\"results\":[{\"index\":0,\"relevance_score\":0.9}]}"));
+        var client = new HttpReranker(new RerankProperties(server.url(), "rerank-model", null, null, null));
+        var passage = new EvidenceHit("guide:1", 1, "guide/scope#L9-L15", "body", Map.of(),
+                null, null, TrustLevel.OFFICIAL);
+        var req = new EvidenceQuery.Request("scope", Map.of(), Instant.EPOCH, 1);
+        for (var space : List.of("course","staff")) {
+            var result = client.rerank(new EvidenceQuery(req,java.util.Set.of(space)), List.of(passage));
+            assertThat(result).containsExactly(passage);
+        }
+        assertThat(MAPPER.readTree(server.requests().getFirst().body()).at("/documents/0").asText())
+                .isEqualTo("guide / scope\nbody");
+        assertThat(MAPPER.readTree(server.requests().getLast().body()).at("/documents/0").asText())
+                .isEqualTo("body");
+    }
+
+    @Test
     void postsConfiguredJsonAndMapsResponseIndicesToCandidates() throws Exception {
         server.respondWith(request -> new RerankServer.Response(200,
                 "{\"results\":[{\"index\":2,\"relevance_score\":0.9},"

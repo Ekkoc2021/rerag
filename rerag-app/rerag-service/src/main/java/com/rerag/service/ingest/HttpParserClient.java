@@ -68,6 +68,14 @@ public final class HttpParserClient implements ParserClient {
     }
 
     @Override
+    public List<ParsedChunk> parseCourse(String documentId, String filename, String content) {
+        return toChunks(documentId, callParser(CHUNK_PATH,
+                new CourseRequest(documentId, filename, content, true)));
+    }
+
+    private record CourseRequest(String documentId, String filename, String content, boolean course) {}
+
+    @Override
     public List<ParsedChunk> parsePdf(String documentId, String filename, byte[] pdfContent) {
         Objects.requireNonNull(documentId, "documentId");
         Objects.requireNonNull(filename, "filename");

@@ -16,9 +16,15 @@ import java.util.TreeSet;
  * {@code allowedDimensions} is the union of dimensions accepted by those effective schemas.
  */
 public record RequestScope(Map<String, String> dimensions, Set<String> allowedDimensions,
-                           Instant asOf, Set<String> grantedSpaces) {
+                           Instant asOf, Set<String> grantedSpaces, Set<String> multiTopicVersions) {
+
+    public RequestScope(Map<String, String> dimensions, Set<String> allowedDimensions,
+                        Instant asOf, Set<String> grantedSpaces) {
+        this(dimensions, allowedDimensions, asOf, grantedSpaces, Set.of());
+    }
 
     public RequestScope {
+        multiTopicVersions = Set.copyOf(multiTopicVersions);
         dimensions = Dimensions.of(dimensions);
         Objects.requireNonNull(allowedDimensions, "allowedDimensions");
         TreeSet<String> normalizedAllowed = new TreeSet<>();
@@ -35,6 +41,11 @@ public record RequestScope(Map<String, String> dimensions, Set<String> allowedDi
     /** Convenience constructor where only the dimensions actually present are allowed. */
     public RequestScope(Map<String, String> dimensions, Instant asOf, Set<String> grantedSpaces) {
         this(dimensions, dimensions == null ? Set.of() : dimensions.keySet(), asOf, grantedSpaces);
+    }
+
+    /** Course-specific syntax is never enabled on a mixed or business request. */
+    public boolean courseOnly() {
+        return grantedSpaces.equals(Set.of("course"));
     }
 
     public boolean allowsDimension(String key) {

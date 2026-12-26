@@ -75,6 +75,11 @@ public final class IngestService {
     }
 
     public PublishResult ingest(DocumentMetadata metadata, String filename, String content) {
+        return ingest(metadata, filename, content, ChunkStrategy.STRUCTURED, null);
+    }
+
+    public PublishResult ingest(DocumentMetadata metadata, String filename, String content,
+                                ChunkStrategy strategy, com.rerag.service.retrieval.EmbeddingProvider provider) {
         Objects.requireNonNull(metadata, "metadata");
         requireValidDimensions(metadata);
         requireText(filename, "filename");
@@ -85,8 +90,10 @@ public final class IngestService {
                 "Document exceeds the 2 MiB UTF-8 content limit");
         requirePublishableVersion(metadata);
 
-        List<ParsedChunk> parsed = parserClient.parse(metadata.documentId(), filename, content);
-        return publish(metadata, parsed);
+        List<ParsedChunk> parsed = "course".equals(metadata.knowledgeSpace())
+                ? parserClient.parseCourse(metadata.documentId(), filename, content)
+                : parserClient.parse(metadata.documentId(), filename, content);
+        return publish(metadata, strategy.split(content, parsed, provider));
     }
 
     public PublishResult ingestPdf(DocumentMetadata metadata, String filename, byte[] content) {
@@ -178,6 +185,11 @@ public final class IngestService {
         for (String chunkId : removedChunkIds) {
             indexWriter.withdraw(chunkId, metadata.version());
         }
+        // During an asynchronous refresh a concurrent request may have read the previous
+        // snapshot under the bumped cache epoch. Invalidate that interval as well.
+        if (changed && indexWriter.refreshSearch()) {
+            knowledgeEpoch.bump();
+        }
         versionStore.record(metadata.documentId(), metadata.version(), currentChunkIds);
         return new PublishResult(currentChunkIds, changed);
     }
@@ -196,6 +208,7 @@ public final class IngestService {
             for (String chunkId : chunkIds) {
                 indexWriter.withdraw(chunkId, version);
             }
+            indexWriter.refreshSearch();
             versionStore.markWithdrawn(documentId, version);
         } finally {
             // Even a withdrawal that fails midway may have removed some evidence, and the caller

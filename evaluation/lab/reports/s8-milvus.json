@@ -1,0 +1,82 @@
+{
+  "release": {
+    "collection": "rerag_4fbae0e021a84026b819840bda80c8c4",
+    "count": 2005,
+    "epoch": 16
+  },
+  "samples": [
+    {
+      "id": "M01",
+      "strategy": "RERAG",
+      "expansion": "NONE",
+      "backend": "MILVUS",
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "trace": "62f7fd0a-3cd4-494f-a19c-0ef667874e19",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "cached": false,
+      "degraded": false,
+      "rounds": 1,
+      "ok": false,
+      "ms": 8745
+    },
+    {
+      "id": "B01",
+      "strategy": "RERAG",
+      "expansion": "NONE",
+      "backend": "MILVUS",
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "trace": "ea841a7d-d453-4ad5-9caa-d989e987c71e",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "cached": false,
+      "degraded": false,
+      "rounds": 1,
+      "ok": true,
+      "ms": 4274
+    },
+    {
+      "id": "B04",
+      "strategy": "RERAG",
+      "expansion": "NONE",
+      "backend": "MILVUS",
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "trace": "0b3470c8-bf00-40ad-a278-5474825d2133",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "cached": false,
+      "degraded": false,
+      "rounds": 1,
+      "ok": true,
+      "ms": 3367
+    },
+    {
+      "id": "N01",
+      "strategy": "RERAG",
+      "expansion": "NONE",
+      "backend": "MILVUS",
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "trace": "ac9f411b-5daa-4fcf-91d5-c578feda5899",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "cached": false,
+      "degraded": false,
+      "rounds": 2,
+      "ok": true,
+      "ms": 7504
+    }
+  ]
+}

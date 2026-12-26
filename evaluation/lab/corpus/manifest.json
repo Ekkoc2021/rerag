@@ -1,0 +1,87 @@
+[
+  {
+    "documentId": "branch",
+    "knowledgeSpace": "retail",
+    "filename": "branch.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  },
+  {
+    "documentId": "old-branch",
+    "knowledgeSpace": "retail",
+    "filename": "old-branch.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-01-01T00:00:00Z",
+    "validUntil": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  },
+  {
+    "documentId": "online",
+    "knowledgeSpace": "retail",
+    "filename": "online.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "app"
+    }
+  },
+  {
+    "documentId": "activation",
+    "knowledgeSpace": "care",
+    "filename": "activation.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  },
+  {
+    "documentId": "backoffice",
+    "knowledgeSpace": "staff",
+    "filename": "backoffice.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  },
+  {
+    "documentId": "notice-a",
+    "knowledgeSpace": "review",
+    "filename": "notice-a.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  },
+  {
+    "documentId": "notice-b",
+    "knowledgeSpace": "review",
+    "filename": "notice-b.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-05-01T00:00:00Z",
+    "dimensions": {
+      "region": "north",
+      "channel": "shop"
+    }
+  }
+]

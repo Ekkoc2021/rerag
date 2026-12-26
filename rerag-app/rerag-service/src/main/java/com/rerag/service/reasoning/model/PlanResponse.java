@@ -10,6 +10,10 @@ import java.util.List;
 public record PlanResponse(List<PlannedSubQuestion> subQuestions) {
 
     /** One planned sub-question and the retrieval text the planner proposes. */
-    public record PlannedSubQuestion(String id, String text, String searchQuestion) {
+    public record PlannedSubQuestion(String id, String text, String searchQuestion,
+                                     String documentId) {
+        public PlannedSubQuestion(String id, String text, String searchQuestion) {
+            this(id, text, searchQuestion, null);
+        }
     }
 }

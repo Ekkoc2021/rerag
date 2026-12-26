@@ -1,0 +1,5 @@
+{
+  "release": "console-v10",
+  "source": "check-edge.py",
+  "checks": ["https", "reject foreign identity", "reject foreign identity", "replica cache", "same document ID isolated", "same document ID isolated", "replica cache invalidation", "withdrew only probe releases"]
+}

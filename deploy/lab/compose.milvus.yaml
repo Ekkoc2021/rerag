@@ -1,0 +1,24 @@
+name: rerag-milvus
+services:
+  milvus:
+    image: ${MILVUS_IMAGE:-milvusdb/milvus:v2.5.5}
+    command: ["milvus", "run", "standalone"]
+    mem_limit: 2600m
+    cpus: 2
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      COMMON_STORAGETYPE: local
+      GOMAXPROCS: "2"
+    ports: ["127.0.0.1:19531:19530"]
+    volumes:
+      - experiment:/var/lib/milvus
+      - ./embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://localhost:9091/healthz"]
+      interval: 8s
+      timeout: 4s
+      retries: 18
+volumes:
+  experiment: {}

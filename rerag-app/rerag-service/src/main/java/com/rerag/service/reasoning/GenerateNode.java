@@ -30,7 +30,9 @@ final class GenerateNode implements NodeAction {
         List<EvidenceHit> eligible = StateAccess.list(state, ReasoningStateKeys.ELIGIBLE_EVIDENCE);
         AnswerDraft draft;
         try {
-            draft = generator.generate(question, List.copyOf(eligible));
+            var scope = state.value(ReasoningStateKeys.SCOPE, RequestScope.class);
+            draft = scope.isPresent() ? generator.generate(question, List.copyOf(eligible), scope.get())
+                    : generator.generate(question, List.copyOf(eligible));
             validateDraft(draft);
         } catch (LlmResponseException e) {
             return Map.of(

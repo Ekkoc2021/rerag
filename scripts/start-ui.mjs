@@ -1,0 +1,173 @@
+/**
+ * Single-user development launcher. The SSH login authorizes one course learner.
+ * Keep the lab bearer on the server side and never listen on the LAN.
+ */
+import http from 'node:http';
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const assets = new URL('../rerag-app/rerag-boot/src/main/resources/static/', import.meta.url);
+const host = '127.0.0.1';
+const port = 18180;
+const base = 'http://' + host + ':' + port;
+const remote = 'http://127.0.0.1:18080';
+const pin = '.m2/rerag-lab-known-hosts';
+const target = process.env.RERAG_LAB_HOST || 'ekko@192.168.1.8';
+const paths = new Map([
+    ['/', ['index.html','text/html']], ['/index.html',['index.html','text/html']],
+    ['/workspace.css',['workspace.css','text/css']], ['/workspace.js',['workspace.js','text/javascript']],
+    ['/mark.svg',['mark.svg','image/svg+xml']]
+]);
+function accepts(method, path) {
+    if (method === 'POST') return ['/api/v1/answers', '/api/v1/conversations',
+        '/api/v1/lab/feedback','/api/v1/lab/rank'].includes(path);
+    return method === 'GET' && (path === '/api/v1/knowledge-bases/course/documents'
+        || /^\/api\/v1\/conversations\/[a-zA-Z0-9_-]{1,100}\/messages$/.test(path)
+        || /^\/api\/v1\/traces\/[a-zA-Z0-9_-]{1,100}$/.test(path));
+}
+
+let ssh;
+let bearer;
+let stopping = false;
+const server = http.createServer(async (req, res) => {
+    const finish = (status,body='',type='text/plain') => {
+        res.writeHead(status,{'Content-Type':type+'; charset=utf-8'});
+        res.end(body);
+    };
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('Content-Security-Policy',
+        "default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self'");
+    if (req.headers.host !== host + ':' + port || (req.headers.origin && req.headers.origin !== base)) {
+        return finish(403);
+    }
+    const path = req.url;
+    try {
+        if (req.method === 'GET' && paths.has(path)) {
+            const [name,type] = paths.get(path);
+            let data = await readFile(new URL(name,assets),'utf8');
+            if (name === 'index.html') data = data.replace('content="manual"', 'content="local"');
+            return finish(200,data,type);
+        }
+        if (req.method === 'GET' && ['/console.html','/lab.html'].includes(path)) {
+            res.writeHead(302, {Location:remote + path});
+            return res.end();
+        }
+        if (!accepts(req.method,path)) return finish(404);
+        if (req.headers['x-rerag-ui'] !== 'course' ||
+            (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
+            (req.method === 'POST' && req.headers.origin !== base)) return finish(403);
+        if (!bearer) return finish(503);
+        let body;
+        if (req.method === 'POST') {
+            if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return finish(415);
+            const chunks = [];
+            let size = 0;
+            for await (const chunk of req) {
+                size += chunk.length;
+                if (size > 32 * 1024) return finish(413);
+                chunks.push(chunk);
+            }
+            body = Buffer.concat(chunks);
+        }
+        const headers = {'X-User-Id':'learner', 'Authorization':'Bearer '+bearer,
+                         'Content-Type':'application/json'};
+        if (path === '/api/v1/answers') {
+            for (const key of ['x-rerag-strategy','x-rerag-expansion','x-rerag-backend']) {
+                if (/^[A-Z_]{1,24}$/.test(req.headers[key] || '')) headers[key] = req.headers[key];
+            }
+        }
+        const upstream = await fetch(remote+path, {
+            method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(150000)
+        });
+        const steps = upstream.headers.get('x-rerag-steps');
+        if (steps) res.setHeader('X-Rerag-Steps',steps);
+        return finish(upstream.status,await upstream.text(),'application/json');
+    } catch {
+        if (!res.headersSent) finish(502);
+        else res.destroy();
+    }
+});
+
+function stop(code, message) {
+    if (stopping) return;
+    stopping = true;
+    if (message) console.error(message);
+    bearer = undefined;
+    server.closeAllConnections();
+    server.close();
+    if (ssh) { ssh.stdin.end(); ssh.kill(); }
+    process.exitCode = code;
+    setTimeout(() => process.exit(code), 350).unref();
+}
+for (const sig of ['SIGINT','SIGTERM','SIGHUP']) process.on(sig, () => stop(0));
+server.on('error', () => stop(1, '本地 18180 端口已占用，请检查已启动的工作台。'));
+
+function openWorkspace(){
+    if (process.argv.includes('--open') && process.platform === 'win32') {
+        spawn('explorer.exe',[base+'/'],{windowsHide:true,stdio:'ignore'}).unref();
+    }
+}
+
+async function run() {
+    // A second double-click should reuse the already authorized instance.
+    if(process.argv.includes('--open')) {
+        const old = await fetch(base+'/',{signal:AbortSignal.timeout(1500),redirect:'error'})
+            .catch(()=>null);
+        if(old?.ok && (await old.text()).includes('name="rerag-access" content="local"')) {
+            openWorkspace();
+            return;
+        }
+    }
+    if (!/^[\w.-]+@[\w.-]+$/.test(target) || target.startsWith('-')) {
+        throw Error('invalid host');
+    }
+    const flags = ['-T','-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=20',
+        '-o','ServerAliveCountMax=3','-o','ConnectTimeout=10',
+        '-L','127.0.0.1:18080:127.0.0.1:18080'];
+    if (existsSync(new URL('../'+pin,import.meta.url)) && target.endsWith('@192.168.1.8')) {
+        flags.push('-o','UserKnownHostsFile='+pin,'-o','StrictHostKeyChecking=yes');
+    }
+    console.log('正在连接 ReRAG 小主机。如有提示，请输入 SSH 登录密码。');
+    // This command deliberately emits a single learner credential to the private pipe.
+    const command = "sudo -n awk -F= '$1 == \"learner\" {print \"RERAG_LEARNER=\" $2;exit}' /etc/rerag/demo/lab.users && exec cat >/dev/null";
+    ssh = spawn('ssh', [...flags, target, command], {
+        cwd:root,windowsHide:true,stdio:['pipe','pipe','inherit']
+    });
+    // An optional askpass helper is used only by the SSH child.
+    delete process.env.LAB_SSH_LOGIN;
+    ssh.on('error',()=>stop(1,'未能启动 OpenSSH 客户端。'));
+    ssh.stdin.on('error',()=>stop(1,'SSH 通道已关闭。'));
+    ssh.on('exit',()=>stop(1,'SSH 已断开。请确认主机可用、18080 端口空闲后重新启动。'));
+    const timer = setTimeout(()=>stop(1,'连接超时，请检查 SSH 登录或课程账号。'),90000);
+    timer.unref();
+    ssh.stdout.setEncoding('utf8');
+    let buffer = '';
+    ssh.stdout.on('data',async str => {
+        if (bearer || stopping) return;
+        buffer += str;
+        if (buffer.length>8192) return stop(1,'SSH 返回格式异常。');
+        const line = buffer.match(/(?:^|\n)RERAG_LEARNER=([a-f0-9]{64})\r?\n/);
+        if (!line) return;
+        bearer = line[1];
+        buffer = '';
+        clearTimeout(timer);
+        try {
+            const probe = await fetch(remote+'/api/v1/knowledge-bases/course/documents',{
+                headers:{Authorization:'Bearer '+bearer, 'X-User-Id':'learner'},
+                redirect:'error', signal:AbortSignal.timeout(12000)
+            });
+            if (!probe.ok || !Array.isArray((await probe.json()).documents)) throw Error('not ready');
+            await Promise.all([...paths.values()].map(([name])=>readFile(new URL(name,assets))));
+            server.listen(port,host,()=>{
+                console.log('ReRAG 已就绪 '+base+'/   关闭此终端或按 Ctrl+C 可停止。');
+                openWorkspace();
+            });
+        } catch { stop(1,'未能连接课程服务，请检查小主机应用和 learner 账号。'); }
+    });
+}
+run().catch(()=>stop(1,'启动失败，请检查主机设置。'));

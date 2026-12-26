@@ -40,9 +40,10 @@ final class RetrieveNode implements NodeAction {
         Map<String, List<EvidenceHit>> bySubQuestion = new LinkedHashMap<>();
         for (SubQuestion subQuestion : subQuestions) {
             EvidenceQuery query = new EvidenceQuery(
-                    effectiveRequest(subQuestion.criteria(), scope), scope.grantedSpaces());
+                    effectiveRequest(subQuestion.criteria(), scope), scope.grantedSpaces(), subQuestion.documentId());
             List<EvidenceHit> hits = distinct(Objects.requireNonNull(
-                    retriever.search(query), "retriever returned null"));
+                    retriever.search(query), "retriever returned null").stream()
+                    .filter(hit -> query.acceptsDocument(hit.chunkId())).toList());
             accumulated.addAll(hits);
             // The fresh map holds only this round's evidence for the current ID, so a re-planned
             // sub-question cannot cite evidence gathered under its old criteria.

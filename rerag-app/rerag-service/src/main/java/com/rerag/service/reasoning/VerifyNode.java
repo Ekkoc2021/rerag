@@ -24,13 +24,20 @@ final class VerifyNode implements NodeAction {
         String draft = state.value(ReasoningStateKeys.ANSWER_DRAFT, "");
         List<EvidenceHit> declared = StateAccess.list(state, ReasoningStateKeys.CITATIONS);
         List<EvidenceHit> eligible = StateAccess.list(state, ReasoningStateKeys.ELIGIBLE_EVIDENCE);
+        boolean course = state.value(ReasoningStateKeys.SCOPE, RequestScope.class)
+                .map(RequestScope::courseOnly).orElse(false);
         AnswerVerifier.Verification verification =
-                AnswerVerifier.verify(draft, declared, eligible);
+                AnswerVerifier.verify(draft, declared, eligible, course);
         if (!verification.verified()) {
             return Map.of(
                     ReasoningStateKeys.VERIFICATION_FAILED, true,
                     ReasoningStateKeys.REFUSAL_DETAIL,
                     verification.violation().orElse("verification failed"));
+        }
+        if (course && CourseConfigValue.requested(state.value(ReasoningStateKeys.QUESTION, ""))
+                && !CourseConfigValue.supported(draft, verification.citations())) {
+            return Map.of(ReasoningStateKeys.VERIFICATION_FAILED, true,
+                    ReasoningStateKeys.REFUSAL_DETAIL, "configuration assignment not supported");
         }
         return Map.of(
                 ReasoningStateKeys.ANSWER, draft,

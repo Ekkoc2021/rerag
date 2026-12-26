@@ -1,0 +1,382 @@
+{
+  "method": "codex-source-review-v1",
+  "independent": false,
+  "rows": [
+    {
+      "id": "K01",
+      "trace": "37c924a6-fcda-46be-a3b4-4e8812a3f9c0",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "优化项最低数量"
+    },
+    {
+      "id": "K02",
+      "trace": "22b92fd3-e8f7-45ac-bf57-5f8d3ba7042c",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "两项指标各自的下限"
+    },
+    {
+      "id": "K03",
+      "trace": "16a087b2-4a77-4bc4-8d02-b16384e0b4ed",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "策略及自适应选择"
+    },
+    {
+      "id": "K04",
+      "trace": "a8d34953-18a1-468f-8cb8-70fbd800542b",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "同集、前后对比和量化"
+    },
+    {
+      "id": "K05",
+      "trace": "33bcc36f-fdea-4697-a8f3-bfdaebb8793a",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "生成假设、用其向量检索"
+    },
+    {
+      "id": "K06",
+      "trace": "818f7466-03a9-491c-9df5-af0b6536ccf0",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "排名指标"
+    },
+    {
+      "id": "K07",
+      "trace": "4742aae9-7362-4d61-ba98-b4f21c266670",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "专名和编号适合关键词"
+    },
+    {
+      "id": "K10",
+      "trace": "0b03193e-5f31-4841-9d5d-29fdac7b0162",
+      "claims": 2,
+      "supported": 1,
+      "complete": true,
+      "note": "原文说可能切断，回答称会切断，保守扣一项。示例有支持"
+    },
+    {
+      "id": "K11",
+      "trace": "cffd6975-33ef-4fa5-92be-9258043ecade",
+      "claims": 4,
+      "supported": 4,
+      "complete": true,
+      "note": "次数、退避、失败提示与用户可见"
+    },
+    {
+      "id": "K12",
+      "trace": "428b82e1-5363-4acc-96b0-50f352294bee",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "命令及参数"
+    },
+    {
+      "id": "K13",
+      "trace": "f5c75808-05b3-4d60-af9a-9e4c66c13da9",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "加载类与依赖库"
+    },
+    {
+      "id": "K14",
+      "trace": "36d41a90-bc69-44f9-ae4c-57ac23145203",
+      "claims": 4,
+      "supported": 4,
+      "complete": true,
+      "note": "小样本总数和三类数量均由 ch05 行 1351 支持"
+    },
+    {
+      "id": "K15",
+      "trace": "7760480d-5792-44ad-b3d7-5a8330a0a6d6",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "分类、分解、合并"
+    },
+    {
+      "id": "K16",
+      "trace": "2ebeb47f-17f1-4d03-bf1f-2563baa211e7",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "重排故障时沿用融合结果"
+    },
+    {
+      "id": "K17",
+      "trace": "9058a951-fc7b-4750-b7c5-61942953d4cf",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "简化关键词方案"
+    },
+    {
+      "id": "K18",
+      "trace": "87ebdac2-2ba9-468f-8f14-b8ee3ae42e23",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "数量和变体含义"
+    },
+    {
+      "id": "K19",
+      "trace": "7d636a07-9258-485e-a246-d47c1a2e1f90",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "重试先后顺序由表格和重试流程支持"
+    },
+    {
+      "id": "K20",
+      "trace": "82a7c8bf-fb35-4219-8899-f6f49d17e931",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "两种方法各自的评估时机"
+    },
+    {
+      "id": "K23",
+      "trace": "0e6b8fe1-a188-473e-9e24-4041390bfac3",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "大小写和空格"
+    },
+    {
+      "id": "K24",
+      "trace": "f44eaf19-20f9-43bd-86f3-c4dc8187d6ff",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "列举异常和空存储均退回单集合"
+    },
+    {
+      "id": "K25",
+      "trace": "574b44da-4300-484a-af53-539d49657c40",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "content、trim 和 seen 判重逻辑"
+    },
+    {
+      "id": "K26",
+      "trace": "0b0d8e80-6826-48cf-93cd-7105f34077f9",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "职责行数"
+    },
+    {
+      "id": "K27",
+      "trace": "ba4e6d35-86ea-4e15-b2f0-1aafb4dd5ef5",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "图索引、高召回和低延迟"
+    },
+    {
+      "id": "K28",
+      "trace": "5f837625-d21f-4776-b672-774c9050e55d",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "归一化内积等价及速度说明"
+    },
+    {
+      "id": "C01",
+      "trace": "e68a0050-b25d-4000-b8f5-856f1a8871f9",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "第二名和例题分数"
+    },
+    {
+      "id": "C02",
+      "trace": "17b988f8-4754-49c5-8905-42877239325a",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "前缀含下划线"
+    },
+    {
+      "id": "C03",
+      "trace": "425394a3-abe4-4a14-b4ff-c26d3e1baf66",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "配置中的报告目录"
+    },
+    {
+      "id": "C04",
+      "trace": "f162f162-c488-4400-b6dd-d70bdedbf665",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "分母为平均长度"
+    },
+    {
+      "id": "C05",
+      "trace": "99f63ee6-f7d5-45fc-b384-6a7969d6b03f",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "ch10 行 346 的实际配置赋值"
+    },
+    {
+      "id": "C06",
+      "trace": "a86111ed-fac9-4b41-928c-9c5805baaf7f",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "ch11 行 415–418 两个参数"
+    },
+    {
+      "id": "C07",
+      "trace": "b93d2027-bfc2-4094-8255-af6a6f646394",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "无改写结果时尝试读取 HyDE"
+    },
+    {
+      "id": "C08",
+      "trace": "9ab858b3-387b-4213-b5ff-6f400de73a01",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "迭代次数字段与赋值"
+    },
+    {
+      "id": "M01",
+      "trace": "973b704a-14e0-464c-917f-10af125d1df7",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "学习指引的验收条数和实战文件条数"
+    },
+    {
+      "id": "M02",
+      "trace": "d4a86326-f120-49d6-bcd0-0def41ca14a1",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "Milvus 内建 BM25 和关键词简化方案"
+    },
+    {
+      "id": "M03",
+      "trace": "74175f15-e627-4258-a6ef-2c956022f3f8",
+      "claims": 4,
+      "supported": 3,
+      "complete": true,
+      "note": "设计与实际顺序和上限。记录仅持久化前五条定位，无法复核第六、第七条对代码上限的支持，扣一项"
+    },
+    {
+      "id": "M04",
+      "trace": "821b6dc7-1807-4ebf-a5e0-7cb35d0e4326",
+      "claims": 6,
+      "supported": 6,
+      "complete": true,
+      "note": "四阶段设计和 Java 各三项，由实参及摘要逻辑支持"
+    },
+    {
+      "id": "X01",
+      "trace": "f3abb595-4ad6-4d30-9ebd-7169091e9165",
+      "claims": 4,
+      "supported": 4,
+      "complete": true,
+      "note": "含税、月费、证件、实名"
+    },
+    {
+      "id": "X02",
+      "trace": "095702bf-fca2-4319-b045-35408155cb12",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "生效与流量"
+    },
+    {
+      "id": "X03",
+      "trace": "b080abd5-918f-4b39-aaa1-c8239968e7eb",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "余额、重新提交和纸质账单"
+    },
+    {
+      "id": "X04",
+      "trace": "2c14d8da-ecbd-4e80-aef1-fcfaf71cfb7b",
+      "claims": 5,
+      "supported": 5,
+      "complete": true,
+      "note": "生效日、月费、流量、受理方和工单"
+    },
+    {
+      "id": "B01",
+      "trace": "fab871c3-5995-4597-865d-fac00d892ab1",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "金额和含税分别见表行与表前说明"
+    },
+    {
+      "id": "B02",
+      "trace": "255c571f-2dbc-4af5-a7cf-fa6c5a7aebc3",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "客户端金额、渠道限制"
+    },
+    {
+      "id": "B03",
+      "trace": "10672d68-6397-41c7-8d9b-6faedc4f52c7",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "森林流量"
+    },
+    {
+      "id": "B04",
+      "trace": "77952729-be26-41aa-b430-1cf1150c6c9e",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "历史月费"
+    },
+    {
+      "id": "B05",
+      "trace": "2509821e-39e7-4af6-ba41-eb942e4b03cf",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "生效日与新月费"
+    },
+    {
+      "id": "B07",
+      "trace": "d92bb716-72e2-4b38-accf-e608400468bd",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "不足的原因与补救"
+    },
+    {
+      "id": "B08",
+      "trace": "10eade14-2219-4ae9-853b-29254e53681a",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "受理人和原始工单号"
+    }
+  ]
+}

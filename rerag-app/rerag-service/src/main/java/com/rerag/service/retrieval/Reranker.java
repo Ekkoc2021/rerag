@@ -12,5 +12,9 @@ import java.util.List;
  */
 public interface Reranker {
 
+    default List<EvidenceHit> rerank(EvidenceQuery query, List<EvidenceHit> candidates) {
+        return rerank(query.request().question(), candidates, query.request().limit());
+    }
+
     List<EvidenceHit> rerank(String query, List<EvidenceHit> candidates, int limit);
 }

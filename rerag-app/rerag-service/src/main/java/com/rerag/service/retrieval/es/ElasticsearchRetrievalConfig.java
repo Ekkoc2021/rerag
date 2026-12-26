@@ -108,6 +108,11 @@ public class ElasticsearchRetrievalConfig {
         }
 
         @Override
+        public boolean refreshSearch() {
+            return delegate.refreshSearch();
+        }
+
+        @Override
         public void withdraw(String chunkId, long documentVersion) {
             delegate.withdraw(chunkId, documentVersion);
         }

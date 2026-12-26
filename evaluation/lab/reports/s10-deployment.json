@@ -1,0 +1,50 @@
+{
+  "release": "console-v15",
+  "date": "2026-12-26",
+  "jar": "de1da247e8e329884aaade182f163889e4da8ad864a51ab67ec22453d9df05e7",
+  "config": "752296cc876511c42dc6bd07d883b58030c8a683a9eb5edf6a124fe370943d1f",
+  "checks": {
+    "java": {
+      "modules": [
+        1,
+        1183,
+        195
+      ],
+      "skipped": 0,
+      "failed": 0,
+      "errors": 0
+    },
+    "parser": {
+      "passed": 72,
+      "warnings": 1
+    },
+    "evaluationScripts": 13,
+    "primary": "UP",
+    "blue": "UP",
+    "realPriceSmoke": [
+      18080,
+      18082
+    ],
+    "rollbackSnapshotVerified": "before-console-v15",
+    "activeVectorEpoch": 22,
+    "vectorCount": 2005,
+    "realRollbackDrill": false
+  },
+  "restoreDrills": [
+    {
+      "snapshot": "20261226090200_42c8d4",
+      "catalogRows": 21,
+      "esRecords": 2038,
+      "vectors": 2005,
+      "seconds": 7.255
+    },
+    {
+      "snapshot": "20261226092331_3a4f36",
+      "catalogRows": 21,
+      "esRecords": 2038,
+      "vectors": 2005,
+      "seconds": 6.514
+    }
+  ],
+  "scope": "primary PG + ES, isolated temporary database and index, same host"
+}

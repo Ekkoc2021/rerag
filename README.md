@@ -1,12 +1,20 @@
 # ReRAG 源码阅读入口
 
+**打开问答首页**　双击 [start-rerag.cmd](start-rerag.cmd) → 按提示登录小主机 → 打开 [ReRAG 工作台](http://127.0.0.1:18180/)。已有本机工作台时可以直接点链接。常见问题、管理入口和停止方法见[前端使用说明](docs/learn/20-启动和使用问答工作台.md)。
+
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**从零理解 RAG 请先读[教学文档](docs/learn/README.md)**（5 篇，面向不懂 RAG 但熟悉 ES/PostgreSQL 的开发者）。
+**从零理解 RAG 请先读[教学文档](docs/learn/README.md)**。第 8 至 20 篇讲解语料验收、真实模型联调、效果评测、Agent、知识运营、多实例一致性和发布验收。
+
+**小主机试点**　[部署与访问](deploy/lab/README.md) · [第 7–10 阶段验收与待办](evaluation/lab/PLATFORM.md) · [早期复测结果](evaluation/lab/ROUTING.md) · [首次验收与未完成项](evaluation/lab/RESULTS.md) · [学习目录](docs/learn/README.md)。当前版本仅用于受限实验，生产准入仍有缺口。
+
+企业建设从[分阶段计划与功能差距](docs/plans/2026-12-26-rerag-enterprise.md)开始。可先运行[60 题语料检查](evaluation/lab/README.md)，再按[小主机 Docker 手册](deploy/lab/README.md)准备隔离测试环境。
 
 当前代码已实现：完整推理链路（规划 → 检索 → 反思补查 → 生成 → 确定性核验 → 拒答）；内存与 Elasticsearch 两套检索适配器（同一套契约测试，ES 支持精确过滤、BM25 + 向量 kNN 混合检索与可选重排）；MyBatis-Plus PostgreSQL 持久化（文档版本、目录、轨迹）；Markdown/纯文本/PDF 解析与上传管理 API、业务库/Wiki/历史工单连接器；答案缓存、轨迹、指标、评测框架与静态调试页。
 
-验证状态要分清：Java 1119 个测试中 1064 通过、55 个真实 PostgreSQL / Elasticsearch 用例因未配置 `RERAG_PG_URL` / `RERAG_ES_URL` 而跳过；Python 70 个测试通过。**真实 PostgreSQL、Elasticsearch、模型网关与解析服务尚未联调**，部署要求与已知边界见[教学文档第 5 篇](docs/learn/05-企业级取舍与边界.md)和[总体设计](docs/ReRAG-总体设计.md)。Milvus 是未来可选后端，尚未实现。阅读离线测试和源码不需要启动服务或连接中间件。
+2026-12-26 小主机 console-v15 复测，Java 1,379 项通过、0 跳过，解析器 72 项通过。52 道可答题中，前五名命中 46 道，正式问答答出 47 道，46 道严格覆盖全部指定原句，8 道预期拒答均匹配。[上线检查](evaluation/lab/PLATFORM.md)仍为 HOLD。当前供受限试点和学习使用。
+
+通过[SSH 转发](deploy/lab/README.md)访问[问答与审核](http://127.0.0.1:18080/lab.html)和[运行控制台](http://127.0.0.1:18080/console.html)。第 7–10 阶段的多策略入口、后台任务、Milvus、Redis、身份与监控在 lab 配置下启用。
 
 ## 建议阅读顺序
 

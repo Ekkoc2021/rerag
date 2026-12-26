@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from .parser import ANSWER, QUESTION, Block, Heading, Paragraph, Table, TableLabel
+from .parser import ANSWER, QUESTION, Block, Code, Heading, Interview, Paragraph, Table, TableLabel
 
 MAX_CHARS = 500
 # Budget units: one per Unicode code point of final text and heading path, plus
@@ -19,7 +19,7 @@ class ChunkLimitExceeded(ValueError):
 
 
 SHORT_SECTION_CHARS = 80
-Kind = Literal["PARAGRAPH", "TABLE_ROW", "TABLE_HEADER", "QA"]
+Kind = Literal["PARAGRAPH", "TABLE_ROW", "TABLE_HEADER", "QA", "CODE"]
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,22 @@ def prose(block: Paragraph, path: tuple[str, ...], limit: int):
         line += part.count("\n")
 
 
+def code_parts(block: Code, path, limit):
+    offset = 0
+    line = block.line
+    while offset < len(block.text):
+        end = min(offset + limit, len(block.text))
+        if end < len(block.text):
+            boundary = block.text.rfind("\n", offset, end)
+            if boundary >= offset:
+                end = boundary + 1
+        text = block.text[offset:end]
+        if text.strip():
+            yield Piece("CODE", (*path, block.language), text, line, line + text[:-1].count("\n"))
+        line += text.count("\n")
+        offset = end
+
+
 def is_question_heading(heading: Heading) -> bool:
     return heading.question
 
@@ -69,7 +85,7 @@ def question_answer(body, i, heading, path):
     answered = False
     # A heading already ends this section. Inside it a new question, table label,
     # or table also ends the candidate, even if no answer has been seen yet.
-    while j < len(body) and isinstance(body[j], Paragraph) and not isinstance(body[j], TableLabel):
+    while j < len(body) and type(body[j]) is Paragraph:
         part = body[j]
         if QUESTION.match(part.text):
             break
@@ -101,6 +117,9 @@ def section_pieces(heading: Heading | None, body, path, limit, allow_qa):
                 headers = "表头: " + "; ".join(block.headers)
                 yield Piece("TABLE_HEADER", path, f"{prefix}\n{headers}" if prefix else headers,
                             block.line, block.line + block.has_separator)
+            context.clear()
+        elif isinstance(block, Code):
+            yield from code_parts(block, path, limit)
             context.clear()
         elif allow_qa and (qa := question_answer(body, i, heading, path)):
             piece, i = qa
@@ -142,7 +161,7 @@ def heading_qa(blocks, i):
             parts.extend(["\n", block.title])
             end = block.line
             j += 1
-        elif isinstance(block, (Table, TableLabel)):
+        elif isinstance(block, (Table, TableLabel, Code)):
             break
         else:
             if answer_level is None and QUESTION.match(block.text):
@@ -210,7 +229,8 @@ def chunk_blocks(
             and pieces[-1].start > stack[-2].line
             and pieces[-1].kind == "PARAGRAPH"
             and pieces[-1].path == path[:-1]
-            and all(isinstance(b, Paragraph) for b in body)
+            and not any(isinstance(h, Interview) for h in stack)
+            and all(type(b) is Paragraph for b in body)
             and sum(len(b.text) + 2 for b in body) <= short_chars
         ):
             section = list(section)
@@ -220,9 +240,12 @@ def chunk_blocks(
                 pieces[-1].text = combined
                 pieces[-1].end = body[-1].end
                 continue
-        path_cost = sum(map(len, path)) + 128
+        interview = next((h for h in reversed(stack) if isinstance(h, Interview)), None)
         for piece in section:
-            charge(len(piece.text) + path_cost)
+            if interview and piece.kind == "PARAGRAPH":
+                piece.kind = "QA"
+                piece.text = interview.title + "\n" + piece.text
+            charge(len(piece.text) + sum(map(len, piece.path)) + 128)
             pieces.append(piece)
 
     result = []

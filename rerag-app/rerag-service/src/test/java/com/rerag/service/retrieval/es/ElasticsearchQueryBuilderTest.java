@@ -19,6 +19,20 @@ import org.junit.jupiter.api.Test;
 
 class ElasticsearchQueryBuilderTest {
 
+    @Test
+    void documentFilterIsAddedToBothLegsAlongsideAuthorization() {
+        var query = new EvidenceQuery(new EvidenceQuery.Request("topic",Map.of("region","north"),
+                Instant.EPOCH,5),Set.of("course"),"intro");
+        var lexical = ElasticsearchQueryBuilder.bm25SearchRequest(query,20);
+        var dense = ElasticsearchQueryBuilder.knnSearchRequest(query,new float[]{1,2},20,50);
+        assertThat(lexical.at("/query/bool/must/0/multi_match/fields").toString())
+                .contains("sourceAnchor.heading", "text");
+        var filters = lexical.at("/query/bool/filter");
+        assertThat(filters).isEqualTo(dense.at("/knn/filter"));
+        assertThat(filters.toString()).contains("intro:", "prefix", "chunkId", "withdrawn",
+                "course", "dimensions.region", "validFrom", "validUntil");
+    }
+
     private static final Instant AS_OF = Instant.parse("2026-06-01T00:00:00.123456789Z");
 
     @Test

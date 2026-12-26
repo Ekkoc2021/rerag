@@ -1,0 +1,65 @@
+{
+  "course": {
+    "PARAGRAPH": 713,
+    "TABLE_ROW": 418,
+    "CODE": 384,
+    "documents": 14,
+    "chunks": 1992,
+    "fenced_blocks": 229,
+    "tables": 90,
+    "with_front_matter": 0,
+    "QA": 477,
+    "questions": 65
+  },
+  "synthetic": {
+    "PARAGRAPH": 9,
+    "TABLE_ROW": 2,
+    "documents": 7,
+    "chunks": 13,
+    "fenced_blocks": 0,
+    "tables": 1,
+    "with_front_matter": 0,
+    "QA": 2
+  },
+  "cases": 60,
+  "groups": {
+    "K": 28,
+    "C": 8,
+    "M": 4,
+    "X": 4,
+    "B": 8,
+    "N": 8
+  },
+  "refusal_labels": {
+    "NO_EVIDENCE": 7,
+    "CONFLICT": 1
+  },
+  "answerable": 52,
+  "uncovered_cases": 0,
+  "missing_spans": [],
+  "sha256": {
+    "ch00": "d0e07c895c988e2c8728dae6c80c30e169397e54c193cb67d56f17b056ecaf7b",
+    "ch01": "e919c2c7cab8044be8e613af5c98889cc70ed5afd25b45bfd6c20f428f701013",
+    "ch02": "db16703c748bb9f0135b9e428d736b180cf7238629403ab8607901952a8332a3",
+    "ch03": "b873fc50d8c81dc0f18823b2570afc22e936edddd6c0db492aaee966db85617a",
+    "ch04": "a78ef37f0cfc4b19be590af56249c888e2464d596f41f36402cccd24f7de3c6e",
+    "ch05": "c877b6b567a0867626c8002b941d660a6435e93a971012d82f47e1fbf38f55e9",
+    "ch07": "e219be1e8643f2200dade326a7b398a19246826562fb1cce81c521c2c4571fef",
+    "ch08": "aa12f5ee6342a9098a5abdd62d8df66f7c87bd2365373cda5bafbacbb75d87ec",
+    "ch10": "6465c70ca0957abc93d86a87a70b5ba4617af26ee411e447cfd7262e86cce83b",
+    "ch11": "f9d07a212929345db4652f248b9a94464039c3206767a02f2829b47502590e62",
+    "ch13": "eaf6cc3540ab5c8cf6ee863095afcbabcad528736aafa2278b38679ab45d44b4",
+    "ch14": "03c63206a07f76233aa923984af181c476f122df9fb45110b555b0032ad1adbe",
+    "ch16": "b5d66c61841c44b23321d4251eccb43ce7639e17baef3a4aad77a816e615ff50",
+    "ch17": "4d659c5ae84952b6887f2ef6e5590fd449efea14161c67a84145ce52dfa7b22e",
+    "branch": "ed3dc4bd448ebc03818071cef2e0701b869442904f34c42dec90dca8c4526e86",
+    "old-branch": "509a8255dea4cd9ed167c0d0d652aef563e9afd642416e8401a9d6baaafe2eb2",
+    "online": "91eb1f59baa584b9e5f9ab2b46bcd33773a5e6ff140f5cc0c6f5de1fe96fb57d",
+    "activation": "b9a86127a3a50ecf576c46f4318176ccb188a99b1ba48d50b71558d8955c745c",
+    "backoffice": "1c9a88bede3ed6cd2879bc4d5074d06bd494811247eabe543a2064ff45879862",
+    "notice-a": "badd2417fdeae0be3a1f8fc9c94f7baaf1a097d43ca47890dadc8eef8b207afb",
+    "notice-b": "dc5a05ed775c997abf7a2f127e9654e7a4a7a65974186109c69b5cfa775f8d2f",
+    "cases": "40895ac974c918e2032631aa60d987396047678a950c8d054ce9e01a33310944",
+    "metadata": "16059bad01f51b89d2ec315b27a55e80fecf57f34d1cca132fa084aaa4258b32"
+  }
+}

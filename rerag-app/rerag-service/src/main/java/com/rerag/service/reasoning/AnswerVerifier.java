@@ -128,6 +128,8 @@ final class AnswerVerifier {
     private static final List<String> HAN_UNITS = List.of(
             "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
             "秒");
+    private static final List<String> COURSE_UNITS = List.of(
+            "字符", "轮", "种", "道", "类", "行", "维", "段", "字节");
     // Currency words are exact-match units: 30 美元 passes only against evidence 30 美元, while a
     // bare 30 or 30 元 cannot borrow it. Currency symbols remain unsupported.
     private static final Set<String> SUPPORTED_UNITS = Set.of(
@@ -153,7 +155,25 @@ final class AnswerVerifier {
             Pattern.CASE_INSENSITIVE);
     private static final String SENTENCE_PUNCTUATION = "。，、；：！？.,;:!?)]}）】》」』\"'”’…";
 
-    private AnswerVerifier() {
+    // Only use on course source text. A comma and whitespace inside a Java
+    // invocation separates arguments, unlike a comma inside a price.
+    private static final Pattern CALL = Pattern.compile(
+            "[A-Za-z_$][A-Za-z0-9_$]{0,127}\\([^()]{1,512}\\)");
+    private static final Pattern ARGUMENT = Pattern.compile("(?<=\\d),\\s+(?=[+-]?\\d)");
+    private static final Pattern COURSE_QUANTITY = Pattern.compile(
+            "[零〇一二三四五六七八九十百千万亿两壹贰叁肆伍陆柒捌玖拾佰仟萬億廿卅]+\\s*(?:字符|轮|种|道|类|行|维|段|字节)");
+    // Match whole, literal numerical examples before scanning individual numbers. Only
+    // permit them when the same expression occurs in this sentence's cited source.
+    private static final Pattern COURSE_LITERAL = Pattern.compile(
+            "(?<![A-Za-z0-9_$])[A-Za-z_$][A-Za-z0-9_$]{0,63}\\(\\s*"
+            + "[+-]?\\d+(?:\\.\\d+)?(?:,\\s+[+-]?\\d+(?:\\.\\d+)?){1,7}\\s*\\)"
+            + "|(?<![.0-9a-zA-Z+-])\\d{1,6}\\s*(?:[\\p{IsHan}]{1,6}型|重叠)(?![a-zA-Z0-9\\p{IsHan}])"
+            + "|第\\s*[一二三四五六七八九1-9]\\s*次"
+            + "|(?<![.0-9+-])\\d{1,6}-\\d{1,6}\\s*(?:行|轮|条|字符|次)");
+    private final boolean course;
+
+    private AnswerVerifier(boolean course) {
+        this.course = course;
     }
 
     private static Set<String> quantityUnits() {
@@ -251,6 +271,16 @@ final class AnswerVerifier {
 
     static Verification verify(String answer, List<EvidenceHit> declaredCitations,
                                List<EvidenceHit> eligibleEvidence) {
+        return verify(answer, declaredCitations, eligibleEvidence, false);
+    }
+
+    static Verification verify(String answer, List<EvidenceHit> declaredCitations,
+                               List<EvidenceHit> eligibleEvidence, boolean course) {
+        return new AnswerVerifier(course).check(answer, declaredCitations, eligibleEvidence);
+    }
+
+    private Verification check(String answer, List<EvidenceHit> declaredCitations,
+                               List<EvidenceHit> eligibleEvidence) {
         Optional<String> answerProblem = blankAnswerProblem(answer);
         if (answerProblem.isPresent()) {
             return Verification.failed(answerProblem.get());
@@ -303,12 +333,17 @@ final class AnswerVerifier {
                 ? Optional.of("answer declared no citations") : Optional.empty();
     }
 
-    private static Optional<String> contentProblem(String normalizedAnswer) {
+    private Optional<String> contentProblem(String normalizedAnswer) {
         if (containsNonAsciiDecimalDigit(normalizedAnswer)) {
             return Optional.of("answer contains a non-ASCII decimal digit");
         }
         String withoutCitations = CITATION.matcher(normalizedAnswer).replaceAll(" ");
-        if (CHINESE_NUMERAL_QUANTITY.matcher(withoutCitations).find()) {
+        if (course) {
+            // Ordinals are checked against the cited sentence below, never accepted blindly.
+            withoutCitations = COURSE_LITERAL.matcher(withoutCitations).replaceAll(" ");
+        }
+        if (CHINESE_NUMERAL_QUANTITY.matcher(withoutCitations).find()
+                || (course && COURSE_QUANTITY.matcher(withoutCitations).find())) {
             return Optional.of("answer contains a Chinese numeral quantity");
         }
         if (onlyCitations(normalizedAnswer)) {
@@ -333,7 +368,7 @@ final class AnswerVerifier {
         return Optional.empty();
     }
 
-    private static Optional<String> verifySentence(String sentence,
+    private Optional<String> verifySentence(String sentence,
                                                    Map<String, EvidenceHit> byNumber,
                                                    Set<EvidenceHit> cited) {
         if (EMBEDDED_CITATION.matcher(sentence).find()) {
@@ -345,6 +380,22 @@ final class AnswerVerifier {
             return resolution.problem();
         }
         String withoutCitations = CITATION.matcher(sentence).replaceAll(" ");
+        if (course) {
+            Matcher literals = COURSE_LITERAL.matcher(withoutCitations);
+            StringBuilder remaining = new StringBuilder(withoutCitations);
+            while (literals.find()) {
+                String expected = canonicalLiteral(literals.group());
+                boolean found = resolution.evidence().stream()
+                        .map(hit -> Normalizer.normalize(PromptText.evidenceText(hit.text()), Normalizer.Form.NFKC))
+                        .flatMap(body -> COURSE_LITERAL.matcher(body).results())
+                        .anyMatch(item -> expected.equals(canonicalLiteral(item.group())));
+                if (!found) {
+                    return Optional.of("technical literal does not appear in its cited evidence");
+                }
+                mask(remaining, literals.start(), literals.end());
+            }
+            withoutCitations = remaining.toString();
+        }
         Optional<String> malformedGrouping = malformedGroupingProblem(withoutCitations);
         if (malformedGrouping.isPresent()) {
             return malformedGrouping;
@@ -374,6 +425,15 @@ final class AnswerVerifier {
             return identifierProblem;
         }
         return verifyNumbers(numbers, resolution.evidence());
+    }
+
+    private static String canonicalLiteral(String literal) {
+        String compact = literal.replaceAll("\\s+", "");
+        if (compact.startsWith("第") && compact.endsWith("次")) {
+            int digit = "一二三四五六七八九".indexOf(compact.charAt(1));
+            if (digit >= 0) return "第" + (digit + 1) + "次";
+        }
+        return compact;
     }
 
     private static ReferenceResolution resolveReferences(String sentence,
@@ -407,7 +467,7 @@ final class AnswerVerifier {
         return Optional.empty();
     }
 
-    private static Optional<String> verifyNumbers(List<NumberOccurrence> numbers,
+    private Optional<String> verifyNumbers(List<NumberOccurrence> numbers,
                                                   List<EvidenceHit> evidence) {
         if (numbers.isEmpty()) {
             return Optional.empty();
@@ -470,7 +530,7 @@ final class AnswerVerifier {
         }
     }
 
-    private static IdentifierExtraction extractIdentifiers(String text) {
+    private IdentifierExtraction extractIdentifiers(String text) {
         Matcher matcher = IDENTIFIER_TOKEN.matcher(text);
         StringBuilder masked = new StringBuilder(text);
         List<String> identifiers = new ArrayList<>();
@@ -484,11 +544,12 @@ final class AnswerVerifier {
         return new IdentifierExtraction(masked.toString(), List.copyOf(identifiers));
     }
 
-    private static boolean isIdentifier(String token) {
+    private boolean isIdentifier(String token) {
         if (!hasAsciiLetter(token) || !hasAsciiDigit(token)) {
             return false;
         }
-        return !isNumericInterpretation(token);
+        // Treat the algorithm name as an indivisible identifier, never a bare number.
+        return (course && token.equals("BM25")) || !isNumericInterpretation(token);
     }
 
     private static boolean isNumericInterpretation(String token) {
@@ -667,7 +728,7 @@ final class AnswerVerifier {
         return keys;
     }
 
-    private static List<NumberOccurrence> occurrencesIn(String text) {
+    private List<NumberOccurrence> occurrencesIn(String text) {
         String normalized = normalizeForScanning(text);
         Matcher matcher = NUMBER.matcher(normalized);
         List<NumberOccurrence> occurrences = new ArrayList<>();
@@ -848,7 +909,7 @@ final class AnswerVerifier {
         return UnitCandidate.NONE;
     }
 
-    private static UnitCandidate suffixCandidate(String text, int startIndex) {
+    private UnitCandidate suffixCandidate(String text, int startIndex) {
         if (startIndex < text.length() && Character.isDigit(text.charAt(startIndex))) {
             return UnitCandidate.unsupported(
                     "malformed grouping near " + slice(text, startIndex, startIndex + 1));
@@ -858,6 +919,11 @@ final class AnswerVerifier {
             return UnitCandidate.BARE;
         }
         char first = text.charAt(start);
+        // A prose qualification following a course metric is not a quantity suffix.
+        if (course && first == '(' && (text.startsWith("(具体以", start)
+                || text.startsWith("(仅供参考)", start) || text.startsWith("(以实际", start))) {
+            return UnitCandidate.BARE;
+        }
         if (isMalformedGrouping(text, start)) {
             return UnitCandidate.unsupported(
                     "malformed grouping near " + slice(text, start, start + 2));
@@ -894,7 +960,7 @@ final class AnswerVerifier {
                 && Character.isDigit(text.charAt(commaIndex + 1));
     }
 
-    private static UnitCandidate hanUnitCandidate(String text, int start) {
+    private UnitCandidate hanUnitCandidate(String text, int start) {
         int end = leadingHanEnd(text, start);
         String han = slice(text, start, end);
         String currency = longestCurrencyWordPrefix(han);
@@ -921,7 +987,7 @@ final class AnswerVerifier {
                 ? UnitCandidate.supported(unit) : UnitCandidate.unsupported(raw);
     }
 
-    private static String supportedHanUnit(String han) {
+    private String supportedHanUnit(String han) {
         if (han.startsWith("个工作日")) {
             return "工作日";
         }
@@ -930,6 +996,11 @@ final class AnswerVerifier {
         }
         if (han.startsWith("个月")) {
             return "月";
+        }
+        if (course) {
+            for (String unit : COURSE_UNITS) {
+                if (han.startsWith(unit)) return unit;
+            }
         }
         for (String unit : HAN_UNITS) {
             if (han.startsWith(unit)) {
@@ -956,12 +1027,16 @@ final class AnswerVerifier {
         return false;
     }
 
-    private static Set<NumberToken> evidenceTokens(List<EvidenceHit> evidence) {
+    private Set<NumberToken> evidenceTokens(List<EvidenceHit> evidence) {
         Set<NumberToken> allowed = new HashSet<>();
         for (EvidenceHit hit : evidence) {
             // 证据侧使用与生成器相同的截断视图 PromptText.evidenceText，确保模型没看到的内容
             // （被截断的尾部）不能成为数字佐证来源。
             String evidenceText = PromptText.evidenceText(hit.text());
+            if (course) {
+                evidenceText = CALL.matcher(evidenceText).replaceAll(match ->
+                        Matcher.quoteReplacement(ARGUMENT.matcher(match.group()).replaceAll("; ")));
+            }
             if (malformedGroupingProblem(evidenceText).isPresent()) {
                 continue;
             }

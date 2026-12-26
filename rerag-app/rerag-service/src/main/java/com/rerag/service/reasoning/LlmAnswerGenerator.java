@@ -1,6 +1,7 @@
 package com.rerag.service.reasoning;
 
 import com.rerag.service.reasoning.model.AnswerResponse;
+import com.rerag.service.reasoning.model.CourseResponse;
 import com.rerag.service.reasoning.prompt.AnswerPrompts;
 import com.rerag.service.retrieval.EvidenceHit;
 import java.text.Normalizer;
@@ -28,15 +29,16 @@ import org.springframework.ai.converter.BeanOutputConverter;
  * exposes an unverified answer. A transport/gateway failure raises
  * {@link ModelInvocationException} and propagates.
  *
- * <p>The adapter does not check numeric tokens or require the answer body to carry citation
- * markers: those are deterministic rules enforced by {@link AnswerVerifier} after generation, so a
- * failure there is a verification refusal, not a contract violation.
+ * <p>In the course space only, claims are assembled server-side and one failed verification
+ * can trigger a second attempt. The graph independently verifies the final draft in all modes.
  */
 public final class LlmAnswerGenerator implements AnswerGenerator {
 
     private final ChatClient chatClient;
     private final BeanOutputConverter<AnswerResponse> converter =
             new BeanOutputConverter<>(AnswerResponse.class);
+    private final BeanOutputConverter<CourseResponse> courseConverter =
+            new BeanOutputConverter<>(CourseResponse.class);
 
     public LlmAnswerGenerator(ChatClient chatClient) {
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
@@ -44,9 +46,68 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
 
     @Override
     public AnswerDraft generate(String question, List<EvidenceHit> evidence) {
+        return draft(question, evidence, null);
+    }
+
+    @Override
+    public AnswerDraft generate(String question, List<EvidenceHit> evidence, RequestScope scope) {
+        return draft(question, evidence, Objects.requireNonNull(scope, "scope"));
+    }
+
+    private AnswerDraft draft(String question, List<EvidenceHit> evidence, RequestScope scope) {
+        boolean course = scope != null && scope.courseOnly();
         List<EvidenceHit> supplied = List.copyOf(evidence);
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
-        AnswerResponse response = request(AnswerPrompts.user(question, byNumber));
+        String user = AnswerPrompts.user(question, byNumber, course);
+        if (!course) {
+            String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
+            return decode(request(user, system, converter), byNumber);
+        }
+        String system = AnswerPrompts.course();
+        AnswerDraft first = assemble(request(user, system, courseConverter), byNumber);
+        if (first instanceof AnswerDraft.Answered answer
+                && answer.text().codePointCount(0, answer.text().length()) <= MAX_ANSWER_LENGTH) {
+            var verification = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied, true);
+            if (verification.verified()) return first;
+            // Reuse the same evidence. Never send the rejected draft or internal error to the model.
+            String hint = AnswerPrompts.retryHint(verification.violation().orElseThrow());
+            return assemble(request(user, system + hint, courseConverter), byNumber);
+        }
+        return first;
+    }
+
+    private static AnswerDraft assemble(CourseResponse response, Map<String, EvidenceHit> byNumber) {
+        if (Boolean.TRUE.equals(response.refused())) {
+            return new AnswerDraft.Refused(requireText(response.reason(), "reason"));
+        }
+        if (!Boolean.FALSE.equals(response.refused()) || response.claims() == null
+                || response.claims().isEmpty() || response.claims().size() > 32) {
+            throw new LlmResponseException("Invalid course claims");
+        }
+        StringBuilder text = new StringBuilder();
+        Set<EvidenceHit> cited = new LinkedHashSet<>();
+        for (var claim : response.claims()) {
+            if (claim == null) throw new LlmResponseException("Missing claim");
+            String fact = requireText(claim.text(), "text").replaceFirst("[。.!！?？；;]+$", "").strip();
+            String normalized = Normalizer.normalize(fact, Normalizer.Form.NFKC);
+            if (normalized.codePoints().noneMatch(Character::isLetterOrDigit)
+                    || normalized.matches("(?is).*\\[e\\d+\\].*")
+                    || normalized.matches("(?s).*[。;!?\\r\\n].*")) {
+                throw new LlmResponseException("Expected one unmarked statement per claim");
+            }
+            var sources = resolveCitations(claim.evidenceIds(), byNumber);
+            if (sources.isEmpty()) throw new LlmResponseException("Claim without evidence");
+            text.append(fact);
+            for (String id : claim.evidenceIds()) {
+                text.append('[').append(normalizeEvidenceReference(id)).append(']');
+            }
+            cited.addAll(sources);
+            text.append('。');
+        }
+        return new AnswerDraft.Answered(text.toString(), List.copyOf(cited));
+    }
+
+    private AnswerDraft decode(AnswerResponse response, Map<String, EvidenceHit> byNumber) {
         if (Boolean.TRUE.equals(response.refused())) {
             return new AnswerDraft.Refused(requireText(response.reason(), "reason"));
         }
@@ -58,12 +119,12 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
         return new AnswerDraft.Answered(text, cited);
     }
 
-    private AnswerResponse request(String userPrompt) {
+    private <T> T request(String userPrompt, String system, BeanOutputConverter<T> schema) {
         String content;
         try {
             content = chatClient.prompt(new Prompt(List.of(
-                            new SystemMessage(AnswerPrompts.system()),
-                            new UserMessage(userPrompt + "\n\n" + converter.getFormat()))))
+                            new SystemMessage(system),
+                            new UserMessage(userPrompt + "\n\n" + schema.getFormat()))))
                     .call()
                     .content();
         } catch (RuntimeException e) {
@@ -75,7 +136,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             throw new LlmResponseException("Answer generator returned no content");
         }
         try {
-            AnswerResponse response = converter.convert(content);
+            T response = schema.convert(content);
             if (response == null) {
                 throw new LlmResponseException("Answer generator returned unconvertible content");
             }

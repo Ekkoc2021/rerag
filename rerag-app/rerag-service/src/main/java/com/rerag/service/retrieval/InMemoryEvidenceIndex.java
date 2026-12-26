@@ -135,6 +135,7 @@ public final class InMemoryEvidenceIndex implements EvidenceRetriever, ChunkInde
                 .map(Entry::chunk)
                 .filter(Objects::nonNull)
                 .filter(chunk -> query.grantedSpaces().contains(chunk.space()))
+                .filter(chunk -> query.acceptsDocument(chunk.hit().chunkId()))
                 .filter(chunk -> applies(chunk.hit(), request))
                 .limit(request.limit())
                 .map(IndexedChunk::hit)

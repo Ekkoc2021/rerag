@@ -27,12 +27,21 @@ final class ConflictDetector {
             for (int right = left + 1; right < official.size(); right++) {
                 EvidenceHit first = official.get(left);
                 EvidenceHit second = official.get(right);
-                if (isConflictPair(first, second)) {
+                // A handbook or catalog covers many facts. Text inequality alone cannot
+                // prove a conflict there. The assessor's explicit conflicts still apply.
+                if (!multiTopic(first, scope) && !multiTopic(second, scope)
+                        && isConflictPair(first, second)) {
                     return Optional.of(List.of(first, second));
                 }
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean multiTopic(EvidenceHit hit, RequestScope scope) {
+        int colon = hit.chunkId().indexOf(':');
+        return colon > 0 && scope.multiTopicVersions().contains(
+                hit.chunkId().substring(0, colon) + "@" + hit.documentVersion());
     }
 
     /**

@@ -1,0 +1,30 @@
+{
+  "checks": [
+    "missing token",
+    "wrong actor",
+    "read-only identity",
+    "audit role isolation",
+    "diagnostic role isolation",
+    "no direct publication",
+    "pending",
+    "duplicate submit",
+    "independent reviewer",
+    "preview",
+    "approve",
+    "duplicate approval",
+    "published",
+    "space isolation",
+    "withdrawal",
+    "audit recorded",
+    "feedback",
+    "protect feedback",
+    "rank concurrency 1",
+    "rank concurrency 2",
+    "rank concurrency 4"
+  ],
+  "batchMs": {
+    "1": 276,
+    "2": 423,
+    "4": 401
+  }
+}

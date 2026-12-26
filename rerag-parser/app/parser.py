@@ -39,6 +39,16 @@ class TableLabel(Paragraph):
 
 
 @dataclass(frozen=True)
+class Code(Paragraph):
+    language: str
+
+
+@dataclass(frozen=True)
+class Interview(Heading):
+    """Keep the original question as a parent for all following answer fragments."""
+
+
+@dataclass(frozen=True)
 class Table:
     line: int
     headers: tuple[str, ...]
@@ -66,7 +76,7 @@ def table_label(line: str) -> bool:
 def mark_table_labels(blocks: list[Block]) -> None:
     """Only a run of caption/condition lines directly preceding a real table is metadata."""
     labels = []
-    while blocks and isinstance(blocks[-1], Paragraph):
+    while blocks and type(blocks[-1]) is Paragraph:
         paragraph = blocks[-1]
         lines = paragraph.text.split("\n")
         cut = len(lines)
@@ -109,7 +119,7 @@ def table_at(lines: list[str], i: int) -> Table | None:
     return Table(i + 1, headers, rows)
 
 
-def parse(filename: str, content: str) -> list[Block]:
+def parse(filename: str, content: str, *, course: bool = False) -> list[Block]:
     ext = PurePath(filename).suffix.lower()
     if ext not in MARKDOWN_EXTENSIONS | {".txt"}:
         raise ValueError("Supported extensions: .md, .markdown, .txt")
@@ -117,6 +127,12 @@ def parse(filename: str, content: str) -> list[Block]:
     lines = content.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     blocks: list[Block] = []
     start = i = 0
+    if course and markdown and lines[0].lstrip("\ufeff") == "---":
+        for n in range(1, min(len(lines), 32)):
+            if lines[n] == "---":
+                if any(s.startswith(("saved:", "source:")) for s in lines[1:n]):
+                    start = i = n + 1
+                break
 
     def flush():
         if i > start:
@@ -128,14 +144,23 @@ def parse(filename: str, content: str) -> list[Block]:
             flush()
             marker = fence[1]
             i += 1
+            first = i
+            end = len(lines)
             while i < len(lines):
                 closer = lines[i].strip()
                 i += 1
                 if closer.startswith(marker) and not closer.strip(marker[0]):
+                    end = i - 1
                     break
+            if course:
+                text = "\n".join(lines[first:end])
+                if text.strip():
+                    blocks.append(Code(first + 1, text, line[fence.end():].strip()[:48] or "text"))
         elif markdown and (heading := HEADING.match(line)):
             flush()
-            blocks.append(Heading(i + 1, len(heading[1]), re.sub(r"\s+#+$", "", heading[2])))
+            title = re.sub(r"\s+#+$", "", heading[2])
+            interview = course and re.match(r"^(?:A\d+-\d+|[BC]\d+)[：:.、]", title)
+            blocks.append((Interview if interview else Heading)(i + 1, len(heading[1]), title))
             i += 1
         elif markdown and (table := table_at(lines, i)):
             flush()

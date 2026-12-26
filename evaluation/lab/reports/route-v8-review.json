@@ -1,0 +1,13 @@
+{
+  "n": 13,
+  "errors": 0,
+  "p50ms": 5702,
+  "p95ms": 17297,
+  "answerable": 13,
+  "answered": 4,
+  "fullCitations": 3,
+  "negatives": 0,
+  "refusalMatches": 0,
+  "cached": 0,
+  "degraded": 0
+}

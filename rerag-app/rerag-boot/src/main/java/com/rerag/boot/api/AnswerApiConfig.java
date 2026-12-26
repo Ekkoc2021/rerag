@@ -59,9 +59,11 @@ public class AnswerApiConfig {
     @Bean
     @ConditionalOnMissingBean
     public AnswerRequestMapper answerRequestMapper(
-            Clock clock, ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry) {
+            Clock clock, ObjectProvider<KnowledgeSpaceSchemaRegistry> schemaRegistry,
+            @org.springframework.beans.factory.annotation.Value("${rerag.multi-topic-versions:}")
+            java.util.Set<String> versions) {
         return new AnswerRequestMapper(clock, schemaRegistry.getIfAvailable(
-                KnowledgeSpaceSchemaRegistry::openDefault));
+                KnowledgeSpaceSchemaRegistry::openDefault), versions);
     }
 
     @Bean

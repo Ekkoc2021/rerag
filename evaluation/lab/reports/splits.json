@@ -1,0 +1,3325 @@
+[
+ {
+  "strategy": "fixed",
+  "chunks": 542,
+  "seconds": 0.32,
+  "hit5": 0.5385,
+  "mrr5": 0.4147,
+  "cases": [
+   {
+    "id": "K01",
+    "docs": [
+     "ch00",
+     "ch17",
+     "ch00",
+     "ch01",
+     "ch00"
+    ],
+    "match": {
+     "ch00": 3
+    }
+   },
+   {
+    "id": "K02",
+    "docs": [
+     "ch02",
+     "ch17",
+     "ch05",
+     "ch17",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K03",
+    "docs": [
+     "ch00",
+     "ch11",
+     "ch10",
+     "ch16",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K04",
+    "docs": [
+     "ch17",
+     "ch00",
+     "ch16",
+     "ch01",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K05",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch03",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K06",
+    "docs": [
+     "ch02",
+     "ch02",
+     "ch17",
+     "ch02",
+     "ch07"
+    ],
+    "match": {
+     "ch02": 1
+    }
+   },
+   {
+    "id": "K07",
+    "docs": [
+     "ch17",
+     "ch07",
+     "ch17",
+     "ch17",
+     "ch02"
+    ],
+    "match": {
+     "ch02": 5
+    }
+   },
+   {
+    "id": "K08",
+    "docs": [
+     "ch17",
+     "ch02",
+     "ch17",
+     "ch16",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K09",
+    "docs": [
+     "ch08",
+     "ch08",
+     "ch17",
+     "ch08",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K10",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch03",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K11",
+    "docs": [
+     "ch04",
+     "ch00",
+     "ch17",
+     "ch08",
+     "ch17"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K12",
+    "docs": [
+     "ch05",
+     "ch13",
+     "ch04",
+     "ch17",
+     "ch13"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K13",
+    "docs": [
+     "ch05",
+     "ch05",
+     "ch01",
+     "ch14",
+     "ch05"
+    ],
+    "match": {
+     "ch05": 1
+    }
+   },
+   {
+    "id": "K14",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K15",
+    "docs": [
+     "ch17",
+     "ch03",
+     "ch07",
+     "ch08",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K16",
+    "docs": [
+     "ch00",
+     "ch17",
+     "ch17",
+     "ch16",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K17",
+    "docs": [
+     "ch08",
+     "ch00",
+     "ch17",
+     "ch07",
+     "ch01"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K18",
+    "docs": [
+     "ch08",
+     "ch08",
+     "ch07",
+     "ch08",
+     "ch17"
+    ],
+    "match": {
+     "ch08": 2
+    }
+   },
+   {
+    "id": "K19",
+    "docs": [
+     "ch17",
+     "ch16",
+     "ch11",
+     "ch17",
+     "ch11"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K20",
+    "docs": [
+     "ch11",
+     "ch16",
+     "ch17",
+     "ch01",
+     "ch11"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K21",
+    "docs": [
+     "ch04",
+     "ch11",
+     "ch04",
+     "ch08",
+     "ch07"
+    ],
+    "match": {
+     "ch11": 2
+    }
+   },
+   {
+    "id": "K22",
+    "docs": [
+     "ch11",
+     "ch10",
+     "ch17",
+     "ch11",
+     "ch11"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K23",
+    "docs": [
+     "ch13",
+     "ch03",
+     "ch02",
+     "ch17",
+     "ch04"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K24",
+    "docs": [
+     "ch11",
+     "ch02",
+     "ch17",
+     "ch08",
+     "ch14"
+    ],
+    "match": {
+     "ch14": 5
+    }
+   },
+   {
+    "id": "K25",
+    "docs": [
+     "ch05",
+     "ch02",
+     "ch17",
+     "ch13",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K26",
+    "docs": [
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16"
+    ],
+    "match": {
+     "ch16": 1
+    }
+   },
+   {
+    "id": "K27",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch08",
+     "ch10",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K28",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch04",
+     "ch02"
+    ],
+    "match": {
+     "ch17": 2
+    }
+   },
+   {
+    "id": "C01",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C02",
+    "docs": [
+     "ch14",
+     "ch05",
+     "ch14",
+     "ch14",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C03",
+    "docs": [
+     "ch00",
+     "ch07",
+     "ch04",
+     "ch17",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C04",
+    "docs": [
+     "ch17",
+     "ch02",
+     "ch02",
+     "ch07",
+     "ch13"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C05",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch07",
+     "ch08",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C06",
+    "docs": [
+     "ch16",
+     "ch14",
+     "ch13",
+     "ch17",
+     "ch03"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C07",
+    "docs": [
+     "ch14",
+     "ch02",
+     "ch05",
+     "ch08",
+     "ch01"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C08",
+    "docs": [
+     "ch17",
+     "ch14",
+     "ch02",
+     "ch14",
+     "ch17"
+    ],
+    "match": {
+     "ch14": 4
+    }
+   },
+   {
+    "id": "M01",
+    "docs": [
+     "ch17",
+     "ch08",
+     "ch05",
+     "ch00",
+     "ch17"
+    ],
+    "match": {
+     "ch00": 4
+    }
+   },
+   {
+    "id": "M02",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch08",
+     "ch00",
+     "ch00"
+    ],
+    "match": {
+     "ch08": 3
+    }
+   },
+   {
+    "id": "M03",
+    "docs": [
+     "ch10",
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch11"
+    ],
+    "match": {
+     "ch10": 1
+    }
+   },
+   {
+    "id": "M04",
+    "docs": [
+     "ch17",
+     "ch14",
+     "ch13",
+     "ch00",
+     "ch02"
+    ],
+    "match": {
+     "ch14": 2
+    }
+   },
+   {
+    "id": "X01",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "activation": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "X02",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X03",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X04",
+    "docs": [
+     "backoffice",
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "backoffice": 1,
+     "branch": 3
+    }
+   },
+   {
+    "id": "B01",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B02",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B03",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B04",
+    "docs": [
+     "old-branch"
+    ],
+    "match": {
+     "old-branch": 1
+    }
+   },
+   {
+    "id": "B05",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B06",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B07",
+    "docs": [
+     "activation"
+    ],
+    "match": {
+     "activation": 1
+    }
+   },
+   {
+    "id": "B08",
+    "docs": [
+     "backoffice"
+    ],
+    "match": {
+     "backoffice": 1
+    }
+   },
+   {
+    "id": "N01",
+    "docs": [
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N02",
+    "docs": [
+     "notice-a",
+     "notice-b"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N03",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N04",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N05",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N06",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N07",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N08",
+    "docs": [
+     "online"
+    ],
+    "match": {}
+   }
+  ]
+ },
+ {
+  "strategy": "recursive",
+  "chunks": 645,
+  "seconds": 0.29,
+  "hit5": 0.5385,
+  "mrr5": 0.4734,
+  "cases": [
+   {
+    "id": "K01",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch17",
+     "ch01",
+     "ch00"
+    ],
+    "match": {
+     "ch00": 1
+    }
+   },
+   {
+    "id": "K02",
+    "docs": [
+     "ch17",
+     "ch02",
+     "ch17",
+     "ch05",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K03",
+    "docs": [
+     "ch11",
+     "ch16",
+     "ch00",
+     "ch00",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K04",
+    "docs": [
+     "ch00",
+     "ch17",
+     "ch00",
+     "ch02",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K05",
+    "docs": [
+     "ch17",
+     "ch03",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K06",
+    "docs": [
+     "ch02",
+     "ch02",
+     "ch17",
+     "ch02",
+     "ch17"
+    ],
+    "match": {
+     "ch02": 4
+    }
+   },
+   {
+    "id": "K07",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch17",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K08",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch03",
+     "ch02",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K09",
+    "docs": [
+     "ch08",
+     "ch08",
+     "ch17",
+     "ch08",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K10",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch03",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K11",
+    "docs": [
+     "ch04",
+     "ch10",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K12",
+    "docs": [
+     "ch04",
+     "ch13",
+     "ch04",
+     "ch04",
+     "ch05"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K13",
+    "docs": [
+     "ch05",
+     "ch05",
+     "ch14",
+     "ch01",
+     "ch08"
+    ],
+    "match": {
+     "ch05": 1
+    }
+   },
+   {
+    "id": "K14",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K15",
+    "docs": [
+     "ch07",
+     "ch08",
+     "ch17",
+     "ch08",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K16",
+    "docs": [
+     "ch17",
+     "ch03",
+     "ch00",
+     "ch17",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K17",
+    "docs": [
+     "ch17",
+     "ch00",
+     "ch08",
+     "ch17",
+     "ch01"
+    ],
+    "match": {
+     "ch08": 3
+    }
+   },
+   {
+    "id": "K18",
+    "docs": [
+     "ch08",
+     "ch08",
+     "ch08",
+     "ch17",
+     "ch07"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K19",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch16",
+     "ch07",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K20",
+    "docs": [
+     "ch17",
+     "ch16",
+     "ch11",
+     "ch01",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K21",
+    "docs": [
+     "ch04",
+     "ch17",
+     "ch11",
+     "ch17",
+     "ch02"
+    ],
+    "match": {
+     "ch11": 3
+    }
+   },
+   {
+    "id": "K22",
+    "docs": [
+     "ch11",
+     "ch17",
+     "ch11",
+     "ch11",
+     "ch10"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K23",
+    "docs": [
+     "ch03",
+     "ch08",
+     "ch08",
+     "ch03",
+     "ch13"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K24",
+    "docs": [
+     "ch13",
+     "ch14",
+     "ch05",
+     "ch03",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K25",
+    "docs": [
+     "ch05",
+     "ch17",
+     "ch02",
+     "ch13",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K26",
+    "docs": [
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16"
+    ],
+    "match": {
+     "ch16": 1
+    }
+   },
+   {
+    "id": "K27",
+    "docs": [
+     "ch10",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch17": 2
+    }
+   },
+   {
+    "id": "K28",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch04",
+     "ch05"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "C01",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C02",
+    "docs": [
+     "ch05",
+     "ch14",
+     "ch14",
+     "ch08",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C03",
+    "docs": [
+     "ch00",
+     "ch04",
+     "ch07",
+     "ch00",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C04",
+    "docs": [
+     "ch17",
+     "ch07",
+     "ch02",
+     "ch13",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C05",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch08",
+     "ch17",
+     "ch10"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C06",
+    "docs": [
+     "ch14",
+     "ch16",
+     "ch13",
+     "ch08",
+     "ch13"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C07",
+    "docs": [
+     "ch14",
+     "ch03",
+     "ch01",
+     "ch08",
+     "ch08"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "C08",
+    "docs": [
+     "ch14",
+     "ch17",
+     "ch05",
+     "ch16",
+     "ch08"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "M01",
+    "docs": [
+     "ch17",
+     "ch08",
+     "ch17",
+     "ch08",
+     "ch05"
+    ],
+    "match": {}
+   },
+   {
+    "id": "M02",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch08"
+    ],
+    "match": {
+     "ch08": 5
+    }
+   },
+   {
+    "id": "M03",
+    "docs": [
+     "ch10",
+     "ch00",
+     "ch16",
+     "ch00",
+     "ch10"
+    ],
+    "match": {
+     "ch10": 1
+    }
+   },
+   {
+    "id": "M04",
+    "docs": [
+     "ch14",
+     "ch17",
+     "ch13",
+     "ch00",
+     "ch00"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "X01",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "activation": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "X02",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X03",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X04",
+    "docs": [
+     "backoffice",
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "backoffice": 1,
+     "branch": 3
+    }
+   },
+   {
+    "id": "B01",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B02",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B03",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B04",
+    "docs": [
+     "old-branch"
+    ],
+    "match": {
+     "old-branch": 1
+    }
+   },
+   {
+    "id": "B05",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B06",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B07",
+    "docs": [
+     "activation"
+    ],
+    "match": {
+     "activation": 1
+    }
+   },
+   {
+    "id": "B08",
+    "docs": [
+     "backoffice"
+    ],
+    "match": {
+     "backoffice": 1
+    }
+   },
+   {
+    "id": "N01",
+    "docs": [
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N02",
+    "docs": [
+     "notice-a",
+     "notice-b"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N03",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N04",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N05",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N06",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N07",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N08",
+    "docs": [
+     "online"
+    ],
+    "match": {}
+   }
+  ]
+ },
+ {
+  "strategy": "parent",
+  "chunks": 1399,
+  "seconds": 0.45,
+  "hit5": 0.5962,
+  "mrr5": 0.5022,
+  "cases": [
+   {
+    "id": "K01",
+    "docs": [
+     "ch17",
+     "ch00",
+     "ch07",
+     "ch07",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K02",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch05",
+     "ch17",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K03",
+    "docs": [
+     "ch11",
+     "ch17",
+     "ch00",
+     "ch10",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K04",
+    "docs": [
+     "ch00",
+     "ch17",
+     "ch02",
+     "ch00",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K05",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch00",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K06",
+    "docs": [
+     "ch02",
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch07"
+    ],
+    "match": {
+     "ch02": 1
+    }
+   },
+   {
+    "id": "K07",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch02"
+    ],
+    "match": {
+     "ch02": 4
+    }
+   },
+   {
+    "id": "K08",
+    "docs": [
+     "ch17",
+     "ch02",
+     "ch17",
+     "ch17",
+     "ch03"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K09",
+    "docs": [
+     "ch08",
+     "ch08",
+     "ch08",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K10",
+    "docs": [
+     "ch17",
+     "ch03",
+     "ch17",
+     "ch17",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K11",
+    "docs": [
+     "ch04",
+     "ch17",
+     "ch17",
+     "ch00",
+     "ch10"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K12",
+    "docs": [
+     "ch04",
+     "ch13",
+     "ch05",
+     "ch17",
+     "ch04"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K13",
+    "docs": [
+     "ch14",
+     "ch05",
+     "ch05",
+     "ch04",
+     "ch05"
+    ],
+    "match": {
+     "ch05": 2
+    }
+   },
+   {
+    "id": "K14",
+    "docs": [
+     "ch00",
+     "ch17",
+     "ch00",
+     "ch00",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K15",
+    "docs": [
+     "ch07",
+     "ch00",
+     "ch08",
+     "ch08",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K16",
+    "docs": [
+     "ch07",
+     "ch00",
+     "ch16",
+     "ch16",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K17",
+    "docs": [
+     "ch08",
+     "ch02",
+     "ch00",
+     "ch03",
+     "ch01"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K18",
+    "docs": [
+     "ch08",
+     "ch07",
+     "ch08",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K19",
+    "docs": [
+     "ch11",
+     "ch11",
+     "ch17",
+     "ch17",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K20",
+    "docs": [
+     "ch10",
+     "ch01",
+     "ch16",
+     "ch11",
+     "ch01"
+    ],
+    "match": {
+     "ch10": 1
+    }
+   },
+   {
+    "id": "K21",
+    "docs": [
+     "ch04",
+     "ch11",
+     "ch11",
+     "ch04",
+     "ch17"
+    ],
+    "match": {
+     "ch11": 2
+    }
+   },
+   {
+    "id": "K22",
+    "docs": [
+     "ch11",
+     "ch11",
+     "ch17",
+     "ch10",
+     "ch17"
+    ],
+    "match": {
+     "ch11": 2
+    }
+   },
+   {
+    "id": "K23",
+    "docs": [
+     "ch17",
+     "ch08",
+     "ch10",
+     "ch14",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K24",
+    "docs": [
+     "ch13",
+     "ch14",
+     "ch14",
+     "ch11",
+     "ch11"
+    ],
+    "match": {
+     "ch14": 3
+    }
+   },
+   {
+    "id": "K25",
+    "docs": [
+     "ch05",
+     "ch05",
+     "ch17",
+     "ch13",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K26",
+    "docs": [
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16"
+    ],
+    "match": {
+     "ch16": 1
+    }
+   },
+   {
+    "id": "K27",
+    "docs": [
+     "ch17",
+     "ch10",
+     "ch17",
+     "ch13",
+     "ch10"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K28",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch02"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "C01",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C02",
+    "docs": [
+     "ch05",
+     "ch17",
+     "ch14",
+     "ch14",
+     "ch14"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C03",
+    "docs": [
+     "ch07",
+     "ch07",
+     "ch04",
+     "ch01",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C04",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch07",
+     "ch02"
+    ],
+    "match": {
+     "ch07": 3
+    }
+   },
+   {
+    "id": "C05",
+    "docs": [
+     "ch07",
+     "ch03",
+     "ch17",
+     "ch17",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C06",
+    "docs": [
+     "ch14",
+     "ch14",
+     "ch13",
+     "ch16",
+     "ch03"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C07",
+    "docs": [
+     "ch14",
+     "ch08",
+     "ch11",
+     "ch17",
+     "ch01"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "C08",
+    "docs": [
+     "ch14",
+     "ch17",
+     "ch02",
+     "ch08",
+     "ch05"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "M01",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "M02",
+    "docs": [
+     "ch00",
+     "ch00",
+     "ch00",
+     "ch08",
+     "ch08"
+    ],
+    "match": {
+     "ch08": 5
+    }
+   },
+   {
+    "id": "M03",
+    "docs": [
+     "ch00",
+     "ch10",
+     "ch00",
+     "ch02",
+     "ch11"
+    ],
+    "match": {
+     "ch10": 2
+    }
+   },
+   {
+    "id": "M04",
+    "docs": [
+     "ch14",
+     "ch13",
+     "ch00",
+     "ch00",
+     "ch02"
+    ],
+    "match": {
+     "ch14": 1
+    }
+   },
+   {
+    "id": "X01",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "activation": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "X02",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X03",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X04",
+    "docs": [
+     "backoffice",
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "backoffice": 1,
+     "branch": 3
+    }
+   },
+   {
+    "id": "B01",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B02",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B03",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B04",
+    "docs": [
+     "old-branch"
+    ],
+    "match": {
+     "old-branch": 1
+    }
+   },
+   {
+    "id": "B05",
+    "docs": [
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B06",
+    "docs": [
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B07",
+    "docs": [
+     "activation"
+    ],
+    "match": {
+     "activation": 1
+    }
+   },
+   {
+    "id": "B08",
+    "docs": [
+     "backoffice"
+    ],
+    "match": {
+     "backoffice": 1
+    }
+   },
+   {
+    "id": "N01",
+    "docs": [
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N02",
+    "docs": [
+     "notice-a",
+     "notice-b"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N03",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N04",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N05",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N06",
+    "docs": [
+     "branch",
+     "activation"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N07",
+    "docs": [
+     "activation",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N08",
+    "docs": [
+     "online"
+    ],
+    "match": {}
+   }
+  ]
+ },
+ {
+  "strategy": "semantic",
+  "chunks": 1325,
+  "seconds": 0.51,
+  "hit5": 0.6346,
+  "mrr5": 0.5407,
+  "cases": [
+   {
+    "id": "K01",
+    "docs": [
+     "ch00",
+     "ch07",
+     "ch01",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K02",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch05",
+     "ch17",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K03",
+    "docs": [
+     "ch01",
+     "ch01",
+     "ch01",
+     "ch11",
+     "ch01"
+    ],
+    "match": {
+     "ch01": 1
+    }
+   },
+   {
+    "id": "K04",
+    "docs": [
+     "ch01",
+     "ch01",
+     "ch01",
+     "ch16",
+     "ch01"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K05",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K06",
+    "docs": [
+     "ch02",
+     "ch02",
+     "ch07",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K07",
+    "docs": [
+     "ch02",
+     "ch07",
+     "ch07",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch02": 1
+    }
+   },
+   {
+    "id": "K08",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch16",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K09",
+    "docs": [
+     "ch08",
+     "ch03",
+     "ch08",
+     "ch17",
+     "ch08"
+    ],
+    "match": {
+     "ch03": 2
+    }
+   },
+   {
+    "id": "K10",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch04"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K11",
+    "docs": [
+     "ch04",
+     "ch17",
+     "ch17",
+     "ch10",
+     "ch17"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K12",
+    "docs": [
+     "ch04",
+     "ch13",
+     "ch05",
+     "ch13",
+     "ch17"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K13",
+    "docs": [
+     "ch05",
+     "ch02",
+     "ch05",
+     "ch05",
+     "ch14"
+    ],
+    "match": {
+     "ch05": 1
+    }
+   },
+   {
+    "id": "K14",
+    "docs": [
+     "ch05",
+     "ch00",
+     "ch00",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K15",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch17",
+     "ch00",
+     "ch17"
+    ],
+    "match": {
+     "ch07": 1
+    }
+   },
+   {
+    "id": "K16",
+    "docs": [
+     "ch03",
+     "ch17",
+     "ch08",
+     "ch00",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K17",
+    "docs": [
+     "ch08",
+     "ch17",
+     "ch03",
+     "ch07",
+     "ch07"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K18",
+    "docs": [
+     "ch08",
+     "ch07",
+     "ch07",
+     "ch08",
+     "ch01"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K19",
+    "docs": [
+     "ch10",
+     "ch10",
+     "ch17",
+     "ch10",
+     "ch17"
+    ],
+    "match": {
+     "ch10": 2
+    }
+   },
+   {
+    "id": "K20",
+    "docs": [
+     "ch10",
+     "ch17",
+     "ch10",
+     "ch01",
+     "ch17"
+    ],
+    "match": {
+     "ch10": 1
+    }
+   },
+   {
+    "id": "K21",
+    "docs": [
+     "ch11",
+     "ch04",
+     "ch17",
+     "ch04",
+     "ch02"
+    ],
+    "match": {
+     "ch11": 1
+    }
+   },
+   {
+    "id": "K22",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch11",
+     "ch11"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K23",
+    "docs": [
+     "ch08",
+     "ch03",
+     "ch11",
+     "ch04",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K24",
+    "docs": [
+     "ch13",
+     "ch17",
+     "ch14",
+     "ch14",
+     "ch03"
+    ],
+    "match": {
+     "ch14": 4
+    }
+   },
+   {
+    "id": "K25",
+    "docs": [
+     "ch05",
+     "ch13",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K26",
+    "docs": [
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16"
+    ],
+    "match": {
+     "ch16": 1
+    }
+   },
+   {
+    "id": "K27",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "K28",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch17",
+     "ch05"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "C01",
+    "docs": [
+     "ch17",
+     "ch04",
+     "ch07",
+     "ch17",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C02",
+    "docs": [
+     "ch05",
+     "ch17",
+     "ch14",
+     "ch08",
+     "ch14"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C03",
+    "docs": [
+     "ch01",
+     "ch00",
+     "ch17",
+     "ch04",
+     "ch04"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C04",
+    "docs": [
+     "ch17",
+     "ch07",
+     "ch17",
+     "ch13",
+     "ch07"
+    ],
+    "match": {
+     "ch07": 5
+    }
+   },
+   {
+    "id": "C05",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch17",
+     "ch02",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C06",
+    "docs": [
+     "ch03",
+     "ch03",
+     "ch16",
+     "ch14",
+     "ch13"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C07",
+    "docs": [
+     "ch01",
+     "ch17",
+     "ch02",
+     "ch11",
+     "ch03"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C08",
+    "docs": [
+     "ch17",
+     "ch05",
+     "ch02",
+     "ch17",
+     "ch05"
+    ],
+    "match": {}
+   },
+   {
+    "id": "M01",
+    "docs": [
+     "ch04",
+     "ch17",
+     "ch05",
+     "ch05",
+     "ch11"
+    ],
+    "match": {
+     "ch05": 3
+    }
+   },
+   {
+    "id": "M02",
+    "docs": [
+     "ch08",
+     "ch00",
+     "ch03",
+     "ch07",
+     "ch03"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "M03",
+    "docs": [
+     "ch10",
+     "ch10",
+     "ch04",
+     "ch11",
+     "ch14"
+    ],
+    "match": {
+     "ch10": 2
+    }
+   },
+   {
+    "id": "M04",
+    "docs": [
+     "ch02",
+     "ch02",
+     "ch14",
+     "ch13",
+     "ch01"
+    ],
+    "match": {
+     "ch14": 3
+    }
+   },
+   {
+    "id": "X01",
+    "docs": [
+     "activation",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "activation": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "X02",
+    "docs": [
+     "branch",
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 2
+    }
+   },
+   {
+    "id": "X03",
+    "docs": [
+     "branch",
+     "activation",
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 4
+    }
+   },
+   {
+    "id": "X04",
+    "docs": [
+     "backoffice",
+     "activation",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "backoffice": 1,
+     "branch": 3
+    }
+   },
+   {
+    "id": "B01",
+    "docs": [
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B02",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B03",
+    "docs": [
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B04",
+    "docs": [
+     "old-branch"
+    ],
+    "match": {
+     "old-branch": 1
+    }
+   },
+   {
+    "id": "B05",
+    "docs": [
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B06",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {
+     "online": 2
+    }
+   },
+   {
+    "id": "B07",
+    "docs": [
+     "activation",
+     "activation"
+    ],
+    "match": {
+     "activation": 1
+    }
+   },
+   {
+    "id": "B08",
+    "docs": [
+     "backoffice"
+    ],
+    "match": {
+     "backoffice": 1
+    }
+   },
+   {
+    "id": "N01",
+    "docs": [
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N02",
+    "docs": [
+     "notice-a",
+     "notice-b"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N03",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N04",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N05",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N06",
+    "docs": [
+     "branch",
+     "activation",
+     "branch",
+     "activation"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N07",
+    "docs": [
+     "activation",
+     "branch",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N08",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {}
+   }
+  ]
+ },
+ {
+  "strategy": "structured",
+  "chunks": 2005,
+  "seconds": 0.38,
+  "hit5": 0.5962,
+  "mrr5": 0.5103,
+  "cases": [
+   {
+    "id": "K01",
+    "docs": [
+     "ch00",
+     "ch07",
+     "ch00",
+     "ch17",
+     "ch01"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K02",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch05",
+     "ch08",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K03",
+    "docs": [
+     "ch01",
+     "ch01",
+     "ch10",
+     "ch11",
+     "ch10"
+    ],
+    "match": {
+     "ch01": 1
+    }
+   },
+   {
+    "id": "K04",
+    "docs": [
+     "ch01",
+     "ch01",
+     "ch01",
+     "ch01",
+     "ch01"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K05",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K06",
+    "docs": [
+     "ch02",
+     "ch02",
+     "ch17",
+     "ch07",
+     "ch02"
+    ],
+    "match": {
+     "ch02": 5
+    }
+   },
+   {
+    "id": "K07",
+    "docs": [
+     "ch07",
+     "ch02",
+     "ch17",
+     "ch17",
+     "ch07"
+    ],
+    "match": {
+     "ch02": 2
+    }
+   },
+   {
+    "id": "K08",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K09",
+    "docs": [
+     "ch08",
+     "ch03",
+     "ch08",
+     "ch08",
+     "ch17"
+    ],
+    "match": {
+     "ch03": 2
+    }
+   },
+   {
+    "id": "K10",
+    "docs": [
+     "ch03",
+     "ch17",
+     "ch04",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K11",
+    "docs": [
+     "ch04",
+     "ch17",
+     "ch10",
+     "ch03",
+     "ch04"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K12",
+    "docs": [
+     "ch04",
+     "ch04",
+     "ch04",
+     "ch04",
+     "ch04"
+    ],
+    "match": {
+     "ch04": 1
+    }
+   },
+   {
+    "id": "K13",
+    "docs": [
+     "ch05",
+     "ch05",
+     "ch05",
+     "ch05",
+     "ch14"
+    ],
+    "match": {
+     "ch05": 1
+    }
+   },
+   {
+    "id": "K14",
+    "docs": [
+     "ch00",
+     "ch16",
+     "ch00",
+     "ch05",
+     "ch02"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K15",
+    "docs": [
+     "ch08",
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K16",
+    "docs": [
+     "ch08",
+     "ch17",
+     "ch07",
+     "ch03",
+     "ch16"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K17",
+    "docs": [
+     "ch08",
+     "ch07",
+     "ch17",
+     "ch07",
+     "ch07"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K18",
+    "docs": [
+     "ch08",
+     "ch07",
+     "ch07",
+     "ch17",
+     "ch08"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "K19",
+    "docs": [
+     "ch10",
+     "ch10",
+     "ch17",
+     "ch10",
+     "ch10"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K20",
+    "docs": [
+     "ch10",
+     "ch17",
+     "ch10",
+     "ch10",
+     "ch10"
+    ],
+    "match": {
+     "ch10": 1
+    }
+   },
+   {
+    "id": "K21",
+    "docs": [
+     "ch11",
+     "ch04",
+     "ch17",
+     "ch04",
+     "ch08"
+    ],
+    "match": {
+     "ch11": 1
+    }
+   },
+   {
+    "id": "K22",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K23",
+    "docs": [
+     "ch04",
+     "ch10",
+     "ch03",
+     "ch08",
+     "ch08"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K24",
+    "docs": [
+     "ch13",
+     "ch14",
+     "ch14",
+     "ch13",
+     "ch17"
+    ],
+    "match": {
+     "ch14": 3
+    }
+   },
+   {
+    "id": "K25",
+    "docs": [
+     "ch05",
+     "ch13",
+     "ch17",
+     "ch05",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "K26",
+    "docs": [
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16",
+     "ch16"
+    ],
+    "match": {
+     "ch16": 2
+    }
+   },
+   {
+    "id": "K27",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch17"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "K28",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch17",
+     "ch04",
+     "ch17"
+    ],
+    "match": {
+     "ch17": 1
+    }
+   },
+   {
+    "id": "C01",
+    "docs": [
+     "ch17",
+     "ch17",
+     "ch07",
+     "ch03",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C02",
+    "docs": [
+     "ch14",
+     "ch17",
+     "ch05",
+     "ch14",
+     "ch05"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C03",
+    "docs": [
+     "ch01",
+     "ch04",
+     "ch04",
+     "ch04",
+     "ch00"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C04",
+    "docs": [
+     "ch17",
+     "ch07",
+     "ch17",
+     "ch17",
+     "ch13"
+    ],
+    "match": {
+     "ch07": 2
+    }
+   },
+   {
+    "id": "C05",
+    "docs": [
+     "ch07",
+     "ch17",
+     "ch02",
+     "ch17",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C06",
+    "docs": [
+     "ch03",
+     "ch14",
+     "ch13",
+     "ch03",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C07",
+    "docs": [
+     "ch02",
+     "ch11",
+     "ch08",
+     "ch07",
+     "ch01"
+    ],
+    "match": {}
+   },
+   {
+    "id": "C08",
+    "docs": [
+     "ch05",
+     "ch17",
+     "ch02",
+     "ch13",
+     "ch07"
+    ],
+    "match": {}
+   },
+   {
+    "id": "M01",
+    "docs": [
+     "ch17",
+     "ch05",
+     "ch05",
+     "ch04",
+     "ch05"
+    ],
+    "match": {
+     "ch05": 2
+    }
+   },
+   {
+    "id": "M02",
+    "docs": [
+     "ch08",
+     "ch00",
+     "ch03",
+     "ch03",
+     "ch03"
+    ],
+    "match": {
+     "ch08": 1
+    }
+   },
+   {
+    "id": "M03",
+    "docs": [
+     "ch10",
+     "ch10",
+     "ch17",
+     "ch10",
+     "ch17"
+    ],
+    "match": {}
+   },
+   {
+    "id": "M04",
+    "docs": [
+     "ch02",
+     "ch14",
+     "ch02",
+     "ch02",
+     "ch13"
+    ],
+    "match": {
+     "ch14": 2
+    }
+   },
+   {
+    "id": "X01",
+    "docs": [
+     "activation",
+     "branch",
+     "branch",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "activation": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "X02",
+    "docs": [
+     "branch",
+     "branch",
+     "activation",
+     "branch",
+     "activation"
+    ],
+    "match": {
+     "branch": 1,
+     "activation": 5
+    }
+   },
+   {
+    "id": "X03",
+    "docs": [
+     "branch",
+     "branch",
+     "activation",
+     "activation",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "X04",
+    "docs": [
+     "backoffice",
+     "branch",
+     "activation",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "backoffice": 1,
+     "branch": 2
+    }
+   },
+   {
+    "id": "B01",
+    "docs": [
+     "branch",
+     "branch",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B02",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B03",
+    "docs": [
+     "branch",
+     "branch",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B04",
+    "docs": [
+     "old-branch"
+    ],
+    "match": {
+     "old-branch": 1
+    }
+   },
+   {
+    "id": "B05",
+    "docs": [
+     "branch",
+     "branch",
+     "branch",
+     "branch"
+    ],
+    "match": {
+     "branch": 1
+    }
+   },
+   {
+    "id": "B06",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {
+     "online": 1
+    }
+   },
+   {
+    "id": "B07",
+    "docs": [
+     "activation",
+     "activation",
+     "activation"
+    ],
+    "match": {
+     "activation": 1
+    }
+   },
+   {
+    "id": "B08",
+    "docs": [
+     "backoffice"
+    ],
+    "match": {
+     "backoffice": 1
+    }
+   },
+   {
+    "id": "N01",
+    "docs": [
+     "branch",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N02",
+    "docs": [
+     "notice-a",
+     "notice-b"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N03",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N04",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N05",
+    "docs": [],
+    "match": {}
+   },
+   {
+    "id": "N06",
+    "docs": [
+     "branch",
+     "branch",
+     "activation",
+     "activation",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N07",
+    "docs": [
+     "branch",
+     "activation",
+     "branch",
+     "branch",
+     "branch"
+    ],
+    "match": {}
+   },
+   {
+    "id": "N08",
+    "docs": [
+     "online",
+     "online"
+    ],
+    "match": {}
+   }
+  ]
+ }
+]

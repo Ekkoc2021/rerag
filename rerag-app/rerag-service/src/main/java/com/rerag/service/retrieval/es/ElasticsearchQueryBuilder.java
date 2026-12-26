@@ -60,7 +60,11 @@ final class ElasticsearchQueryBuilder {
         bool.set("filter", filterClauses(query));
         ObjectNode multiMatch = bool.putArray("must").addObject().putObject("multi_match");
         multiMatch.put("query", query.request().question());
-        multiMatch.putArray("fields").add("text");
+        var fields = multiMatch.putArray("fields").add("text");
+        if (query.useHeadings()) {
+            fields.add("sourceAnchor.heading^1.8");
+            multiMatch.put("tie_breaker", 0.3);
+        }
         return root;
     }
 
@@ -108,6 +112,9 @@ final class ElasticsearchQueryBuilder {
         }
         filters.add(terms("knowledgeSpace", query.grantedSpaces().stream()
                 .sorted(Comparator.naturalOrder()).toList()));
+        if (query.documentId() != null) {
+            filters.addObject().putObject("prefix").put("chunkId", query.documentId() + ":");
+        }
         filters.add(term("withdrawn", false));
         // 半开有效期 [validFrom, validUntil)：起点用 lte（含边界），终点用 gt（不含边界）。
         // 每个边界单独成组，是为了让“字段缺失（无界）”也能通过，见 validityGroup。
@@ -187,7 +194,8 @@ final class ElasticsearchQueryBuilder {
         ObjectNode properties = root.putObject("mappings").putObject("properties");
         properties.putObject("chunkId").put("type", "keyword");
         properties.putObject("documentVersion").put("type", "long");
-        properties.putObject("sourceAnchor").put("type", "keyword");
+        properties.putObject("sourceAnchor").put("type", "keyword")
+                .putObject("fields").putObject("heading").put("type", "text");
         properties.putObject("text").put("type", "text");
         // dimensions 使用 flattened 而不是固定字段：键名由各知识空间 schema 动态声明，无法在建模时穷举。
         // flattened 允许写入任意字符串键，并支持查询时按 "dimensions.<key>" 做精确 term 过滤。

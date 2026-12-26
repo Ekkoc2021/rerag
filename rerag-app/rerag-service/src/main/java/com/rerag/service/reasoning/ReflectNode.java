@@ -62,6 +62,12 @@ final class ReflectNode implements NodeAction {
                 assessments.add(validate(assessed, subQuestion.id(), ownEvidence, scope));
             }
         } catch (LlmResponseException e) {
+            // Do not log raw content, model-supplied IDs or the prompt.
+            String reason = Objects.toString(e.getMessage(), "").split(":", 2)[0];
+            if (reason.matches("[A-Za-z ]{1,96}")) {
+                System.getLogger(ReflectNode.class.getName()).log(
+                        System.Logger.Level.WARNING, "Reflection contract: " + reason);
+            }
             return Map.of(
                     ReasoningStateKeys.ASSESSMENTS, List.of(),
                     ReasoningStateKeys.ELIGIBLE_EVIDENCE, List.of(),
@@ -176,7 +182,7 @@ final class ReflectNode implements NodeAction {
         return null;
     }
 
-    private static List<EvidenceHit> eligibleEvidence(List<Assessment> assessments) {
+    static List<EvidenceHit> eligibleEvidence(List<Assessment> assessments) {
         if (assessments.isEmpty()
                 || !assessments.stream().allMatch(Assessment.Sufficient.class::isInstance)) {
             return List.of();

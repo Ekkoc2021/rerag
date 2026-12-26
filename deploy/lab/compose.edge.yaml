@@ -1,0 +1,90 @@
+name: rerag-edge
+x-runtime: &runtime
+  image: ${JRE_IMAGE:-eclipse-temurin:21-jre}
+  user: "10001:10001"
+  mem_limit: 850m
+  cpus: 1.5
+  volumes:
+    - ./app.jar:/srv/app.jar:ro
+    - ./application-lab.yaml:/config/application-lab.yaml:ro
+  command: ["java", "-Xmx400m", "-XX:ActiveProcessorCount=2", "-jar", "/srv/app.jar", "--spring.config.additional-location=file:/config/"]
+  networks: [data, external]
+  healthcheck:
+    test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; head -1 <&3 | grep -q 200'"]
+    interval: 10s
+    retries: 14
+x-env: &app-env
+  SPRING_PROFILES_ACTIVE: lab
+  RERAG_DEMO_ES_URL: http://es-demo:9200
+  RERAG_CHAT_BASE_URL: https://api.deepseek.com/v1
+  RERAG_EMBEDDING_BASE_URL: https://dashscope.aliyuncs.com/compatible-mode/v1
+  RERAG_LLM_CHAT_MODEL: deepseek-v4-flash
+  RERAG_LLM_EMBEDDING_MODEL: qwen3.7-text-embedding
+  RERAG_VECTOR_DIMENSIONS: "1024"
+services:
+  replica:
+    <<: *runtime
+    environment: *app-env
+    secrets: [lab.pg.password, lab.chat.key, lab.embedding.key, lab.parser.token, lab.es.key, lab.users, lab.redis.password]
+    ports: ["127.0.0.1:18082:8080"]
+  pg-blue:
+    image: ${PG_IMAGE:-postgres:16-alpine}
+    mem_limit: 300m
+    networks: [data]
+    environment:
+      POSTGRES_DB: rerag_blue
+      POSTGRES_USER: rerag_blue
+      POSTGRES_PASSWORD_FILE: /run/secrets/blue.pg
+    secrets: [blue.pg]
+    volumes: ["blue_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","rerag_blue"]
+      interval: 5s
+      retries: 16
+  blue:
+    <<: *runtime
+    environment:
+      <<: *app-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg-blue:5432/rerag_blue
+      SPRING_DATASOURCE_USERNAME: rerag_blue
+      RERAG_ELASTICSEARCH_INDEX: rerag-blue-evidence-v1
+      RERAG_DEPLOYMENT: blue
+    depends_on:
+      pg-blue: {condition: service_healthy}
+    ports: ["127.0.0.1:18081:8080"]
+    secrets:
+      - lab.chat.key
+      - lab.embedding.key
+      - lab.parser.token
+      - lab.redis.password
+      - {source: blue.pg, target: lab.pg.password}
+      - {source: blue.es, target: lab.es.key}
+      - {source: blue.users, target: lab.users}
+  gateway:
+    image: ${RERAG_EDGE_IMAGE:-nginx:alpine}
+    mem_limit: 80m
+    networks: [data]
+    ports: ["127.0.0.1:18443:443"]
+    volumes: ["./gateway.conf:/etc/nginx/nginx.conf:ro"]
+    secrets: [edge.key, edge.crt]
+    depends_on:
+      replica: {condition: service_healthy}
+      blue: {condition: service_healthy}
+networks:
+  data: {external: true, name: rerag-demo_data}
+  external: {external: true, name: rerag-demo_external}
+volumes:
+  blue_data: {}
+secrets:
+  edge.key: {file: /etc/rerag/demo/edge.key}
+  edge.crt: {file: /etc/rerag/demo/edge.crt}
+  blue.pg: {file: /etc/rerag/demo/blue.pg}
+  blue.es: {file: /etc/rerag/demo/blue.es}
+  blue.users: {file: /etc/rerag/demo/blue.users}
+  lab.users: {file: /etc/rerag/demo/lab.users}
+  lab.pg.password: {file: /etc/rerag/demo/lab.pg.password}
+  lab.parser.token: {file: /etc/rerag/demo/lab.parser.token}
+  lab.chat.key: {file: /etc/rerag/demo/lab.chat.key}
+  lab.embedding.key: {file: /etc/rerag/demo/lab.embedding.key}
+  lab.es.key: {file: /etc/rerag/demo/lab.es.key}
+  lab.redis.password: {file: /etc/rerag/demo/lab.redis.password}

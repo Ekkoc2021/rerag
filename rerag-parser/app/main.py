@@ -26,6 +26,7 @@ class ChunkRequest(BaseModel):
     documentId: str
     filename: str
     content: str
+    course: bool = False
 
 
 class ChunkResponse(BaseModel):
@@ -53,7 +54,7 @@ def chunk(request: ChunkRequest) -> ChunkResponse:
     if not all(value.strip() for value in (request.documentId, request.filename, request.content)):
         raise HTTPException(400, "documentId, filename and content must not be blank")
     try:
-        blocks = parse(request.filename, request.content)
+        blocks = parse(request.filename, request.content, course=request.course)
     except ValueError as exc:
         raise HTTPException(415, str(exc)) from exc
     try:

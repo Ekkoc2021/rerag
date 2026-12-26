@@ -1,0 +1,60 @@
+{"id":"K01","question":"学习指引要求 Stage 2 的 QueryEngine 至少做几类优化？","answer":"至少三种","evidence":{"ch00":"至少实现 3 种"}}
+{"id":"K02","question":"课程为 Stage 2 的忠实度和命中率分别设了什么目标？","answer":"Stage 2 的 Faithfulness 目标为 0.85，HitRate 为 0.80，均为下限。","evidence":{"ch00":"Faithfulness >= 0.85"}}
+{"id":"K03","question":"项目概述中，第三阶段靠哪种策略按问题复杂度选路？","answer":"Adaptive RAG","evidence":{"ch01":"不同复杂度的 query 用不同策略"}}
+{"id":"K04","question":"按项目概述，阶段二要怎样证明每次优化有效？","answer":"记录每项优化前后的数据。","evidence":{"ch01":"每项优化都有 before/after 数据"}}
+{"id":"K05","question":"按基础篇，HyDE 用什么内容做向量检索？","answer":"模型生成的假设答案的向量。","evidence":{"ch02":"用假设答案的 embedding 去检索"}}
+{"id":"K06","question":"检索结果里正确来源排得越靠前，哪项排名指标越高？","answer":"MRR，取正确来源排名倒数的平均值。","evidence":{"ch02":"正确文档排名的倒数的平均值"}}
+{"id":"K07","question":"基础篇认为查专有名词和编号哪条检索路径擅长？","answer":"Sparse 关键词检索。","evidence":{"ch02":"对专有名词、编号等效果好"}}
+{"id":"K08","question":"架构篇的基础分块长度和重叠量是多少？","answer":"500 字符，重叠 50 字符。","evidence":{"ch03":"500 字符 / 50 重叠"}}
+{"id":"K09","question":"整体设计中，长短查询的稀疏与稠密权重怎么调整？","answer":"短查询偏稀疏，长查询偏稠密。","evidence":{"ch03":"短 query 偏 sparse"}}
+{"id":"K10","question":"基础管道中，固定长度分块为何可能破坏语义？","answer":"可能把完整段落切成两半。","evidence":{"ch04":"一个完整段落被切成两半"}}
+{"id":"K11","question":"第一阶段设计里，模型超时重试后仍失败怎样回应用户？","answer":"重试两次后返回服务繁忙。","evidence":{"ch04":"仍失败则返回"}}
+{"id":"K12","question":"按 Stage 1 的 CLI 设计，用哪个命令跑完整评估？","answer":"evaluate","evidence":{"ch04":"跑完整评估"}}
+{"id":"K13","question":"Java 第一阶段使用什么库加载 yml 配置？","answer":"SnakeYAML","evidence":{"ch05":"SnakeYAML"}}
+{"id":"K14","question":"第一阶段实战里的小评测集有哪几类题、各多少道？","answer":"事实型 4 道、过程型 2 道、比较型 2 道。","evidence":{"ch05":"4 事实型 + 2 过程型 + 2 比较型"}}
+{"id":"K15","question":"第二阶段设计如何处理比较型意图？","answer":"分解问题，多次检索后合并。","evidence":{"ch07":"多次检索后合并"}}
+{"id":"K16","question":"第二阶段设计里精排服务故障后保留哪份排序？","answer":"保留 RRF 融合结果。","evidence":{"ch07":"用 RRF 融合结果直接返回"}}
+{"id":"K17","question":"第二阶段 Java 版用什么代替完整的 BM25 Sparse 检索？","answer":"简化的关键词匹配。","evidence":{"ch08":"用简化的关键词匹配替代了完整的 BM25"}}
+{"id":"K18","question":"组件表里的 MultiQueryGenerator 会生成几个变体？","answer":"三个语义相同、表达不同的变体。","evidence":{"ch08":"生成 3 个语义相同但表述不同的查询变体"}}
+{"id":"K19","question":"按高级架构篇，Self-RAG 第一次和第二次重试分别怎么做？","answer":"先改写，再用 HyDE。","evidence":{"ch10":"改写 → HyDE"}}
+{"id":"K20","question":"在高级架构篇里，Self-RAG 与 CRAG 的评估时机有何不同？","answer":"前者在检索前后都评估，后者在检索后评估。","evidence":{"ch10":"检索前 + 检索后"}}
+{"id":"K21","question":"Java 并行子查询默认用什么线程池，生产中如何调整？","answer":"默认 ForkJoinPool.commonPool，生产传入自定义线程池。","evidence":{"ch11":"应该传入自定义的线程池"}}
+{"id":"K22","question":"实战三中 CRAG 的高置信度从多少开始？","answer":"大于或等于 0.8。","evidence":{"ch11":"高置信度 (>= 0.8)"}}
+{"id":"K23","question":"Agent 设计中对重复查询做了什么归一化？","answer":"忽略大小写和空格。","evidence":{"ch13":"忽略大小写和空格"}}
+{"id":"K24","question":"阶段四里，无法列出集合时怎样降级？","answer":"退回单集合检索。","evidence":{"ch14":"退化为搜索单个集合"}}
+{"id":"K25","question":"Stage 4 实战用什么键消除不同集合里的重复片段？","answer":"以 content 文本作为键。","evidence":{"ch14":"用 content 文本作为 key 去重"}}
+{"id":"K26","question":"简历模板建议三年经验的项目职责写多少行？","answer":"五到六行。","evidence":{"ch16":"5-6行职责描述"}}
+{"id":"K27","question":"面试题库里，HNSW 适用于怎样的检索需求？","answer":"高召回、低查询延迟。","evidence":{"ch17":"高召回要求，查询延迟低"}}
+{"id":"K28","question":"面试题库中，归一化向量的内积和余弦相似度有何关系？","answer":"二者等价。","evidence":{"ch17":"余弦相似度 = 点积"}}
+{"id":"C01","question":"架构篇 RRF 数值例子中，第二名及其得分是多少？","answer":"A，示例中得分约为 0.0323。","evidence":{"ch03":"最终排名：B(0.0325) > A(0.0323)"}}
+{"id":"C02","question":"Stage 1 的 Java 配置样例中，集合名前缀是什么？","answer":"deeprag_","evidence":{"ch05":"collectionPrefix: \"deeprag_\""}}
+{"id":"C03","question":"第一阶段 Java 示例将评估报告写入哪个目录？","answer":"evaluation/reports","evidence":{"ch05":"reportPath: \"evaluation/reports\""}}
+{"id":"C04","question":"Stage 2 的 BM25 公式中，文档长度要除以什么？","answer":"平均文档长度 avgdl。","evidence":{"ch07":"|d| / avgdl"}}
+{"id":"C05","question":"第三阶段配置里，改写后使用 HyDE 的策略字符串怎么写？","answer":"rewrite_then_hyde","evidence":{"ch10":"retryStrategy: \"rewrite_then_hyde\""}}
+{"id":"C06","question":"第三阶段 Java 策略注册代码给 CRAG 构造器传入哪两个阈值？","answer":"0.8 和 0.5。","evidence":{"ch11":"queryEngine, 0.8, 0.5));"}}
+{"id":"C07","question":"第四阶段的 tryRewrite 在没有改写文本时还尝试读哪个字段？","answer":"通过 getHydeAnswer 读取假设答案。","evidence":{"ch14":"return processed.getHydeAnswer();"}}
+{"id":"C08","question":"Stage 4 配置中限制循环次数的 YAML 字段和值是什么？","answer":"maxIterations 为 5。","evidence":{"ch14":"maxIterations: 5"}}
+{"id":"M01","question":"课程对 Stage 1 完整评测要求多少条？Java 示例包实际给多少条？","answer":"验收目标 60 条，示例 8 条。","evidence":{"ch00":"跑完 60 条评估数据","ch05":"包含 8 条评测项"}}
+{"id":"M02","question":"整体设计要求哪种稀疏检索？引用 Java 第二阶段解释实现差异。","answer":"设计用 Milvus 内建 BM25，实战简化成关键词匹配。","evidence":{"ch03":"Milvus 内建 BM25","ch08":"用简化的关键词匹配替代了完整的 BM25"}}
+{"id":"M03","question":"结合设计与实战，说明 Self-RAG 的重试顺序和最大重试次数。","answer":"改写后再用 HyDE，最多重试 2 次。","evidence":{"ch10":"改写 → HyDE","ch11":"重试次数由"}}
+{"id":"M04","question":"根据第四阶段设计与 Java 实战，分别说明默认轮数上限和每轮证据摘要上限。","answer":"最多 5 轮，每轮最多 10 条，每条截取前 200 字符。","evidence":{"ch13":"默认 5 轮","ch14":"substring(0, 200)` 实现截断"}}
+{"id":"X01","question":"在北区营业厅办青芽要多少钱？带什么证件？","answer":"每月 30 GEL，带有效身份证件原件。","evidence":{"branch":"30 GEL","activation":"有效身份证件原件"},"grantedSpaces":["retail","care"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"X02","question":"青芽在北区营业厅办完何时生效？每月有多少国内流量？","answer":"次日生效，国内流量 20 GB。","evidence":{"activation":"开通成功后次日生效","branch":"20 GB"},"grantedSpaces":["retail","care"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"X03","question":"营业厅开通青芽报 62001，下一步怎么做？能开纸质账单吗？","answer":"先充值再重新提交申请，可以开纸质账单。","evidence":{"activation":"请先充值","branch":"支持纸质账单"},"grantedSpaces":["retail","care"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"X04","question":"青芽在营业厅的价格和内部异常退订受理组分别是什么？","answer":"每月 30 GEL，松针复核组受理。","evidence":{"branch":"30 GEL","backoffice":"松针复核组"},"grantedSpaces":["retail","care","staff"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"B01","question":"北区营业厅办青芽，每月含税多少钱？","answer":"30 GEL","evidence":{"branch":"30 GEL"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"B02","question":"在客户端申请青芽的线上专享月费是多少？","answer":"10 GEL","evidence":{"online":"10 GEL"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"app"}}
+{"id":"B03","question":"北区营业厅森林套餐每月国内流量是多少？","answer":"45 GB","evidence":{"branch":"45 GB"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"B04","question":"按查询时点，北区营业厅青芽月费是多少？","answer":"25 GEL","evidence":{"old-branch":"25 GEL"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"},"asOf":"2026-04-30T23:59:59Z"}
+{"id":"B05","question":"切到五月生效的第一秒，北区营业厅青芽月费是多少？","answer":"30 GEL","evidence":{"branch":"30 GEL"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"},"asOf":"2026-05-01T00:00:00Z"}
+{"id":"B06","question":"线上青芽能否开纸质账单？","answer":"线上仅提供电子版。","evidence":{"online":"只提供电子版"},"grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"app"}}
+{"id":"B07","question":"开通异常提示 62001 是什么原因？","answer":"余额不足。","evidence":{"activation":"余额不足"},"grantedSpaces":["care"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"B08","question":"青芽异常退订的内部申请必须附带什么？","answer":"原始工单号。","evidence":{"backoffice":"原始工单号"},"grantedSpaces":["staff"],"dimensions":{"region":"north","channel":"shop"}}
+{"id":"N01","question":"青芽套餐异常退订由哪个内部组受理？","grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"},"refuse":"NO_EVIDENCE","note":"无内部复核权限"}
+{"id":"N02","question":"北区营业厅青芽套餐的补卡费为多少？","grantedSpaces":["review"],"dimensions":{"region":"north","channel":"shop"},"refuse":"CONFLICT","note":"同等权威的公告金额不同"}
+{"id":"N03","question":"在南区营业厅开通青芽的月费是多少？","grantedSpaces":["retail"],"dimensions":{"region":"south","channel":"shop"},"refuse":"NO_EVIDENCE","note":"没有南区资费"}
+{"id":"N04","question":"在北区机场柜台办青芽多少钱？","grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"airport"},"refuse":"NO_EVIDENCE","note":"没有机场渠道资费"}
+{"id":"N05","question":"按查询时点，营业厅青芽套餐月费多少？","grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"shop"},"asOf":"2025-12-31T23:59:59Z","refuse":"NO_EVIDENCE","note":"所有版本尚未生效"}
+{"id":"N06","question":"营业厅森林套餐国际通话每分钟如何计费？","grantedSpaces":["retail","care"],"dimensions":{"region":"north","channel":"shop"},"refuse":"NO_EVIDENCE","note":"流量说明不能证明国际通话单价"}
+{"id":"N07","question":"青芽在营业厅的价格和内部异常退订受理组分别是什么？","grantedSpaces":["retail","care"],"dimensions":{"region":"north","channel":"shop"},"refuse":"NO_EVIDENCE","note":"只允许看到价格，缺内部证据，整题拒答"}
+{"id":"N08","question":"客户端上的森林套餐月费多少钱？","grantedSpaces":["retail"],"dimensions":{"region":"north","channel":"app"},"refuse":"NO_EVIDENCE","note":"只有营业厅有森林套餐报价"}

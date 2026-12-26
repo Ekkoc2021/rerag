@@ -16,4 +16,8 @@ public interface AnswerGenerator {
     int MAX_ANSWER_LENGTH = 8_000;
 
     AnswerDraft generate(String question, List<EvidenceHit> evidence);
+
+    default AnswerDraft generate(String question, List<EvidenceHit> evidence, RequestScope scope) {
+        return generate(question, evidence);
+    }
 }

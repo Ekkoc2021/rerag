@@ -19,8 +19,9 @@ public class LlmReasoningConfig {
     @Bean
     @ConditionalOnBean(ChatClient.class)
     @ConditionalOnMissingBean(QueryPlanner.class)
-    public QueryPlanner llmQueryPlanner(ChatClient chatClient) {
-        return new LlmQueryPlanner(chatClient);
+    public QueryPlanner llmQueryPlanner(ChatClient chatClient,
+            @org.springframework.beans.factory.annotation.Value("${rerag.course-outline:}") String outline) {
+        return new LlmQueryPlanner(chatClient, outline);
     }
 
     @Bean

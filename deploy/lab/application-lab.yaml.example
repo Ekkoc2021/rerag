@@ -1,0 +1,99 @@
+# Template for an isolated demonstration. Not loaded by the default application.
+# Supply the required files through a private config tree, outside Git.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+spring:
+  config:
+    import: "configtree:/run/secrets/"
+  data:
+    redis:
+      host: cache
+      password: ${lab.redis.password}
+      timeout: 800ms
+      connect-timeout: 800ms
+      repositories:
+        enabled: false
+  datasource:
+    url: jdbc:postgresql://pg-demo:5432/rerag_demo
+    username: rerag_demo
+    password: ${lab.pg.password}
+  ai:
+    openai:
+      # No shared provider credential. Accidental global clients stay on loopback.
+      base-url: http://127.0.0.1:1
+      api-key: unused
+      chat:
+        base-url: ${RERAG_CHAT_BASE_URL}
+        api-key: ${lab.chat.key}
+        options:
+          model: ${RERAG_LLM_CHAT_MODEL}
+          temperature: 0.1
+      embedding:
+        base-url: ${RERAG_EMBEDDING_BASE_URL}
+        api-key: ${lab.embedding.key}
+        options:
+          model: ${RERAG_LLM_EMBEDDING_MODEL}
+          dimensions: ${RERAG_VECTOR_DIMENSIONS}
+
+rerag:
+  shared-cache: true
+  milvus-url: http://vector:19530
+  deployment: primary
+  course-outline: |
+    ch00 [acceptance] 学习指引，各阶段验收标准、课程要求和指标
+    ch01 项目概述，阶段计划与优化目标
+    ch02 基础篇，RAG 核心概念、检索方式与评估指标释义
+    ch03 架构篇，整体架构设计、技术选型、组件决策与算法示例
+    ch04 Stage 1 设计，基础管道、分块、评估框架和命令行
+    ch05 Stage 1 Java 实战，基础管道实现、示例包和配置
+    ch07 Stage 2 设计，分块、混合检索、优化与重排
+    ch08 Stage 2 Java 实战，组件表、查询优化、多查询生成、混合检索实现
+    ch10 Stage 3 设计，高级架构篇，Self-RAG、CRAG 和 Adaptive 策略
+    ch11 Stage 3 Java 实战，高级策略实现与并行查询
+    ch13 Stage 4 设计，Agentic RAG 决策与循环控制
+    ch14 Stage 4 Java 实战，Agent 代码、配置与多集合
+    ch16 项目介绍与简历模板
+    ch17 面试题库
+  multi-topic-versions: "ch00@1,ch01@1,ch02@1,ch03@1,ch04@1,ch05@1,ch07@1,ch08@1,ch10@1,ch11@1,ch13@1,ch14@1,ch16@1,ch17@1,activation@1,branch@1,online@1,old-branch@1,backoffice@1"
+  answer-cache:
+    pipeline-version: lab-v15
+
+  rerank:
+    url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank
+    model: qwen3.7-text-rerank
+    api-key: ${lab.embedding.key}
+    request-timeout: 12s
+  retrieval:
+    mode: elasticsearch
+  persistence:
+    mode: jdbc
+  elasticsearch:
+    url: ${RERAG_DEMO_ES_URL}
+    api-key: ${lab.es.key}
+    index: rerag-demo-evidence-v1
+    hybrid-enabled: true
+    rerank-limit: 30
+    embedding-dimensions: ${RERAG_VECTOR_DIMENSIONS}
+  parser:
+    base-url: http://parser:8081
+    token: ${lab.parser.token}
+  document-api:
+    enabled: true
+  identity:
+    # Only expose the lab API through the loopback SSH forward.
+    users:
+      learner: [course]
+      operator: [retail, care]
+      supervisor: [retail, care, staff]
+      reviewer: [review]
+      shop: [retail]
+      care: [care]
+      staff: [staff]
+      curator: [course, retail, care, staff, review]
+      editor: [sandbox]
+      approver: [sandbox]
+      auditor: [audit]
+      trainee: [sandbox]

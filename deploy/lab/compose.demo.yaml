@@ -1,0 +1,121 @@
+name: rerag-demo
+services:
+  pg-demo:
+    image: ${PG_IMAGE:-postgres:16-alpine}
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: rerag_demo
+      POSTGRES_USER: rerag_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/lab.pg.password
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    secrets: [lab.pg.password]
+    healthcheck:
+      test: [CMD, pg_isready, -U, rerag_demo]
+      interval: 6s
+      retries: 20
+    networks: [data]
+  es-demo:
+    image: ${ES_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:8.19.14}
+    mem_limit: 2g
+    environment:
+      discovery.type: single-node
+      cluster.name: rerag-demo
+      node.store.allow_mmap: "false"
+      xpack.security.enabled: "true"
+      xpack.security.autoconfiguration.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ELASTIC_PASSWORD_FILE: /run/secrets/es_admin
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    ports: ["127.0.0.1:19201:9200"]
+    secrets: [es_admin]
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9200/)\" = 401"]
+      interval: 10s
+      retries: 20
+    networks: [data]
+  parser:
+    image: rerag-parser:lab
+    mem_limit: 512m
+    secrets: [lab.parser.token]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8081/health')"]
+      interval: 10s
+      retries: 10
+  cache:
+    image: ${RERAG_REDIS_IMAGE:-redis:7.4-alpine}
+    restart: unless-stopped
+    networks: [data]
+    mem_limit: 180m
+    command: ["redis-server","/run/secrets/redis_conf"]
+    secrets: [redis_conf, lab.redis.password]
+    healthcheck:
+      test: ["CMD-SHELL","REDISCLI_AUTH=$$(cat /run/secrets/lab.redis.password) redis-cli ping | grep -q PONG"]
+      interval: 8s
+      retries: 10
+  vector:
+    image: ${RERAG_MILVUS_IMAGE:-milvusdb/milvus:v2.5.5}
+    command: ["milvus", "run", "standalone"]
+    mem_limit: 2350m
+    cpus: 2
+    networks: [data]
+    environment:
+      ETCD_USE_EMBED: "true"
+      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
+      ETCD_DATA_DIR: /var/lib/milvus/etcd
+      COMMON_STORAGETYPE: local
+      GOMAXPROCS: "2"
+    volumes:
+      - course_vectors:/var/lib/milvus
+      - ./embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://localhost:9091/healthz"]
+      interval: 10s
+      retries: 18
+  app:
+    image: ${JRE_IMAGE:-eclipse-temurin:21-jre}
+    user: "10001:10001"
+    mem_limit: 1100m
+    environment:
+      SPRING_PROFILES_ACTIVE: lab
+      RERAG_DEMO_ES_URL: http://es-demo:9200
+      RERAG_CHAT_BASE_URL: https://api.deepseek.com/v1
+      RERAG_EMBEDDING_BASE_URL: https://dashscope.aliyuncs.com/compatible-mode/v1
+      RERAG_LLM_CHAT_MODEL: deepseek-v4-flash
+      RERAG_LLM_EMBEDDING_MODEL: qwen3.7-text-embedding
+      RERAG_VECTOR_DIMENSIONS: "1024"
+    volumes:
+      - ./app.jar:/srv/app.jar:ro
+      - ./application-lab.yaml:/config/application-lab.yaml:ro
+    command: ["java", "-Xmx560m", "-XX:ActiveProcessorCount=2", "-jar", "/srv/app.jar", "--spring.config.additional-location=file:/config/"]
+    secrets: [lab.pg.password, lab.chat.key, lab.embedding.key, lab.parser.token, lab.es.key, lab.users, lab.redis.password]
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [data, external]
+    depends_on:
+      pg-demo: {condition: service_healthy}
+      es-demo: {condition: service_healthy}
+      parser: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080; printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3; head -1 <&3 | grep -q 200'"]
+      interval: 15s
+      retries: 12
+networks:
+  data: {}
+  external: {}
+volumes:
+  course_vectors: {}
+  pg_data: {}
+  es_data: {}
+secrets:
+  redis_conf: {file: /etc/rerag/demo/redis.conf}
+  lab.redis.password: {file: /etc/rerag/demo/lab.redis.password}
+  lab.users: {file: /etc/rerag/demo/lab.users}
+  lab.pg.password: {file: /etc/rerag/demo/lab.pg.password}
+  es_admin: {file: /etc/rerag/demo/es_admin}
+  lab.parser.token: {file: /etc/rerag/demo/lab.parser.token}
+  lab.chat.key: {file: /etc/rerag/demo/lab.chat.key}
+  lab.embedding.key: {file: /etc/rerag/demo/lab.embedding.key}
+  lab.es.key: {file: /etc/rerag/demo/lab.es.key}

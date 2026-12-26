@@ -1,0 +1,175 @@
+# 小主机 Docker 联调手册
+
+## 阶段 7–10 的当前安装
+
+本节优先于下文的历史部署步骤。现在运行 `rerag-demo` 和 `rerag-edge` 两套 Compose。专用 Redis 和内嵌 etcd 的 Milvus 已在 demo 网络运行。下文 `rerag-milvus` 是早期分时试验，勿与本套重复启动。其他项目容器保持原样。
+
+### 打开 v16 问答工作台
+
+Windows 开发机直接使用 [start-rerag.cmd](../../start-rerag.cmd)，它会自建下面的 18080 转发，并提供仅限本机的 [18180 问答入口](http://127.0.0.1:18180/)。此时不用再开第二条同端口转发。操作流程和角色说明见[前端实操](../../docs/learn/20-启动和使用问答工作台.md)。
+
+### 手工转发与管理入口
+
+在开发机开一个独立终端，确认已核对主机指纹，使用自己的 SSH 身份。
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0.1:18443:127.0.0.1:18443 ekko@192.168.1.8
+```
+
+- [运行控制台](http://127.0.0.1:18080/console.html)和[知识问答与审核](http://127.0.0.1:18080/lab.html)通过 SSH 直连主实例。控制台接口只给 curator。需要使用该部署的用户令牌，切勿粘贴模型密钥。
+- [主租户 HTTPS](https://127.0.0.1:18443/console.html)通过网关在 app 和 replica 间分配请求。[blue 租户](https://127.0.0.1:18443/blue/console.html)使用独立的账号、库和索引。blue 初始无教材。自签证书仅用于试点，先从已验证的主机获取公开证书、核验指纹并建立信任。私钥留在主机。正式环节需要组织证书。
+- 公共端口只绑定主机回环地址。关闭前面的 SSH 窗口就会断开本地访问，Docker 服务继续运行。
+
+### 首次安装或迁移
+
+下方命令在小主机的管理会话执行。先按后文准备 PG、ES、模型、解析器和角色文件，以及解析器镜像和编译好的 Boot JAR。`/etc/rerag/demo` 和 `/opt/rerag-demo` 的父目录仅限授权管理员。把本目录下的 YAML、脚本、网关配置与镜像清单一同交付。将 `application-lab.yaml.example` 复制为主机上的 `application-lab.yaml`，JAR 命名为 `app.jar`。首次准备镜像时采用与可信镜像仓库相符的摘要。
+
+```bash
+cd /opt/rerag-demo
+sh prepare-cache.sh
+docker compose --env-file images.env -f compose.demo.yaml config -q
+docker compose --env-file images.env -f compose.demo.yaml up -d --wait --wait-timeout 240
+python3 bootstrap-edge.py
+docker compose --env-file images.env -f compose.edge.yaml up -d --wait --wait-timeout 240
+curl --fail --cacert /etc/rerag/demo/edge.crt https://127.0.0.1:18443/actuator/health
+```
+
+[镜像清单](images.env)固定 6 个上游镜像。已有主机的 .env 可保留其他键，按清单设置对应镜像变量，使后续不带 --env-file 的发布命令得到相同镜像。自构建的 rerag-parser:lab 仍需单独管理构建物。初始化 blue 会创建独立凭据与测试证书，不要把生成文件复制到仓库。
+
+已有 v13 及更早版本的主索引在暂停写入、核对备份后运行 `python3 index-headings.py`。脚本只处理本演示索引，给原有 keyword 加文本子字段和补索引，超过 5,000 条会停止。全新索引由 Java 自动创建映射。任何一轮知识发布完成后进入控制台同步 Milvus。当前集合不是自动增量更新。需要比较时选择 MILVUS 后端，平时使用 ES。
+
+### 分批发布和回退
+
+```bash
+cd /opt/rerag-demo
+bash promote.sh release-unique-label "$APP_SHA256" "$CONFIG_SHA256"
+```
+
+先上传 `app.next` 和 `application.next`，两个 SHA256 值应来自构建机可信产物。每次使用唯一标签。脚本验证校验值、两个 Compose 配置、互斥锁和旧版快照，更新主服务后问一次营业厅价格，接着更新副本和 blue，再验副本、重新加载网关并检查 HTTPS。回退机制覆盖 JAR 和配置，数据库与镜像单独管理。v16 发布前的 v15 副本保存在 `releases/before-workspace-v16`。v15 的上一版保存在 `releases/before-console-v15`，即 v14，已完成摘要复核。再前一份已核验副本 `releases/before-console-v14` 是 v13。勿选择故障版本 v11。手工回退时把经复核的旧文件复制为两个 next 文件，用新的发布标签和旧文件摘要运行相同命令。回退后仍要重跑问答和租户检查。
+
+[学习文档](../../docs/learn/README.md) · [本次实际数据](../../evaluation/lab/PLATFORM.md) · [发布脚本](promote.sh) · [隔离恢复脚本](verify-backup.sh)
+
+## 阶段 1–6 记录与基础环境准备
+
+已安装独立的 rerag-demo 演示栈。测试栈与早期独立 Milvus 实验栈按需启动。应用包、运行时配置和编排放在主机 /opt/rerag-demo，独立密钥在 /etc/rerag/demo。两个目录都只允许主机管理员访问。项目原有 MySQL、Redis、MinIO 均未接管。使用前请看[实验报告](../../evaluation/lab/RESULTS.md)。
+
+## 0. 先体验一次
+
+在开发机打开 SSH 转发。下例使用本机 SSH 别名 rerag-lab，也可把它换成已核实的登录目标。首次连接应与主机管理员核对指纹。只运行一个占用本地 18080 的转发。
+
+```powershell
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 rerag-lab
+```
+
+访问 [知识运营页](http://127.0.0.1:18080/lab.html)。[健康检查](http://127.0.0.1:18080/actuator/health)不要求登录。其他 API 需要 X-User-Id 和对应的 Bearer 令牌。对普通试用者仅发放一个专属账号，不能分发整个凭据文件。当前为实验身份，不对公网上线。
+
+只有负责联调的主机管理员才需要在仓库根目录另开一个临时 PowerShell 窗口。以下命令把测试账号放在当前终端的进程环境，不输出令牌。请勿启用命令调试或环境转储。用完关闭这个终端。
+
+```powershell
+. ./deploy/lab/load-test-identities.ps1 -LabHost rerag-lab
+python -X utf8 -B scripts/lab.py status
+python -X utf8 -B scripts/lab.py query B01 N01 N02 C03
+```
+
+在运营页体验课程问答时填 learner。管理员可通过可信的密码管理工具或 SSH 管理终端取 /etc/rerag/demo/lab.users 中该账号对应的值。示例问题是“第一阶段 Java 示例将评估报告写入哪个目录？”。查营业厅资料时换成 shop，问题写“北区营业厅办青芽，每月含税多少钱？”，维度填 `{"region":"north","channel":"shop"}`。不同身份的使用范围见[第 14 篇](../../docs/learn/14-发布撤回与恢复演练.md)。
+
+管理命令在主机执行。没有特别说明时不要启动 IT 栈或 Milvus 栈。
+
+```bash
+sudo docker compose -f /opt/rerag-demo/compose.demo.yaml ps
+sudo docker compose -f /opt/rerag-demo/compose.demo.yaml up -d --wait --wait-timeout 240
+curl -fsS http://127.0.0.1:18080/actuator/health
+```
+
+## 1. 机器与边界
+
+2026-12-26 通过 SSH 只读核对。Ubuntu 22.04.5 x86_64，4 核，7.6 GiB 内存，检查时约 5.7 GiB 可用，根分区余 71 GiB，支持 SSE4.2。Docker Engine 29.3.0、Compose 5.1.0。普通账户需用 sudo 执行 Docker 引擎操作。主机继续运行原有 MySQL、Redis、MinIO。已有停止的 ES、Milvus、etcd 等容器，保持停机状态和数据不变。
+
+| 用途 | Compose 项目 | 资源起点 | 访问边界 |
+|---|---|---|---|
+| Java 真实适配器测试 | `rerag-it`，本目录已提供 | PG 16 限 512 MiB、ES 8.19.14 限 2 GiB | 仅宿主回环 15432、19200，用 SSH 转发 |
+| 小规模演示 | `rerag-demo`，阶段 1 新建 | PG 512 MiB、ES 2 GiB、解析器 512 MiB、Java 约 1 GiB | PG、解析器仅内部网络。ES 实验端口 19201 和应用端口 18080 仅回环，走 SSH |
+| Milvus 对照 | `rerag-milvus`，阶段 5 按容量启动 | 先停本项目 ES 和演示栈，保留原卷 | 独立对象存储和元数据卷，限制在实验网络 |
+
+三个项目错峰运行。内存上限为试运行预算，启动前复查 `free -h`、`df -h` 和 `sudo docker stats --no-stream`。演示预留至少 1.5 GiB 可用内存。余量不足时，Java 测试进程留在开发机，禁止通过停掉其他项目补资源。小主机不跑大模型、Kibana 和全套监控。Milvus Standalone 官方硬件表列出 8G 内存，现有共享机器无法给它完整预留，先做容量评估，可以保留待扩容项。[Milvus 资源要求](https://milvus.io/docs/prerequisite-docker.md)
+
+主机 `vm.max_map_count` 实测 65530。测试 ES 关闭 mmap，保留宿主设置。该配置不能代表生产性能。总体设计选 ES 9.x，小主机有 8.19.14 的镜像，首轮只验证 8.19 兼容性，随后用同一组契约测试对照候选 9.x。验证镜像来源、摘要和兼容性后再固定版本，已有镜像的仓库名与模板默认值不同。可用 `RERAG_IT_ES_IMAGE`、`RERAG_IT_PG_IMAGE` 指定核验过的镜像。生产使用默认 mmap 时按最终版本核对宿主要求。[Elastic 8.19 容器要求](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docker.html) 与 [mmap 配置说明](https://www.elastic.co/docs/api/elasticsearch/v8/operation/operation-indices-get-settings)
+
+## 2. 先跑隔离的集成测试
+
+**绝不能让 `RERAG_PG_URL` 指向演示库或业务库。** [会话测试](../../rerag-app/rerag-service/src/test/java/com/rerag/service/persistence/JdbcConversationStorePostgresTest.java) 等会执行无条件删表内数据的语句。IT 只使用独立容器、卷和账号。ES 测试会建删 `rerag-evidence-it-*` 临时索引。两套凭据不交给演示服务。
+
+1. 将 `compose.it.yaml` 放到小主机独立项目目录。检查回环端口、项目名、卷名无冲突。只给 IT 项目准备两个随机且不同的密码文件 `pg_it_password`、`es_it_password`，放在仓库外的 `/etc/rerag/it`，也可由 `RERAG_IT_SECRETS_DIR` 指定。父目录权限 0700。主机上的 es_it_password 必须归容器用户 1000 所有，权限 0400。PG 密码文件由容器预设账号读取。首次初始化后密码轮换需同步数据库账号。不要复用 SSH 密码。
+2. 在小主机该目录先校验再启动。测试栈的 ES 仅用于单节点、回环和隔离网络，HTTP 路径启用鉴权、未启用 TLS。禁止把映射改成全网卡。本演示 ES 使用回环和容器网络中的 HTTP，应用使用限制在 rerag-demo-evidence-* 的专属 API Key。生产需配置证书、信任链和最小权限账号。密钥按服务挂载，参考 [Docker Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)。
+
+```bash
+sudo docker compose -f compose.it.yaml config --quiet
+sudo docker compose -f compose.it.yaml up -d --wait --wait-timeout 240
+sudo docker compose -f compose.it.yaml ps
+```
+
+3. 仅在开发机打开测试端口转发。下例使用本机 SSH 配置中的别名 `rerag-lab`。用户名、主机地址和登录凭据保留在个人配置里。
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15432:127.0.0.1:15432 -L 127.0.0.1:19200:127.0.0.1:19200 rerag-lab
+```
+
+4. 仅在专用测试进程注入下表变量。启动前确认已连到 `rerag_it`，当前用户也是 `rerag_it`，ES 集群名为 `rerag-it`。未认证请求返回 401 只说明服务已响应，必须再进行认证查询、建索引、写读和撤回验证。
+
+| 测试变量 | 来源 |
+|---|---|
+| `RERAG_PG_URL` | `jdbc:postgresql://127.0.0.1:15432/rerag_it` |
+| `RERAG_PG_USER`、`RERAG_PG_PASSWORD` | `rerag_it` 和 IT 临时口令 |
+| `RERAG_ES_URL` | `http://127.0.0.1:19200` |
+| `RERAG_ES_API_KEY` 或 `RERAG_ES_USERNAME` + `RERAG_ES_PASSWORD` | 仅测试集群的授权。两种方式选一种，避免混入其他环境变量 |
+
+5. 回到仓库根目录，用 JDK 21 运行下列命令。检查每个目标测试的 Surefire XML，不能只看构建成功。阶段 0 中跳过 49 个 PG、24 个 ES。全部执行后还要加真向量混合检索测试，现有 ES 契约不覆盖真实模型链路。
+
+```bash
+mvn -f rerag-app/pom.xml -gs rerag-app/.mvn/settings-aliyun.xml -s rerag-app/.mvn/settings-aliyun.xml "-Dmaven.repo.local=$PWD/.m2/repository" test
+```
+
+6. 测后关闭转发、移除专用进程的变量，并在小主机执行 `sudo docker compose -f compose.it.yaml stop`。保留命名卷与失败报告，避免清理共享 Docker 资源。演示栈使用自己的数据库和索引，不能直接把这两个容器改名后沿用。
+
+## 3. 模型与演示配置
+
+默认开发配置保持原来的单供应商行为。小主机使用[独立配置](application-lab.yaml.example)挂载到 /config/application-lab.yaml，通过 configtree 读取只读文件。演示服务、解析器、ES 和 PG 编排见 [compose.demo.yaml](compose.demo.yaml)。模型接口已经实测，对话使用 DeepSeek，向量与重排调用百炼，重排采用独立请求格式。
+
+| 角色 | 试点参数 | 外部文件 |
+|---|---|---|
+| 对话、规划、评估 | deepseek-v4-flash | lab.chat.key |
+| 向量 | qwen3.7-text-embedding，1,024 维，每批不超过 10 条 | lab.embedding.key |
+| 重排 | qwen3.7-text-rerank，候选上限 30，12 秒超时 | 复用同一百炼账号的 lab.embedding.key |
+| 数据和解析 | PG、ES 专属索引、内部解析器 | lab.pg.password、lab.es.key、lab.parser.token |
+| 试点访问 | 每个用户独立随机值，每行 user=value | lab.users |
+
+主机上 ES 初始化口令为单独的 es_admin 文件，只交给 ES。不得将这个管理口令放进应用配置。ES 文件属主 1000，权限 0400。应用与解析器的 UID 为 10001，读取各自挂入的文件。密钥轮换后要重建相关容器以重新挂载和加载，先检查下游权限再移除旧密钥。日志和仓库均不得输出凭据。更换供应商时先换成对应的独立凭据，禁止沿用其他域名的密钥。
+
+每次运行真实评测都会产生外部模型调用。课程上传时剔除导出元数据和飞书地址。数据片段、查询和必要的上下文会发送给指定的模型服务，不能把含有个人资料或无权外发的文件直接混入。
+
+## 4. 升级及回退
+
+1. 在项目根目录按第二节的 Maven 配置执行 package。先运行离线测试和专用库契约测试。用 JDK 21 构建的 Spring Boot 包位于 rerag-app/rerag-boot/target。将新包以 app.next 上传到私有部署目录，对比本地与远程文件哈希，保留现有 app.jar 和配置副本。切换文件后用 compose up --force-recreate 重建应用容器，不能只重启旧进程。
+2. 重建 parser 时用 uv export --project rerag-parser --frozen --no-dev --no-emit-project 从锁文件导出带哈希的 requirements.txt。将其与 rerag-parser/app 和 [Parser.Dockerfile](Parser.Dockerfile) 放入独立构建目录。执行 docker build -t rerag-parser:lab -f Parser.Dockerfile .。使用本机可信仓库时通过 BASE 指定已核验的镜像。Java 和中间件镜像在主机 .env 里按摘要固定。
+3. 运行健康检查、目录核对、带引用问答和 scripts/verify_lab.py。失败时保留现场，停止新发布，恢复上一份应用和配置，必要时恢复旧索引。禁止在共享主机上执行全局清理。
+4. 在主机私有部署目录以管理员运行 [verify-backup.sh](verify-backup.sh)。它在 /var/backups/rerag 下新建快照，实际还原到临时 PG 库和 ES 索引再核对。当前是小样本脚本，知识写入应暂停，ES 最多 5,000 条记录。备份含原始片段和问答轨迹，限制访问并安排独立存储。原始课程文件仍在工作区，必须额外备份。仅有这台机器的备份无法抵抗整机损坏。
+5. Milvus 独立实验使用[内置 etcd 配置](embedEtcd.yaml)与[试验脚本](milvus_trial.py)，参考 [Milvus 2.5 单机部署](https://milvus.io/docs/v2.5.x/install_standalone-docker.md) 和[该版本的嵌入配置](https://github.com/milvus-io/milvus/blob/v2.5.5/scripts/standalone_embed.sh)。先停本项目演示栈的 Java、ES 与解析器。试验只对首版 2,005 个向量和带 eligible 字段的题目清单有效。完成后停止 Milvus，恢复演示服务。
+
+## 5. 按章查证与排错
+
+试点配置文件的 `rerag.course-outline` 每行写一对文档编号和章节主题，用空格分开。只有授权范围恰为 `course` 时才使用。配置更新要和教材版本一起审阅，章节编号缺失或过期可能导致无结果。未知的模型输出只能回到原有授权范围搜索。更换配置时先备份对应的应用和配置文件，重建应用容器后检查健康状态及两份来源的问答。
+
+在加载测试身份的临时终端中运行以下命令。每次使用新名字，前两个命令会调用现有模型。第二次调用会重新规划，因此可能选到不同的资料。最后一行只在本机核对候选编号与发布语料。不要给线上用户开放实验接口。
+
+```powershell
+$tag = Get-Date -Format yyyyMMddHHmmss
+python -X utf8 -B scripts/evaluate.py answers M01 B04 B05 N01 --name "check-$tag" --preview M01 B04 B05
+python -X utf8 -B scripts/evaluate.py diagnose M01 --name "inspect-$tag"
+python -X utf8 -B scripts/analyze_diagnostics.py "evaluation/lab/reports/inspect-$tag.jsonl"
+```
+
+`POST /api/v1/lab/diagnose` 只在试点启用，使用与正式请求相同的知识空间授权，跳过答案缓存。诊断字段不包含草稿、正文或内部异常。响应的 `response` 字段仍然可能包含正式答案及有权查看的证据，勿把整份 HTTP 响应写入共享日志。详细流程见[第 15 篇](../../docs/learn/15-多文档问答为什么会漏答.md)。
+
+## 6. 资源和风险
+
+主机共享给其他项目，所有操作都只针对 ReRAG 命名的卷、镜像和实例。测试与演示采用独立账号、端口和数据卷。目前两份主应用共享 Redis 与同一台物理机，仍有单机故障风险。企业身份联调、撤销传播、远端备份、组织证书、备用模型实测与长周期压测仍是发布前工作。

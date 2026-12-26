@@ -33,4 +33,10 @@ public interface ChunkIndexWriter {
      * version may republish.
      */
     void withdraw(String chunkId, long documentVersion);
+
+    /** Complete an entire document mutation before acknowledging it to readers.
+     * Returns true for an index whose refresh can expose a new search snapshot. */
+    default boolean refreshSearch() {
+        return false;
+    }
 }

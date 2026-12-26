@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="rerag-access" content="manual">
+<title>ReRAG · 知识问答</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./workspace.css">
+<script src="./workspace.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<button id="shade" hidden aria-label="收起导航"></button>
+<aside id="sidebar" aria-label="工作区">
+  <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">ReRAG<button data-icon="close" id="closeNav" class="plain small-only" aria-label="关闭侧栏"></button></div>
+  <button id="new" class="primary" data-icon="plus">新建对话<kbd>Alt N</kbd></button>
+  <nav>
+    <button data-icon="books" id="library">知识库<span id="count" class="count"></span></button>
+    <button data-icon="scan" id="search">检索测试</button>
+  </nav>
+  <div class="recent"><span>最近对话</span><button id="find" class="plain" data-icon="search" aria-label="搜索最近对话"></button></div>
+  <input type="search" id="filter" placeholder="搜索对话" aria-label="搜索对话" hidden>
+  <div id="history"></div>
+  <div class="tools">
+    <a href="./lab.html" target="_blank" rel="noopener" data-icon="layers">知识运营<span data-icon="external"></span></a>
+    <a href="./console.html" target="_blank" rel="noopener" data-icon="activity">运行控制台<span data-icon="external"></span></a>
+  </div>
+  <button id="profile"><b id="avatar">学</b><span><strong id="account">课程学习者</strong><small id="role">learner</small></span><span data-icon="more"></span></button>
+</aside>
+<main>
+  <header>
+    <button id="nav" class="plain" data-icon="panel" title="切换侧栏" aria-label="切换侧栏"></button>
+    <span class="divider"></span><strong id="viewTitle">知识问答</strong>
+    <div class="spacer"></div>
+    <button id="health" title="点击重新连接" class="status"><i></i><span>连接中</span></button>
+    <button id="settings" data-icon="settings" aria-label="检索设置"><span>检索设置</span></button>
+  </header>
+  <section id="page" class="welcome">
+    <div id="scroll">
+      <div id="intro">
+        <svg id="illustration" viewBox="0 0 330 132" aria-hidden="true" fill="none">
+          <defs>
+            <linearGradient id="under" x2="1" y2=".3"><stop stop-color="#b9a4ff"/><stop offset=".5" stop-color="#7753ed"/><stop offset="1" stop-color="#4b2bd4"/></linearGradient>
+            <linearGradient id="face" x1="0" y1="0" x2=".95" y2=".6"><stop stop-color="#eee7ff"/><stop offset=".5" stop-color="#cabaff"/><stop offset="1" stop-color="#9578fb"/></linearGradient>
+            <linearGradient id="sheet" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e4dfff"/></linearGradient>
+            <linearGradient id="ink" x2=".85" y2="1"><stop stop-color="#ae92ff"/><stop offset="1" stop-color="#6845e7"/></linearGradient>
+            <radialGradient id="shadow"><stop stop-color="#b899fc" stop-opacity=".55"/><stop offset="1" stop-color="#dad1fa" stop-opacity="0"/></radialGradient>
+            <path id="slab" d="M108 71 Q103 68 109 65 L160 39 Q165 36 171 39 L222 65 Q228 68 222 71 L171 98 Q165 101 159 98Z"/>
+          </defs>
+          <ellipse cx="165" cy="110" rx="87" ry="21" fill="url(#shadow)"/>
+          <g stroke="#d6c8ff" stroke-linecap="round" stroke-dasharray="2 5">
+           <path d="M45 80q28-41 115-25t121 9M63 57q26 35 98 38t105-19"/>
+           <ellipse cx="165" cy="69" rx="126" ry="27" transform="rotate(-9 165 69)"/>
+          </g>
+          <g fill="#c0aafa"><circle cx="60" cy="89" r="3"/><circle cx="249" cy="41" r="3.5"/><circle cx="100" cy="33" r="2"/><circle cx="291" cy="51" r="1.7"/></g>
+          <g fill="url(#ink)">
+            <path d="M82 44q2 11 10 12-8 1-10 12-2-11-10-12 8-1 10-12M250 72q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M211 7q1 7 6 8-5 1-6 8-1-7-6-8 5-1 6-8"/>
+          </g>
+          <path d="M106 85v8q0 2 4 4l49 25q6 3 12 0l49-25q4-2 4-4v-8Z" fill="url(#under)"/>
+          <use href="#slab" y="17" fill="url(#face)" stroke="#a791fc"/>
+          <path d="M106 66v7q0 3 4 5l49 25q6 3 12 0l49-25q4-2 4-5v-7Z" fill="url(#under)"/>
+          <use href="#slab" y="-2" fill="url(#sheet)" stroke="#b9a4fc"/>
+          <path d="M106 47v7q0 3 4 5l49 25q6 3 12 0l49-25q4-2 4-5v-7Z" fill="url(#under)"/>
+          <use href="#slab" y="-21" fill="url(#face)" stroke="#bba6fe"/>
+          <path d="M119 46 164 23 211 46 165 71Z" fill="url(#ink)"/>
+          <path d="m137 46 19-10q6-2 11 0l4 2q5 2 11 0l12 6-20 11q-4 2-9 1-1 3-7 5Z" fill="white"/>
+          <path d="m146 43 21 11m-14-15 20 11" stroke="#c6b5fe" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <h1>今天想了解什么？</h1>
+        <p id="subtitle">基于 RAG 课程知识库，为你解答并标注原文出处</p>
+      </div>
+      <div id="messages" class="column" aria-live="polite"></div>
+    </div>
+    <div class="column compose">
+      <form id="composer">
+        <textarea id="q" aria-label="输入问题" rows="2" maxlength="2000" placeholder="输入你的问题，探索知识库…" required></textarea>
+        <div class="actions">
+          <button type="button" id="scope" class="pill" data-icon="book">课程知识库</button>
+          <label id="mode" data-icon="bolt">
+            <span id="model">ReRAG</span><span data-icon="down"></span>
+            <select aria-label="问答策略" id="strategy"></select>
+          </label>
+          <div class="spacer"></div>
+          <small id="limit" hidden></small>
+          <button id="send" type="submit" aria-label="发送问题" title="发送问题 (Enter)" data-icon="arrow"></button>
+        </div>
+      </form>
+    </div>
+    <div class="column" id="ideas">
+      <div class="ideas-title">试试这些问题<button id="rotate" data-icon="rotate">换一组</button></div>
+      <div id="cards"></div>
+    </div>
+  </section>
+  <footer>回答由 AI 基于知识库生成，请结合引用原文核实。</footer>
+</main>
+</div>
+<dialog id="drawer" aria-labelledby="dialogTitle">
+  <div class="dialog-head"><h2 id="dialogTitle"></h2><button class="plain" id="close" data-icon="close" aria-label="关闭"></button></div>
+  <div id="details"></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<noscript>请启用 JavaScript 后打开知识问答。</noscript>
+</body>
+</html>

@@ -25,6 +25,15 @@ public final class SpringAiEmbeddingProvider implements EmbeddingProvider {
         for (String text : texts) {
             validated.add(requireText(text));
         }
+        List<float[]> result = new ArrayList<>(texts.size());
+        // Bound each request independently. Validate each response before associating vectors.
+        for (int start = 0; start < validated.size(); start += 10) {
+            result.addAll(embedBatch(validated.subList(start, Math.min(start + 10, validated.size()))));
+        }
+        return List.copyOf(result);
+    }
+
+    private List<float[]> embedBatch(List<String> validated) {
         List<float[]> embeddings;
         try {
             embeddings = embeddingModel.embed(validated);

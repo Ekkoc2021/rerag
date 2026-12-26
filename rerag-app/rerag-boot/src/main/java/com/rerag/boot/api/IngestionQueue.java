@@ -1,0 +1,125 @@
+package com.rerag.boot.api;
+
+import com.rerag.service.ingest.ChunkStrategy;
+import com.rerag.service.retrieval.EmbeddingProvider;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
+
+/** Durable, at-least-once ingestion. A fenced lease and document version make redelivery safe. */
+@RestController
+@Profile("lab")
+@EnableScheduling
+@RequestMapping("/api/v1/platform/jobs")
+public class IngestionQueue {
+    private final JdbcTemplate db;
+    private final DocumentCatalogService catalog;
+    private final EmbeddingProvider embedding;
+    private final UserGrantResolver grants;
+    private final ObjectMapper mapper;
+
+    public IngestionQueue(JdbcTemplate db, DocumentCatalogService catalog, EmbeddingProvider embedding,
+                          UserGrantResolver grants, ObjectMapper mapper) {
+        this.db=db;
+        this.catalog=catalog;
+        this.embedding=embedding;
+        this.grants=grants;
+        this.mapper=mapper;
+        db.execute("""
+            create table if not exists ingestion_job (
+              id uuid primary key, actor text not null, space text not null, doc text not null,
+              version bigint not null, strategy text not null, payload jsonb not null,
+              state text not null default 'QUEUED', attempts int not null default 0,
+              available timestamptz not null default now(), lease uuid, chunks int, error text,
+              created timestamptz not null default now(), updated timestamptz not null default now(),
+              unique(doc,version))
+            """);
+        db.execute("create index if not exists lab_ingestion_status on ingestion_job(state,created)");
+        db.execute("create index if not exists ingestion_due on ingestion_job(available) where state in ('QUEUED','RUNNING')");
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Map<String,Object> enqueue(@RequestHeader("X-User-Id") String actor,
+            @RequestParam(defaultValue="STRUCTURED") ChunkStrategy strategy,
+            @RequestBody @Valid DocumentUploadRequest request) {
+        String space = request.knowledgeSpace();
+        if (!"curator".equals(actor) || space == null || !grants.resolve(actor).orElseThrow().contains(space))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (request.content() == null || request.content().isBlank() || request.contentBase64()!=null
+                || request.content().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 2097152
+                || !request.filename().toLowerCase(java.util.Locale.ROOT).matches(".+[.](txt|md|markdown)"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Text document required");
+        var payload = mapper.writeValueAsString(request);
+        var result = db.queryForList("""
+             insert into ingestion_job(id,actor,space,doc,version,strategy,payload)
+             values(?,?,?,?,?,?,?::jsonb)
+             on conflict(doc,version) do update set doc=excluded.doc
+               where ingestion_job.actor=excluded.actor and ingestion_job.payload=excluded.payload
+               and ingestion_job.strategy=excluded.strategy
+             returning id,state
+             """, UUID.randomUUID(),actor,space,request.documentId(),request.version(),strategy.name(),payload);
+        if (result.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return result.getFirst();
+    }
+
+    @GetMapping
+    public List<Map<String,Object>> jobs() {
+        return db.queryForList("select id,space,doc,version,strategy,state,attempts,chunks,error,updated from ingestion_job order by created desc limit 100");
+    }
+
+    @PostMapping("/{id}/retry")
+    public Map<String,Boolean> retry(@PathVariable UUID id) {
+        int n = db.update("""
+            update ingestion_job set state='QUEUED', attempts=0, available=now(), updated=now(), error=null
+            where id=? and state='FAILED'
+            """,id);
+        if (n!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return Map.of("queued",true);
+    }
+
+    @Scheduled(fixedDelayString="${rerag.worker-delay-ms:1500}")
+    public void poll() {
+        db.update("""
+            update ingestion_job set state='FAILED',error='LEASE_EXPIRED',updated=now()
+             where state='RUNNING' and available < now() and attempts>=3
+            """);
+        UUID lease = UUID.randomUUID();
+        var tasks = db.queryForList("""
+            with picked as (
+              select id from ingestion_job where state in ('RUNNING','QUEUED')
+              and available<=now() and attempts<3 order by available,created
+              for update skip locked limit 1)
+            update ingestion_job j set state='RUNNING', attempts=attempts+1,
+                lease=?, available=now()+interval '10 minutes', updated=now()
+            from picked where picked.id=j.id
+            returning j.id,actor,space,strategy,payload::text as body
+            """,lease);
+        if (tasks.isEmpty()) return;
+        var job = tasks.getFirst();
+        try {
+            var doc = mapper.readValue((String)job.get("body"),DocumentUploadRequest.class);
+            var result = catalog.upload((String)job.get("actor"),(String)job.get("space"),doc,
+                    ChunkStrategy.valueOf((String)job.get("strategy")),embedding);
+            db.update("""
+                update ingestion_job set state='DONE',chunks=?,error=null,lease=null,updated=now()
+                where id=? and lease=?
+                """,result.chunkCount(),job.get("id"),lease);
+        } catch (RuntimeException error) {
+            db.update("""
+                update ingestion_job set state=case when attempts>=3 then 'FAILED' else 'QUEUED' end,
+                  available=now()+(interval '3 seconds' * attempts * attempts),error=?,lease=null,updated=now()
+                where id=? and lease=?
+                """,error.getClass().getSimpleName(),job.get("id"),lease);
+        }
+    }
+}

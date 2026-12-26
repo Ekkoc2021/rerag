@@ -1,0 +1,214 @@
+{
+  "positive": {
+    "old": {
+      "n": 52,
+      "answered": 22,
+      "fullAt5": 21,
+      "answeredIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B05",
+        "B06",
+        "B08",
+        "C02",
+        "C03",
+        "C04",
+        "C07",
+        "K05",
+        "K06",
+        "K11",
+        "K13",
+        "K19",
+        "K20",
+        "K24",
+        "K25",
+        "K27",
+        "X01",
+        "X02",
+        "X04"
+      ],
+      "missingAnchor": [
+        "C02"
+      ],
+      "refusals": {
+        "GENERATION_REFUSED": 1,
+        "NO_EVIDENCE": 13,
+        "VERIFICATION_FAILED": 11,
+        "CONFLICT": 2,
+        "GENERATION_UNAVAILABLE": 1,
+        "REFLECTION_UNAVAILABLE": 2
+      }
+    },
+    "new": {
+      "n": 52,
+      "answered": 37,
+      "fullAt5": 35,
+      "answeredIds": [
+        "B01",
+        "B02",
+        "B03",
+        "B05",
+        "B06",
+        "B08",
+        "C01",
+        "C02",
+        "C04",
+        "C06",
+        "C07",
+        "C08",
+        "K01",
+        "K03",
+        "K05",
+        "K06",
+        "K07",
+        "K09",
+        "K11",
+        "K12",
+        "K13",
+        "K15",
+        "K16",
+        "K17",
+        "K18",
+        "K19",
+        "K20",
+        "K22",
+        "K23",
+        "K25",
+        "K26",
+        "K27",
+        "M02",
+        "M04",
+        "X01",
+        "X02",
+        "X04"
+      ],
+      "missingAnchor": [
+        "C02",
+        "M02"
+      ],
+      "refusals": {
+        "GENERATION_REFUSED": 1,
+        "VERIFICATION_FAILED": 9,
+        "NO_EVIDENCE": 5
+      }
+    }
+  },
+  "missedAfterRank": {
+    "old": {
+      "n": 19,
+      "answered": 0,
+      "fullAt5": 0,
+      "answeredIds": [],
+      "missingAnchor": [],
+      "refusals": {
+        "GENERATION_REFUSED": 1,
+        "NO_EVIDENCE": 9,
+        "VERIFICATION_FAILED": 6,
+        "GENERATION_UNAVAILABLE": 1,
+        "REFLECTION_UNAVAILABLE": 1,
+        "CONFLICT": 1
+      }
+    },
+    "new": {
+      "n": 19,
+      "answered": 11,
+      "fullAt5": 11,
+      "answeredIds": [
+        "K01",
+        "K03",
+        "K07",
+        "K12",
+        "K15",
+        "K16",
+        "K17",
+        "K18",
+        "K22",
+        "K23",
+        "K26"
+      ],
+      "missingAnchor": [],
+      "refusals": {
+        "GENERATION_REFUSED": 1,
+        "VERIFICATION_FAILED": 4,
+        "NO_EVIDENCE": 3
+      }
+    }
+  },
+  "sameSpaceMulti": {
+    "old": {
+      "n": 4,
+      "answered": 0,
+      "fullAt5": 0,
+      "answeredIds": [],
+      "missingAnchor": [],
+      "refusals": {
+        "VERIFICATION_FAILED": 2,
+        "REFLECTION_UNAVAILABLE": 1,
+        "NO_EVIDENCE": 1
+      }
+    },
+    "new": {
+      "n": 4,
+      "answered": 2,
+      "fullAt5": 1,
+      "answeredIds": [
+        "M02",
+        "M04"
+      ],
+      "missingAnchor": [
+        "M02"
+      ],
+      "refusals": {
+        "VERIFICATION_FAILED": 2
+      }
+    }
+  },
+  "cohort": [
+    "B04",
+    "B07",
+    "C05",
+    "K01",
+    "K03",
+    "K07",
+    "K08",
+    "K10",
+    "K12",
+    "K15",
+    "K16",
+    "K17",
+    "K18",
+    "K21",
+    "K22",
+    "K23",
+    "K26",
+    "K28",
+    "X03"
+  ],
+  "newlyAnswered": [
+    "C01",
+    "C06",
+    "C08",
+    "K01",
+    "K03",
+    "K07",
+    "K09",
+    "K12",
+    "K15",
+    "K16",
+    "K17",
+    "K18",
+    "K22",
+    "K23",
+    "K26",
+    "M02",
+    "M04"
+  ],
+  "lost": [
+    "C03",
+    "K24"
+  ],
+  "negativeCount": 8,
+  "previousNegativeErrors": [],
+  "negativeErrors": []
+}

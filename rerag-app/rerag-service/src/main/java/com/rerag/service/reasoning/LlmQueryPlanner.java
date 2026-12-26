@@ -27,20 +27,51 @@ public final class LlmQueryPlanner implements QueryPlanner {
     private static final Pattern ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private final ChatClient chatClient;
+    private final String outline;
+    private final String acceptance;
+    private static final Pattern SPECIFIC_SOURCE = Pattern.compile(
+            "(?i)\\bch[0-9]+|第[一二三四五六七八九十0-9]+[章节篇]|设计方案|架构设计");
+    private static final Pattern IMPLEMENTATION = Pattern.compile("(?i)Java|示例|实战|代码|实践|样例");
+    private final Set<String> documents;
     private final BeanOutputConverter<PlanResponse> converter =
             new BeanOutputConverter<>(PlanResponse.class);
 
     public LlmQueryPlanner(ChatClient chatClient) {
+        this(chatClient, "");
+    }
+
+    LlmQueryPlanner(ChatClient chatClient, String outline) {
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
+        this.outline = outline.strip();
+        Set<String> ids = new HashSet<>();
+        String authority = null;
+        for (String entry : this.outline.lines().toList()) {
+            String id = entry.split(" ", 2)[0];
+            if (!id.matches("[A-Za-z0-9_.-]{1,128}") || !ids.add(id)) {
+                throw new IllegalArgumentException("Invalid course outline entry");
+            }
+            if (entry.startsWith(id + " [acceptance] ")) {
+                if (authority != null) {
+                    throw new IllegalArgumentException("Ambiguous acceptance source");
+                }
+                authority = id;
+            }
+        }
+        this.acceptance = authority;
+        this.documents = Set.copyOf(ids);
     }
 
     @Override
     public List<SubQuestion> plan(String question, RequestScope scope,
                                   List<EvidenceQuery.Request> supplementalCriteria) {
         String userPrompt = PlannerPrompts.user(question, scope, supplementalCriteria);
-        PlanResponse response = request(userPrompt);
+        boolean routed = !documents.isEmpty() && scope.courseOnly();
+        PlanResponse response = request(userPrompt, routed);
         if (response.subQuestions() == null || response.subQuestions().isEmpty()) {
             throw new LlmResponseException("Query planner returned an empty plan");
+        }
+        if (response.subQuestions().size() > 5) {
+            throw new LlmResponseException("Too many sub-questions");
         }
         Set<String> ids = new HashSet<>();
         List<SubQuestion> plan = new ArrayList<>(response.subQuestions().size());
@@ -59,17 +90,38 @@ public final class LlmQueryPlanner implements QueryPlanner {
             String text = requireText(planned.text(), "sub-question text");
             String searchQuestion = requireText(planned.searchQuestion(),
                     "sub-question searchQuestion");
+            String document = routed && planned.documentId() != null
+                    && documents.contains(planned.documentId()) ? planned.documentId() : null;
+            if (document != null && acceptance != null && !SPECIFIC_SOURCE.matcher(question).find()
+                    && requiresAcceptance(question)
+                    && !IMPLEMENTATION.matcher(text + " " + searchQuestion).find()
+                    && (response.subQuestions().size() == 1 || requiresAcceptance(text + " " + searchQuestion)
+                        || text.contains("要求") || text.contains("目标"))) {
+                document = acceptance;
+            }
+            // For a single targeted intent preserve the wording on the first pass.
+            // Reformulations are still used for decompositions and gap recovery.
+            if (document != null && supplementalCriteria.isEmpty() && response.subQuestions().size() == 1) {
+                text = question;
+                searchQuestion = question;
+            }
+            int limit = document != null ? 8 : RetrievalDefaults.DEFAULT_LIMIT;
             plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,
-                    scope.dimensions(), scope.asOf(), RetrievalDefaults.DEFAULT_LIMIT)));
+                    scope.dimensions(), scope.asOf(), limit), document));
         }
         return List.copyOf(plan);
     }
 
-    private PlanResponse request(String userPrompt) {
+    private static boolean requiresAcceptance(String question) {
+        return question.contains("验收") || (question.contains("课程")
+                && (question.contains("要求") || question.contains("指标") || question.contains("目标")));
+    }
+
+    private PlanResponse request(String userPrompt, boolean routed) {
         String content;
         try {
             content = chatClient.prompt(new Prompt(List.of(
-                            new SystemMessage(PlannerPrompts.system()),
+                            new SystemMessage(routed ? PlannerPrompts.course(outline) : PlannerPrompts.system()),
                             new UserMessage(userPrompt + "\n\n" + converter.getFormat()))))
                     .call()
                     .content();

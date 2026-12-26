@@ -73,6 +73,12 @@ public final class DocumentCatalogService {
     /** Parses, publishes and catalogues one document version. */
     public DocumentUploadResponse upload(String userId, String knowledgeBaseId,
                                          DocumentUploadRequest request) {
+        return upload(userId, knowledgeBaseId, request, com.rerag.service.ingest.ChunkStrategy.STRUCTURED, null);
+    }
+
+    public DocumentUploadResponse upload(String userId, String knowledgeBaseId,
+            DocumentUploadRequest request, com.rerag.service.ingest.ChunkStrategy strategy,
+            com.rerag.service.retrieval.EmbeddingProvider provider) {
         requireIngestion();
         Set<String> grantedSpaces = grantedSpaces(userId);
         String knowledgeSpace = knowledgeSpace(knowledgeBaseId);
@@ -91,8 +97,9 @@ public final class DocumentCatalogService {
                 published = ingestService.ingestPdf(metadata, request.filename(),
                         decodePdfContent(request));
             } else {
-                published = ingestService.ingest(metadata, request.filename(),
-                        textContent(request));
+                published = strategy == com.rerag.service.ingest.ChunkStrategy.STRUCTURED
+                        ? ingestService.ingest(metadata, request.filename(), textContent(request))
+                        : ingestService.ingest(metadata, request.filename(), textContent(request), strategy, provider);
             }
         } catch (IngestTooLargeException failure) {
             throw new DocumentTooLargeException();

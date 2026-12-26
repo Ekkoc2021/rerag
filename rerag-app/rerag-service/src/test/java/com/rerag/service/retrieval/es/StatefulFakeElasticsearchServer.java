@@ -256,6 +256,14 @@ final class StatefulFakeElasticsearchServer implements AutoCloseable {
     }
 
     private boolean matchesClause(JsonNode source, JsonNode clause) {
+        if (clause.has("prefix")) {
+            JsonNode prefix = clause.get("prefix");
+            if (prefix.size() != 1 || !prefix.path("chunkId").isTextual()) {
+                throw new IllegalArgumentException("Unsupported document prefix");
+            }
+            return source.path("chunkId").isTextual()
+                    && source.path("chunkId").asText().startsWith(prefix.path("chunkId").asText());
+        }
         if (clause.has("term")) {
             return matchesTerm(source, clause.get("term"));
         }

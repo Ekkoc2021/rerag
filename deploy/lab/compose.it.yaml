@@ -1,0 +1,58 @@
+# Disposable integration databases only. Keep separate from the demo stack.
+name: rerag-it
+services:
+  pg-it:
+    image: ${RERAG_IT_PG_IMAGE:-postgres:16}
+    mem_limit: 512m
+    cpus: 0.75
+    environment:
+      POSTGRES_DB: rerag_it
+      POSTGRES_USER: rerag_it
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_it_password
+    secrets: [pg_it_password]
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - pg_it_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rerag_it", "-d", "rerag_it"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [it]
+  es-it:
+    image: ${RERAG_IT_ES_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:8.19.14}
+    mem_limit: 2g
+    cpus: 1.75
+    environment:
+      discovery.type: single-node
+      cluster.name: rerag-it
+      node.store.allow_mmap: "false"
+      xpack.security.enabled: "true"
+      xpack.security.autoconfiguration.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      ELASTIC_PASSWORD_FILE: /run/secrets/es_it_password
+    secrets: [es_it_password]
+    ports:
+      - "127.0.0.1:19200:9200"
+    volumes:
+      - es_it_data:/usr/share/elasticsearch/data
+    healthcheck:
+      # An authenticated cluster check follows from the integration runner.
+      test: ["CMD-SHELL", "test \"$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9200/)\" = 401"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 40s
+    networks: [it]
+networks:
+  it: {}
+volumes:
+  pg_it_data: {}
+  es_it_data: {}
+secrets:
+  pg_it_password:
+    file: ${RERAG_IT_SECRETS_DIR:-/etc/rerag/it}/pg_it_password
+  es_it_password:
+    file: ${RERAG_IT_SECRETS_DIR:-/etc/rerag/it}/es_it_password

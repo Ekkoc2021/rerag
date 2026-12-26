@@ -1,0 +1,118 @@
+{
+  "lastRound": {
+    "verification": 2,
+    "complete": 2,
+    "retrieval": 1,
+    "generation_or_citation": 2
+  },
+  "cases": {
+    "K08": {
+      "stage": "verification",
+      "retrieved": [
+        "ch03"
+      ],
+      "eligible": [
+        "ch03"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch03"
+      ],
+      "verification": "VALUE_OR_UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "K14": {
+      "stage": "verification",
+      "retrieved": [
+        "ch05"
+      ],
+      "eligible": [
+        "ch05"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch05"
+      ],
+      "verification": "VALUE_OR_UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "K24": {
+      "stage": "complete",
+      "retrieved": [
+        "ch14"
+      ],
+      "eligible": [
+        "ch14"
+      ],
+      "cited": [
+        "ch14"
+      ],
+      "targetDocs": [
+        "ch14"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "C05": {
+      "stage": "retrieval",
+      "retrieved": [],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch11"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "C06": {
+      "stage": "complete",
+      "retrieved": [
+        "ch11"
+      ],
+      "eligible": [
+        "ch11"
+      ],
+      "cited": [
+        "ch11"
+      ],
+      "targetDocs": [
+        "ch11"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "M03": {
+      "stage": "generation_or_citation",
+      "retrieved": [
+        "ch10",
+        "ch11"
+      ],
+      "eligible": [
+        "ch10",
+        "ch11"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch10",
+        "ch11"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "B01": {
+      "stage": "generation_or_citation",
+      "retrieved": [
+        "branch"
+      ],
+      "eligible": [
+        "branch"
+      ],
+      "cited": [],
+      "targetDocs": [
+        ""
+      ],
+      "verification": "NONE",
+      "reason": "GENERATION_UNAVAILABLE"
+    }
+  }
+}

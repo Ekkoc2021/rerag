@@ -1,0 +1,272 @@
+{
+  "lastRound": {
+    "verification": 5,
+    "retrieval": 5,
+    "assessment": 2,
+    "complete": 4,
+    "generation_or_citation": 1
+  },
+  "cases": {
+    "K02": {
+      "stage": "verification",
+      "retrieved": [
+        "ch00"
+      ],
+      "eligible": [
+        "ch00"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch00"
+      ],
+      "verification": "UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "K04": {
+      "stage": "verification",
+      "retrieved": [
+        "ch01"
+      ],
+      "eligible": [
+        "ch01"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch01"
+      ],
+      "verification": "CHINESE_QUANTITY",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "K08": {
+      "stage": "retrieval",
+      "retrieved": [],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch07"
+      ],
+      "verification": "NONE",
+      "reason": "GENERATION_REFUSED"
+    },
+    "K10": {
+      "stage": "retrieval",
+      "retrieved": [],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch05"
+      ],
+      "verification": "NONE",
+      "reason": "NO_EVIDENCE"
+    },
+    "K14": {
+      "stage": "verification",
+      "retrieved": [
+        "ch05"
+      ],
+      "eligible": [
+        "ch05"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch05"
+      ],
+      "verification": "VALUE_OR_UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "K21": {
+      "stage": "assessment",
+      "retrieved": [
+        "ch11"
+      ],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch11",
+        "ch11"
+      ],
+      "verification": "NONE",
+      "reason": "NO_EVIDENCE"
+    },
+    "K24": {
+      "stage": "assessment",
+      "retrieved": [
+        "ch14"
+      ],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch13",
+        "ch14"
+      ],
+      "verification": "NONE",
+      "reason": "NO_EVIDENCE"
+    },
+    "K28": {
+      "stage": "complete",
+      "retrieved": [
+        "ch17"
+      ],
+      "eligible": [
+        "ch17"
+      ],
+      "cited": [
+        "ch17"
+      ],
+      "targetDocs": [
+        "ch17"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "C03": {
+      "stage": "retrieval",
+      "retrieved": [],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch05"
+      ],
+      "verification": "NONE",
+      "reason": "NO_EVIDENCE"
+    },
+    "C05": {
+      "stage": "retrieval",
+      "retrieved": [],
+      "eligible": [],
+      "cited": [],
+      "targetDocs": [
+        "ch11"
+      ],
+      "verification": "NONE",
+      "reason": "NO_EVIDENCE"
+    },
+    "M01": {
+      "stage": "retrieval",
+      "retrieved": [
+        "ch00"
+      ],
+      "eligible": [
+        "ch00"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch00",
+        "ch05"
+      ],
+      "verification": "UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "M02": {
+      "stage": "verification",
+      "retrieved": [
+        "ch03",
+        "ch08"
+      ],
+      "eligible": [
+        "ch03",
+        "ch08"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch03",
+        "ch08"
+      ],
+      "verification": "UNIT",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "M03": {
+      "stage": "verification",
+      "retrieved": [
+        "ch10",
+        "ch11"
+      ],
+      "eligible": [
+        "ch10",
+        "ch11"
+      ],
+      "cited": [],
+      "targetDocs": [
+        "ch10",
+        "ch11"
+      ],
+      "verification": "CHINESE_QUANTITY",
+      "reason": "VERIFICATION_FAILED"
+    },
+    "M04": {
+      "stage": "generation_or_citation",
+      "retrieved": [
+        "ch13",
+        "ch14"
+      ],
+      "eligible": [
+        "ch13",
+        "ch14"
+      ],
+      "cited": [
+        "ch13"
+      ],
+      "targetDocs": [
+        "ch13",
+        "ch14"
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "X03": {
+      "stage": "complete",
+      "retrieved": [
+        "activation",
+        "branch"
+      ],
+      "eligible": [
+        "activation",
+        "branch"
+      ],
+      "cited": [
+        "activation",
+        "branch"
+      ],
+      "targetDocs": [
+        "",
+        ""
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "B04": {
+      "stage": "complete",
+      "retrieved": [
+        "old-branch"
+      ],
+      "eligible": [
+        "old-branch"
+      ],
+      "cited": [
+        "old-branch"
+      ],
+      "targetDocs": [
+        ""
+      ],
+      "verification": "NONE",
+      "reason": null
+    },
+    "B07": {
+      "stage": "complete",
+      "retrieved": [
+        "activation"
+      ],
+      "eligible": [
+        "activation"
+      ],
+      "cited": [
+        "activation"
+      ],
+      "targetDocs": [
+        ""
+      ],
+      "verification": "NONE",
+      "reason": null
+    }
+  }
+}

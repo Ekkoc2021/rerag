@@ -1,0 +1,386 @@
+{
+  "vectors": 2005,
+  "withdrawn": true,
+  "hit5": 0.7115,
+  "mrr5": 0.5849,
+  "cases": [
+    {
+      "id": "K01",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K02",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K03",
+      "match": {
+        "ch01": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K04",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K05",
+      "match": {
+        "ch02": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "K06",
+      "match": {
+        "ch02": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "K07",
+      "match": {
+        "ch02": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K08",
+      "match": {
+        "ch03": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K09",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K10",
+      "match": {
+        "ch04": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K11",
+      "match": {
+        "ch04": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K12",
+      "match": {
+        "ch04": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K13",
+      "match": {
+        "ch05": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "K14",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K15",
+      "match": {
+        "ch07": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K16",
+      "match": {
+        "ch07": 4
+      },
+      "hits": 5
+    },
+    {
+      "id": "K17",
+      "match": {
+        "ch08": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K18",
+      "match": {
+        "ch08": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K19",
+      "match": {
+        "ch10": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "K20",
+      "match": {
+        "ch10": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K21",
+      "match": {
+        "ch11": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K22",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K23",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K24",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K25",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "K26",
+      "match": {
+        "ch16": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K27",
+      "match": {
+        "ch17": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "K28",
+      "match": {
+        "ch17": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "C01",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "C02",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "C03",
+      "match": {
+        "ch05": 2
+      },
+      "hits": 5
+    },
+    {
+      "id": "C04",
+      "match": {
+        "ch07": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "C05",
+      "match": {
+        "ch10": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "C06",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "C07",
+      "match": {
+        "ch14": 1
+      },
+      "hits": 5
+    },
+    {
+      "id": "C08",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "M01",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "M02",
+      "match": {
+        "ch08": 2
+      },
+      "hits": 5
+    },
+    {
+      "id": "M03",
+      "match": {
+        "ch10": 2
+      },
+      "hits": 5
+    },
+    {
+      "id": "M04",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "X01",
+      "match": {
+        "activation": 1,
+        "branch": 3
+      },
+      "hits": 5
+    },
+    {
+      "id": "X02",
+      "match": {
+        "activation": 1,
+        "branch": 2
+      },
+      "hits": 5
+    },
+    {
+      "id": "X03",
+      "match": {
+        "branch": 1,
+        "activation": 5
+      },
+      "hits": 5
+    },
+    {
+      "id": "X04",
+      "match": {
+        "backoffice": 1,
+        "branch": 4
+      },
+      "hits": 5
+    },
+    {
+      "id": "B01",
+      "match": {
+        "branch": 2
+      },
+      "hits": 4
+    },
+    {
+      "id": "B02",
+      "match": {
+        "online": 1
+      },
+      "hits": 2
+    },
+    {
+      "id": "B03",
+      "match": {
+        "branch": 1
+      },
+      "hits": 4
+    },
+    {
+      "id": "B04",
+      "match": {
+        "old-branch": 1
+      },
+      "hits": 1
+    },
+    {
+      "id": "B05",
+      "match": {
+        "branch": 2
+      },
+      "hits": 4
+    },
+    {
+      "id": "B06",
+      "match": {
+        "online": 1
+      },
+      "hits": 2
+    },
+    {
+      "id": "B07",
+      "match": {
+        "activation": 1
+      },
+      "hits": 3
+    },
+    {
+      "id": "B08",
+      "match": {
+        "backoffice": 1
+      },
+      "hits": 1
+    },
+    {
+      "id": "N01",
+      "match": {},
+      "hits": 4
+    },
+    {
+      "id": "N02",
+      "match": {},
+      "hits": 2
+    },
+    {
+      "id": "N03",
+      "match": {},
+      "hits": 0
+    },
+    {
+      "id": "N04",
+      "match": {},
+      "hits": 0
+    },
+    {
+      "id": "N05",
+      "match": {},
+      "hits": 0
+    },
+    {
+      "id": "N06",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "N07",
+      "match": {},
+      "hits": 5
+    },
+    {
+      "id": "N08",
+      "match": {},
+      "hits": 2
+    }
+  ]
+}

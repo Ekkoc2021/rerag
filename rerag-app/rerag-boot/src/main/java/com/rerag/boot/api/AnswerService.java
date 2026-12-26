@@ -83,6 +83,18 @@ public final class AnswerService {
     private static final int MAX_STANDALONE_QUESTION_CODE_POINTS = 2_000;
 
     private final ReasoningGraph reasoningGraph;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ManagedPipeline managed;
+
+    private ReasoningResult executeGraph(ReasoningRequest request, String traceId, String actor) {
+        return managed == null ? reasoningGraph.run(request) : managed.answer(request, traceId, actor);
+    }
+
+    private String pipelineVersion() {
+        return managed == null ? cacheProperties.pipelineVersion()
+                : cacheProperties.pipelineVersion() + "/" + managed.variant();
+    }
     private final UserGrantResolver userGrantResolver;
     private final AnswerRequestMapper requestMapper;
     private final AnswerResponseMapper responseMapper;
@@ -216,7 +228,7 @@ public final class AnswerService {
                 return response;
             }
         }
-        ReasoningResult result = reasoningGraph.run(reasoningRequest);
+        ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
         AnswerResponse response = responseMapper.toResponse(result, traceId);
         if (cacheKey.isPresent() && cacheable(result)) {
             answerCache.put(cacheKey.get(), toCachedAnswer(response), cacheProperties.ttl());
@@ -284,7 +296,7 @@ public final class AnswerService {
                         rewriteDegraded, requestHash, null, null, startedAtNanos);
             }
         }
-        ReasoningResult result = reasoningGraph.run(reasoningRequest);
+        ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
         AnswerResponse base = responseMapper.toResponse(result, traceId, conversationId, null,
                 exposedRewrite);
         boolean storeInCache = cacheKey.isPresent() && cacheable(result)
@@ -464,7 +476,7 @@ public final class AnswerService {
             return Optional.empty();
         }
         return CacheKey.from(request, knowledgeEpoch.current(),
-                cacheProperties.pipelineVersion());
+                pipelineVersion());
     }
 
     private Optional<CacheKey> conversationCacheKey(ReasoningRequest request,
@@ -474,7 +486,7 @@ public final class AnswerService {
             return Optional.empty();
         }
         return CacheKey.fromConversation(request, conversationId, contextFingerprint,
-                knowledgeEpoch.current(), cacheProperties.pipelineVersion());
+                knowledgeEpoch.current(), pipelineVersion());
     }
 
     private String exposedRewrittenQuestion(String rewritten) {

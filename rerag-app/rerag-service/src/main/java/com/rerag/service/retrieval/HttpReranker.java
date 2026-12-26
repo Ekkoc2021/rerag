@@ -42,13 +42,22 @@ public final class HttpReranker implements Reranker {
 
     @Override
     public List<EvidenceHit> rerank(String query, List<EvidenceHit> candidates, int limit) {
+        return rank(query, candidates, limit, false);
+    }
+
+    @Override
+    public List<EvidenceHit> rerank(EvidenceQuery query, List<EvidenceHit> candidates) {
+        return rank(query.request().question(), candidates, query.request().limit(), query.useHeadings());
+    }
+
+    private List<EvidenceHit> rank(String query, List<EvidenceHit> candidates, int limit, boolean headings) {
         Objects.requireNonNull(candidates, "candidates");
         RetrievalChecks.requireText(query, "query");
         RetrievalChecks.requirePositive(limit, "limit");
         if (candidates.isEmpty()) {
             return List.of();
         }
-        HttpResponse<String> response = send(query, candidates, limit);
+        HttpResponse<String> response = send(query, candidates, limit, headings);
         int status = response.statusCode();
         if (status < 200 || status >= 300) {
             throw new RerankException("Rerank service returned HTTP " + status, null);
@@ -56,15 +65,16 @@ public final class HttpReranker implements Reranker {
         return parseResponse(response.body(), candidates, limit);
     }
 
-    private HttpResponse<String> send(String query, List<EvidenceHit> candidates, int limit) {
-        String body = writeRequest(query, candidates, limit);
+    private HttpResponse<String> send(String query, List<EvidenceHit> candidates, int limit, boolean headings) {
+        String body = writeRequest(query, candidates, limit, headings);
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(properties.url()))
                 .timeout(properties.requestTimeout())
                 .header("Accept", JSON)
                 .header("Content-Type", JSON)
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
         if (properties.apiKey() != null) {
-            builder.header("api-key", properties.apiKey());
+            if (bailian()) builder.header("Authorization", "Bearer " + properties.apiKey());
+            else builder.header("api-key", properties.apiKey());
         }
         try {
             return httpClient.send(builder.build(),
@@ -77,13 +87,25 @@ public final class HttpReranker implements Reranker {
         }
     }
 
-    private String writeRequest(String query, List<EvidenceHit> candidates, int limit) {
+    private boolean bailian() {
+        return "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank".equals(properties.url());
+    }
+
+    private String writeRequest(String query, List<EvidenceHit> candidates, int limit, boolean headings) {
         ObjectNode root = mapper.createObjectNode();
         root.put("model", properties.model());
-        root.put("query", query);
-        ArrayNode documents = root.putArray("documents");
-        candidates.forEach(candidate -> documents.add(candidate.text()));
-        root.put("top_n", Math.min(limit, candidates.size()));
+        ObjectNode input = bailian() ? root.putObject("input") : root;
+        input.put("query", query);
+        ArrayNode documents = input.putArray("documents");
+        for (var candidate : candidates) {
+            String anchor = candidate.sourceAnchor();
+            int offset = headings ? anchor.lastIndexOf("#L") : -1;
+            String title = offset > 0 && offset <= 512 && anchor.substring(offset).matches("#L[0-9]+-L[0-9]+")
+                    ? anchor.substring(0, offset).replace("/", " / ") + "\n" : "";
+            documents.add(title + candidate.text());
+        }
+        ObjectNode params = bailian() ? root.putObject("parameters") : root;
+        params.put("top_n", Math.min(limit, candidates.size()));
         try {
             return mapper.writeValueAsString(root);
         } catch (JsonProcessingException failure) {
@@ -98,6 +120,7 @@ public final class HttpReranker implements Reranker {
         } catch (JsonProcessingException failure) {
             throw new RerankException("Rerank response could not be decoded", failure);
         }
+        if (root != null && bailian()) root = root.get("output");
         JsonNode results = root == null ? null : root.get("results");
         if (results == null || !results.isArray()) {
             throw new RerankException("Rerank response is missing results", null);

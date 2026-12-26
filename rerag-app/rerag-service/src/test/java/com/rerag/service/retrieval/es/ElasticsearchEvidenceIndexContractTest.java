@@ -23,7 +23,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 /**
  * Live Elasticsearch run of the shared backend contract. Destructive scope is limited to a fresh,
  * uniquely named index prefixed {@code rerag-evidence-it-} created for each test and deleted after.
- * The adapter does not tune refresh; the test wrapper calls refresh after writes so the contract's
+ * The test wrapper calls the production document refresh method after writes so the contract's
  * immediate read-after-write checks are deterministic.
  */
 @Tag("elasticsearch")
@@ -79,24 +79,6 @@ class ElasticsearchEvidenceIndexContractTest extends EvidenceBackendContract {
         return new RefreshingWriter(index);
     }
 
-    private void refresh() {
-        try {
-            HttpRequest.Builder builder = HttpRequest.newBuilder(
-                    URI.create(baseUrl + "/" + encode(indexName) + "/_refresh")).POST(
-                    HttpRequest.BodyPublishers.noBody());
-            if (authorization != null) {
-                builder.header("Authorization", authorization);
-            }
-            HttpResponse<String> response =
-                    rawClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new IllegalStateException("refresh failed with HTTP " + response.statusCode());
-            }
-        } catch (Exception failure) {
-            throw new IllegalStateException("refresh failed", failure);
-        }
-    }
-
     private final class RefreshingWriter implements ChunkIndexWriter {
         private final ChunkIndexWriter delegate;
 
@@ -107,20 +89,20 @@ class ElasticsearchEvidenceIndexContractTest extends EvidenceBackendContract {
         @Override
         public UpsertOutcome upsert(IndexedChunk chunk) {
             UpsertOutcome outcome = delegate.upsert(chunk);
-            refresh();
+            delegate.refreshSearch();
             return outcome;
         }
 
         @Override
         public void publishVersion(List<IndexedChunk> chunks) {
             delegate.publishVersion(chunks);
-            refresh();
+            delegate.refreshSearch();
         }
 
         @Override
         public void withdraw(String chunkId, long documentVersion) {
             delegate.withdraw(chunkId, documentVersion);
-            refresh();
+            delegate.refreshSearch();
         }
     }
 

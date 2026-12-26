@@ -6,9 +6,25 @@ import java.util.Objects;
 import java.util.Set;
 
 /** Construct on the server from caller input and the independently resolved authorization scope. */
-public record EvidenceQuery(Request request, Set<String> grantedSpaces) {
+public record EvidenceQuery(Request request, Set<String> grantedSpaces, String documentId) {
+    public EvidenceQuery(Request request, Set<String> grantedSpaces) {
+        this(request, grantedSpaces, null);
+    }
+
+    /** Only this space contains reviewed Markdown heading paths, never business filenames. */
+    public boolean useHeadings() {
+        return grantedSpaces.equals(Set.of("course"));
+    }
+
+    public boolean acceptsDocument(String chunkId) {
+        return documentId == null || chunkId.startsWith(documentId + ":");
+    }
+
     public EvidenceQuery {
         Objects.requireNonNull(request, "request");
+        if (documentId != null && !documentId.matches("[A-Za-z0-9_.-]{1,128}")) {
+            throw new IllegalArgumentException("Invalid document filter");
+        }
         grantedSpaces = Set.copyOf(grantedSpaces);
         grantedSpaces.forEach(space -> RetrievalChecks.requireText(space, "granted space"));
     }

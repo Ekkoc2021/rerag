@@ -52,8 +52,8 @@ import java.util.Set;
  * mappings are validated and rejected with a typed error when the vector field is missing or
  * incompatible. Writes compute and validate embeddings before creating the index or issuing any
  * index/document request, only when hybrid mode is enabled and a provider is present; tombstones
- * are never embedded. Writes use the default Elasticsearch refresh behavior (no
- * refresh tuning), and {@link #publishVersion(List)} uses the bulk API: validation happens before
+ * are never embedded. The ingest service refreshes once per document, after any tombstones.
+ * {@link #publishVersion(List)} uses the bulk API: validation happens before
  * any write, but a bulk request is not transactional, so a transport or partial bulk failure is
  * reported as a typed failure after some writes may already have been applied.
  */
@@ -116,6 +116,92 @@ public final class ElasticsearchEvidenceIndex
         return searchHybrid(query);
     }
 
+    /** Independent rankings from exactly the same authorization and applicability filters. */
+    public record Rankings(List<EvidenceHit> lexical, List<EvidenceHit> dense,
+                           List<EvidenceHit> fused, List<EvidenceHit> ranked,
+                           boolean vectorAvailable, String rerankStatus) {}
+
+    public Rankings compare(EvidenceQuery query) {
+        return compare(query, false);
+    }
+
+    /** Apply the chosen fusion BEFORE invoking the production reranker. */
+    public Rankings compare(EvidenceQuery query, boolean dynamic) {
+        ElasticsearchQueryBuilder.validateSearchable(query);
+        if (query.grantedSpaces().isEmpty()) {
+            return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
+        }
+        int k = query.request().limit();
+        List<EvidenceHit> lexical = parseSearchHits(executeSearch(
+                ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())));
+        List<EvidenceHit> dense = properties.hybridEnabled() ? vectorHits(query) : null;
+        List<EvidenceHit> fused = dense == null ? lexical
+                : RrfFusion.fuse(List.of(lexical, dense), properties.rrfK());
+        if (dynamic && dense != null) {
+            fused = com.rerag.service.reasoning.ExperimentPolicy.weighted(
+                    new Rankings(lexical, dense, fused, List.of(), true, "PENDING"), query.request().question());
+        }
+        List<EvidenceHit> ranked = applyReranker(query, fused);
+        String status = reranker == null ? "DISABLED" : fused.isEmpty() ? "EMPTY"
+                : ranked == fused ? "FALLBACK" : "OK";
+        return new Rankings(limit(lexical, k), dense == null ? List.of() : limit(dense, k),
+                limit(fused, k), limit(ranked, k), dense != null, status);
+    }
+
+    /** Private administrative export, without text. Each page has a stable, unique cursor. */
+    public List<Map<String,Object>> vectorPage(String after, int size) {
+        if (size < 1 || size > 100) throw new IllegalArgumentException("Page size");
+        var body = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+        body.put("size", size);
+        body.putArray("_source").add("chunkId").add("documentVersion").add("knowledgeSpace").add("vector");
+        var filters = body.putObject("query").putObject("bool").putArray("filter");
+        filters.addObject().putObject("term").put("withdrawn",false);
+        filters.addObject().putObject("exists").put("field","vector");
+        body.putArray("sort").addObject().put("chunkId","asc");
+        if (!after.isEmpty()) body.putArray("search_after").add(after);
+        List<Map<String,Object>> rows = new ArrayList<>();
+        for (var hit : executeSearch(body).path("hits").path("hits")) {
+            var doc = hit.path("_source");
+            String id = doc.path("chunkId").asText();
+            List<Float> vector = new ArrayList<>();
+            doc.path("vector").forEach(v -> vector.add(v.floatValue()));
+            if (vector.size() != properties.embeddingDimensions() || id.isEmpty()) {
+                throw new IllegalStateException("Vector export mismatch");
+            }
+            rows.add(Map.of("chunk",id,"doc",id.split(":",2)[0],"rev",doc.path("documentVersion").asLong(),
+                    "space",doc.path("knowledgeSpace").asText(),"vector",vector));
+        }
+        return rows;
+    }
+
+    /** A vector backend may propose IDs only. Enforce the original ES filters again before returning any text. */
+    public List<EvidenceHit> hydrate(EvidenceQuery query, Map<String,Long> versions) {
+        if (versions.isEmpty() || query.grantedSpaces().isEmpty()) return List.of();
+        if (versions.size() > 200) throw new IllegalArgumentException("Too many candidate ids");
+        ObjectNode request = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
+        request.put("size",versions.size());
+        var filter = (com.fasterxml.jackson.databind.node.ArrayNode) request.at("/query/bool/filter");
+        var ids = filter.addObject().putObject("terms").putArray("chunkId");
+        versions.keySet().forEach(ids::add);
+        Map<String,EvidenceHit> accepted = new HashMap<>();
+        for (var hit : parseSearchHits(executeSearch(request))) {
+            if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);
+        }
+        var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
+        return limit(applyReranker(query, hits), query.request().limit());
+    }
+
+    /** No lexical search, fusion or rerank calls in the pure-vector control group. */
+    public Rankings denseOnly(EvidenceQuery query) {
+        ElasticsearchQueryBuilder.validateSearchable(query);
+        if (query.grantedSpaces().isEmpty()) {
+            return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
+        }
+        var hits = properties.hybridEnabled() ? vectorHits(query) : null;
+        return new Rankings(List.of(), hits == null ? List.of() : limit(hits, query.request().limit()),
+                List.of(), List.of(), hits != null, "DISABLED");
+    }
+
     private boolean hybridSearchEnabled(EvidenceQuery.Request request) {
         // EvidenceQuery.Request rejects blank questions at construction; this check is defensive
         // only so the exact-lookup path remains reachable if that contract ever changes.
@@ -134,7 +220,7 @@ public final class ElasticsearchEvidenceIndex
             legs.add(vectorHits);
         }
         List<EvidenceHit> fused = RrfFusion.fuse(legs, properties.rrfK());
-        List<EvidenceHit> ranked = applyReranker(request, fused);
+        List<EvidenceHit> ranked = applyReranker(query, fused);
         return limit(ranked, request.limit());
     }
 
@@ -180,8 +266,9 @@ public final class ElasticsearchEvidenceIndex
                 client.writeJson(body), JSON, "search");
     }
 
-    private List<EvidenceHit> applyReranker(EvidenceQuery.Request request,
+    private List<EvidenceHit> applyReranker(EvidenceQuery query,
                                             List<EvidenceHit> fused) {
+        var request = query.request();
         Reranker current = reranker;
         if (current == null || fused.isEmpty()) {
             return fused;
@@ -190,8 +277,7 @@ public final class ElasticsearchEvidenceIndex
                 ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
         List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));
         try {
-            List<EvidenceHit> reranked = current.rerank(request.question(), candidates,
-                    request.limit());
+            List<EvidenceHit> reranked = current.rerank(query, candidates);
             return validateReranked(reranked, candidates, request.limit());
         } catch (RuntimeException failure) {
             return fused;
@@ -316,7 +402,7 @@ public final class ElasticsearchEvidenceIndex
         if (!vectorWritesEnabled()) {
             return null;
         }
-        String text = chunk.hit().text();
+        String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());
         if (text == null || text.isBlank()) {
             return null;
         }
@@ -327,7 +413,7 @@ public final class ElasticsearchEvidenceIndex
         List<String> texts = new ArrayList<>();
         List<String> chunkIds = new ArrayList<>();
         for (IndexedChunk chunk : chunks) {
-            String text = chunk.hit().text();
+            String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());
             if (text != null && !text.isBlank()) {
                 chunkIds.add(chunk.hit().chunkId());
                 texts.add(text);
@@ -374,6 +460,16 @@ public final class ElasticsearchEvidenceIndex
             }
         }
         return vector;
+    }
+
+    @Override
+    public boolean refreshSearch() {
+        JsonNode result = client.sendForJson("POST", "/" + client.indexPath() + "/_refresh",
+                null, null, "refresh published evidence");
+        if (result.path("_shards").path("failed").asInt(-1) != 0) {
+            throw new IllegalStateException("Evidence refresh failed");
+        }
+        return true;
     }
 
     @Override

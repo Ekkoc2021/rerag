@@ -1,0 +1,61 @@
+{
+  "answers": {
+    "n": 60,
+    "errors": 0,
+    "p50ms": 4172.5,
+    "p95ms": 9096,
+    "answerable": 52,
+    "answered": 47,
+    "fullCitations": 46,
+    "negatives": 8,
+    "refusalMatches": 8,
+    "cached": 0,
+    "degraded": 0
+  },
+  "retrieval": {
+    "n": 60,
+    "errors": 0,
+    "p50ms": 388.0,
+    "p95ms": 588,
+    "denseOK": 60,
+    "lexical": {
+      "hit@5": 0.5577,
+      "mrr@5": 0.475,
+      "all@5": 27,
+      "n": 52
+    },
+    "dense": {
+      "hit@5": 0.7115,
+      "mrr@5": 0.5817,
+      "all@5": 35,
+      "n": 52
+    },
+    "fused": {
+      "hit@5": 0.6731,
+      "mrr@5": 0.541,
+      "all@5": 33,
+      "n": 52
+    },
+    "ranked": {
+      "hit@5": 0.8846,
+      "mrr@5": 0.8045,
+      "all@5": 45,
+      "n": 52
+    }
+  },
+  "reviewMethod": "codex-source-review-v1",
+  "claims": 100,
+  "supported": 98,
+  "complete": 47,
+  "reviewFaithfulness": 0.98,
+  "reviewCompleteGivenAnswer": 1.0,
+  "reviewCompleteAmongAnswerable": 0.9038,
+  "sectionN": 300,
+  "sectionHits": 286,
+  "sectionHit5": 0.9533,
+  "blockers": [
+    "independent_review_pending",
+    "business_holdout_pending"
+  ],
+  "decision": "HOLD"
+}

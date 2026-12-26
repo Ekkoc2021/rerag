@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ReRAG · 知识运营</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#193142;font:15px/1.65 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:32px 20px}header,section{background:white;border:1px solid #d6dee4;border-radius:12px;margin:14px auto;padding:22px}
+h1,h2{font-weight:650;margin:0 0 12px}h2{font-size:18px}input,textarea,select,button{border:1px solid #bac9d3;border-radius:6px;padding:10px;font:inherit;max-width:100%;margin:4px}
+textarea{width:98%;display:block}button{background:#144b61;color:white;cursor:pointer;border-color:transparent}
+button:hover{background:#086d75}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30em;overflow:auto;padding:12px;background:#edf4f6;border-radius:6px}
+small{color:#466579}#status{font-weight:600}label{display:inline-block}#output{min-height:120px}
+</style>
+<main>
+<h1>ReRAG · 知识运营</h1><a href="./">← 知识问答</a>　<a href="./console.html">平台监控与入库任务 →</a>
+<header><label>账号 <input id="actor" autocomplete="off" value="learner"></label>
+<label>访问令牌 <input id="key" type="password" autocomplete="off"></label>
+<button id="clear">退出并清空</button><br><small>仅限 SSH 转发的实验环境。令牌只在本页使用。切换账号前请先退出。</small></header>
+<section>
+<h2>知识问答与检索诊断</h2>
+<textarea id="q" rows="2">第一阶段 Java 示例将评估报告写入哪个目录？</textarea>
+<label>查询维度 <input id="dims" value="{}"></label>
+<select id="strategy" aria-label="策略"><option>RERAG</option><option>NAIVE</option><option>ADVANCED</option><option>SELF_RAG</option><option>CRAG</option><option>ADAPTIVE</option><option>AGENTIC</option></select>
+<select id="extension" aria-label="扩展"><option>NONE</option><option>AUTO</option><option>REWRITE</option><option>HYDE</option><option>MULTI_QUERY</option></select>
+<select id="engine" aria-label="后端"><option>ELASTICSEARCH</option><option>MILVUS</option></select>
+<button id="ask">带引用回答</button><button id="rank">查看召回</button><button id="trial">运行所选策略</button><button id="runs">我的实验</button>
+<div><input id="note" placeholder="对最近一次正式回答的意见" size="32"><button id="good">有帮助</button><button id="bad">需改进</button></div>
+</section>
+<section>
+<h2>知识审批</h2>
+<small>编辑用 editor 账号提交 Markdown。审批人用 approver 查看完整的新旧版本，核实后发布。试验稿仅对 sandbox 空间可见。</small>
+<div><input id="doc" value="sandbox-guide" aria-label="文档编号"><input id="version" type="number" value="1" min="1" aria-label="版本"></div>
+<textarea id="content" rows="4" placeholder="输入 Markdown 原文"></textarea>
+<button id="submit">提交审批</button><button id="pending">查看队列</button>
+<div><input id="sid" size="37" placeholder="审批记录 ID"><button id="view">查看前后版本</button><button id="approve">批准发布</button><button id="reject">驳回</button></div>
+</section>
+<section><h2>执行结果</h2><button id="audit">审计日志</button> <span id="status" role="status"></span>
+<pre id="output" tabindex="0">操作后在这里查看结果。</pre></section>
+</main>
+<script>
+const el=id=>document.getElementById(id), val=id=>el(id).value.trim()
+let trace=""
+el("clear").onclick=()=>location.reload()
+async function send(path,body){
+ const headers={"Content-Type":"application/json","X-User-Id":val("actor"),Authorization:"Bearer "+val("key")}
+ if(path==="answers"){headers["X-Rerag-Strategy"]=val("strategy");headers["X-Rerag-Expansion"]=val("extension");headers["X-Rerag-Backend"]=val("engine")}
+ const response=await fetch("./api/v1/"+path,{headers,cache:"no-store",method:body?"POST":"GET",body:body&&JSON.stringify(body)})
+ if(!response.ok)throw Error("HTTP "+response.status+"，请核对身份、权限、版本及数据格式。")
+ const data=await response.json()
+ if(path==="answers")trace=data.traceId
+ return data
+}
+function listen(id,action){el(id).onclick=async()=>{
+ document.querySelectorAll("button").forEach(b=>b.disabled=true)
+ el("status").textContent="请求中…"
+ el("output").textContent=""
+ try{el("output").textContent=JSON.stringify(await action(),null,2);el("status").textContent="完成"}
+ catch(e){el("status").textContent=e.message}
+ finally{document.querySelectorAll("button").forEach(b=>b.disabled=false)}
+}}
+const q=()=>({question:val("q"),dimensions:JSON.parse(val("dims"))})
+listen("ask",()=>send("answers",q()))
+listen("rank",()=>send("lab/rank",q()))
+listen("trial",()=>send("lab/experiment?strategy="+val("strategy")+"&expansion="+val("extension"),q()))
+for (let id of ["good","bad"])listen(id,()=>send("lab/feedback",{traceId:trace,positive:id==="good",note:val("note")}))
+listen("submit",()=>send("lab/submissions",{documentId:val("doc"),filename:val("doc")+".md",content:val("content"),knowledgeSpace:"sandbox",trustLevel:"OFFICIAL",version:Number(val("version")),dimensions:{}}))
+listen("pending",()=>send("lab/submissions"))
+listen("view",()=>send("lab/submissions/"+encodeURIComponent(val("sid"))))
+for(let id of ["reject","approve"])listen(id,()=>send("lab/submissions/"+encodeURIComponent(val("sid"))+"/"+id,{}))
+for(let id of ["runs","audit"])listen(id,()=>send("lab/"+id))
+</script></html>

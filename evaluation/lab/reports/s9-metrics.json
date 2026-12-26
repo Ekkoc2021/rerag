@@ -1,0 +1,149 @@
+{
+  "prometheus": true,
+  "learnerDenied": true,
+  "expansion": {
+    "REWRITE": {
+      "run": "3911e60e-0b90-4abd-8aa8-ab8652537bf7",
+      "steps": [
+        "RETRIEVE",
+        "REWRITE_AND_RETRIEVE",
+        "GENERATE"
+      ],
+      "outcome": "ANSWER_READY",
+      "cached": false
+    },
+    "AUTO": {
+      "run": "7f95335f-4e3f-4c9a-abf5-ef983cae9010",
+      "steps": [
+        "INTENT_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "outcome": "ANSWER_READY",
+      "cached": false
+    }
+  },
+  "deployment": "primary",
+  "epoch": 22,
+  "cache": {
+    "hits": 0,
+    "live": 17,
+    "errors": 0
+  },
+  "traffic": {
+    "requests": 571,
+    "errors": 60,
+    "p95": 17315
+  },
+  "usage": [
+    {
+      "model": "deepseek-flash",
+      "calls": 469,
+      "fallbacks": 0,
+      "errors": 0,
+      "input": 670764,
+      "output": 81944,
+      "unknown": 0
+    },
+    {
+      "model": "primary",
+      "calls": 4,
+      "fallbacks": 0,
+      "errors": 4,
+      "input": null,
+      "output": null,
+      "unknown": 4
+    }
+  ],
+  "jobs": [
+    {
+      "state": "DONE",
+      "total": 5
+    }
+  ],
+  "alerts": [],
+  "vectors": [
+    {
+      "epoch": 22,
+      "total": 2005,
+      "created": "2026-12-26T08:53:12.928Z"
+    }
+  ],
+  "policies": [
+    {
+      "mode": "RANK",
+      "runs": 771,
+      "ms": 348
+    },
+    {
+      "mode": "DIAGNOSE",
+      "runs": 120,
+      "ms": 8242
+    },
+    {
+      "mode": "AGENTIC/NONE",
+      "runs": 12,
+      "ms": 8590
+    },
+    {
+      "mode": "RERAG/NONE/MILVUS",
+      "runs": 8,
+      "ms": 6386
+    },
+    {
+      "mode": "ADVANCED/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 5515
+    },
+    {
+      "mode": "SELF_RAG/NONE",
+      "runs": 8,
+      "ms": 4726
+    },
+    {
+      "mode": "NAIVE/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 1929
+    },
+    {
+      "mode": "ADAPTIVE/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 6872
+    },
+    {
+      "mode": "NAIVE/NONE",
+      "runs": 8,
+      "ms": 1941
+    },
+    {
+      "mode": "SELF_RAG/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 6717
+    },
+    {
+      "mode": "AGENTIC/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 9652
+    },
+    {
+      "mode": "CRAG/NONE/ELASTICSEARCH",
+      "runs": 8,
+      "ms": 9963
+    },
+    {
+      "mode": "RERAG/NONE",
+      "runs": 4,
+      "ms": 5982
+    },
+    {
+      "mode": "ADAPTIVE/NONE",
+      "runs": 4,
+      "ms": 2073
+    },
+    {
+      "mode": "ADVANCED/MULTI_QUERY",
+      "runs": 4,
+      "ms": 6475
+    }
+  ]
+}

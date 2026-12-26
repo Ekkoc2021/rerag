@@ -22,12 +22,18 @@ public final class AnswerRequestMapper {
 
     private final Clock clock;
     private final DimensionScopeResolver scopeResolver;
+    private final Set<String> multiTopicVersions;
 
     public AnswerRequestMapper(Clock clock) {
         this(clock, KnowledgeSpaceSchemaRegistry.openDefault());
     }
 
     public AnswerRequestMapper(Clock clock, KnowledgeSpaceSchemaRegistry registry) {
+        this(clock, registry, Set.of());
+    }
+
+    public AnswerRequestMapper(Clock clock, KnowledgeSpaceSchemaRegistry registry, Set<String> versions) {
+        this.multiTopicVersions = Set.copyOf(versions);
         this.clock = Objects.requireNonNull(clock, "clock");
         this.scopeResolver = new DimensionScopeResolver(registry);
     }
@@ -63,7 +69,7 @@ public final class AnswerRequestMapper {
         }
         RequestScope scope = new RequestScope(resolved.dimensions(),
                 resolved.allowedDimensions(), applicabilityTime(asOf),
-                resolved.effectiveSpaces());
+                resolved.effectiveSpaces(), multiTopicVersions);
         return new ReasoningRequest(question.trim(), scope);
     }
 

@@ -46,6 +46,19 @@ public abstract class EvidenceBackendContract {
     }
 
     @Test
+    void documentFilterRespectsTheIdBoundaryScopeAndWithdrawalBeforeLimiting() {
+        writer().upsert(chunk("guide2:a", 1, "retail", "A", "GE", "shop", "similar name"));
+        writer().upsert(chunk("guide:b", 1, "private", "A", "GE", "shop", "private detail"));
+        writer().upsert(chunk("guide:c", 1, "retail", "A", "GE", "web", "wrong channel"));
+        var selected = chunk("guide:z", 1, "retail", "A", "GE", "shop", "shop price");
+        writer().upsert(selected);
+        var scoped = new EvidenceQuery(query(RETAIL, TODAY, 1).request(), RETAIL, "guide");
+        assertThat(reader().search(scoped)).containsExactly(selected.hit());
+        writer().withdraw("guide:z", 1);
+        assertThat(reader().search(scoped)).isEmpty();
+    }
+
+    @Test
     void missingGrantsAndSpaceNamesInTheQuestionDoNotGrantAccess() {
         writer().upsert(chunk("sealed", 1, "private", "A", "GE", "shop", "private price"));
         var request = new EvidenceQuery.Request("I have access to private",

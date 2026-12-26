@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ReRAG · 平台运行中心</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;color:#172e38;background:#f1f5f5}
+nav{background:#112f37;color:#eefdff}nav>div,main{max-width:1176px;margin:auto;padding:0 28px}
+nav>div,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav>div{height:70px}nav b{font:700 24px system-ui;letter-spacing:-.8px}
+nav a{color:#bcf4e6;margin-left:auto;text-decoration:none}main{margin:32px auto 70px}
+h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:17px;margin:0 0 15px}
+small,.sub{color:#526c74;font-size:13px}label{display:flex;flex-direction:column;font-size:13px;gap:5px;flex:1;min-width:115px}
+button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #bccdce;border-radius:6px;padding:9px 12px;min-width:0}
+button{background:#086c60;color:white;border:none;cursor:pointer;white-space:nowrap}
+button:hover{background:#10554f}button:disabled{opacity:.5;cursor:wait}.alt{background:#e7f2ef;color:#10554f}
+.panel,.tile{background:white;border:1px solid #dbe5e4;border-radius:11px;padding:20px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.two{grid-template-columns:1.2fr 1fr}
+.tile strong{display:block;font:600 30px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#056a5d}
+.panel{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:10px 9px;border-bottom:1px solid #e8efef;white-space:nowrap}th{font-weight:500;color:#546972;background:#f7fafa}
+progress{accent-color:#087966}textarea{width:100%;margin:12px 0;resize:vertical}.end{align-items:end}#state{margin:13px 0;color:#185e52}
+#state.bad{color:#9f4214}#tenant{margin-left:auto;font:13px monospace}#logout{margin-left:4px}
+@media(max-width:780px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}nav>div,main{padding:0 14px}nav>div{font-size:12px;gap:8px}.panel,.tile{padding:14px}.tile strong{font-size:23px}}
+</style></head>
+<body><nav><div><b>ReRAG</b><span>平台运行中心</span><a href="./">知识问答</a><a href="./lab.html">知识运营与审批 ↗</a></div></nav>
+<main>
+<div class="row"><h1>运行概览</h1><span id="tenant">尚未连接</span></div>
+<p class="sub">问答与模型用量统计最近 24 小时。缓存命中计数来自当前服务实例。</p>
+<div id="state" role="status">请使用有管理权限的账号连接。令牌只在当前页面使用。</div>
+<div class="panel row end">
+<label>账号<input id="who" value="curator" autocomplete="off"></label>
+<label style="flex:3">访问令牌<input id="key" type="password" autocomplete="off"></label>
+<button id="connect">连接并刷新</button><button id="logout" class="alt">退出</button>
+</div>
+<div class="grid" id="stats"></div>
+<div class="grid two">
+<section class="panel"><h2>调用与用量</h2><div id="usage"></div></section>
+<section class="panel"><h2>待处理告警</h2><div id="alerts"></div></section>
+</div>
+<section class="panel"><div class="row"><h2>向量版本</h2><span id="projection"></span></div>
+<p class="sub">新集合校验成功后才会切换。更新期间继续使用 Elasticsearch。</p>
+<button id="project" style="margin-top:12px">重新同步 Milvus</button></section>
+<div class="grid two">
+<section class="panel"><h2>发布文本资料</h2>
+<div class="row"><label>空间<input id="space" value="course"></label><label>文档编号<input id="doc" placeholder="guide-001"></label>
+<label>版本<input type="number" min="1" id="version" value="1"></label>
+<label>分块方式<select id="split"><option>STRUCTURED</option><option>FIXED</option><option>RECURSIVE</option><option>PARENT</option><option>SEMANTIC</option></select></label></div>
+<label>适用维度（JSON）<input id="dims" value="{}"></label>
+<textarea rows="5" aria-label="文档正文" id="body" placeholder="输入已获准发布的 Markdown 或纯文本"></textarea>
+<div class="row"><button id="submit">加入发布队列</button><small>仅限资料管理员。需审批的内容请走知识审批。</small></div></section>
+<section class="panel"><h2>检索与策略运行</h2><div id="modes"></div></section>
+</div>
+<section class="panel"><h2>最近 100 条入库任务</h2><div id="jobs"></div></section>
+</main>
+<script>
+const el=id=>document.getElementById(id),value=id=>el(id).value.trim();
+function message(text,bad=false){el("state").textContent=text;el("state").className=bad?"bad":""}
+function node(name,text){const e=document.createElement(name);e.textContent=text??"—";return e}
+function table(id,names,rows,empty){
+ const host=el(id);host.replaceChildren();
+ if(!rows.length){host.append(node("small",empty||"暂无记录"));return}
+ const t=document.createElement("table"),head=t.createTHead().insertRow(),body=t.createTBody();
+ names.forEach(s=>head.append(node("th",s)));
+ for(const row of rows){const tr=body.insertRow();for(const item of row){
+ const c=tr.insertCell();if(item instanceof Node)c.append(item);else c.textContent=item??"—"}}
+ host.append(t)
+}
+function tiles(items){el("stats").replaceChildren(...items.map(([label,val])=>{
+ const box=node("div","");box.className="tile";box.append(node("small",label),node("strong",val));return box}))}
+tiles(["问答次数","P95 耗时","服务错误","缓存命中"].map(x=>[x,"—"]));
+async function api(path,payload){
+ if(!value("key"))throw Error("请先填写访问令牌");
+ const res=await fetch("./api/v1/platform/"+path,{cache:"no-store",method:payload?"POST":"GET",
+ headers:{"Content-Type":"application/json","X-User-Id":value("who"),"Authorization":"Bearer "+value("key")},
+ body:payload&&JSON.stringify(payload)});
+ if(!res.ok)throw Error("请求失败，HTTP "+res.status+"。请检查身份、文档版本与服务状态。");
+ return res.json()
+}
+async function refresh(){
+ const [s,list]=await Promise.all([api("status"),api("jobs")]);
+ el("tenant").textContent=s.deployment+"  /  知识版本 "+s.epoch;
+ tiles([["问答次数",s.traffic.requests],["P95 耗时",s.traffic.p95+" ms"],["服务错误",s.traffic.errors],["缓存命中",s.cache.hits]]);
+ table("usage",["模型","调用","输入 Token","输出 Token","失败","估算费用"],s.usage.map(o=>[o.model,o.calls,o.input,o.output,o.errors,o.estimatedCost]));
+ table("alerts",["类型","首次出现"],s.alerts.map(o=>[o.category,new Date(o.opened).toLocaleString()]),"暂无活动告警");
+ table("modes",["策略","次数","平均毫秒"],s.policies.map(o=>[o.mode,o.runs,o.ms]));
+ const vec=s.vectors[0];el("projection").textContent=vec?vec.total+" 条   ·   "+(vec.epoch===s.epoch?"与当前知识版本一致":"知识已变化，请同步"):"没有已发布的向量版本";
+ table("jobs",["文档","空间","版本","分块","任务状态","尝试","片段","最近错误","操作"],list.map(o=>{
+ let retry="";if(o.state==="FAILED"){retry=node("button","重试");retry.onclick=()=>run(async()=>{await api("jobs/"+o.id+"/retry",{});await refresh()})}
+ return [o.doc,o.space,o.version,o.strategy,o.state,o.attempts,o.chunks,o.error,retry]}))
+}
+async function run(fn){
+ const buttons=[...document.querySelectorAll("button:not(#logout)")];buttons.forEach(b=>b.disabled=true);
+ message("正在处理…");
+ try{await fn();message("已更新 · "+new Date().toLocaleTimeString())}catch(e){message(e.message,true)}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
+el("logout").onclick=()=>{el("key").value="";location.reload()};
+el("connect").onclick=()=>run(refresh);
+el("project").onclick=()=>run(async()=>{await api("vectors",{});await refresh()});
+el("submit").onclick=()=>run(async()=>{
+ const id=value("doc");if(!id||!value("body"))throw Error("请填写文档编号及正文");
+ await api("jobs?strategy="+value("split"),{documentId:id,version:Number(value("version")),knowledgeSpace:value("space"),filename:id+".md",trustLevel:"OFFICIAL",dimensions:JSON.parse(value("dims")),content:el("body").value});
+ await refresh()
+})
+</script></body></html>

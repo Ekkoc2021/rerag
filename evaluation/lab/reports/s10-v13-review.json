@@ -1,0 +1,366 @@
+{
+  "method": "codex-source-review-v1",
+  "independent": false,
+  "rows": [
+    {
+      "id": "K01",
+      "trace": "ec25b410-0b95-42b7-868c-ad38f73303e0",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "优化项最低数量"
+    },
+    {
+      "id": "K02",
+      "trace": "22e26e6c-bbf7-42df-b80b-c4db65232cdb",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "两项指标各自的下限"
+    },
+    {
+      "id": "K03",
+      "trace": "5084ee63-080e-4465-9fcb-a42026b1a1ed",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "按复杂度选择策略"
+    },
+    {
+      "id": "K04",
+      "trace": "69e241f1-7256-42d9-bdd8-d0fa4b2e206b",
+      "claims": 4,
+      "supported": 4,
+      "complete": true,
+      "note": "同集、量化、AB、前后对照"
+    },
+    {
+      "id": "K05",
+      "trace": "0385b354-dedd-4699-9d61-234e46e4fc9c",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "生成假设、用其向量检索"
+    },
+    {
+      "id": "K06",
+      "trace": "f2427fc5-2b48-4224-9b33-a2561c48d781",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "指标名称正确，未另讲计算方法"
+    },
+    {
+      "id": "K07",
+      "trace": "378d409b-0b61-4b0b-a54d-5fd1f35c77c9",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "专名和编号适合关键词"
+    },
+    {
+      "id": "K09",
+      "trace": "cba7980c-ce19-4a08-a0fb-d53327eb4070",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "权重动态调整及长短查询方向"
+    },
+    {
+      "id": "K10",
+      "trace": "50c62be1-d647-46d9-91fa-7a6bd394b8a8",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "切断语义、拆散完整段落"
+    },
+    {
+      "id": "K11",
+      "trace": "0fe2eb4d-b49a-4a51-9cdb-027fb41d7bea",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "次数、退避、失败提示"
+    },
+    {
+      "id": "K12",
+      "trace": "e3d8ed96-a4c6-4fe1-8ab4-e585c691faa1",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "命令及用途"
+    },
+    {
+      "id": "K13",
+      "trace": "9ece747a-620e-44dc-86c4-257c35462a92",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "配置加载库"
+    },
+    {
+      "id": "K15",
+      "trace": "9e7dce8a-a3b2-438e-a2ff-833662d4828e",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "分解、多次检索、合并"
+    },
+    {
+      "id": "K16",
+      "trace": "c5d992f3-28e2-4bf7-8284-f2d90d74d754",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "重排故障时沿用融合结果"
+    },
+    {
+      "id": "K17",
+      "trace": "b6b3bae0-537d-4193-a867-4c3ae6505396",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "简化关键词方案"
+    },
+    {
+      "id": "K18",
+      "trace": "55781c15-3505-404e-8873-f07904292919",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "变体数、同义异形"
+    },
+    {
+      "id": "K19",
+      "trace": "c64549f2-d050-4568-ad48-7880a57af4f6",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "顺序见 ch10 行 99–109，参考锚点在另一个表格"
+    },
+    {
+      "id": "K20",
+      "trace": "77e8cf38-7a0c-4e1c-be44-96e528cf56d0",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "两种方法各自的评估时机"
+    },
+    {
+      "id": "K21",
+      "trace": "0055b2cb-6a82-4b62-bd71-d025154cc357",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "默认池和生产建议"
+    },
+    {
+      "id": "K23",
+      "trace": "4df1f009-a8b0-4782-8c67-2b688e209745",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "大小写和空格"
+    },
+    {
+      "id": "K24",
+      "trace": "ebd3d0da-94eb-4488-8f90-ce1283342c67",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "两种故障都退回单集合"
+    },
+    {
+      "id": "K25",
+      "trace": "4729041e-528d-4c59-bfb6-edb0a318757a",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "去重键"
+    },
+    {
+      "id": "K26",
+      "trace": "de6dd794-8d2b-49a7-a8cd-2457f1252d02",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "职责与亮点行数，第二项为额外说明"
+    },
+    {
+      "id": "K27",
+      "trace": "9276355a-4afa-43cd-951e-ed35efe31fae",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "图索引、高召回、低延迟"
+    },
+    {
+      "id": "K28",
+      "trace": "00f5f903-32f9-4fff-9691-92f76a153f04",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "归一化后的等价性、计算速度及示例模型，末项只对应教材陈述"
+    },
+    {
+      "id": "C01",
+      "trace": "21992d1d-3e49-4e97-a0e1-7ea19f0a970c",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "第二名和例题分数"
+    },
+    {
+      "id": "C02",
+      "trace": "cb0f93f2-d1f2-4940-a72a-637a6162babd",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "前缀含下划线"
+    },
+    {
+      "id": "C03",
+      "trace": "219bdd0d-5807-4973-997c-6518239c8ae4",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "报告相对路径"
+    },
+    {
+      "id": "C04",
+      "trace": "8e2227fa-3bca-4bdc-8f43-baffa9ee6eed",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "分母为平均长度"
+    },
+    {
+      "id": "C07",
+      "trace": "d7221ea0-8c58-4d04-be6e-e89aaa9b829e",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "先取改写结果，后取假设答案"
+    },
+    {
+      "id": "C08",
+      "trace": "4b42c36b-5c69-43dd-83ea-f0c4bda61a1a",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "配置键及值"
+    },
+    {
+      "id": "M01",
+      "trace": "0135147e-2f3a-4738-8e15-cbf2a8130e78",
+      "claims": 2,
+      "supported": 1,
+      "complete": true,
+      "note": "学习指引 298–301 与 Java 运行示例 1415–1433 支持两个数字。回答把验收称为设计，措辞不够准确"
+    },
+    {
+      "id": "M02",
+      "trace": "2af3a250-a8a6-4ec6-8fa9-d0475b837b7e",
+      "claims": 2,
+      "supported": 2,
+      "complete": false,
+      "note": "ch07 行 381 与 ch08 行 324 支持两项陈述。未说明 Milvus 内建，按部分回答处理"
+    },
+    {
+      "id": "M03",
+      "trace": "dad424e8-4f07-445f-84f4-c5ffc05b897b",
+      "claims": 4,
+      "supported": 4,
+      "complete": true,
+      "note": "设计与代码各核顺序和上限。只查看前五条引用，第五条已明确给出上限"
+    },
+    {
+      "id": "M04",
+      "trace": "f67c1346-2166-47b0-9213-c6ab50517c57",
+      "claims": 6,
+      "supported": 6,
+      "complete": true,
+      "note": "两份资料各核轮数、条数和字符数。代码行 85–97 直接支持截断逻辑"
+    },
+    {
+      "id": "X01",
+      "trace": "ce83c428-76fe-48c1-ba65-2ca84a954e8b",
+      "claims": 6,
+      "supported": 6,
+      "complete": true,
+      "note": "费用、流量、生效日、含税、证件和实名"
+    },
+    {
+      "id": "X02",
+      "trace": "e6d77a4a-3cba-42bf-a66d-522bf550da16",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "生效与流量"
+    },
+    {
+      "id": "X03",
+      "trace": "e92ea05d-3c01-4ad1-8f8f-fa81de078610",
+      "claims": 3,
+      "supported": 3,
+      "complete": true,
+      "note": "余额、重新提交和纸质账单"
+    },
+    {
+      "id": "B01",
+      "trace": "f18f98a5-2a73-4eb8-962d-e620b6be2ac1",
+      "claims": 3,
+      "supported": 2,
+      "complete": true,
+      "note": "金额、含税、日期。含税在首条，第二条价格行只给金额。按就近引用扣一项"
+    },
+    {
+      "id": "B02",
+      "trace": "78a0b48f-fb0e-447d-808a-e16b68007da3",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "客户端金额、渠道限制"
+    },
+    {
+      "id": "B03",
+      "trace": "68434a9c-35a9-4010-93b4-028dc25ce81e",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "森林流量"
+    },
+    {
+      "id": "B04",
+      "trace": "cb0de1a6-affe-43c8-a092-b2c2f2c82fc0",
+      "claims": 1,
+      "supported": 1,
+      "complete": true,
+      "note": "历史价格"
+    },
+    {
+      "id": "B05",
+      "trace": "e4a9b2e2-dc79-436c-bf58-14c1bb15f918",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "五月价格、含税"
+    },
+    {
+      "id": "B07",
+      "trace": "4771299a-25cb-4588-b86b-f9496ea4cf80",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "不足的原因与补救"
+    },
+    {
+      "id": "B08",
+      "trace": "a99c48c8-45c5-4643-82c5-29d480de4f41",
+      "claims": 2,
+      "supported": 2,
+      "complete": true,
+      "note": "受理组、工单号"
+    }
+  ]
+}
