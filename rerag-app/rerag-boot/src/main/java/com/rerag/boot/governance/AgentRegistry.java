@@ -39,10 +39,11 @@ public final class AgentRegistry {
     private final ChatClient client;
     private final String tenant;
     private final Environment environment;
+    private final PublicationGuard publicationGuard;
     private final Set<String> allowedModels;
 
     public AgentRegistry(JdbcTemplate db, PlatformTransactionManager transactions, ObjectMapper json,
-                         TenantDirectory directory, ChatClient client, Environment environment,
+                         TenantDirectory directory, ChatClient client, Environment environment, PublicationGuard publicationGuard,
                          @Value("${rerag.deployment}") String tenant,
                          @Value("${spring.ai.openai.chat.options.model}") String primary,
                          @Value("${rerag.agents.additional-models:}") String additional) {
@@ -53,6 +54,7 @@ public final class AgentRegistry {
         this.client = client;
         this.tenant = tenant;
         this.environment = environment;
+        this.publicationGuard = publicationGuard;
         this.allowedModels = Stream.concat(Stream.of(primary), Arrays.stream(additional.split(",")))
                 .map(String::strip).filter(s -> !s.isEmpty()).collect(Collectors.toUnmodifiableSet());
         tx.executeWithoutResult(status -> initialize());
@@ -106,6 +108,15 @@ public final class AgentRegistry {
         return read().catalog.resolve(ref, allowedModels);
     }
 
+    public boolean hasAgent(String id) {
+        return read().catalog.agents().containsKey(id + "@1");
+    }
+
+    /** For the isolated evaluation worker only. Public requests always go through resolve. */
+    public Binding evaluationBinding(String ref) {
+        return read().catalog.preview(ref, allowedModels);
+    }
+
     Receipt model(String actor, long revision, String id, Model item) {
         return update(actor, revision, "MODEL", catalog -> catalog.addModel(id, item, allowedModels));
     }
@@ -119,7 +130,11 @@ public final class AgentRegistry {
     }
 
     Receipt publish(String actor, long revision, String ref) {
-        return update(actor, revision, "PUBLISH", catalog -> catalog.publish(ref, allowedModels));
+        return update(actor, revision, "PUBLISH", catalog -> {
+            var change = catalog.publish(ref, allowedModels);
+            publicationGuard.requireEligible(ref);
+            return change;
+        });
     }
 
     Receipt withdraw(String actor, long revision, String ref) {

@@ -159,8 +159,16 @@ public final class ExperimentPolicy {
             for (var list : lists) if (i < list.size()) out.add(list.get(i));
         }
         var selected = out.stream().limit(r.limit()).toList();
+        if (serving && firstRanking == null) firstRanking = selected.stream().limit(5).toList();
         if (serving) memory.put(query, selected);
         return selected;
+    }
+
+    private List<EvidenceHit> firstRanking;
+
+    /** The first complete retrieval returned to the reasoning graph, after any query expansion. */
+    public List<EvidenceHit> firstRanking() {
+        return firstRanking == null ? List.of() : firstRanking;
     }
 
     private boolean lowAgreement;

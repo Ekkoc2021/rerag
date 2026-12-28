@@ -40,7 +40,7 @@ public final class LlmQueryPlanner implements QueryPlanner {
         this(chatClient, "");
     }
 
-    LlmQueryPlanner(ChatClient chatClient, String outline) {
+    public LlmQueryPlanner(ChatClient chatClient, String outline) {
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
         this.outline = outline.strip();
         Set<String> ids = new HashSet<>();

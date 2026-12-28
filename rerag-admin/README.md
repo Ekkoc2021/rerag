@@ -28,6 +28,12 @@ node rerag-admin/tests/bundle.mjs
 
 试点专项回归用 `./deploy/lab/check-admin-ui.ps1 -Suite agents`，会调用真实模型并保留不可变版本。详见[第 13 阶段验收记录](../evaluation/lab/AGENTS-PLATFORM.md)。
 
+## 质量评测
+
+[Quality.vue](src/views/Quality.vue) 负责视图切换和请求，题集、运行、门禁和复核表单位于 [quality](src/quality/)，[quality.ts](src/quality.ts) 提供类型与可测试的纯函数。只有后端计算正式分数、判定放行。前端展示的门禁依据限于列表中可见的最近 100 个任务，发布接口检查完整记录。
+
+专项 `-Suite quality` 会创建独立的测试助手、题集和门禁，调用真实模型并保留验收历史。`-Suite quality60` 会提交 60 道真实开发题。两个任务均不在常规 `all` 内。详见[第 14 阶段验收](../evaluation/lab/QUALITY.md)。
+
 ## 自动化
 
 ```powershell

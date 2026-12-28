@@ -133,6 +133,18 @@ public record AgentCatalog(Map<String, Model> models, Map<String, Template> prom
     /** Resolve only an exact published version. A stale browser must explicitly refresh. */
     Binding resolve(String ref, Set<String> allowed) {
         require(ref != null && active.containsValue(ref), HttpStatus.NOT_FOUND);
+        return binding(ref, allowed);
+    }
+
+    Binding preview(String ref, Set<String> allowed) {
+        Agent agent = ref == null ? null : agents.get(ref);
+        require(agent != null, HttpStatus.NOT_FOUND);
+        Check check = checks.get(agent.modelRef);
+        require(check != null && check.ok, HttpStatus.CONFLICT);
+        return binding(ref, allowed);
+    }
+
+    private Binding binding(String ref, Set<String> allowed) {
         Agent agent = agents.get(ref);
         return new Binding(ref, agent, allowedModel(agent.modelRef, allowed), prompts.get(agent.promptRef).render(agent));
     }

@@ -20,6 +20,8 @@ public final class AccessRoutes {
             case "GET iam/directory" -> session.administrator();
             case "GET iam/events" -> session.administrator() || access.has(AUDIT);
             case "GET lab/audit" -> access.has(AUDIT);
+            case "GET quality", "POST quality/datasets", "POST quality/runs", "PUT quality/gates"
+                    -> session.administrator() && canRead;
             case "GET agents" -> canRead;
             case "GET governance", "POST governance/models", "POST governance/prompts", "POST governance/agents",
                  "POST governance/probe", "POST governance/publish", "POST governance/withdraw" -> session.administrator();
@@ -34,6 +36,11 @@ public final class AccessRoutes {
             case "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
             case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
             default -> {
+                if (route.matches("GET quality/(datasets|runs)/[a-f0-9-]{36}")
+                        || route.matches("POST quality/runs/[a-f0-9-]{36}/cancel")
+                        || route.matches("PUT quality/runs/[a-f0-9-]{36}/reviews/[a-zA-Z0-9_-]+")) {
+                    yield session.administrator() && canRead;
+                }
                 if (route.matches("PUT iam/(users|roles|departments)/[a-zA-Z0-9_-]+")
                         || route.matches("DELETE iam/(roles|departments)/[a-zA-Z0-9_-]+")
                         || route.matches("(POST|DELETE) iam/users/[a-zA-Z0-9_-]+/token")) {

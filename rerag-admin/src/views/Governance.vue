@@ -89,7 +89,9 @@ function release(ref: string) {
     <div class="panel-title">
       <div>
         <h2>模型与智能体</h2>
-        <small>依次创建模型配置、提示词和智能体。发布后可在「问答与检索」中选择。</small>
+        <small
+          >发布前可在<a href="#quality">质量评测</a>中对比版本。设置门禁后，发布与回退均需通过检查。</small
+        >
       </div>
       <div class="actions">
         <button :disabled="busy" @click="refresh"><RefreshCw />刷新</button>

@@ -6,6 +6,8 @@
 
 **从零理解 RAG 请先读[教学文档](docs/learn/README.md)**。第 8 至 20 篇讲解语料验收、真实模型联调、效果评测、Agent、知识运营、多实例一致性和发布验收。
 
+**第 14 阶段**　[打开质量评测](http://127.0.0.1:18080/admin/index.html#quality) · [从评测题集到发布门禁](docs/learn/24-从评测题集到发布门禁.md) · [真实数据与验收记录](evaluation/lab/QUALITY.md)。管理员可导入题集、并排验证版本、定位失败题并设置发布条件。
+
 **第 13 阶段**　[模型与智能体](http://127.0.0.1:18080/admin/index.html#governance) · [模型、提示词与智能体的发布和回退](docs/learn/23-模型提示词与智能体的发布和回退.md) · [联调与审查记录](evaluation/lab/AGENTS-PLATFORM.md)。管理员可建版本和发布，读者在「问答与检索」中选用已发布版本。
 
 **第 12 阶段**　[打开统一管理平台](http://127.0.0.1:18080/admin/index.html) · [运营与开发教程](docs/learn/22-企业管理平台从登录到上线验收.md) · [真实浏览器验收记录](evaluation/lab/ADMIN.md)。沿用原来的 SSH 转发，使用当前租户的账号与访问令牌。发布前先构建 [rerag-admin](rerag-admin/README.md)，再打包后端。

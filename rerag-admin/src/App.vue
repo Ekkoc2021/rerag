@@ -10,6 +10,7 @@ import {
   History,
   MessageSquareText,
   Bot,
+  ChartNoAxesCombined,
   Users,
   Network,
   ShieldCheck,
@@ -36,6 +37,7 @@ const Documents = defineAsyncComponent(() => import('./views/Documents.vue'))
 const Workflow = defineAsyncComponent(() => import('./views/Workflow.vue'))
 const Studio = defineAsyncComponent(() => import('./views/Studio.vue'))
 const Threads = defineAsyncComponent(() => import('./views/History.vue'))
+const Quality = defineAsyncComponent(() => import('./views/Quality.vue'))
 const Governance = defineAsyncComponent(() => import('./views/Governance.vue'))
 const Feedback = defineAsyncComponent(() => import('./views/Feedback.vue'))
 const Directory = defineAsyncComponent(() => import('./views/Directory.vue'))
@@ -53,6 +55,7 @@ const icons: Record<Page, Component> = {
   history: History,
   feedback: MessageSquareText,
   governance: Bot,
+  quality: ChartNoAxesCombined,
   users: Users,
   departments: Network,
   roles: ShieldCheck,
@@ -63,7 +66,7 @@ const icons: Record<Page, Component> = {
 const groups: { title: string; items: Page[] }[] = [
   { title: '', items: ['overview'] },
   { title: '知识管理', items: ['documents', 'jobs', 'submissions', 'reviews'] },
-  { title: '问答运营', items: ['studio', 'history', 'feedback', 'governance'] },
+  { title: '问答运营', items: ['studio', 'history', 'feedback', 'governance', 'quality'] },
   { title: '组织管理', items: ['users', 'departments', 'roles'] },
   { title: '平台治理', items: ['operations', 'audit'] },
 ]
@@ -218,6 +221,7 @@ watch(
           <Threads v-else-if="page === 'history'" />
           <Feedback v-else-if="page === 'feedback'" />
           <Governance v-else-if="page === 'governance'" />
+          <Quality v-else-if="page === 'quality'" />
           <Directory
             v-else-if="page === 'users' || page === 'departments' || page === 'roles'"
             :kind="page"

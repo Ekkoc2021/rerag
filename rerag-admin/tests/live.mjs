@@ -51,6 +51,7 @@ async function go(page, key) {
     .last()
     .click()
   await page.waitForURL((url) => url.hash === '#' + key)
+  if (key === 'quality') await button(page, '评测任务').waitFor()
   await page.locator('.view>.panel, .studio, .metrics, .view .panel').first().waitFor()
   await page.locator('.loading').waitFor({ state: 'hidden' })
   await page.waitForLoadState('networkidle')
@@ -66,6 +67,7 @@ async function smoke() {
       'history',
       'feedback',
       'governance',
+      'quality',
       'users',
       'departments',
       'roles',
@@ -95,6 +97,19 @@ async function smoke() {
           await button(page, '智能体').click()
           await page.locator('.tabs .chosen').filter({ hasText: '智能体' }).waitFor()
           await page.screenshot({ path: '.m2/admin-agents.png', animations: 'disabled' })
+        }
+        if (key === 'quality' && process.argv.includes('--images')) {
+          await page.screenshot({ path: '.m2/admin-quality.png', animations: 'disabled' })
+          const paired = page
+            .locator('tbody tr')
+            .filter({ hasText: '对照 course-guide@1' })
+            .filter({ hasText: '已通过' })
+            .first()
+          if (await paired.count()) {
+            await button(paired, '查看报告').click()
+            await button(page, '导出报告').waitFor()
+            await page.screenshot({ path: '.m2/admin-comparison.png', animations: 'disabled' })
+          }
         }
         if (key === 'documents') {
           const first = page.locator('tbody tr').first()

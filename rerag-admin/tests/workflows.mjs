@@ -402,6 +402,21 @@ async function extended(env) {
 export async function exercise(env) {
   const tasks = { qa, publishing, approval, directory, vectors }
   const selected = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
+  if (selected === 'qualityReview') {
+    const { reviewSet } = await import('./quality-live.mjs')
+    await reviewSet({ ...env, send, dialog, row, field, outcome })
+    return
+  }
+  if (selected === 'quality60') {
+    const { developmentSet } = await import('./quality-live.mjs')
+    await developmentSet({ ...env, send, dialog, row, field, outcome })
+    return
+  }
+  if (selected === 'quality') {
+    const { quality } = await import('./quality-live.mjs')
+    await quality({ ...env, send, dialog, row, field, outcome, confirmation })
+    return
+  }
   if (selected === 'agents') {
     const { agents } = await import('./agents-live.mjs')
     await agents({ ...env, send, dialog, row, field, outcome, confirmation })

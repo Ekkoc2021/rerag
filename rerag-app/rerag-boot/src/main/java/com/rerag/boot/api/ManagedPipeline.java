@@ -39,13 +39,18 @@ public final class ManagedPipeline {
     private final ObjectMapper json;
     private final Strategy defaultStrategy;
     private final AgentRegistry agents;
+    private final ModelControl.Clients clients;
+    private final String outline;
     private static final String PIN = ManagedPipeline.class.getName() + ".selection";
 
     ManagedPipeline(ReasoningGraph baseline, QueryPlanner planner, EvidenceAssessor assessor,
             AnswerGenerator generator, ChatClient model, ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
-            ObjectProvider<MilvusStore> milvus, AgentRegistry agents, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
+            ObjectProvider<MilvusStore> milvus, AgentRegistry agents, ModelControl.Clients clients,
+            @Value("${rerag.course-outline:}") String outline, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
         this.agents = agents;
+        this.clients = clients;
+        this.outline = outline;
         this.baseline = baseline;
         this.planner = planner;
         this.assessor = assessor;
@@ -112,7 +117,41 @@ public final class ManagedPipeline {
         if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
                 && choice.backend() == Backend.ELASTICSEARCH) return baseline.run(request);
         long start = System.nanoTime();
-        var policy = new ExperimentPolicy(choice.strategy(), choice.expansion(),
+        var policy = policy(choice, model);
+        var result = policy.answer(request, planner, assessor, generator(choice.binding(), model));
+        var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
+                "rounds",result.rounds(),"degraded",result.degraded());
+        db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
+                UUID.fromString(traceId),actor,variant(),(System.nanoTime()-start)/1_000_000,json.writeValueAsString(record));
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
+                && a.getResponse() != null) {
+            a.getResponse().setHeader("X-Rerag-Steps", String.join(",",
+                    policy.decisions().stream().map(Decision::action).toList()));
+        }
+        return result;
+    }
+
+    public record Trial(ReasoningResult result, java.util.List<EvidenceHit> ranking, java.util.List<String> steps) {}
+
+    /** Evaluate a checked immutable binding without a servlet, user chat history or answer cache. */
+    public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
+        var agent = binding.agent();
+        var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
+        ChatClient scoped = clients.measured(observer);
+        var policy = policy(choice, scoped);
+        var result = policy.answer(request, new LlmQueryPlanner(scoped, outline),
+                new LlmEvidenceAssessor(scoped), generator(binding, scoped));
+        return new Trial(result, policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
+    }
+
+    private AnswerGenerator generator(Binding binding, ChatClient client) {
+        if (binding == null) return generator;
+        return new LlmAnswerGenerator(client, binding.model().options(), binding.instruction(),
+                agents.reportedNames(binding.model().model()));
+    }
+
+    private ExperimentPolicy policy(Selection choice, ChatClient client) {
+        return new ExperimentPolicy(choice.strategy(), choice.expansion(),
                 q -> {
                     if (choice.backend() == Backend.MILVUS) {
                         var vectors = milvus.getIfAvailable();
@@ -124,21 +163,6 @@ public final class ManagedPipeline {
                         case ADVANCED, ADAPTIVE -> index.compare(q, true);
                         default -> index.compare(q);
                     };
-                }, prompt -> model.prompt().user(prompt).call().content());
-        Binding binding = choice.binding();
-        AnswerGenerator selected = binding == null ? generator
-                : new LlmAnswerGenerator(model, binding.model().options(), binding.instruction(),
-                        agents.reportedNames(binding.model().model()));
-        var result = policy.answer(request, planner, assessor, selected);
-        var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
-                "rounds",result.rounds(),"degraded",result.degraded());
-        db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
-                UUID.fromString(traceId),actor,variant(),(System.nanoTime()-start)/1_000_000,json.writeValueAsString(record));
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
-                && a.getResponse() != null) {
-            a.getResponse().setHeader("X-Rerag-Steps", String.join(",",
-                    policy.decisions().stream().map(Decision::action).toList()));
-        }
-        return result;
+                }, prompt -> client.prompt().user(prompt).call().content());
     }
 }

@@ -45,6 +45,7 @@ export const pages = {
   history: '会话与实验',
   feedback: '反馈处理',
   governance: '模型与智能体',
+  quality: '质量评测',
   users: '用户管理',
   departments: '组织架构',
   roles: '角色权限',
@@ -68,6 +69,7 @@ export function visiblePages(session: Session): Page[] {
   if (read) items.push('studio', 'history')
   if (read && session.administrator) items.push('feedback')
   if (session.administrator) items.push('governance', 'users', 'departments', 'roles')
+  if (session.administrator && read) items.push('quality')
   if (has('OPERATE')) items.push('operations')
   if (has('AUDIT') || session.administrator) items.push('audit')
   return [...items, 'profile']

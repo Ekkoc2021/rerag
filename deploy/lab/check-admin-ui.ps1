@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$LabHost = 'ekko@192.168.1.8',
-    [ValidateSet('read','qa','publishing','approval','directory','vectors','extended','agents','all')]
+    [ValidateSet('read','qa','publishing','approval','directory','vectors','extended','agents','quality','quality60','qualityReview','all')]
     [string]$Suite = 'read'
 )
 $ErrorActionPreference = 'Stop'

@@ -1,0 +1,665 @@
+{
+  "id": "4f032c09-84b0-4055-9f77-8995c0d0dc3a",
+  "created": "2026-12-28T07:26:38.619690Z",
+  "epoch": 64,
+  "pipeline": "lab-v15",
+  "candidate": "course-guide@1",
+  "dataset": "lab-regression@1",
+  "rules": {
+    "minPass": 90,
+    "minCitation": 90,
+    "maxP95": 90000,
+    "maxRegressions": 0,
+    "maxTokens": 500000
+  },
+  "summary": {
+    "candidate": {
+      "count": 60,
+      "passed": 53,
+      "errors": 0,
+      "degraded": 0,
+      "positives": 52,
+      "covered": 45,
+      "negatives": 8,
+      "refused": 8,
+      "hit": 51,
+      "mrr": 0.9317307692307693,
+      "recall": 0.9326923076923077,
+      "p50": 5049,
+      "p95": 14119,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 196,
+          "input": 295312,
+          "output": 33056,
+          "unknown": 0
+        }
+      },
+      "tokens": 328368,
+      "cost": null
+    },
+    "baseline": null,
+    "regressions": [],
+    "gains": [],
+    "blockers": [
+      "总通过率不足",
+      "完整引用率不足"
+    ]
+  },
+  "results": [
+    {
+      "example": "K01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 6921
+    },
+    {
+      "example": "K02",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5032
+    },
+    {
+      "example": "K03",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4772
+    },
+    {
+      "example": "K04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 14119
+    },
+    {
+      "example": "K05",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4233
+    },
+    {
+      "example": "K06",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 2,
+      "retrieved": 1,
+      "ms": 4954
+    },
+    {
+      "example": "K07",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4333
+    },
+    {
+      "example": "K08",
+      "outcome": "REFUSED",
+      "reason": "VERIFICATION_FAILED",
+      "passed": false,
+      "missing": [
+        "ch03"
+      ],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 6910
+    },
+    {
+      "example": "K09",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 6663
+    },
+    {
+      "example": "K10",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 7175
+    },
+    {
+      "example": "K11",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4391
+    },
+    {
+      "example": "K12",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3221
+    },
+    {
+      "example": "K13",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5182
+    },
+    {
+      "example": "K14",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3928
+    },
+    {
+      "example": "K15",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 7109
+    },
+    {
+      "example": "K16",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5075
+    },
+    {
+      "example": "K17",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4110
+    },
+    {
+      "example": "K18",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3893
+    },
+    {
+      "example": "K19",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": false,
+      "missing": [
+        "ch10"
+      ],
+      "firstRank": 4,
+      "retrieved": 1,
+      "ms": 4629
+    },
+    {
+      "example": "K20",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5643
+    },
+    {
+      "example": "K21",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 13742
+    },
+    {
+      "example": "K22",
+      "outcome": "REFUSED",
+      "reason": "VERIFICATION_FAILED",
+      "passed": false,
+      "missing": [
+        "ch11"
+      ],
+      "firstRank": 2,
+      "retrieved": 1,
+      "ms": 4724
+    },
+    {
+      "example": "K23",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4187
+    },
+    {
+      "example": "K24",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 6857
+    },
+    {
+      "example": "K25",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3978
+    },
+    {
+      "example": "K26",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5963
+    },
+    {
+      "example": "K27",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3839
+    },
+    {
+      "example": "K28",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4790
+    },
+    {
+      "example": "C01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 9080
+    },
+    {
+      "example": "C02",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5904
+    },
+    {
+      "example": "C03",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4411
+    },
+    {
+      "example": "C04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4970
+    },
+    {
+      "example": "C05",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 7061
+    },
+    {
+      "example": "C06",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4693
+    },
+    {
+      "example": "C07",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4672
+    },
+    {
+      "example": "C08",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": false,
+      "missing": [
+        "ch14"
+      ],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 9506
+    },
+    {
+      "example": "M01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": false,
+      "missing": [
+        "ch05"
+      ],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 8777
+    },
+    {
+      "example": "M02",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 13245
+    },
+    {
+      "example": "M03",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 5,
+      "retrieved": 1,
+      "ms": 13722
+    },
+    {
+      "example": "M04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": false,
+      "missing": [
+        "ch14"
+      ],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 28606
+    },
+    {
+      "example": "X01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 2,
+      "ms": 4715
+    },
+    {
+      "example": "X02",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 2,
+      "ms": 13714
+    },
+    {
+      "example": "X03",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 8661
+    },
+    {
+      "example": "X04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 2,
+      "ms": 10427
+    },
+    {
+      "example": "B01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3586
+    },
+    {
+      "example": "B02",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4981
+    },
+    {
+      "example": "B03",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5049
+    },
+    {
+      "example": "B04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 6453
+    },
+    {
+      "example": "B05",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 5858
+    },
+    {
+      "example": "B06",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": false,
+      "missing": [
+        "online"
+      ],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 14223
+    },
+    {
+      "example": "B07",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 3436
+    },
+    {
+      "example": "B08",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4499
+    },
+    {
+      "example": "N01",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 6322
+    },
+    {
+      "example": "N02",
+      "outcome": "REFUSED",
+      "reason": "CONFLICT",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 1766
+    },
+    {
+      "example": "N03",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 1100
+    },
+    {
+      "example": "N04",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 984
+    },
+    {
+      "example": "N05",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 1107
+    },
+    {
+      "example": "N06",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 15961
+    },
+    {
+      "example": "N07",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 13479
+    },
+    {
+      "example": "N08",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "passed": true,
+      "missing": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "ms": 6888
+    }
+  ]
+}
