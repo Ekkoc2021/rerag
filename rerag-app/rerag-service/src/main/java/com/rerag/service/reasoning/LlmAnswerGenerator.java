@@ -3,6 +3,7 @@ package com.rerag.service.reasoning;
 import com.rerag.service.reasoning.model.AnswerResponse;
 import com.rerag.service.reasoning.model.CourseResponse;
 import com.rerag.service.reasoning.prompt.AnswerPrompts;
+import com.rerag.service.reasoning.prompt.PromptText;
 import com.rerag.service.retrieval.EvidenceHit;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -30,11 +32,13 @@ import org.springframework.ai.converter.BeanOutputConverter;
  * exposes an unverified answer. A transport/gateway failure raises
  * {@link ModelInvocationException} and propagates.
  *
- * <p>In the course space only, claims are assembled server-side and one failed verification
- * can trigger a second attempt. The graph independently verifies the final draft in all modes.
+ * <p>Course claims are assembled server-side. A failed course check or repeated business
+ * error code can trigger one retry. The graph independently verifies the final draft.
  */
 public final class LlmAnswerGenerator implements AnswerGenerator {
 
+    private static final Pattern ERROR_CODE = Pattern.compile(
+            "(?:错误码|故障码|异常码)\\h*[:：]?\\h*(\\d{4,10})(?![.\\d])");
     private final ChatClient chatClient;
     private final ChatOptions options;
     private final String guidance;
@@ -73,19 +77,43 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
         String user = AnswerPrompts.user(question, byNumber, course);
         if (!course) {
             String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
-            return decode(request(user, system, converter), byNumber);
+            AnswerDraft first = decode(request(user, system, converter), byNumber);
+            if (scope != null && first instanceof AnswerDraft.Answered answer
+                    && answer.text().length() <= MAX_ANSWER_LENGTH && repeatsErrorCode(question, answer)
+                    && !AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied).verified()) {
+                // The original business verifier still guards the second draft. Never copy a
+                // rejected answer or model-generated instructions into the next prompt.
+                return decode(request(user, system + AnswerPrompts.errorCodeRetry(), converter), byNumber);
+            }
+            return first;
         }
         String system = AnswerPrompts.course();
+        if ((question.contains("上限") || question.contains("限制")) && CourseReferences.hasPairedCalls(supplied)) {
+            system += AnswerPrompts.implementationLimits();
+        }
         AnswerDraft first = assemble(request(user, system, courseConverter), byNumber);
         if (first instanceof AnswerDraft.Answered answer
                 && answer.text().codePointCount(0, answer.text().length()) <= MAX_ANSWER_LENGTH) {
             var verification = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied, true);
             if (verification.verified()) return first;
+            var formatted = CourseQuantities.window(question, answer, byNumber);
+            if (formatted.isPresent()) return formatted.get(); // VerifyNode checks the rendered claim again.
             // Reuse the same evidence. Never send the rejected draft or internal error to the model.
             String hint = AnswerPrompts.retryHint(verification.violation().orElseThrow());
             return assemble(request(user, system + hint, courseConverter), byNumber);
         }
         return first;
+    }
+
+    private static boolean repeatsErrorCode(String question, AnswerDraft.Answered draft) {
+        for (var hit : draft.citedEvidence()) {
+            var codes = ERROR_CODE.matcher(PromptText.evidenceText(hit.text()));
+            while (codes.find()) {
+                var token = Pattern.compile("(?<![.\\d])" + codes.group(1) + "(?![.\\d])");
+                if (token.matcher(question).find() && token.matcher(draft.text()).find()) return true;
+            }
+        }
+        return false;
     }
 
     private static AnswerDraft assemble(CourseResponse response, Map<String, EvidenceHit> byNumber) {
@@ -98,6 +126,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
         }
         StringBuilder text = new StringBuilder();
         Set<EvidenceHit> cited = new LinkedHashSet<>();
+        List<EvidenceHit> eligible = List.copyOf(byNumber.values());
         for (var claim : response.claims()) {
             if (claim == null) throw new LlmResponseException("Missing claim");
             String fact = requireText(claim.text(), "text").replaceFirst("[。.!！?？；;]+$", "").strip();
@@ -109,11 +138,25 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             }
             var sources = resolveCitations(claim.evidenceIds(), byNumber);
             if (sources.isEmpty()) throw new LlmResponseException("Claim without evidence");
-            text.append(fact);
+            var sentence = new StringBuilder(fact);
             for (String id : claim.evidenceIds()) {
-                text.append('[').append(normalizeEvidenceReference(id)).append(']');
+                sentence.append('[').append(normalizeEvidenceReference(id)).append(']');
             }
+            text.append(sentence);
             cited.addAll(sources);
+            var companions = new LinkedHashSet<EvidenceHit>();
+            for (var source : sources) {
+                CourseReferences.definition(source, eligible, fact).ifPresent(companions::add);
+            }
+            companions.removeAll(sources);
+            // A companion citation cannot rescue a claim unsupported by its original source.
+            if (!companions.isEmpty() && sentence.length() <= MAX_ANSWER_LENGTH
+                    && AnswerVerifier.verify(sentence.toString(), sources, eligible, true).verified()) {
+                byNumber.forEach((key, hit) -> {
+                    if (companions.contains(hit)) text.append('[').append(key).append(']');
+                });
+                cited.addAll(companions);
+            }
             text.append('。');
         }
         return new AnswerDraft.Answered(text.toString(), List.copyOf(cited));

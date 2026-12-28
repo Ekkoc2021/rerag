@@ -68,9 +68,15 @@ public final class ExperimentPolicy {
             steps.add(new Decision(skipSearch ? "SKIP" : "SEARCH_REQUIRED", "", 0, false,"N/A"));
         }
         boolean direct = effective == Strategy.NAIVE || effective == Strategy.ADAPTIVE || skipSearch;
-        QueryPlanner selected = direct ? (question, scope, gaps) -> List.of(new SubQuestion(
-                "s1", question, new EvidenceQuery.Request(question, scope.dimensions(), scope.asOf(), 5)))
-                : planner;
+        QueryPlanner selected = (question, scope, gaps) -> {
+            boolean lookup = policy == Strategy.RERAG && planner instanceof LlmQueryPlanner && gaps.isEmpty()
+                    && scope.grantedSpaces().size() == 1 && !scope.courseOnly() && !scope.dimensions().isEmpty()
+                    && simple(question) && !question.matches("(?s).*(与|以及|还|且|[;；。\\n]).*");
+            if (!direct && !lookup) return planner.plan(question, scope, gaps);
+            if (lookup) steps.add(new Decision("SCOPED_LOOKUP", "", 0, false, "N/A"));
+            return List.of(new SubQuestion("s1", question, new EvidenceQuery.Request(
+                    question, scope.dimensions(), scope.asOf(), direct ? 5 : RetrievalDefaults.DEFAULT_LIMIT)));
+        };
         EvidenceAssessor checked = (sub, hits) -> {
             if (hits.isEmpty()) return new Assessment.Unanswerable("No permitted evidence");
             Assessment verdict = assessor.assess(sub, hits, request.scope());
@@ -83,7 +89,10 @@ public final class ExperimentPolicy {
             steps.add(new Decision("GENERATE", "", hits.size(), false, "N/A"));
             return generator.generate(question, hits, request.scope());
         };
-        return new ReasoningGraph(selected, checked, this::retrieve, verified).run(request);
+        // Only the stateless model adapter supports simultaneous assessments. Retrieval, which
+        // mutates this request's budget and decision log, always finishes before reflection.
+        return new ReasoningGraph(selected, checked, this::retrieve, verified,
+                assessor instanceof LlmEvidenceAssessor).run(request);
     }
 
     public boolean dynamicFusion() { return effective == Strategy.ADVANCED; }
@@ -159,12 +168,39 @@ public final class ExperimentPolicy {
             for (var list : lists) if (i < list.size()) out.add(list.get(i));
         }
         var selected = out.stream().limit(r.limit()).toList();
+        if (serving && effective == Strategy.RERAG && query.useHeadings() && !selected.isEmpty()) {
+            selected = preferDefinition(query, selected);
+        }
         if (serving && firstRanking == null) firstRanking = selected.stream().limit(5).toList();
         if (serving) memory.put(query, selected);
         return selected;
     }
 
     private List<EvidenceHit> firstRanking;
+
+    private List<EvidenceHit> preferDefinition(EvidenceQuery query, List<EvidenceHit> hits) {
+        var candidates = new ArrayList<>(hits);
+        var request = query.request();
+        if (!spent() && query.documentId() != null && request.limit() > 1) {
+            CourseReferences.missingFile(hits).ifPresent(keyword -> {
+                var lookup = new EvidenceQuery.Request(keyword, request.dimensions(), request.asOf(), request.limit());
+                var scoped = new EvidenceQuery(lookup, query.grantedSpaces(), query.documentId());
+                if (!seen.contains(scoped)) candidates.addAll(run(scoped, "LOOKUP_DEFINITION"));
+            });
+        }
+        // Only the same document/version and literal facts can promote a definition.
+        // Unrelated supplemental hits never enter the graph or the reported ranking.
+        for (var example : hits.stream().limit(3).toList()) {
+            var primary = CourseReferences.definition(example, candidates, null);
+            if (primary.isPresent()) {
+                var ordered = new ArrayList<>(hits);
+                ordered.remove(primary.get());
+                ordered.add(ordered.indexOf(example), primary.get());
+                return ordered.stream().limit(request.limit()).toList();
+            }
+        }
+        return hits;
+    }
 
     /** The first complete retrieval returned to the reasoning graph, after any query expansion. */
     public List<EvidenceHit> firstRanking() {

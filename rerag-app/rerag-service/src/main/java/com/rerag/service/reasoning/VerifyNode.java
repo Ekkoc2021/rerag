@@ -34,6 +34,11 @@ final class VerifyNode implements NodeAction {
                     ReasoningStateKeys.REFUSAL_DETAIL,
                     verification.violation().orElse("verification failed"));
         }
+        List<Assessment> assessments = StateAccess.list(state, ReasoningStateKeys.ASSESSMENTS);
+        if (course && !coversEveryPart(verification.citations(), assessments)) {
+            return Map.of(ReasoningStateKeys.VERIFICATION_FAILED, true,
+                    ReasoningStateKeys.REFUSAL_DETAIL, "citation missing for a course sub-question");
+        }
         if (course && CourseConfigValue.requested(state.value(ReasoningStateKeys.QUESTION, ""))
                 && !CourseConfigValue.supported(draft, verification.citations())) {
             return Map.of(ReasoningStateKeys.VERIFICATION_FAILED, true,
@@ -43,5 +48,10 @@ final class VerifyNode implements NodeAction {
                 ReasoningStateKeys.ANSWER, draft,
                 ReasoningStateKeys.ANSWER_DRAFT, "",
                 ReasoningStateKeys.CITATIONS, verification.citations());
+    }
+
+    static boolean coversEveryPart(List<EvidenceHit> cited, List<Assessment> assessments) {
+        return assessments.stream().allMatch(a -> a instanceof Assessment.Sufficient sufficient
+                && sufficient.supportingEvidence().stream().anyMatch(cited::contains));
     }
 }

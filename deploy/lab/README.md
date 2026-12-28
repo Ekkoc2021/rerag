@@ -20,6 +20,12 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0
 - [主租户 HTTPS](https://127.0.0.1:18443/console.html)通过网关在 app 和 replica 间分配请求。[blue 租户](https://127.0.0.1:18443/blue/console.html)使用独立的账号、库和索引。blue 初始无教材。自签证书仅用于试点，先从已验证的主机获取公开证书、核验指纹并建立信任。私钥留在主机。正式环节需要组织证书。
 - 公共端口只绑定主机回环地址。关闭前面的 SSH 窗口就会断开本地访问，Docker 服务继续运行。
 
+### 第 15 阶段的召回与生成优化
+
+本次试点使用 [application-lab.yaml.example](application-lab.yaml.example) 中的课程目录和 DeepSeek 对话配置。目录用于选择章节，不提供题目答案。示例中的 `spring.ai.openai.chat.extra-body.thinking.type` 设为 `disabled`，仅用于支持该字段的试点网关。与其他网关联调时先移除此段，再指定新的 `rerag.answer-cache.pipeline-version`。修改问答代码、目录或模型配置要同时更新该版本，主副本应完全一致。等当前评测任务结束后再切换，避免中途变更。
+
+用原题集原助手重新评测，在管理页导出单版 JSON。请在受控目录存放原始导出。用 `python scripts/compare_quality.py evaluation/lab/reports/s14-quality.json evaluation/lab/reports/s15-quality.json` 复核仓库内脱敏成绩，或用新导出替换第二个路径。该工具专用于 [60 道开发题](../../evaluation/lab/cases.jsonl)，检测到发布阻断项或历史退步数超限会返回 1。历史对比结果不会自动写入在线门禁。详见[验收记录](../../evaluation/lab/OPTIMIZATION.md)和[操作教程](../../docs/learn/25-从七道错题优化召回与生成.md)。
+
 ### 第 14 阶段的质量评测
 
 [质量评测](http://127.0.0.1:18080/admin/index.html#quality)要求租户管理员同时具备 READ 及相应知识空间。使用原有应用、PostgreSQL、Redis 和检索服务。每个应用进程最多同时处理一项评测调用。两个副本应使用相同的代理配置、模型名单、处理流程版本和知识库，blue 继续使用独立的存储。

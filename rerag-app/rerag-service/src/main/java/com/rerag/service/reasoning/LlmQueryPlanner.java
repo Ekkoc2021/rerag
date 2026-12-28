@@ -29,6 +29,7 @@ public final class LlmQueryPlanner implements QueryPlanner {
     private final ChatClient chatClient;
     private final String outline;
     private final String acceptance;
+    private final CourseRouter router;
     private static final Pattern SPECIFIC_SOURCE = Pattern.compile(
             "(?i)\\bch[0-9]+|第[一二三四五六七八九十0-9]+[章节篇]|设计方案|架构设计");
     private static final Pattern IMPLEMENTATION = Pattern.compile("(?i)Java|示例|实战|代码|实践|样例");
@@ -59,13 +60,18 @@ public final class LlmQueryPlanner implements QueryPlanner {
         }
         this.acceptance = authority;
         this.documents = Set.copyOf(ids);
+        this.router = new CourseRouter(this.outline);
     }
 
     @Override
     public List<SubQuestion> plan(String question, RequestScope scope,
                                   List<EvidenceQuery.Request> supplementalCriteria) {
-        String userPrompt = PlannerPrompts.user(question, scope, supplementalCriteria);
         boolean routed = !documents.isEmpty() && scope.courseOnly();
+        if (routed && supplementalCriteria.isEmpty()) {
+            var direct = router.direct(question, scope);
+            if (direct.isPresent()) return List.of(direct.get());
+        }
+        String userPrompt = PlannerPrompts.user(question, scope, supplementalCriteria);
         PlanResponse response = request(userPrompt, routed);
         if (response.subQuestions() == null || response.subQuestions().isEmpty()) {
             throw new LlmResponseException("Query planner returned an empty plan");
@@ -105,7 +111,9 @@ public final class LlmQueryPlanner implements QueryPlanner {
                 text = question;
                 searchQuestion = question;
             }
-            int limit = document != null ? 8 : RetrievalDefaults.DEFAULT_LIMIT;
+            // Cross-source plans often need the explanatory text next to the example or code.
+            int limit = document == null ? RetrievalDefaults.DEFAULT_LIMIT
+                    : response.subQuestions().size() > 1 ? 12 : 8;
             plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,
                     scope.dimensions(), scope.asOf(), limit), document));
         }

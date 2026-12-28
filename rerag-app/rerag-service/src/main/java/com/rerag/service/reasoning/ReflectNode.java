@@ -4,13 +4,15 @@ import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
 import com.rerag.service.retrieval.EvidenceHit;
 import com.rerag.service.retrieval.TrustLevel;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executors;
 
 /**
  * Asks the assessor about each sub-question. The assessor receives only the evidence retrieved for
@@ -37,9 +39,15 @@ import java.util.Set;
 final class ReflectNode implements NodeAction {
 
     private final EvidenceAssessor assessor;
+    private final boolean parallelPair;
 
     ReflectNode(EvidenceAssessor assessor) {
+        this(assessor, false);
+    }
+
+    ReflectNode(EvidenceAssessor assessor, boolean parallelPair) {
         this.assessor = Objects.requireNonNull(assessor, "assessor");
+        this.parallelPair = parallelPair;
     }
 
     @Override
@@ -49,18 +57,9 @@ final class ReflectNode implements NodeAction {
         List<SubQuestion> subQuestions = StateAccess.list(state, ReasoningStateKeys.SUB_QUESTIONS);
         Map<String, List<EvidenceHit>> bySubQuestion = StateAccess.map(
                 state, ReasoningStateKeys.RETRIEVED_BY_SUB_QUESTION);
-        List<Assessment> assessments = new ArrayList<>();
+        List<Assessment> assessments;
         try {
-            for (SubQuestion subQuestion : subQuestions) {
-                List<EvidenceHit> ownEvidence =
-                        bySubQuestion.getOrDefault(subQuestion.id(), List.of());
-                Assessment assessed = assessor.assess(subQuestion, List.copyOf(ownEvidence),
-                        scope);
-                if (assessed == null) {
-                    throw new LlmResponseException("Evidence assessor returned null");
-                }
-                assessments.add(validate(assessed, subQuestion.id(), ownEvidence, scope));
-            }
+            assessments = assess(subQuestions, bySubQuestion, scope);
         } catch (LlmResponseException e) {
             // Do not log raw content, model-supplied IDs or the prompt.
             String reason = Objects.toString(e.getMessage(), "").split(":", 2)[0];
@@ -79,6 +78,39 @@ final class ReflectNode implements NodeAction {
         return Map.of(
                 ReasoningStateKeys.ASSESSMENTS, List.copyOf(assessments),
                 ReasoningStateKeys.ELIGIBLE_EVIDENCE, eligibleEvidence(assessments));
+    }
+
+    List<Assessment> assess(List<SubQuestion> questions, Map<String, List<EvidenceHit>> hits, RequestScope scope) {
+        if (!parallelPair || questions.size() != 2) {
+            return questions.stream().map(q -> assessOne(q, hits, scope)).toList();
+        }
+        // One additional in-flight call per pair. Join both before the meter is read and
+        // preserve plan order even if the second model response arrives first.
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = CompletableFuture.supplyAsync(() -> assessOne(questions.getFirst(), hits, scope), executor);
+            var second = CompletableFuture.supplyAsync(() -> assessOne(questions.getLast(), hits, scope), executor);
+            try {
+                return List.of(first.join(), second.join());
+            } catch (CompletionException error) {
+                // A bad response from one model must never hide a transport failure from the other.
+                if (error.getCause() instanceof LlmResponseException) {
+                    try {
+                        second.join();
+                    } catch (CompletionException other) {
+                        if (other.getCause() instanceof ModelInvocationException transport) throw transport;
+                    }
+                }
+                if (error.getCause() instanceof RuntimeException cause) throw cause;
+                throw error;
+            }
+        }
+    }
+
+    private Assessment assessOne(SubQuestion question, Map<String, List<EvidenceHit>> hits, RequestScope scope) {
+        var own = List.copyOf(hits.getOrDefault(question.id(), List.of()));
+        Assessment assessed = assessor.assess(question, own, scope);
+        if (assessed == null) throw new LlmResponseException("Evidence assessor returned null");
+        return validate(assessed, question.id(), own, scope);
     }
 
     private static Assessment validate(Assessment assessment, String subQuestionId,

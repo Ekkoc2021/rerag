@@ -18,7 +18,8 @@ final class CourseConfigValue {
     private CourseConfigValue() {}
 
     static boolean requested(String question) {
-        return question.contains("配置") && question.contains("字符串")
+        boolean yamlPair = question.matches("(?is).*ya?ml.*") && question.contains("字段") && question.contains("值");
+        return (question.contains("配置") && question.contains("字符串") || yamlPair)
                 && !question.contains("多个") && !question.contains("分别");
     }
 

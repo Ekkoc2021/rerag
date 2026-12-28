@@ -1,0 +1,118 @@
+{
+  "id": "f34548e1-1070-46da-ace1-5f61f0b582e1",
+  "created": "2026-12-28T08:29:02.613266Z",
+  "epoch": 64,
+  "pipeline": "lab-v20",
+  "candidate": "course-guide@1",
+  "summary": {
+    "candidate": {
+      "count": 7,
+      "passed": 7,
+      "errors": 0,
+      "degraded": 0,
+      "positives": 7,
+      "covered": 7,
+      "negatives": 0,
+      "refused": 0,
+      "hit": 7,
+      "mrr": 0.8571428571428571,
+      "recall": 0.8571428571428571,
+      "p50": 2073,
+      "p95": 5068,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 18,
+          "input": 35121,
+          "output": 1362,
+          "unknown": 0
+        }
+      },
+      "tokens": 36483,
+      "cost": null
+    },
+    "baseline": null,
+    "regressions": [],
+    "gains": [],
+    "blockers": []
+  },
+  "dataset": "followup-4f032c09@1",
+  "rules": {
+    "minPass": 90,
+    "minCitation": 90,
+    "maxP95": 90000,
+    "maxRegressions": 0,
+    "maxTokens": 500000
+  },
+  "results": [
+    {
+      "example": "K08",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 1968
+    },
+    {
+      "example": "K19",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 2689
+    },
+    {
+      "example": "K22",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 2,
+      "retrieved": 1,
+      "ms": 2073
+    },
+    {
+      "example": "C08",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 2040
+    },
+    {
+      "example": "M01",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 4150
+    },
+    {
+      "example": "M04",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 2,
+      "retrieved": 1,
+      "ms": 5068
+    },
+    {
+      "example": "B06",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "passed": true,
+      "missing": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "ms": 1876
+    }
+  ]
+}

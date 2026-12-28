@@ -381,6 +381,7 @@ final class AnswerVerifier {
         }
         String withoutCitations = CITATION.matcher(sentence).replaceAll(" ");
         if (course) {
+            withoutCitations = CourseQuantities.maskSupported(withoutCitations, resolution.evidence());
             Matcher literals = COURSE_LITERAL.matcher(withoutCitations);
             StringBuilder remaining = new StringBuilder(withoutCitations);
             while (literals.find()) {

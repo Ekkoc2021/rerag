@@ -28,6 +28,10 @@ spring:
       chat:
         base-url: ${RERAG_CHAT_BASE_URL}
         api-key: ${lab.chat.key}
+        # DeepSeek pilot only. Remove for gateways that do not support this field.
+        extra-body:
+          thinking:
+            type: disabled
         options:
           model: ${RERAG_LLM_CHAT_MODEL}
           temperature: 0.1
@@ -56,14 +60,14 @@ rerag:
     ch07 Stage 2 设计，分块、混合检索、优化与重排
     ch08 Stage 2 Java 实战，组件表、查询优化、多查询生成、混合检索实现
     ch10 Stage 3 设计，高级架构篇，Self-RAG、CRAG 和 Adaptive 策略
-    ch11 Stage 3 Java 实战，高级策略实现与并行查询
+    ch11 Stage 3 Java 实战，高级策略实现与并行子查询
     ch13 Stage 4 设计，Agentic RAG 决策与循环控制
     ch14 Stage 4 Java 实战，Agent 代码、配置与多集合
     ch16 项目介绍与简历模板
     ch17 面试题库
   multi-topic-versions: "ch00@1,ch01@1,ch02@1,ch03@1,ch04@1,ch05@1,ch07@1,ch08@1,ch10@1,ch11@1,ch13@1,ch14@1,ch16@1,ch17@1,activation@1,branch@1,online@1,old-branch@1,backoffice@1"
   answer-cache:
-    pipeline-version: lab-v15
+    pipeline-version: lab-v20
 
   rerank:
     url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank

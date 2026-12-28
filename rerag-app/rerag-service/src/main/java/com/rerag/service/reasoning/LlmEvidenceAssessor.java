@@ -42,6 +42,17 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
     }
 
     @Override
+    public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence, RequestScope scope) {
+        Assessment assessment = assess(subQuestion, evidence);
+        if (scope.courseOnly() && assessment instanceof Assessment.Sufficient sufficient) {
+            // ReflectNode still checks every hit against this sub-question, authority and scope.
+            return new Assessment.Sufficient(CourseReferences.includeDefinitions(
+                    sufficient.supportingEvidence(), evidence));
+        }
+        return assessment;
+    }
+
+    @Override
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence) {
         List<EvidenceHit> supplied = List.copyOf(evidence);
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);

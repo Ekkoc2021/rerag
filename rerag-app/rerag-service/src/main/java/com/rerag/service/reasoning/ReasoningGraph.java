@@ -51,6 +51,11 @@ public final class ReasoningGraph {
 
     public ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever,
                           AnswerGenerator answerGenerator) {
+        this(planner, assessor, retriever, answerGenerator, false);
+    }
+
+    ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever,
+                   AnswerGenerator answerGenerator, boolean parallelPair) {
         Objects.requireNonNull(planner, "planner");
         Objects.requireNonNull(assessor, "assessor");
         Objects.requireNonNull(retriever, "retriever");
@@ -66,7 +71,7 @@ public final class ReasoningGraph {
                     .addNode(ANALYZE, node_async(new AnalyzeNode()))
                     .addNode(PLAN, node_async(new PlanNode(planner)))
                     .addNode(RETRIEVE, node_async(new RetrieveNode(retriever)))
-                    .addNode(REFLECT, node_async(new ReflectNode(assessor)))
+                    .addNode(REFLECT, node_async(new ReflectNode(assessor, parallelPair)))
                     .addNode(GENERATE, node_async(new GenerateNode(answerGenerator)))
                     .addNode(VERIFY, node_async(new VerifyNode()))
                     .addNode(FINALIZE, node_async(new FinalizeNode()))
