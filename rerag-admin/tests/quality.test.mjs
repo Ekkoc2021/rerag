@@ -42,6 +42,19 @@ test('保留历史规则成绩，语义失败和缺失回执进入待复核', ()
   assert.equal(joint({ passed: false, judgment: { passed: true } }), false)
 })
 
+test('等价证据与文档绑定，不能用重复、未知或空白短句', () => {
+  const row = demoCases()[0]
+  const read = (equivalents) => parseCases(jsonLines([{ ...row, equivalents }]))
+  const valid = { branch: ['另一条有效证据'] }
+  assert.deepEqual(read(valid)[0].equivalents, valid)
+  for (const invalid of [
+    { unknown: ['另一条有效证据'] },
+    { branch: ['30 GEL'] },
+    { branch: [] },
+    { branch: ['     '] },
+  ])
+    assert.throws(() => read(invalid))
+})
 test('历史开发题可导入，保留证据、时点与权限', () => {
   const original = readFileSync(new URL('../../evaluation/lab/cases.jsonl', import.meta.url), 'utf8')
   const items = parseCases(original)

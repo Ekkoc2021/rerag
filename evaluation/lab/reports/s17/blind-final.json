@@ -1,0 +1,1289 @@
+{
+  "run": {
+    "id": "4cfea2f3-945f-43c7-a1ed-53ea432b6810",
+    "dataset": "4e65fdd7-0119-4a60-9706-db51b6524712",
+    "candidate": "course-guide@1",
+    "baseline": null,
+    "created": "2026-12-28T13:56:42.604860Z",
+    "epoch": 70,
+    "pipeline": "lab-v24",
+    "status": "COMPLETE",
+    "done": 24,
+    "total": 24,
+    "failure": null,
+    "summary": {
+      "candidate": {
+        "count": 24,
+        "passed": 24,
+        "errors": 0,
+        "degraded": 0,
+        "positives": 20,
+        "covered": 20,
+        "negatives": 4,
+        "refused": 4,
+        "hit": 20,
+        "mrr": 0.975,
+        "recall": 1.0,
+        "p50": 2193,
+        "p95": 3726,
+        "usage": {
+          "deepseek-flash": {
+            "calls": 57,
+            "input": 89769,
+            "output": 3735,
+            "unknown": 0
+          }
+        },
+        "tokens": 93504,
+        "cost": null,
+        "semantic": {
+          "judged": 24,
+          "passed": 24,
+          "joint": 24,
+          "unavailable": 0,
+          "tokens": 21052,
+          "p95": 1569
+        }
+      },
+      "baseline": null,
+      "regressions": [],
+      "gains": [],
+      "blockers": []
+    },
+    "stale": false,
+    "issues": 0
+  },
+  "frozen": "2026-12-28T13:12:37.590007281Z",
+  "rules": {
+    "minPass": 90,
+    "minCitation": 90,
+    "maxP95": 15000,
+    "maxRegressions": 0,
+    "maxTokens": 220000
+  },
+  "rows": [
+    {
+      "example": "J01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2233,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3202,
+          "output": 93,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1476,
+        "input": 908,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3726,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4816,
+          "output": 272,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1484,
+        "input": 1202,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2925,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4780,
+          "output": 152,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1544,
+        "input": 942,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2467,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5056,
+          "output": 199,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1569,
+        "input": 920,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J05",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2691,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4764,
+          "output": 142,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1360,
+        "input": 990,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J06",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2308,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3797,
+          "output": 113,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1495,
+        "input": 940,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J07",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2496,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3983,
+          "output": 148,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1394,
+        "input": 1452,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2434,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3512,
+          "output": 98,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1457,
+        "input": 1140,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J09",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2022,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3756,
+          "output": 122,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1532,
+        "input": 938,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J10",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2173,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 4383,
+          "output": 206,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1406,
+        "input": 1072,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J11",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2193,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 4073,
+          "output": 153,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1486,
+        "input": 1196,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J12",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3015,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5742,
+          "output": 217,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1467,
+        "input": 1562,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J13",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1891,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3893,
+          "output": 121,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1482,
+        "input": 932,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J14",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1955,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2867,
+          "output": 164,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1331,
+        "input": 1042,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J15",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1660,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2858,
+          "output": 139,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1521,
+        "input": 968,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J16",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1680,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2773,
+          "output": 93,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1290,
+        "input": 802,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J17",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1557,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2782,
+          "output": 87,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1380,
+        "input": 806,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J18",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1756,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2453,
+          "output": 62,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1585,
+        "input": 818,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J19",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 2,
+      "degraded": false,
+      "passed": true,
+      "ms": 3005,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 5223,
+          "output": 254,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1323,
+        "input": 902,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 2,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J20",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1264,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2370,
+          "output": 62,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "qwen-plus",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "OK",
+        "passed": true,
+        "ms": 1379,
+        "input": 840,
+        "output": 34,
+        "ballots": [
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          },
+          {
+            "correctness": 2,
+            "grounding": 2,
+            "completeness": 2
+          }
+        ]
+      },
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J21",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 5822,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 6,
+          "input": 8008,
+          "output": 575,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "policy",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "REFUSAL_MATCH",
+        "passed": true,
+        "ms": 0,
+        "input": 0,
+        "output": 0,
+        "ballots": []
+      },
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J22",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 3090,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 3982,
+          "output": 223,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "policy",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "REFUSAL_MATCH",
+        "passed": true,
+        "ms": 0,
+        "input": 0,
+        "output": 0,
+        "ballots": []
+      },
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J23",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 996,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 1,
+          "input": 696,
+          "output": 40,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "policy",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "REFUSAL_MATCH",
+        "passed": true,
+        "ms": 0,
+        "input": 0,
+        "output": 0,
+        "ballots": []
+      },
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "J24",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 215,
+      "usage": {},
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE"
+      ],
+      "judgment": {
+        "rubric": "grounded-zh-v2.2",
+        "model": "policy",
+        "correctness": 2,
+        "grounding": 2,
+        "completeness": 2,
+        "code": "REFUSAL_MATCH",
+        "passed": true,
+        "ms": 0,
+        "input": 0,
+        "output": 0,
+        "ballots": []
+      },
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    }
+  ]
+}

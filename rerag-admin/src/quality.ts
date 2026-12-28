@@ -4,6 +4,7 @@ export interface Example {
   answer?: string
   refuse?: string
   evidence?: Record<string, string>
+  equivalents?: Record<string, string[]>
   versions?: Record<string, number>
   terms?: string[]
   grantedSpaces?: string[]
@@ -45,6 +46,7 @@ export interface Usage {
 }
 export interface Result {
   judgment?: {
+    ballots?: { correctness: number; grounding: number; completeness: number }[]
     model: string
     rubric: string
     passed: boolean
@@ -61,7 +63,7 @@ export interface Result {
   outcome: string
   reason?: string
   answer?: string
-  citations: { id: string; version: number; anchor: string; matched: boolean }[]
+  citations: { id: string; version: number; anchor: string; matched: boolean; matchKind?: string }[]
   top5: string[]
   missing: string[]
   missingTerms: string[]
@@ -286,6 +288,27 @@ export function parseCases(raw: string): Example[] {
       throw Error(item.id + ' 的 terms 必须使用短语数组')
     if (item.refuse && !['CONFLICT', 'NO_EVIDENCE', 'OUT_OF_SCOPE'].includes(item.refuse))
       throw Error(item.id + ' 的预期拒答原因不可用')
+    if (
+      item.equivalents != null &&
+      (typeof item.equivalents !== 'object' ||
+        Array.isArray(item.equivalents) ||
+        Object.entries(item.equivalents).some(
+          ([doc, phrases]) =>
+            !Object.hasOwn(item.evidence || {}, doc) ||
+            !Array.isArray(phrases) ||
+            !phrases.length ||
+            phrases.length > 6 ||
+            new Set(phrases).size !== phrases.length ||
+            phrases.some(
+              (p) =>
+                typeof p !== 'string' ||
+                p.trim().length < 4 ||
+                p.length > 500 ||
+                p === item.evidence?.[doc],
+            ),
+        ))
+    )
+      throw Error(item.id + ' 的等价证据必须与原文档对应，提供 1 至 6 个不重复的短句，每句 4 至 500 字')
     ids.add(item.id)
     return item
   })

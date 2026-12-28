@@ -1,0 +1,229 @@
+{
+  "plan": {
+    "type": "start",
+    "startUtc": "2026-12-28T14:02:41.286653+00:00",
+    "minutes": 1,
+    "batches": 12,
+    "periodSec": 5,
+    "concurrency": 4,
+    "profile": "retail",
+    "route": "gateway-tls"
+  },
+  "finished": {
+    "type": "end",
+    "endUtc": "2026-12-28T14:03:41.322086+00:00",
+    "elapsedSec": 60.035
+  },
+  "planned": 48,
+  "skipped": 0,
+  "requestsPerSec": 0.7995,
+  "goodPerSec": 0.7995,
+  "all": {
+    "requests": 48,
+    "ok": 48,
+    "degraded": 0,
+    "cached": 42,
+    "http": {
+      "200": 48
+    },
+    "failures": {},
+    "p50": 63.047,
+    "p95": 1811.054,
+    "p99": 1977.012,
+    "max": 1977.012
+  },
+  "fresh": {
+    "requests": 6,
+    "ok": 6,
+    "degraded": 0,
+    "cached": 0,
+    "http": {
+      "200": 6
+    },
+    "failures": {},
+    "p50": 1759.858,
+    "p95": 1977.012,
+    "p99": 1977.012,
+    "max": 1977.012
+  },
+  "repeated": {
+    "requests": 42,
+    "ok": 42,
+    "degraded": 0,
+    "cached": 42,
+    "http": {
+      "200": 42
+    },
+    "failures": {},
+    "p50": 59.424,
+    "p95": 109.435,
+    "p99": 124.974,
+    "max": 124.974
+  },
+  "observedHits": {
+    "requests": 42,
+    "ok": 42,
+    "degraded": 0,
+    "cached": 42,
+    "http": {
+      "200": 42
+    },
+    "failures": {},
+    "p50": 59.424,
+    "p95": 109.435,
+    "p99": 124.974,
+    "max": 124.974
+  },
+  "refills": {
+    "requests": 0
+  },
+  "byCase": {
+    "B01": {
+      "requests": 12,
+      "ok": 12,
+      "degraded": 0,
+      "cached": 10,
+      "http": {
+        "200": 12
+      },
+      "failures": {},
+      "p50": 60.748,
+      "p95": 1811.054,
+      "p99": 1811.054,
+      "max": 1811.054
+    },
+    "B02": {
+      "requests": 12,
+      "ok": 12,
+      "degraded": 0,
+      "cached": 10,
+      "http": {
+        "200": 12
+      },
+      "failures": {},
+      "p50": 59.082,
+      "p95": 1977.012,
+      "p99": 1977.012,
+      "max": 1977.012
+    },
+    "B03": {
+      "requests": 12,
+      "ok": 12,
+      "degraded": 0,
+      "cached": 11,
+      "http": {
+        "200": 12
+      },
+      "failures": {},
+      "p50": 53.286,
+      "p95": 1759.858,
+      "p99": 1759.858,
+      "max": 1759.858
+    },
+    "B06": {
+      "requests": 12,
+      "ok": 12,
+      "degraded": 0,
+      "cached": 11,
+      "http": {
+        "200": 12
+      },
+      "failures": {},
+      "p50": 64.287,
+      "p95": 1835.277,
+      "p99": 1835.277,
+      "max": 1835.277
+    }
+  },
+  "windows": [
+    {
+      "startSec": 0,
+      "skipped": 0,
+      "requests": 48,
+      "ok": 48,
+      "degraded": 0,
+      "cached": 42,
+      "http": {
+        "200": 48
+      },
+      "failures": {},
+      "p50": 63.047,
+      "p95": 1811.054,
+      "p99": 1977.012,
+      "max": 1977.012
+    }
+  ],
+  "resources": {
+    "unavailable": 0,
+    "apps": {
+      "18080": {
+        "samples": 2,
+        "uptimeDrops": 0,
+        "uptime": {
+          "first": 420.472,
+          "last": 478.657,
+          "min": 420.472,
+          "max": 478.657
+        },
+        "heapMiB": {
+          "first": 67.9,
+          "last": 68.66,
+          "min": 67.9,
+          "max": 68.66
+        },
+        "cpu": {
+          "first": 0.6666666666666666,
+          "last": 0.017477604075180047,
+          "min": 0.017477604075180047,
+          "max": 0.6666666666666666
+        },
+        "threads": {
+          "first": 66.0,
+          "last": 66.0,
+          "min": 66.0,
+          "max": 66.0
+        },
+        "active": {
+          "first": 0.0,
+          "last": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "18082": {
+        "samples": 2,
+        "uptimeDrops": 0,
+        "uptime": {
+          "first": 396.993,
+          "last": 455.155,
+          "min": 396.993,
+          "max": 455.155
+        },
+        "heapMiB": {
+          "first": 86.23,
+          "last": 76.5,
+          "min": 76.5,
+          "max": 86.23
+        },
+        "cpu": {
+          "first": 0.1730447987851177,
+          "last": 0.04099099099099099,
+          "min": 0.04099099099099099,
+          "max": 0.1730447987851177
+        },
+        "threads": {
+          "first": 66.0,
+          "last": 64.0,
+          "min": 64.0,
+          "max": 66.0
+        },
+        "active": {
+          "first": 0.0,
+          "last": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      }
+    }
+  }
+}

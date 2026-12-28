@@ -15,6 +15,18 @@ defineProps<{ label: string; result?: Result }>()
       <p class="prose">{{ result.answer || result.reason }}</p>
       <article v-if="result.judgment">
         <b>语义裁判 · {{ result.judgment.code }}</b>
+        <small v-if="result.judgment.model === 'policy'">按预期和实际拒答码直接判定，未请求裁判模型</small>
+        <details v-if="result.judgment.ballots?.length">
+          <summary>
+            {{ result.judgment.ballots.length }} 次独立判分{{
+              result.judgment.ballots.length === 3 ? ' · 已追加第三次复核' : ''
+            }}
+          </summary>
+          <small v-for="(b, i) in result.judgment.ballots" :key="i"
+            >第 {{ i + 1 }} 次 · 正确 {{ b.correctness }} · 支撑 {{ b.grounding }} · 完整
+            {{ b.completeness }}</small
+          >
+        </details>
         <p v-if="result.judgment.correctness != null">
           正确 {{ result.judgment.correctness }} / 2 · 支撑 {{ result.judgment.grounding }} / 2 · 完整
           {{ result.judgment.completeness }} / 2
@@ -28,9 +40,10 @@ defineProps<{ label: string; result?: Result }>()
       <small v-if="result.missing.length">缺少指定证据 · {{ result.missing.join('、') }}</small>
       <small v-if="result.missingTerms.length">未覆盖关键内容 · {{ result.missingTerms.join('、') }}</small>
       <article v-for="citation in result.citations" :key="citation.id">
-        <b>{{ citation.matched ? '✓ 标注命中' : '其他引用' }}</b> · {{ citation.id }} · v{{
-          citation.version
-        }}<small>{{ citation.anchor }}</small>
+        <b>{{
+          citation.matchKind === 'EQUIVALENT' ? '✓ 等价证据' : citation.matched ? '✓ 标注命中' : '其他引用'
+        }}</b>
+        · {{ citation.id }} · v{{ citation.version }}<small>{{ citation.anchor }}</small>
       </article>
       <details>
         <summary>检索与调用明细</summary>

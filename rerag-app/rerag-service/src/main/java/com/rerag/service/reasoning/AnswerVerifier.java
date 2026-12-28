@@ -168,6 +168,9 @@ final class AnswerVerifier {
             "(?<![A-Za-z0-9_$])[A-Za-z_$][A-Za-z0-9_$]{0,63}\\(\\s*"
             + "[+-]?\\d+(?:\\.\\d+)?(?:,\\s+[+-]?\\d+(?:\\.\\d+)?){1,7}\\s*\\)"
             + "|(?<![.0-9a-zA-Z+-])\\d{1,6}\\s*(?:[\\p{IsHan}]{1,6}型|重叠)(?![a-zA-Z0-9\\p{IsHan}])"
+            // In course material, tuple names are technical terms, not Chinese currency amounts.
+            // verifySentence still requires the same complete term in this sentence's source.
+            + "|(?<![0-9零〇一二三四五六七八九十百千万亿两])(?:二|三|四|五|六|七|八|九|十)元组"
             + "|第\\s*[一二三四五六七八九1-9]\\s*次"
             + "|(?<![.0-9+-])\\d{1,6}-\\d{1,6}\\s*(?:行|轮|条|字符|次)");
     private final boolean course;

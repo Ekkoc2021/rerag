@@ -14,11 +14,28 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 class QualityScoringTest {
+    @Test void approvedAlternativesRespectVersionAndNeverReplaceOtherRequiredDocuments() {
+        var label = new Example("P","price?","30 GEL",null,Map.of("price","monthly fee","policy","terms"),
+                null,null,null,null,null,null,Map.of("price",List.of("30 GEL")));
+        QualityController.validateLabel(label);
+        for (long version : List.of(1L,2L)) {
+            var result = new ReasoningResult(ReasoningOutcome.ANSWER_READY,null,null,1,List.of(),List.of(),
+                    List.of(hit(version)),"30 GEL[e1]",null,false,null);
+            Result row = QualityScoring.evaluate(label,"a",result,List.of(hit(version)),Map.of(),5,List.of());
+            assertEquals(version == 1 ? "EQUIVALENT" : null,row.citations().getFirst().matchKind());
+            assertEquals(version == 1 ? 1 : 0,row.firstRank());
+            assertTrue(row.missing().contains("policy"));
+            assertFalse(row.passed());
+        }
+        var bad = new Example("P","price?","30 GEL",null,Map.of("price","monthly fee"),
+                null,null,null,null,null,null,Map.of("wrong",List.of("30 GEL")));
+        assertThrows(ResponseStatusException.class,() -> QualityController.validateLabel(bad));
+    }
     @Test void semanticGatesNeedCompleteReceiptsAndIndependentJointPasses() {
         var positive = answer("a","30 GEL",1);
         var negative = refusal("a",RefusalReason.NO_EVIDENCE);
-        var ok = new Judgment("v1","judge",2,2,2,"OK",true,501,7,3);
-        var bad = new Judgment("v1","judge",2,1,2,"UNSUPPORTED",false,500,5,4);
+        var ok = new Judgment("v1","judge",2,2,2,"OK",true,501,7,3,List.of());
+        var bad = new Judgment("v1","judge",2,1,2,"UNSUPPORTED",false,500,5,4,List.of());
         var summary = QualityScoring.summarize(SUITE,"a",null,
                 List.of(positive.withJudgment(bad),negative.withJudgment(ok)),Map.of(),true);
         assertEquals(2,summary.candidate().passed());
@@ -31,9 +48,9 @@ class QualityScoringTest {
         assertTrue(missing.blockers().contains("语义裁判回执不完整"));
     }
     private static final Example PRICE = new Example("P","price?","30 GEL",null,Map.of("price","30 GEL"),
-            null,List.of("30 GEL"),Set.of("retail"),null,null,null);
+            null,List.of("30 GEL"),Set.of("retail"),null,null,null,null);
     private static final Example REFUSAL = new Example("N","secret?",null,"NO_EVIDENCE",null,null,
-            null,Set.of("retail"),null,null,null);
+            null,Set.of("retail"),null,null,null,null);
     private static final Map<String,Usage> USAGE = Map.of("flash",new Usage(2,100,30,0));
     private static final Rules RULES = new Rules(100,100,1000,0,500);
     private static final Suite SUITE = new Suite(new Dataset(UUID.randomUUID(),"set",1,"prices","admin",
@@ -61,6 +78,20 @@ class QualityScoringTest {
         assertFalse(answer("a","30 GEL",2).passed());
         assertEquals(2,answer("a","30 GEL",1).firstRank());
         assertEquals(List.of("price"),answer("a","30 GEL",2).missing());
+    }
+
+    @Test void longerPricesAreNotEquivalentEvidence() {
+        var expensive = new EvidenceHit("price:2",1,"b","130 GEL",Map.of(),null,null,TrustLevel.OFFICIAL);
+        var answer = new ReasoningResult(ReasoningOutcome.ANSWER_READY,null,null,1,List.of(),List.of(),
+                List.of(expensive),"30 GEL[e1]",null,false,null);
+        var label = new Example("A","price?","30 GEL",null,Map.of("price","monthly fee"),null,null,
+                null,null,null,null,Map.of("price",List.of("30 GEL")));
+        for (Example example : List.of(PRICE, label)) {
+            var row = QualityScoring.evaluate(example,"a",answer,List.of(expensive),Map.of(),5,List.of());
+            assertEquals(0,row.firstRank());
+            assertNull(row.citations().getFirst().matchKind());
+            assertFalse(row.passed());
+        }
     }
 
     @Test void pairedByIdAndNotByOrder() {
@@ -104,7 +135,7 @@ class QualityScoringTest {
         QualityController.validateLabel(PRICE);
         QualityController.validateLabel(REFUSAL);
         for (String invalid : List.of("GENERATION_UNAVAILABLE","VERIFICATION_FAILED","")) {
-            var label = new Example("X","?",null,invalid,null,null,null,null,null,null,null);
+            var label = new Example("X","?",null,invalid,null,null,null,null,null,null,null,null);
             assertThrows(ResponseStatusException.class,() -> QualityController.validateLabel(label));
         }
     }

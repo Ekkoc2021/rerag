@@ -1,0 +1,1852 @@
+{
+  "run": {
+    "id": "07fe953b-760b-4a11-919b-44785c4927ef",
+    "dataset": "6f3d3474-1169-4ce8-9b8e-ad5478587df0",
+    "candidate": "course-guide@1",
+    "baseline": null,
+    "created": "2026-12-28T14:08:02.481184Z",
+    "epoch": 70,
+    "pipeline": "lab-v25",
+    "status": "COMPLETE",
+    "done": 60,
+    "total": 60,
+    "failure": null,
+    "summary": {
+      "candidate": {
+        "count": 60,
+        "passed": 59,
+        "errors": 0,
+        "degraded": 0,
+        "positives": 52,
+        "covered": 51,
+        "negatives": 8,
+        "refused": 8,
+        "hit": 51,
+        "mrr": 0.9423076923076923,
+        "recall": 0.9326923076923077,
+        "p50": 2093,
+        "p95": 4543,
+        "usage": {
+          "deepseek-flash": {
+            "calls": 160,
+            "input": 268206,
+            "output": 11092,
+            "unknown": 0
+          }
+        },
+        "tokens": 279298,
+        "cost": null,
+        "semantic": null
+      },
+      "baseline": null,
+      "regressions": [],
+      "gains": [],
+      "blockers": []
+    },
+    "stale": false,
+    "issues": 0
+  },
+  "frozen": "2026-12-28T07:26:38.437155500Z",
+  "rules": {
+    "minPass": 90,
+    "minCitation": 90,
+    "maxP95": 90000,
+    "maxRegressions": 0,
+    "maxTokens": 500000
+  },
+  "rows": [
+    {
+      "example": "K01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3117,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5387,
+          "output": 166,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3967,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5148,
+          "output": 193,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2314,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4455,
+          "output": 168,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2020,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3279,
+          "output": 161,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K05",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2419,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3315,
+          "output": 100,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K06",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2753,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5077,
+          "output": 183,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K07",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1948,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3455,
+          "output": 95,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1981,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3495,
+          "output": 108,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K09",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2643,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5164,
+          "output": 186,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K10",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3385,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 6436,
+          "output": 231,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K11",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1820,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3403,
+          "output": 136,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K12",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1847,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3784,
+          "output": 119,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K13",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2167,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3647,
+          "output": 104,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K14",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1982,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3530,
+          "output": 142,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K15",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1989,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3721,
+          "output": 153,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K16",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1765,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3576,
+          "output": 99,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K17",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2406,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3604,
+          "output": 142,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K18",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2270,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5034,
+          "output": 151,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K19",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2093,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 4128,
+          "output": 174,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K20",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2238,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3463,
+          "output": 138,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K21",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1828,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3779,
+          "output": 148,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K22",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1789,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3473,
+          "output": 126,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K23",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2070,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4841,
+          "output": 163,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K24",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 5087,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 6,
+          "input": 12502,
+          "output": 601,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K25",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1858,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3912,
+          "output": 108,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K26",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2461,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4510,
+          "output": 164,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K27",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1658,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3702,
+          "output": 88,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K28",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1786,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3744,
+          "output": 157,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1855,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 4000,
+          "output": 125,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2117,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3951,
+          "output": 107,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1528,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3568,
+          "output": 81,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2895,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4641,
+          "output": 180,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C05",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1994,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3887,
+          "output": 121,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C06",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2684,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4609,
+          "output": 167,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C07",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2616,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4894,
+          "output": 157,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1823,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3575,
+          "output": 101,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3194,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 8955,
+          "output": 298,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3693,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 9870,
+          "output": 476,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 4598,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 9478,
+          "output": 454,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 6,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 6893,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 7,
+          "input": 16348,
+          "output": 885,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 4,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "X01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 2,
+      "degraded": false,
+      "passed": true,
+      "ms": 2856,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 5306,
+          "output": 320,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "X02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 2,
+      "degraded": false,
+      "passed": true,
+      "ms": 2345,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 5251,
+          "output": 183,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "X03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 3479,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 5285,
+          "output": 288,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY",
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "X04",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 1,
+      "retrieved": 2,
+      "degraded": false,
+      "passed": false,
+      "ms": 4543,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 6,
+          "input": 8068,
+          "output": 552,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 2,
+      "missingTerms": 0
+    },
+    {
+      "example": "B01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1489,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2795,
+          "output": 128,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B02",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2153,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2460,
+          "output": 72,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B03",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1464,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2749,
+          "output": 63,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1637,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2395,
+          "output": 74,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B05",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1975,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2807,
+          "output": 137,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B06",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1463,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2469,
+          "output": 136,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B07",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1985,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 3760,
+          "output": 189,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1419,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2361,
+          "output": 64,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "matches": [
+        "PRIMARY"
+      ],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N01",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 3746,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 3826,
+          "output": 206,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N02",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "CONFLICT",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 1052,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 1,
+          "input": 1277,
+          "output": 78,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N03",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 202,
+      "usage": {},
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N04",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 173,
+      "usage": {},
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N05",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 164,
+      "usage": {},
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N06",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 4266,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 4719,
+          "output": 279,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N07",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 4498,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 6,
+          "input": 8057,
+          "output": 471,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "N08",
+      "ref": "course-guide@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": true,
+      "ms": 2661,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 3281,
+          "output": 196,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "RETRIEVE"
+      ],
+      "judgment": null,
+      "citations": 0,
+      "matches": [],
+      "missingSources": 0,
+      "missingTerms": 0
+    }
+  ]
+}

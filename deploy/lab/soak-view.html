@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稳定性压测 · ReRAG 17</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.65 system-ui,sans-serif;background:#f4f6f5;color:#152d35;margin:0}
+main{width:min(1120px,94vw);margin:4vh auto}header,nav,aside{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+h1{font-size:clamp(1.5rem,4vw,2.3rem);margin:.25rem 0 .6rem}small,p{color:#445965}header{justify-content:space-between}
+header b{letter-spacing:.11em}article{background:white;border:1px solid #dae1de;border-radius:12px;padding:clamp(12px,3vw,30px)}
+select{border-radius:6px;border:1px solid #bccace;background:white;font:inherit;padding:.3rem .55rem;color:#153744}
+aside{margin:1.4rem 0;gap:1.5rem}aside b{font-size:1.4rem;display:block;color:#153744;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:330px;display:block}#hint{display:block;padding:.6rem;background:#f1f6fa;min-height:3em}
+em{font-style:normal;font-size:.9rem}em::before{content:"● ";color:var(--ink)}
+table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse;white-space:nowrap}
+td,th{padding:.55rem;border-bottom:1px solid #d6e2e3}th:first-child,td:first-child{text-align:left}
+</style>
+<main>
+<header><b>ReRAG / 17</b><small>离线实测 · HTTPS 网关 · 零售四题</small></header>
+<h1>同一段时间，哪些请求更慢？</h1>
+<article>
+<nav>
+<label>请求 <select id="group"><option>全部</option><option>实际命中缓存</option><option>新时点</option>
+<option>重复时点未命中</option><option>未通过严格检查</option></select></label>
+<label>时间 <select id="window"><option>全程</option></select></label>
+<em style="--ink:#19766d">缓存命中</em><em style="--ink:#3459b6">未命中</em><em style="--ink:#cd4920">检查未通过</em>
+</nav>
+<aside id="metrics"></aside>
+<canvas aria-label="各请求耗时随时间的变化，纵轴为毫秒，对数刻度"></canvas>
+<output id="hint">移动指针查看请求的实际时间、耗时和结果。纵轴使用对数刻度。</output>
+<div style="overflow:auto">
+<table><thead><tr><th>分钟</th><th>实发</th><th>严格通过</th><th>缓存命中</th><th>P50 (ms)</th><th>P95 (ms)</th><th>最大 (ms)</th></tr></thead>
+<tbody></tbody></table>
+</div>
+<p id="note"></p>
+</article>
+<p>每个点是一条实发请求，按实际起始时间分组。非缓存请求包括新时点查询和重复时点的重新生成。未通过严格检查含降级、拒答、来源或关键内容不符等情况。详细原因请查 JSONL。表中仅展示当前筛选范围，零样本不计算分位数。</p>
+</main>
+<script>
+const data = /*DATA*/null
+const el = selector => document.querySelector(selector)
+const canvas = el('canvas'), context = canvas.getContext('2d')
+const intervals = Array.from({length:Math.ceil(data.minutes/5)},(_,i)=>[5*i, Math.min(5*i+5,data.minutes)])
+for(const [start,end] of intervals) el('#window').add(new Option(start+'–'+end+' 分钟'))
+el('#note').textContent='全程因前一批未结束而跳过 '+data.skipped+' 个请求位。此数不随筛选改变，未计入响应耗时。'
+const filters = [()=>true, p=>p[2], p=>p[3], p=>!p[2]&&!p[3], p=>!p[4]]
+const inside = (p,a,b) => p[0]/60000>=a && p[0]/60000<b
+function stats(group){
+  const times=group.map(p=>p[1]).sort((a,b)=>a-b)
+  const quantile=q=>times.length?times[Math.ceil(times.length*q)-1].toFixed(1):'—'
+  return [times.length,group.filter(p=>p[4]).length,group.filter(p=>p[2]).length,quantile(.5),quantile(.95),quantile(1)]
+}
+let marks=[]
+function draw(){
+  const selected=el('#window').selectedIndex
+  const range=selected?[intervals[selected-1]]:intervals
+  const start=range[0][0],end=range.at(-1)[1]
+  const rows=data.points.filter(filters[el('#group').selectedIndex]).filter(p=>inside(p,start,end))
+  const numbers=stats(rows)
+  el('#metrics').innerHTML=['实发','严格通过','缓存命中','P50 毫秒','P95 毫秒','最长 毫秒'].map((name,i)=>
+    '<small>'+name+'<b>'+numbers[i]+'</b></small>').join('')
+  el('tbody').innerHTML=range.map(([a,b])=>'<tr><td>'+a+'–'+b+'</td>'+
+    stats(rows.filter(p=>inside(p,a,b))).map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1
+  canvas.width=w*dpr
+  canvas.height=h*dpr
+  context.scale(dpr,dpr)
+  const x=t=>55+(w-80)*(t-start)/(end-start)
+  const y=ms=>h-40-(h-60)*Math.log10(Math.max(1,ms))/5
+  context.fillStyle='#49626c'
+  context.font='12px system-ui'
+  for (const ms of [1,10,100,1000,10000,100000]){
+    context.fillText(String(ms),4,y(ms)+4)
+    context.fillStyle='#e6ebef'
+    context.fillRect(52,y(ms),w-74,1)
+    context.fillStyle='#49626c'
+  }
+  for(let i=start;i<=end;i+=selected?1:5) context.fillText(i+'′',x(i)-5,h-12)
+  marks=rows.sort((a,b)=>Number(b[4])-Number(a[4])).map(p=>{
+    const left=x(p[0]/60000),top=y(p[1])
+    context.beginPath()
+    context.arc(left,top,p[4]?2.7:5,0,Math.PI*2)
+    context.fillStyle=!p[4]?'#cd4920':p[2]?'#19766da6':'#3459b6cc'
+    context.fill()
+    return {left,top,p}
+  })
+  el('#hint').textContent='移动指针查看单次请求。纵轴为毫秒，对数刻度。'
+}
+canvas.onpointermove=event=>{
+  let distance=225,point=null
+  for(const mark of marks){
+    const d=(event.offsetX-mark.left)**2+(event.offsetY-mark.top)**2
+    if(d<=distance){distance=d;point=mark.p}
+  }
+  if(point) el('#hint').textContent=[point[5],(point[0]/60_000).toFixed(3)+' 分',point[1]+' ms',
+    point[3]?'新时点':'重复时点',point[2]?'已命中':'无缓存命中',point[4]?'通过':'未通过'].join('  ·  ')
+}
+el('#group').onchange=el('#window').onchange=window.onresize=draw
+draw()
+</script>
+</html>

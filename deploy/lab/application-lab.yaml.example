@@ -72,9 +72,9 @@ rerag:
     ch14 Stage 4 Java 实战，Agent 代码、配置与多集合
     ch16 项目介绍与简历模板
     ch17 面试题库
-  multi-topic-versions: "ch00@1,ch01@1,ch02@1,ch03@1,ch04@1,ch05@1,ch07@1,ch08@1,ch10@1,ch11@1,ch13@1,ch14@1,ch16@1,ch17@1,activation@1,branch@1,online@1,old-branch@1,backoffice@1"
+  multi-topic-versions: "ch00@1,ch01@1,ch02@1,ch03@1,ch04@1,ch05@1,ch07@1,ch08@1,ch10@1,ch11@1,ch13@1,ch14@1,ch16@1,ch17@1,activation@1,branch@1,online@1,old-branch@1,backoffice@1,pilot-room@1,pilot-access@1"
   answer-cache:
-    pipeline-version: lab-v22
+    pipeline-version: lab-v25
 
   rerank:
     url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank

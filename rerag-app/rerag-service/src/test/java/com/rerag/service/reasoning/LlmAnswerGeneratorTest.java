@@ -24,6 +24,12 @@ import org.springframework.ai.chat.prompt.Prompt;
 
 class LlmAnswerGeneratorTest {
 
+    @Test
+    void courseRetryPreservesBothArticleAndEnumerationGuidance() {
+        String hint = AnswerPrompts.retryHint("answer contains a Chinese numeral quantity: untrusted detail");
+        assertThat(hint).contains("一个", "第一次", "列举组成").doesNotContain("untrusted detail");
+    }
+
     private static final Instant AS_OF = Instant.parse("2026-06-01T00:00:00Z");
     private static final Instant TOMORROW = AS_OF.plusSeconds(86_400);
     private static final EvidenceHit OFFICIAL = new EvidenceHit("ev-1", 1, "catalog/A#ev-1",

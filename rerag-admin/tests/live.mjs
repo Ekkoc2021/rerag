@@ -117,6 +117,17 @@ async function smoke() {
               .getByText(/语义裁判 · /)
               .first()
               .waitFor()
+            const detail = page.locator('.trial').first()
+            if (await detail.getByText(/grounded-zh-v2/).count()) {
+              if (await detail.getByText(/policy ·/).count()) {
+                await detail.getByText(/未请求裁判模型/).waitFor()
+                checks.push('refusal policy')
+              } else if (await detail.getByText(/正确 [012] \/ 2/).count()) {
+                await detail.getByText(/[23] 次独立判分/).click()
+                await detail.getByText(/第 2 次 · 正确/).waitFor()
+                checks.push('judge ballots')
+              }
+            }
             await page.keyboard.press('Escape')
             await button(page, '返回评测列表').click()
             checks.push('semantic report')

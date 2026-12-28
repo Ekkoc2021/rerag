@@ -19,6 +19,16 @@ import org.junit.jupiter.params.provider.ValueSource;
  * sentence. Unsupported units, currency symbols and non-ASCII numerals fail closed.
  */
 class AnswerVerifierTest {
+    @Test void aTupleIsATechnicalLiteralOnlyInCourseEvidenceAndMustBeCited() {
+        var hit = ReasoningFixtures.hit("source","三元组数据包含问题、相关文档和不相关文档。");
+        var sources = List.of(hit);
+        String statement = "三元组包含问题、相关文档和不相关文档[e1]。";
+        assertThat(AnswerVerifier.verify(statement,sources,sources,true).verified()).isTrue();
+        assertThat(AnswerVerifier.verify(statement,sources,sources,false).verified()).isFalse();
+        for (String wrong : List.of("三元","十三元组","二元组","三元组价格三元","三十元")) {
+            assertThat(AnswerVerifier.verify(wrong+"[e1]。",sources,sources,true).verified()).as(wrong).isFalse();
+        }
+    }
 
     private static final Instant AS_OF = Instant.parse("2026-06-01T00:00:00Z");
     private static final Instant TOMORROW = AS_OF.plusSeconds(86_400);

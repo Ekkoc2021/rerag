@@ -66,6 +66,7 @@ function applyOptions() {
     delete merged.terms
     delete merged.versions
     delete merged.evidence
+    delete merged.equivalents
   }
   cases.value[current.value] = merged
 }
@@ -185,7 +186,8 @@ select(cases.value.length ? 0 : -1)
           >
           <small v-if="!currentItem.refuse"
             >evidence 填文档编号和原文短句，versions 指定文档版本（默认 1），terms
-            填答案必须包含的短语数组。参考答案不会直接发给模型。</small
+            填答案必须包含的短语数组。equivalents
+            可为同一文档版本登记等价原文数组。参考答案只用于判分和复核。</small
           >
           <small v-else>拒答题只核对拒答原因，保存时会清除该题的参考答案、证据与必含短语。</small>
           <label>备注<input v-model.trim="currentItem.note" maxlength="800" /></label>

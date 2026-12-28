@@ -71,6 +71,13 @@ public class QualityController {
     }
 
     static void validateLabel(Example item) {
+        require(item.evidence().keySet().containsAll(item.equivalents().keySet()),HttpStatus.BAD_REQUEST);
+        item.equivalents().forEach((doc, phrases) -> {
+            var distinct = new HashSet<>(phrases);
+            require(distinct.size() == phrases.size() && !distinct.contains(item.evidence().get(doc))
+                            && phrases.stream().allMatch(p -> p.strip().length() >= 4),
+                    HttpStatus.BAD_REQUEST);
+        });
         if (item.refuse() == null) {
             require(!item.evidence().isEmpty() && item.evidence().keySet().containsAll(item.versions().keySet()),
                     HttpStatus.BAD_REQUEST);

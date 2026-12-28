@@ -1,5 +1,6 @@
 """Independent small control set against the Java judge's exact rubric. Run on the lab host."""
 import json
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -18,16 +19,18 @@ CASES = [
 ]
 
 
-def run(source):
+def run(source, panels=0):
     system = textwrap.dedent(source.split('String SYSTEM = """\n', 1)[1].split('"""', 1)[0]).rstrip() + "\n"
     key = Path("/etc/rerag/demo/lab.embedding.key").read_text().strip()
-    for code, expected, answer, evidence in CASES:
-        data = dict(question=QUESTION, reference="30 GEL。", facts=["30 GEL"],
-                    expectedRefusal="", actualRefusal="", candidate=answer, citations=[evidence])
+
+    def grade_once(answer, evidence):
+        data = dict(question=QUESTION, reference="30 GEL。", facts=["30 GEL"], citations=[evidence],
+                    candidate=re.sub(r"\[e[0-9]+]", " ", answer).strip())
         body = dict(model="qwen-plus", temperature=0, max_tokens=160, enable_thinking=False,
                     response_format={"type":"json_object"},
                     messages=[dict(role="system", content=system),
-                              dict(role="user", content=json.dumps(data, ensure_ascii=False))])
+                              dict(role="user", content=json.dumps(data, ensure_ascii=False,
+                                                                   separators=(",", ":")))])
         req = Request("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
                       json.dumps(body).encode(),
                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
@@ -37,9 +40,22 @@ def run(source):
         if (result["model"] != body["model"] or set(grade) != {"correctness","grounding","completeness"}
                 or not all(type(v) is int and 0 <= v <= 2 for v in grade.values())):
             raise ValueError("Invalid reply")
-        print(json.dumps(dict(case=code, expected=expected, grade=grade, passed=min(grade.values()) == 2,
-                              tokens=result["usage"]["total_tokens"], model=result["model"])), flush=True)
+        return dict(grade=grade, passed=min(grade.values()) == 2,
+                    tokens=result["usage"]["total_tokens"], model=result["model"])
+
+    for panel in range(1, max(1, panels) + 1):
+        for code, expected, answer, evidence in CASES:
+            result = dict(case=code, expected=expected)
+            first = grade_once(answer, evidence)
+            if panels:
+                votes = [first, grade_once(answer, evidence)]
+                if first["grade"] != votes[1]["grade"]:
+                    votes.append(grade_once(answer, evidence))
+                result.update(panel=panel, votes=votes, passed=sum(v["passed"] for v in votes) >= 2)
+            else:
+                result.update(first)
+            print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    run(Path(sys.argv[1]).read_text(encoding="utf-8"), panels=3 if "--repeat" in sys.argv else 0)

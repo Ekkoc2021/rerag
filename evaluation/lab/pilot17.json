@@ -1,0 +1,41 @@
+[
+  {
+    "documentId": "pilot-room",
+    "knowledgeSpace": "retail",
+    "filename": "pilot-room.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-02-01T00:00:00Z",
+    "dimensions": {
+      "region": "pilot17",
+      "channel": "desk"
+    },
+    "content": "# 青石共享会议室 · 前台预订\n\n下表所列租金均含投影设备使用费，适用于工作日。\n\n| 会议室 | 每小时租金 | 可容纳人数 |\n| --- | --- | --- |\n| 云帆厅 | 80 元 | 12 人 |\n| 松影厅 | 60 元 | 8 人 |\n\n## 预订说明\n\n前台预订会议室仅支持使用企业转账。\n\n退订会议室需要出示预订确认邮件。"
+  },
+  {
+    "documentId": "pilot-access",
+    "knowledgeSpace": "care",
+    "filename": "pilot-access.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-02-01T00:00:00Z",
+    "dimensions": {
+      "region": "pilot17",
+      "channel": "desk"
+    },
+    "content": "# 青石共享会议室 · 入场\n\n## 门禁\n\n预订云帆厅或松影厅后，参会人需凭电子通行码入场。\n\n## 访客\n\n外部访客需要由本次会议的主持人陪同进入。"
+  },
+  {
+    "documentId": "pilot-support",
+    "knowledgeSpace": "staff",
+    "filename": "pilot-support.md",
+    "version": 1,
+    "trustLevel": "OFFICIAL",
+    "validFrom": "2026-02-01T00:00:00Z",
+    "dimensions": {
+      "region": "pilot17",
+      "channel": "desk"
+    },
+    "content": "# 青石共享会议室 · 内部支持\n\n云帆厅和松影厅的投影设备故障由银杏服务组受理。"
+  }
+]

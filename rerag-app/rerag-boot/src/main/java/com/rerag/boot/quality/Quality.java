@@ -26,8 +26,11 @@ public final class Quality {
             @Size(max=20) List<@NotBlank @Size(max=120) String> terms,
             @Size(min=1,max=20) Set<@NotBlank @Size(max=60) String> grantedSpaces,
             @Size(max=30) Map<@NotBlank @Size(max=100) String, @NotBlank @Size(max=300) String> dimensions,
-            @Size(max=48) String asOf, @Size(max=800) String note) {
+            @Size(max=48) String asOf, @Size(max=800) String note,
+            @Size(max=12) Map<@NotBlank @Size(max=150) String,
+                    @NotEmpty @Size(max=6) List<@NotBlank @Size(min=4,max=500) String>> equivalents) {
         public Example {
+            if (equivalents == null) equivalents = Map.of();
             if (grantedSpaces == null) grantedSpaces = Set.of("course");
             if (evidence == null) evidence = Map.of();
             if (versions == null) versions = Map.of();
@@ -65,9 +68,16 @@ public final class Quality {
     }
 
     public record Usage(int calls, long input, long output, int unknown) {}
-    public record Citation(String id, long version, String anchor, boolean matched) {}
+    public record Citation(String id, long version, String anchor, boolean matched, String matchKind) {}
+    public record Ballot(int correctness, int grounding, int completeness) {
+        boolean passed() { return correctness == 2 && grounding == 2 && completeness == 2; }
+    }
     public record Judgment(String rubric, String model, Integer correctness, Integer grounding, Integer completeness,
-                           String code, boolean passed, long ms, int input, int output) {
+                           String code, boolean passed, long ms, int input, int output, List<Ballot> ballots) {
+        public Judgment {
+            if (ballots == null) ballots = List.of();
+            else ballots = List.copyOf(ballots);
+        }
         public boolean available() { return correctness != null; }
     }
     public record SemanticStats(int judged, int passed, int joint, int unavailable, long tokens, long p95) {}

@@ -2,6 +2,7 @@ package com.rerag.boot.quality;
 
 import com.rerag.boot.quality.Quality.*;
 import com.rerag.service.reasoning.ReasoningResult;
+import com.rerag.service.reasoning.prompt.PromptText;
 import com.rerag.service.retrieval.EvidenceHit;
 import java.math.BigDecimal;
 import java.text.Normalizer;
@@ -18,10 +19,16 @@ public final class QualityScoring {
         return hit.chunkId().split(":", 2)[0];
     }
 
-    private static boolean matches(Example item, EvidenceHit hit) {
+    /** Alternatives are curated per label and pinned to the same document version. */
+    private static String matchKind(Example item, EvidenceHit hit) {
         String key = document(hit);
-        return item.evidence().containsKey(key) && hit.documentVersion() == item.versions().getOrDefault(key, 1L)
-                && hit.text().contains(item.evidence().get(key));
+        if (!item.evidence().containsKey(key) || hit.documentVersion() != item.versions().getOrDefault(key,1L)) {
+            return null;
+        }
+        String text = PromptText.evidenceText(hit.text());
+        if (containsLiteral(text, item.evidence().get(key))) return "PRIMARY";
+        return item.equivalents().getOrDefault(key, List.of()).stream().anyMatch(p -> containsLiteral(text, p))
+                ? "EQUIVALENT" : null;
     }
 
     private static String normalize(String text) {
@@ -30,7 +37,11 @@ public final class QualityScoring {
     }
 
     private static boolean contains(String text, String term) {
-        String target = normalize(term);
+        return containsLiteral(text, normalize(term));
+    }
+
+    // Preserve exact evidence text and case, but never borrow "30 GEL" from "130 GEL".
+    private static boolean containsLiteral(String text, String target) {
         if (target.isBlank()) return false;
         String left = Character.isDigit(target.charAt(0)) ? "(?<![0-9.])" : "";
         String right = Character.isDigit(target.charAt(target.length()-1)) ? "(?![0-9]|\\.[0-9])" : "";
@@ -43,15 +54,15 @@ public final class QualityScoring {
         var retrieved = new HashSet<String>();
         int rank = 0;
         for (int i = 0; i < hits.size(); i++) {
-            if (!matches(item, hits.get(i))) continue;
+            if (matchKind(item,hits.get(i)) == null) continue;
             if (rank == 0) rank = i + 1;
             retrieved.add(document(hits.get(i)));
         }
         var missing = new TreeSet<>(item.evidence().keySet());
         var citations = result.citations().stream().map(hit -> {
-            boolean match = matches(item, hit);
-            if (match) missing.remove(document(hit));
-            return new Citation(hit.chunkId(), hit.documentVersion(), hit.sourceAnchor(), match);
+            String kind = matchKind(item,hit);
+            if (kind != null) missing.remove(document(hit));
+            return new Citation(hit.chunkId(),hit.documentVersion(),hit.sourceAnchor(),kind != null,kind);
         }).toList();
         String reason = result.refusalReason() == null ? null : result.refusalReason().name();
         String text = normalize(Objects.toString(result.answer(), ""));

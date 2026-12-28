@@ -28,6 +28,7 @@ def export(run_id):
             "example", "ref", "outcome", "reason", "firstRank", "retrieved", "degraded", "passed",
             "ms", "usage", "steps", "judgment")}
         row["citations"] = len(result["citations"])
+        row["matches"] = [c["matchKind"] for c in result["citations"] if c.get("matchKind")]
         row["missingSources"] = len(result["missing"])
         row["missingTerms"] = len(result["missingTerms"])
         rows.append(row)

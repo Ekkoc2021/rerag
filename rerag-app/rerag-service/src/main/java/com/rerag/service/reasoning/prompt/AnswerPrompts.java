@@ -140,7 +140,8 @@ public final class AnswerPrompts {
     public static String retryHint(String violation) {
         String instruction;
         if (violation.contains("Chinese numeral")) {
-            instruction = "说明先后顺序用“先…再…”，避开“第一次、第二次、一个”等中文数量表达。";
+            instruction = "说明先后顺序用“先…再…”，避开“第一次、第二次、一个”等中文数量表达。"
+                    + "列举组成时直接写成员，用顿号隔开，不加数量、序号或总数。";
         } else if (violation.contains("grouping") || violation.startsWith("technical literal")) {
             instruction = "用自然语言说明每个参数，不要写函数调用。每项只说明一个值，用半角数字结尾。";
         } else if (violation.contains("unsupported unit")) {

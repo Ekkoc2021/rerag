@@ -1,6 +1,7 @@
 package com.rerag.service.retrieval.es;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.rerag.service.retrieval.ChunkIndexWriter;
 import com.rerag.service.retrieval.Dimensions;
@@ -111,7 +112,7 @@ public final class ElasticsearchEvidenceIndex
             if (request.isEmpty()) {
                 return List.of();
             }
-            return parseSearchHits(executeSearch(request.get()));
+            return parseSearchHits(query,executeSearch(request.get()));
         }
         return searchHybrid(query);
     }
@@ -132,7 +133,7 @@ public final class ElasticsearchEvidenceIndex
             return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
         }
         int k = query.request().limit();
-        List<EvidenceHit> lexical = parseSearchHits(executeSearch(
+        List<EvidenceHit> lexical = parseSearchHits(query,executeSearch(
                 ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())));
         List<EvidenceHit> dense = properties.hybridEnabled() ? vectorHits(query) : null;
         List<EvidenceHit> fused = dense == null ? lexical
@@ -184,7 +185,7 @@ public final class ElasticsearchEvidenceIndex
         var ids = filter.addObject().putObject("terms").putArray("chunkId");
         versions.keySet().forEach(ids::add);
         Map<String,EvidenceHit> accepted = new HashMap<>();
-        for (var hit : parseSearchHits(executeSearch(request))) {
+        for (var hit : parseSearchHits(query,executeSearch(request))) {
             if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);
         }
         var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
@@ -212,7 +213,7 @@ public final class ElasticsearchEvidenceIndex
         EvidenceQuery.Request request = query.request();
         int candidates = properties.candidateLimit();
         ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
-        List<EvidenceHit> bm25Hits = parseSearchHits(executeSearch(bm25Request));
+        List<EvidenceHit> bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
         List<List<EvidenceHit>> legs = new ArrayList<>();
         legs.add(bm25Hits);
         List<EvidenceHit> vectorHits = vectorHits(query);
@@ -244,7 +245,7 @@ public final class ElasticsearchEvidenceIndex
         }
         ObjectNode knnRequest = ElasticsearchQueryBuilder.knnSearchRequest(query, vector,
                 properties.candidateLimit(), properties.numCandidates());
-        return parseSearchHits(executeSearch(knnRequest));
+        return parseSearchHits(query,executeSearch(knnRequest));
     }
 
     private boolean isUsableQueryVector(float[] vector) {
@@ -680,13 +681,30 @@ public final class ElasticsearchEvidenceIndex
         return entries;
     }
 
-    private List<EvidenceHit> parseSearchHits(JsonNode response) {
+    private List<EvidenceHit> parseSearchHits(EvidenceQuery query, JsonNode response) {
+        var chunks = parseChunks(response);
+        var anchors = TableContext.anchors(chunks);
+        if (anchors.isEmpty()) return chunks.stream().map(IndexedChunk::hit).toList();
+        // One bounded lookup per ranking leg. Repeat the complete visibility filter.
+        ObjectNode request = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
+        var filters = (ArrayNode) request.at("/query/bool/filter");
+        var terms = filters.addObject().putObject("terms").putArray("sourceAnchor");
+        anchors.forEach(terms::add);
+        request.putObject("_source").putArray("excludes").add("vector");
+        request.put("size", TableContext.MAX_ANCHORS + 1);
+        var related = parseChunks(executeSearch(request));
+        if (related.size() > TableContext.MAX_ANCHORS) return chunks.stream().map(IndexedChunk::hit).toList();
+        var context = new TableContext(related);
+        return chunks.stream().map(context::enrich).toList();
+    }
+
+    private List<IndexedChunk> parseChunks(JsonNode response) {
         JsonNode hitsNode = response.path("hits").path("hits");
         if (!hitsNode.isArray()) {
             throw new RetrievalUnavailableException(
                     "Elasticsearch search response is missing hits", null);
         }
-        List<EvidenceHit> hits = new ArrayList<>();
+        List<IndexedChunk> hits = new ArrayList<>();
         for (JsonNode hitNode : hitsNode) {
             JsonNode source = hitNode.get("_source");
             if (source == null || !source.isObject()) {
@@ -695,7 +713,7 @@ public final class ElasticsearchEvidenceIndex
             }
             StoredEntry entry = parseStored(source, hitNode.path("_id").asText(null), null, null);
             if (entry.chunk() != null) {
-                hits.add(entry.chunk().hit());
+                hits.add(entry.chunk());
             }
         }
         return List.copyOf(hits);
