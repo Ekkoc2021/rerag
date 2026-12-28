@@ -22,6 +22,12 @@ node rerag-admin/tests/bundle.mjs
 
 开发时先建立到试点的 SSH 隧道，再执行 `npm.cmd --prefix rerag-admin run dev`，访问终端打印的 127.0.0.1 地址。Vite 开发代理会把 /api 转发到本机 18080，写入的目标是真实试点。验证正式打包效果请用 18080 的 /admin/index.html。
 
+## 模型与智能体
+
+管理员在 [Governance.vue](src/views/Governance.vue) 管理版本和发布状态。[AgentEditor.vue](src/components/AgentEditor.vue) 负责表单，[agents.ts](src/agents.ts) 共享可选策略、预览、版本排序和请求头组装。[Studio.vue](src/views/Studio.vue) 从已发布清单选取具体版本。页面访问和 API 授权分别由 visiblePages 和 AccessRoutes 检查。
+
+试点专项回归用 `./deploy/lab/check-admin-ui.ps1 -Suite agents`，会调用真实模型并保留不可变版本。详见[第 13 阶段验收记录](../evaluation/lab/AGENTS-PLATFORM.md)。
+
 ## 自动化
 
 ```powershell

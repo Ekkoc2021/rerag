@@ -402,6 +402,11 @@ async function extended(env) {
 export async function exercise(env) {
   const tasks = { qa, publishing, approval, directory, vectors }
   const selected = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
+  if (selected === 'agents') {
+    const { agents } = await import('./agents-live.mjs')
+    await agents({ ...env, send, dialog, row, field, outcome, confirmation })
+    return
+  }
   if (selected === 'extended') {
     await extended(env)
     await vectors(env)

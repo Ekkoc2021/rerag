@@ -41,7 +41,9 @@ test('audit and administrator rights are independent', () => {
   assert.deepEqual(visiblePages(auditor), ['overview', 'audit', 'profile'])
   const admin = { ...member(), administrator: true }
   assert.ok(
-    ['users', 'departments', 'roles', 'audit', 'feedback'].every((k) => visiblePages(admin).includes(k)),
+    ['users', 'departments', 'roles', 'audit', 'feedback', 'governance'].every((k) =>
+      visiblePages(admin).includes(k),
+    ),
   )
   assert.equal(visiblePages(admin).includes('operations'), false)
 })

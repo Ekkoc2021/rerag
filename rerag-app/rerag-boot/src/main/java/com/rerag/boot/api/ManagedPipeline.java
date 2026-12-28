@@ -1,5 +1,8 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.governance.AgentCatalog.Backend;
+import com.rerag.boot.governance.AgentCatalog.Binding;
+import com.rerag.boot.governance.AgentRegistry;
 import com.rerag.service.reasoning.*;
 import com.rerag.service.reasoning.ExperimentPolicy.*;
 import com.rerag.service.retrieval.*;
@@ -35,11 +38,14 @@ public final class ManagedPipeline {
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final Strategy defaultStrategy;
+    private final AgentRegistry agents;
+    private static final String PIN = ManagedPipeline.class.getName() + ".selection";
 
     ManagedPipeline(ReasoningGraph baseline, QueryPlanner planner, EvidenceAssessor assessor,
             AnswerGenerator generator, ChatClient model, ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
-            ObjectProvider<MilvusStore> milvus, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
+            ObjectProvider<MilvusStore> milvus, AgentRegistry agents, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
+        this.agents = agents;
         this.baseline = baseline;
         this.planner = planner;
         this.assessor = assessor;
@@ -52,8 +58,7 @@ public final class ManagedPipeline {
         this.defaultStrategy = defaultStrategy;
     }
 
-    private record Selection(Strategy strategy, Expansion expansion, Backend backend) {}
-    private enum Backend { ELASTICSEARCH, MILVUS }
+    private record Selection(Strategy strategy, Expansion expansion, Backend backend, Binding binding) {}
 
     private static <T extends Enum<T>> T select(HttpServletRequest request, String name, T fallback) {
         String header = request == null ? null : request.getHeader("X-Rerag-" + name);
@@ -66,20 +71,45 @@ public final class ManagedPipeline {
     }
 
     private Selection selection() {
-        HttpServletRequest request = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
-                ? a.getRequest() : null;
-        return new Selection(select(request, "Strategy", defaultStrategy),
-                select(request,"Expansion",Expansion.NONE), select(request,"Backend",Backend.ELASTICSEARCH));
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            return new Selection(defaultStrategy, Expansion.NONE, Backend.ELASTICSEARCH, null);
+        }
+        HttpServletRequest request = attributes.getRequest();
+        if (request.getAttribute(PIN) instanceof Selection pinned) return pinned;
+        String ref = request.getHeader("X-Rerag-Agent");
+        Selection choice;
+        if (ref == null) {
+            choice = new Selection(select(request, "Strategy", defaultStrategy),
+                    select(request, "Expansion", Expansion.NONE), select(request, "Backend", Backend.ELASTICSEARCH), null);
+        } else {
+            if (request.getHeader("X-Rerag-Strategy") != null || request.getHeader("X-Rerag-Expansion") != null
+                    || request.getHeader("X-Rerag-Backend") != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Agent and overrides are mutually exclusive");
+            }
+            Binding binding = agents.resolve(ref);
+            var agent = binding.agent();
+            choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
+            if (attributes.getResponse() != null) attributes.getResponse().setHeader("X-Rerag-Agent", ref);
+        }
+        // Cache lookup, idempotent replay and execution must all use the same immutable release.
+        request.setAttribute(PIN, choice);
+        return choice;
+    }
+
+    String agentRef() {
+        Binding binding = selection().binding();
+        return binding == null ? "" : binding.ref();
     }
 
     String variant() {
         var choice = selection();
-        return choice.strategy() + "/" + choice.expansion() + "/" + choice.backend();
+        return choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+                + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref());
     }
 
     ReasoningResult answer(ReasoningRequest request, String traceId, String actor) {
         var choice = selection();
-        if (choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
+        if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
                 && choice.backend() == Backend.ELASTICSEARCH) return baseline.run(request);
         long start = System.nanoTime();
         var policy = new ExperimentPolicy(choice.strategy(), choice.expansion(),
@@ -95,7 +125,11 @@ public final class ManagedPipeline {
                         default -> index.compare(q);
                     };
                 }, prompt -> model.prompt().user(prompt).call().content());
-        var result = policy.answer(request, planner, assessor, generator);
+        Binding binding = choice.binding();
+        AnswerGenerator selected = binding == null ? generator
+                : new LlmAnswerGenerator(model, binding.model().options(), binding.instruction(),
+                        agents.reportedNames(binding.model().model()));
+        var result = policy.answer(request, planner, assessor, selected);
         var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",

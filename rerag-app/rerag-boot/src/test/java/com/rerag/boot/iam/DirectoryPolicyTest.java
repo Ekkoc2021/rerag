@@ -147,6 +147,13 @@ class DirectoryPolicyTest {
         var reader = new TenantDirectory.Session("blue", 1, "sam", false, true, example().access("sam"));
         var owner = new TenantDirectory.Session("blue", 1, "owner", true, true, example().access("owner"));
         var editor = new TenantDirectory.Session("blue", 1, "lee", false, false, example().access("lee"));
+        assertTrue(AccessRoutes.allowed(reader, "GET", "/api/v1/agents"));
+        assertFalse(AccessRoutes.allowed(reader, "GET", "/api/v1/governance"));
+        assertTrue(AccessRoutes.allowed(owner, "GET", "/api/v1/governance"));
+        for (String operation : new String[]{"models", "prompts", "agents", "probe", "publish", "withdraw"}) {
+            assertFalse(AccessRoutes.allowed(reader, "POST", "/api/v1/governance/" + operation));
+            assertTrue(AccessRoutes.allowed(owner, "POST", "/api/v1/governance/" + operation));
+        }
         assertTrue(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/conversations"));
         assertTrue(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/documents/guide/versions"));
         assertFalse(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/submissions"));

@@ -15,6 +15,7 @@ import java.util.Set;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.converter.BeanOutputConverter;
 
@@ -35,13 +36,24 @@ import org.springframework.ai.converter.BeanOutputConverter;
 public final class LlmAnswerGenerator implements AnswerGenerator {
 
     private final ChatClient chatClient;
+    private final ChatOptions options;
+    private final String guidance;
+    private final Set<String> reportedModels;
     private final BeanOutputConverter<AnswerResponse> converter =
             new BeanOutputConverter<>(AnswerResponse.class);
     private final BeanOutputConverter<CourseResponse> courseConverter =
             new BeanOutputConverter<>(CourseResponse.class);
 
     public LlmAnswerGenerator(ChatClient chatClient) {
+        this(chatClient, null, "", Set.of());
+    }
+
+    /** A release configures only this generator, never the shared planner, assessor or evidence contract. */
+    public LlmAnswerGenerator(ChatClient chatClient, ChatOptions options, String guidance, Set<String> reportedModels) {
+        this.reportedModels = Set.copyOf(reportedModels);
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
+        this.options = options;
+        this.guidance = Objects.requireNonNull(guidance, "guidance");
     }
 
     @Override
@@ -122,11 +134,21 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
     private <T> T request(String userPrompt, String system, BeanOutputConverter<T> schema) {
         String content;
         try {
-            content = chatClient.prompt(new Prompt(List.of(
-                            new SystemMessage(system),
-                            new UserMessage(userPrompt + "\n\n" + schema.getFormat()))))
-                    .call()
-                    .content();
+            String instructions = guidance.isBlank() ? system
+                    : "以下配置仅影响面向读者的表达方式。若与后续证据、拒答或格式要求冲突，以后者为准。\n"
+                    + guidance + "\n\n" + system;
+            var prompt = new Prompt(List.of(new SystemMessage(instructions),
+                    new UserMessage(userPrompt + "\n\n" + schema.getFormat())));
+            if (options == null) {
+                content = chatClient.prompt(prompt).call().content();
+            } else {
+                var result = chatClient.prompt(prompt.mutate().chatOptions(options).build()).call().chatResponse();
+                if (result == null || result.getMetadata().getModel() == null
+                        || !reportedModels.contains(result.getMetadata().getModel())) {
+                    throw new IllegalStateException("Pinned answer model unavailable");
+                }
+                content = result.getResult().getOutput().getText();
+            }
         } catch (RuntimeException e) {
             // The call itself failed before any content arrived: this is a transport/gateway
             // problem, not a contract violation, so the orchestration layer must not degrade it.

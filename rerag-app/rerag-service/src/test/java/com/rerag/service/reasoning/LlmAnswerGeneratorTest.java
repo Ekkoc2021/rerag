@@ -14,6 +14,13 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
 
 class LlmAnswerGeneratorTest {
 
@@ -26,6 +33,43 @@ class LlmAnswerGeneratorTest {
             "营业厅 40 GEL", Map.of("product", "A", "region", "GE", "channel", "shop"),
             AS_OF, TOMORROW, TrustLevel.OFFICIAL);
     private static final String QUESTION = "A 套餐在营业厅办理多少钱？";
+
+    @Test
+    void pinnedOptionsReachFinalPromptAndUnreportedModelFailsClosed() {
+        var model = new StubChatModel("unexpected response");
+        var options = ChatOptions.builder()
+                .model("pinned").maxTokens(2048).temperature(0.3).build();
+        var scoped = new LlmAnswerGenerator(ChatClient.create(model.model()), options, "使用简短的句子", java.util.Set.of("pinned"));
+        assertThatThrownBy(() -> scoped.generate(QUESTION, List.of(OFFICIAL)))
+                .isInstanceOf(ModelInvocationException.class);
+        assertThat(model.prompts()).singleElement().satisfies(prompt -> {
+            assertThat(prompt.getOptions().getModel()).isEqualTo("pinned");
+            assertThat(prompt.getOptions().getMaxTokens()).isEqualTo(2048);
+            assertThat(prompt.getOptions().getTemperature()).isEqualTo(0.3);
+            assertThat(prompt.getContents()).contains("使用简短的句子", AnswerPrompts.system(), QUESTION);
+        });
+    }
+
+    @Test
+    void approvedResponseAliasStillRequiresRealEvidenceReferences() {
+        var client = org.mockito.Mockito.mock(ChatModel.class);
+        var options = ChatOptions.builder().model("requested").build();
+        var metadata = ChatResponseMetadata.builder().model("reported").build();
+        var valid = new AssistantMessage("""
+                {"answer":"营业厅价格为 30 GEL [e1]。","evidenceIds":["e1"]}
+                """);
+        var invalid = new AssistantMessage("""
+                {"answer":"未提供的证据 [e9]。","evidenceIds":["e9"]}
+                """);
+        org.mockito.Mockito.when(client.getOptions()).thenReturn(options);
+        org.mockito.Mockito.when(client.call(org.mockito.ArgumentMatchers.any(Prompt.class)))
+                .thenReturn(new ChatResponse(List.of(new Generation(valid)), metadata))
+                .thenReturn(new ChatResponse(List.of(new Generation(invalid)), metadata));
+        var scoped = new LlmAnswerGenerator(ChatClient.create(client), options, "简洁",
+                java.util.Set.of("requested", "reported"));
+        assertThat(scoped.generate(QUESTION, List.of(OFFICIAL))).isInstanceOf(AnswerDraft.Answered.class);
+        assertThatThrownBy(() -> scoped.generate(QUESTION, List.of(OFFICIAL))).isInstanceOf(LlmResponseException.class);
+    }
 
     @Test
     void returnsTheAnswerAndMapsOpaqueReferencesToCanonicalEvidence() {

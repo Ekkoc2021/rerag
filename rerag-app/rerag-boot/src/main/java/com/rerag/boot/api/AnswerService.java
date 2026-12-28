@@ -260,7 +260,7 @@ public final class AnswerService {
         ReasoningRequest baseRequest = requestMapper.toReasoningRequest(request.question(),
                 mergeDimensions(conversation.lastDimensions(), request.dimensions()),
                 request.asOf(), grantedSpaces);
-        String requestHash = requestHash(baseRequest, request.asOf());
+        String requestHash = requestHash(baseRequest, request.asOf(), managed == null ? "" : managed.agentRef());
         if (requestId != null) {
             Optional<ConversationMessage> completed = conversationStore
                     .findByIdempotent(conversationId, requestId);
@@ -503,7 +503,7 @@ public final class AnswerService {
      * dimensions and the requested applicability time (an omitted asOf stays omitted so retries
      * are not broken by clock movement).
      */
-    private static String requestHash(ReasoningRequest baseRequest, String requestedAsOf) {
+    private static String requestHash(ReasoningRequest baseRequest, String requestedAsOf, String agentRef) {
         StringBuilder canonical = new StringBuilder();
         canonical.append("q=").append(CacheKey.normalizeQuestion(baseRequest.question()))
                 .append('\u001f');
@@ -514,6 +514,7 @@ public final class AnswerService {
         boolean hasAsOf = requestedAsOf != null && !requestedAsOf.isBlank();
         canonical.append("asOf=")
                 .append(hasAsOf ? baseRequest.scope().asOf().toString() : "");
+        if (!agentRef.isEmpty()) canonical.append('\u001f').append("agent=").append(agentRef);
         return ContextHashing.sha256Hex(canonical.toString());
     }
 

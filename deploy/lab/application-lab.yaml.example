@@ -42,6 +42,10 @@ rerag:
   shared-cache: true
   milvus-url: http://vector:19530
   deployment: primary
+  agents:
+    # Only operator-approved response aliases for the configured request model.
+    reported-models:
+      deepseek-v4-flash: deepseek-flash
   course-outline: |
     ch00 [acceptance] 学习指引，各阶段验收标准、课程要求和指标
     ch01 项目概述，阶段计划与优化目标

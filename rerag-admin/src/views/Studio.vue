@@ -6,15 +6,20 @@ import { dimensions, spaceName, time } from '../domain'
 import type { Answer, Experiment, Entry, Trace } from '../model'
 import Modal from '../components/Modal.vue'
 import Progress from '../components/Progress.vue'
+import { strategies, expansions, answerHeaders, type Published, type Retrieval } from '../agents'
+const agents = ref<Published[]>([])
+const agent = ref('')
+const answeredBy = ref('')
+const selection = computed(() => agents.value.find((item) => item.ref === agent.value))
 const modes = { answers: '正式问答', rank: '四路检索', experiment: '策略实验', diagnose: '链路诊断' }
 type Mode = keyof typeof modes
 const mode = ref<Mode>('answers')
 const question = ref('')
 const dims = ref('')
 const asOf = ref('')
-const strategy = ref('RERAG')
-const expansion = ref('NONE')
-const backend = ref('ELASTICSEARCH')
+const strategy = ref<Retrieval['strategy']>('RERAG')
+const expansion = ref<Retrieval['expansion']>('NONE')
+const backend = ref<Retrieval['backend']>('ELASTICSEARCH')
 const generate = ref(true)
 const note = ref('')
 const trace = ref<Trace>()
@@ -63,8 +68,11 @@ onMounted(() => {
       newThread()
       return
     }
-    run(restore)
   }
+  run(async () => {
+    if (thread.value) await restore()
+    agents.value = await request<Published[]>('agents')
+  })
 })
 async function ask() {
   const input = body.value
@@ -75,17 +83,18 @@ async function ask() {
     thread.value = room.conversationId
     history.replaceState(null, '', '#studio?thread=' + thread.value)
   }
-  const headers = {
-    'X-Rerag-Strategy': strategy.value,
-    'X-Rerag-Expansion': expansion.value,
-    'X-Rerag-Backend': backend.value,
-  }
+  const headers = answerHeaders(agent.value, {
+    strategy: strategy.value,
+    expansion: expansion.value,
+    backend: backend.value,
+  })
   const signature = JSON.stringify([input, headers, thread.value])
   if (retryKey.value?.signature !== signature) retryKey.value = { signature, id: crypto.randomUUID() }
   const response = await request<Answer>('answers', {
     headers,
     body: { ...input, conversationId: thread.value, requestId: retryKey.value.id },
   })
+  answeredBy.value = agent.value
   answer.value = response
   lastTrace.value = response.traceId || ''
   retryKey.value = undefined
@@ -139,21 +148,30 @@ function feedback(positive: boolean) {
             placeholder="输入希望知识库回答的问题"
           ></textarea>
         </label>
-        <template v-if="mode === 'answers' || mode === 'experiment'">
+        <label v-if="mode === 'answers'"
+          >智能体<select v-model="agent">
+            <option value="">手动配置</option>
+            <option v-for="item in agents" :key="item.ref" :value="item.ref">
+              {{ item.name }} · {{ item.ref }}
+            </option>
+          </select></label
+        >
+        <small v-if="selection && mode === 'answers'"
+          >{{ selection.retrieval.strategy }} · {{ selection.retrieval.expansion }} ·
+          {{ selection.retrieval.backend }}</small
+        >
+        <template v-if="(mode === 'answers' && !agent) || mode === 'experiment'">
           <div class="fields">
             <label
               >问答策略<select v-model="strategy">
-                <option
-                  v-for="s in ['RERAG', 'NAIVE', 'ADVANCED', 'SELF_RAG', 'CRAG', 'ADAPTIVE', 'AGENTIC']"
-                  :key="s"
-                >
+                <option v-for="s in strategies" :key="s">
                   {{ s }}
                 </option>
               </select></label
             >
             <label
               >查询扩展<select v-model="expansion">
-                <option v-for="s in ['NONE', 'AUTO', 'REWRITE', 'HYDE', 'MULTI_QUERY']" :key="s">
+                <option v-for="s in expansions" :key="s">
                   {{ s }}
                 </option>
               </select></label
@@ -208,6 +226,7 @@ function feedback(positive: boolean) {
       </div>
       <article v-if="answer">
         <div class="tags">
+          <span v-if="mode === 'answers' && answeredBy" class="chip">{{ answeredBy }}</span>
           <span class="badge" :class="answer.outcome">{{ answer.answer ? '已回答' : '已拒答' }}</span
           ><span class="chip">{{ answer.rounds }} 轮</span
           ><span v-if="answer.cached" class="chip">命中缓存</span

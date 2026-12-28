@@ -44,6 +44,7 @@ export const pages = {
   studio: '问答与检索',
   history: '会话与实验',
   feedback: '反馈处理',
+  governance: '模型与智能体',
   users: '用户管理',
   departments: '组织架构',
   roles: '角色权限',
@@ -66,7 +67,7 @@ export function visiblePages(session: Session): Page[] {
   if (scope.includes('sandbox') && has('REVIEW')) items.push('reviews')
   if (read) items.push('studio', 'history')
   if (read && session.administrator) items.push('feedback')
-  if (session.administrator) items.push('users', 'departments', 'roles')
+  if (session.administrator) items.push('governance', 'users', 'departments', 'roles')
   if (has('OPERATE')) items.push('operations')
   if (has('AUDIT') || session.administrator) items.push('audit')
   return [...items, 'profile']

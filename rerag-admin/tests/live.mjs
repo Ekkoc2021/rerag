@@ -65,6 +65,7 @@ async function smoke() {
       'studio',
       'history',
       'feedback',
+      'governance',
       'users',
       'departments',
       'roles',
@@ -89,6 +90,11 @@ async function smoke() {
           const download = page.waitForEvent('download')
           await button(page, '导出筛选结果').click()
           await (await download).delete()
+        }
+        if (key === 'governance' && process.argv.includes('--images')) {
+          await button(page, '智能体').click()
+          await page.locator('.tabs .chosen').filter({ hasText: '智能体' }).waitFor()
+          await page.screenshot({ path: '.m2/admin-agents.png', animations: 'disabled' })
         }
         if (key === 'documents') {
           const first = page.locator('tbody tr').first()

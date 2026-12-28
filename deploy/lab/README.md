@@ -1,6 +1,6 @@
 # 小主机 Docker 联调手册
 
-## 阶段 7–12 的当前安装
+## 阶段 7–13 的当前安装
 
 本节优先于下文的历史部署步骤。现在运行 `rerag-demo` 和 `rerag-edge` 两套 Compose。专用 Redis 和内嵌 etcd 的 Milvus 已在 demo 网络运行。下文 `rerag-milvus` 是早期分时试验，勿与本套重复启动。其他项目容器保持原样。
 
@@ -19,6 +19,14 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0
 - [运行控制台](http://127.0.0.1:18080/console.html)和[知识问答与审核](http://127.0.0.1:18080/lab.html)通过 SSH 直连主实例。默认用 curator，平台状态要求 OPERATE，入库任务要求 PUBLISH 和对应的发布空间。需要使用该部署的用户令牌，切勿粘贴模型密钥。
 - [主租户 HTTPS](https://127.0.0.1:18443/console.html)通过网关在 app 和 replica 间分配请求。[blue 租户](https://127.0.0.1:18443/blue/console.html)使用独立的账号、库和索引。blue 初始无教材。自签证书仅用于试点，先从已验证的主机获取公开证书、核验指纹并建立信任。私钥留在主机。正式环节需要组织证书。
 - 公共端口只绑定主机回环地址。关闭前面的 SSH 窗口就会断开本地访问，Docker 服务继续运行。
+
+### 第 13 阶段的模型与智能体
+
+仍用同一份 JAR 和现有 PostgreSQL。先备份 primary 和 blue，再按第 12 阶段的构建及发布顺序操作。首次启动在各自的数据库中建立 `agent_catalog` 和 `agent_event`。新部署初始没有发布版本，手工问答继续工作。
+
+主模型取自 `spring.ai.openai.chat.options.model`。同一网关和服务端凭据下的额外模型可由运维用 `rerag.agents.additional-models` 指定，英文逗号分隔。若服务返回规范名，先核对真实回执，再更新 [配置示例](application-lab.yaml.example) 的 `rerag.agents.reported-models`。非本试点部署应移除不适用的别名。各副本使用一致配置。更换供应商、路由或模型语义时同步调整 `rerag.answer-cache.pipeline-version`，重新测试连接并用真实问题验收。
+
+[学习指南](../../docs/learn/23-模型提示词与智能体的发布和回退.md)包含界面操作、接口和回退。运行 [浏览器套件](check-admin-ui.ps1) 的 `-Suite agents` 会创建五条不可覆盖的版本、调用付费模型、短暂发布并下线测试助手。不会清除历史。仅在独立试点执行。[副本检查](check-agents.py) 需要已发布的课程助手和现有测试账号，具体前提见[验收报告](../../evaluation/lab/AGENTS-PLATFORM.md)。
 
 ### 第 12 阶段的管理平台
 
