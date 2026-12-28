@@ -1,10 +1,10 @@
 # 小主机 Docker 联调手册
 
-## 阶段 7–10 的当前安装
+## 阶段 7–11 的当前安装
 
 本节优先于下文的历史部署步骤。现在运行 `rerag-demo` 和 `rerag-edge` 两套 Compose。专用 Redis 和内嵌 etcd 的 Milvus 已在 demo 网络运行。下文 `rerag-milvus` 是早期分时试验，勿与本套重复启动。其他项目容器保持原样。
 
-### 打开 v16 问答工作台
+### 打开问答工作台和组织目录
 
 Windows 开发机直接使用 [start-rerag.cmd](../../start-rerag.cmd)，它会自建下面的 18080 转发，并提供仅限本机的 [18180 问答入口](http://127.0.0.1:18180/)。此时不用再开第二条同端口转发。操作流程和角色说明见[前端实操](../../docs/learn/20-启动和使用问答工作台.md)。
 
@@ -16,9 +16,16 @@ Windows 开发机直接使用 [start-rerag.cmd](../../start-rerag.cmd)，它会�
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0.1:18443:127.0.0.1:18443 ekko@192.168.1.8
 ```
 
-- [运行控制台](http://127.0.0.1:18080/console.html)和[知识问答与审核](http://127.0.0.1:18080/lab.html)通过 SSH 直连主实例。控制台接口只给 curator。需要使用该部署的用户令牌，切勿粘贴模型密钥。
+- [运行控制台](http://127.0.0.1:18080/console.html)和[知识问答与审核](http://127.0.0.1:18080/lab.html)通过 SSH 直连主实例。默认用 curator，平台状态要求 OPERATE，入库任务要求 PUBLISH 和对应的发布空间。需要使用该部署的用户令牌，切勿粘贴模型密钥。
 - [主租户 HTTPS](https://127.0.0.1:18443/console.html)通过网关在 app 和 replica 间分配请求。[blue 租户](https://127.0.0.1:18443/blue/console.html)使用独立的账号、库和索引。blue 初始无教材。自签证书仅用于试点，先从已验证的主机获取公开证书、核验指纹并建立信任。私钥留在主机。正式环节需要组织证书。
 - 公共端口只绑定主机回环地址。关闭前面的 SSH 窗口就会断开本地访问，Docker 服务继续运行。
+
+### 第 11 阶段的身份目录
+
+- [组织与权限](http://127.0.0.1:18080/iam.html)使用当前部署的用户令牌。Windows 单用户代理只跳转到此地址。试点管理员由 `rerag.iam.administrators` 指定为已有账号 `curator`，其他账号不能通过分配业务角色变成目录管理员。首次接入和撤权操作见[第 21 篇](../../docs/learn/21-用户组织角色与多租户隔离.md)。
+- 部署时同步更新 JAR 和 [application-lab.yaml.example](application-lab.yaml.example)。在 `lab` 环境首次启动时从 `rerag.iam.tenants` 选择当前部署的成员和空间，从 `rerag.identity.users` 与 `rerag.iam.assignments` 构造初始目录。数据库账号需有建表权限。之后仅通过目录 API 修改成员、角色和部门。各副本应使用相同的部署名、管理员配置和空间白名单。现有目录引用的空间须在移除配置前先解除绑定。
+- 每个租户独占数据库。首次写入的租户标识与进程配置不匹配时启动失败。数据库迁移要保留 `iam_policy`、`iam_event`、`iam_token`。恢复较旧备份后应在重新开放入口前核对撤权记录、失效令牌并重启该租户全部副本。旧程序无法执行新目录规则，不能将回滚视作权限兼容。
+- 将 [check-iam.py](check-iam.py) 与其他验收脚本放入小主机受限目录，在两个租户和主副本均健康后运行 `sudo -n python3 /opt/rerag-demo/check-iam.py`。该脚本会修改目录、调用真实模型并留下审计、已驳回的试验稿和停用的测试账号。仅在试点执行，详见[验收报告](../../evaluation/lab/IAM.md)。
 
 ### 首次安装或迁移
 

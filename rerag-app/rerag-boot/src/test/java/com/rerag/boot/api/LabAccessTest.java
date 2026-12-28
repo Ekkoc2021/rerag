@@ -1,22 +1,39 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.iam.AccessRoutes;
+import com.rerag.boot.iam.DirectoryPolicy;
+import com.rerag.boot.iam.Permission;
+import com.rerag.boot.iam.TenantDirectory;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LabAccessTest {
+    static boolean allowed(Permission permission, String method, String path) {
+        var access = new DirectoryPolicy.Access(true, Set.of(),
+                Set.of(permission), Set.of("sandbox"), Set.of(), Instant.EPOCH);
+        var session = new TenantDirectory.Session("primary", 1, "someone", false, false, access);
+        return AccessRoutes.allowed(session, method, path);
+    }
     @Test void publicPageDoesNotMakeDataPublic() throws Exception {
-        var db=org.mockito.Mockito.mock(org.springframework.jdbc.core.JdbcTemplate.class);
-        var filter=new LabAccess(user->java.util.Optional.empty(), db);
-        for (String path : java.util.List.of("/","/index.html","/workspace.js","/workspace.css","/mark.svg","/lab.html","/console.html")) {
-            var request=new org.springframework.mock.web.MockHttpServletRequest("GET",path);
-            var response=new org.springframework.mock.web.MockHttpServletResponse();
-            var chain=new org.springframework.mock.web.MockFilterChain();
+        var db=org.mockito.Mockito.mock(JdbcTemplate.class);
+        var filter=new LabAccess(org.mockito.Mockito.mock(TenantDirectory.class), db);
+        for (String path : List.of("/","/index.html","/workspace.js","/workspace.css","/mark.svg","/lab.html","/console.html","/iam.html","/iam.js","/iam.css")) {
+            var request=new MockHttpServletRequest("GET",path);
+            var response=new MockHttpServletResponse();
+            var chain=new MockFilterChain();
             filter.doFilter(request,response,chain);
             assertSame(request,chain.getRequest());
         }
-        assertFalse(LabAccess.allowed("learner","GET","/api/v1/platform/status"));
-        assertFalse(LabAccess.allowed("learner","POST","/api/v1/platform/jobs"));
+        assertFalse(allowed(Permission.READ,"GET","/api/v1/platform/status"));
+        assertFalse(allowed(Permission.READ,"POST","/api/v1/platform/jobs"));
     }
 
     @Test void tokenIsBoundToActor() {
@@ -30,12 +47,12 @@ class LabAccessTest {
     }
 
     @Test void authorCannotApproveOrWriteDirectly() {
-        assertFalse(LabAccess.allowed("editor","POST","/api/v1/lab/submissions/1/approve"));
-        assertFalse(LabAccess.allowed("editor","POST","/api/v1/knowledge-bases/sandbox/documents"));
-        assertTrue(LabAccess.allowed("approver","POST","/api/v1/lab/submissions/1/approve"));
-        assertFalse(LabAccess.allowed("trainee","GET","/api/v1/lab/audit"));
-        assertFalse(LabAccess.allowed("auditor","DELETE","/api/v1/documents/item"));
-        assertTrue(LabAccess.allowed("approver","DELETE","/api/v1/documents/sandbox-item"));
-        assertFalse(LabAccess.allowed("approver","DELETE","/api/v1/documents/item"));
+        assertFalse(allowed(Permission.SUBMIT,"POST","/api/v1/lab/submissions/1/approve"));
+        assertFalse(allowed(Permission.SUBMIT,"POST","/api/v1/knowledge-bases/sandbox/documents"));
+        assertTrue(allowed(Permission.REVIEW,"POST","/api/v1/lab/submissions/1/approve"));
+        assertFalse(allowed(Permission.READ,"GET","/api/v1/lab/audit"));
+        assertFalse(allowed(Permission.AUDIT,"DELETE","/api/v1/documents/item"));
+        assertTrue(allowed(Permission.REVIEW,"DELETE","/api/v1/documents/sandbox-item"));
+        assertFalse(allowed(Permission.REVIEW,"DELETE","/api/v1/documents/item"));
     }
 }

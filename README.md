@@ -6,6 +6,8 @@
 
 **从零理解 RAG 请先读[教学文档](docs/learn/README.md)**。第 8 至 20 篇讲解语料验收、真实模型联调、效果评测、Agent、知识运营、多实例一致性和发布验收。
 
+**第 11 阶段**　[打开组织与权限](http://127.0.0.1:18080/iam.html) · [跟着案例学习用户、部门、角色和租户隔离](docs/learn/21-用户组织角色与多租户隔离.md) · [验收结果与审查记录](evaluation/lab/IAM.md)。先启动工作台，再用当前租户的账号和访问令牌登录。普通账号可查看自身权限。
+
 **小主机试点**　[部署与访问](deploy/lab/README.md) · [第 7–10 阶段验收与待办](evaluation/lab/PLATFORM.md) · [早期复测结果](evaluation/lab/ROUTING.md) · [首次验收与未完成项](evaluation/lab/RESULTS.md) · [学习目录](docs/learn/README.md)。当前版本仅用于受限实验，生产准入仍有缺口。
 
 企业建设从[分阶段计划与功能差距](docs/plans/2026-12-26-rerag-enterprise.md)开始。可先运行[60 题语料检查](evaluation/lab/README.md)，再按[小主机 Docker 手册](deploy/lab/README.md)准备隔离测试环境。

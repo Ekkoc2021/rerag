@@ -253,6 +253,7 @@ public final class AnswerService {
         String requestId = normalizeOptionalId(request.requestId(), "requestId");
         Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)
                 .filter(value -> value.status() == ConversationStatus.ACTIVE)
+                .filter(value -> userGrantResolver.permitsHistory(identity, value.createdAt()))
                 .orElseThrow(ConversationNotFoundException::new);
         // Ownership, question syntax and merged dimension validation all happen before idempotent
         // replay so a bad retry is rejected instead of returning an unrelated old answer.

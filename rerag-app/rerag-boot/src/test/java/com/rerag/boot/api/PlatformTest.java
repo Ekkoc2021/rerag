@@ -1,5 +1,6 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.iam.Permission;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -17,11 +18,11 @@ import org.springframework.security.oauth2.jwt.JwtException;
 
 class PlatformTest {
     @Test void requiredRolesForMonitoringAndJobs() {
-        assertFalse(LabAccess.allowed("learner","POST","/api/v1/platform/jobs"));
-        assertFalse(LabAccess.allowed("trainee","GET","/actuator/prometheus"));
-        assertTrue(LabAccess.allowed("curator","GET","/actuator/prometheus"));
-        assertFalse(LabAccess.allowed("curator","GET","/actuator/env"));
-        assertTrue(LabAccess.allowed("curator","POST","/api/v1/platform/vectors"));
+        assertFalse(LabAccessTest.allowed(Permission.READ,"POST","/api/v1/platform/jobs"));
+        assertFalse(LabAccessTest.allowed(Permission.READ,"GET","/actuator/prometheus"));
+        assertTrue(LabAccessTest.allowed(Permission.OPERATE,"GET","/actuator/prometheus"));
+        assertFalse(LabAccessTest.allowed(Permission.OPERATE,"GET","/actuator/env"));
+        assertTrue(LabAccessTest.allowed(Permission.OPERATE,"POST","/api/v1/platform/vectors"));
     }
 
     @Test void oidcRequiresCorrectAudienceTenantAndSubjectAfterDecoding() {

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>组织与权限 · ReRAG</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./iam.css">
+  <script src="./iam.js" defer></script>
+</head>
+<body>
+<header><nav>
+  <a href="./" class="brand"><img src="./mark.svg" width="30" alt="">ReRAG</a>
+  <a href="./lab.html">知识运营</a><a href="./console.html">运行控制台</a>
+  <button id="exit" hidden>退出</button>
+</nav></header>
+<main>
+  <h1>组织与权限</h1>
+  <p id="identity">使用当前租户的账号验证身份。凭据只在本页内存中使用。</p>
+  <form id="login" class="card">
+    <label>账号<input id="actor" autocomplete="off" required maxlength="64" pattern="[a-zA-Z0-9_\-]+"></label>
+    <label>访问令牌<input id="secret" type="password" autocomplete="off" required></label>
+    <button class="primary">验证身份</button>
+  </form>
+  <p role="status" id="notice"></p>
+  <section id="admin" hidden>
+    <div id="toolbar">
+      <div id="tabs"></div>
+      <button id="refresh">刷新目录</button>
+    </div>
+    <div id="layout">
+      <section class="card">
+        <div class="row"><input id="find" type="search" placeholder="搜索名称或编号" aria-label="搜索名称或编号">
+        <button id="create" class="primary">新增</button></div>
+        <div id="records"></div>
+      </section>
+      <section class="card">
+        <h2 id="title"></h2>
+        <form id="edit"></form>
+      </section>
+    </div>
+  </section>
+  <section class="card" id="log" hidden>
+    <h2>最近变更</h2><div id="events"></div>
+  </section>
+</main>
+<dialog id="issued">
+  <h2>临时令牌</h2>
+  <p id="expires"></p>
+  <p>只显示一次，请通过安全渠道交给本人。重新签发会立即替换旧令牌。</p>
+  <input readonly id="once" aria-label="临时令牌">
+  <button class="primary" id="close">已保存，关闭</button>
+</dialog>
+</body>
+</html>

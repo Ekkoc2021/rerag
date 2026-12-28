@@ -24,7 +24,10 @@ public class TraceController {
 
     private final TraceStore traceStore;
 
-    public TraceController(ObjectProvider<TraceStore> traceStore) {
+    private final UserGrantResolver grants;
+
+    public TraceController(ObjectProvider<TraceStore> traceStore, UserGrantResolver grants) {
+        this.grants = grants;
         this.traceStore = traceStore.getIfAvailable();
     }
 
@@ -42,6 +45,9 @@ public class TraceController {
         String identity = userId.strip();
         return traceStore.find(traceId)
                 .filter(trace -> trace.userId().equals(identity))
+                .filter(trace -> grants.permitsHistory(identity, trace.createdAt()))
+                .filter(trace -> grants.resolve(identity)
+                        .filter(spaces -> spaces.containsAll(trace.knowledgeSpaces())).isPresent())
                 .map(TraceResponse::from)
                 .orElseThrow(TraceNotFoundException::new);
     }

@@ -1,5 +1,7 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.iam.AccessRoutes;
+import com.rerag.boot.iam.TenantDirectory;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
@@ -22,14 +24,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public final class LabAccess extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private EnterpriseIdentity oidc;
-    private final UserGrantResolver grants;
+    private final TenantDirectory directory;
     private final JdbcTemplate db;
     private final Map<String,Window> windows = new ConcurrentHashMap<>();
     private final Semaphore capacity = new Semaphore(6);
     private record Window(long minute, int used) {}
 
-    public LabAccess(UserGrantResolver grants, JdbcTemplate db) {
-        this.grants = grants;
+    public LabAccess(TenantDirectory directory, JdbcTemplate db) {
+        this.directory = directory;
         this.db = db;
         db.execute("""
             create table if not exists lab_audit (
@@ -46,31 +48,19 @@ public final class LabAccess extends OncePerRequestFilter {
                 header.getBytes(StandardCharsets.UTF_8));
     }
 
-    static boolean allowed(String actor, String method, String path) {
-        if (path.startsWith("/actuator/")) return method.equals("GET") && actor.equals("curator")
-                && path.equals("/actuator/prometheus");
-        if (path.startsWith("/api/v1/platform/")) {
-            return actor.equals("curator") && (method.equals("POST") || method.equals("GET"));
-        }
-        if (method.equals("GET")) {
-            if (path.equals("/api/v1/lab/audit")) return actor.equals("auditor");
-            if (path.startsWith("/api/v1/lab/submissions")) return actor.equals("approver");
-            return !actor.equals("auditor");
-        }
-        if (method.equals("DELETE")) return actor.equals("curator")
-                || (actor.equals("approver") && path.startsWith("/api/v1/documents/sandbox-"));
-        if (!method.equals("POST")) return false;
-        if (path.equals("/api/v1/lab/submissions")) return actor.equals("editor");
-        if (path.startsWith("/api/v1/lab/submissions/")) return actor.equals("approver");
-        if (path.startsWith("/api/v1/knowledge-bases/")) return actor.equals("curator");
-        return !actor.equals("auditor") && (path.equals("/api/v1/answers")
-                || path.startsWith("/api/v1/answers/") || path.startsWith("/api/v1/conversations")
-                || Set.of("/api/v1/lab/feedback","/api/v1/lab/rank","/api/v1/lab/experiment","/api/v1/lab/diagnose").contains(path));
-    }
-
     private static final Set<String> PUBLIC_ASSETS = Set.of(
             "/", "/index.html", "/mark.svg", "/workspace.js", "/workspace.css",
-            "/lab.html", "/console.html");
+            "/lab.html", "/console.html", "/iam.html", "/iam.js", "/iam.css");
+
+    private boolean authenticate(TenantDirectory.Session session, String header) throws IOException {
+        if (oidc != null) return oidc.matches(session.actor(), header);
+        if (!session.bootstrap()) return directory.matchesLocal(session, header);
+        Properties secrets = new Properties();
+        try (var stream = Files.newInputStream(Path.of("/run/secrets/lab.users"))) {
+            secrets.load(stream);
+        }
+        return matches(secrets, session.actor(), header);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -87,26 +77,23 @@ public final class LabAccess extends OncePerRequestFilter {
         }
         String actor = req.getHeader("X-User-Id");
         String header = req.getHeader("Authorization");
-        boolean authenticated;
-        if (oidc != null) {
-            authenticated = oidc.matches(actor,header);
-        } else {
-            Properties secrets = new Properties();
-            try (var stream = Files.newInputStream(Path.of("/run/secrets/lab.users"))) {
-                secrets.load(stream);
-            }
-            authenticated = matches(secrets,actor,header);
-        }
-        if (!authenticated || Collections.list(req.getHeaders("Authorization")).size()!=1
-                || Collections.list(req.getHeaders("X-User-Id")).size() != 1
-                || grants.resolve(actor).isEmpty()) {
+        if (actor == null || !actor.matches("[a-zA-Z0-9_-]{1,64}") || header == null
+                || Collections.list(req.getHeaders("Authorization")).size() != 1
+                || Collections.list(req.getHeaders("X-User-Id")).size() != 1) {
             res.setStatus(401);
             return;
         }
+        var session = directory.session(actor);
+        if (!session.access().active() || !authenticate(session, header)) {
+            res.setStatus(401);
+            return;
+        }
+        res.setHeader("Cache-Control", "no-store");
+        directory.bind(req, session);
         long started = System.nanoTime();
         boolean permit = false;
         try {
-            if (!allowed(actor,req.getMethod(),path)) {
+            if (!AccessRoutes.allowed(session, req.getMethod(), path)) {
                 res.setStatus(403);
                 return;
             }

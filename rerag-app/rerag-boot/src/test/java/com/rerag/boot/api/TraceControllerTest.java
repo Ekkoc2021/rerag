@@ -19,7 +19,7 @@ class TraceControllerTest {
     @BeforeEach
     void setUp() {
         var provider = new DefaultListableBeanFactory().getBeanProvider(TraceStore.class);
-        mockMvc = MockMvcBuilders.standaloneSetup(new TraceController(provider))
+        mockMvc = MockMvcBuilders.standaloneSetup(new TraceController(provider, actor -> java.util.Optional.empty()))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
     }

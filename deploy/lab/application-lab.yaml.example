@@ -82,6 +82,21 @@ rerag:
     token: ${lab.parser.token}
   document-api:
     enabled: true
+  iam:
+    # Imported once per database. Only operator-managed bootstrap identities can administer IAM.
+    administrators: [curator]
+    assignments:
+      curator: [reader, publisher, operator]
+      editor: [reader, author]
+      approver: [reader, reviewer]
+      auditor: [auditor]
+    tenants:
+      primary:
+        users: [learner, operator, supervisor, reviewer, shop, care, staff, curator, editor, approver, auditor, trainee]
+        spaces: [course, retail, care, staff, review, sandbox]
+      blue:
+        users: [learner, curator, editor, approver, auditor, trainee]
+        spaces: [course, sandbox]
   identity:
     # Only expose the lab API through the loopback SSH forward.
     users:

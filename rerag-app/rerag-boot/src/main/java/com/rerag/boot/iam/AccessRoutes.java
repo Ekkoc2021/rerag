@@ -1,0 +1,53 @@
+package com.rerag.boot.iam;
+
+import static com.rerag.boot.iam.Permission.*;
+
+/** Only explicitly registered method/path pairs are reachable. Resource-level checks follow in services. */
+public final class AccessRoutes {
+    private AccessRoutes() {}
+
+    public static boolean allowed(TenantDirectory.Session session, String method, String path) {
+        var access = session.access();
+        if (!access.active()) return false;
+        if (path.equals("/actuator/prometheus")) return method.equals("GET") && access.has(OPERATE);
+        if (!path.startsWith("/api/v1/")) return false;
+        String route = method + " " + path.substring("/api/v1/".length());
+        boolean sandbox = access.spaces().contains("sandbox");
+        boolean canRead = access.has(READ) && !access.spaces().isEmpty();
+
+        return switch (route) {
+            case "GET iam/me" -> true;
+            case "GET iam/directory" -> session.administrator();
+            case "GET iam/events" -> session.administrator() || access.has(AUDIT);
+            case "GET lab/audit" -> access.has(AUDIT);
+            case "POST answers", "POST conversations", "POST lab/feedback", "GET lab/runs",
+                 "POST lab/rank", "POST lab/experiment", "POST lab/diagnose" -> canRead;
+            case "POST lab/submissions" -> sandbox && access.has(SUBMIT);
+            case "GET lab/submissions" -> sandbox && access.has(REVIEW);
+            case "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
+            case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
+            default -> {
+                if (route.matches("PUT iam/(users|roles|departments)/[a-zA-Z0-9_-]+")
+                        || route.matches("DELETE iam/(roles|departments)/[a-zA-Z0-9_-]+")
+                        || route.matches("(POST|DELETE) iam/users/[a-zA-Z0-9_-]+/token")) {
+                    yield session.administrator();
+                }
+                if (route.matches("GET (traces|documents)/[^/]+")
+                        || route.matches("GET knowledge-bases/[^/]+/documents")
+                        || route.matches("GET conversations/[^/]+/messages")
+                        || route.matches("DELETE conversations/[^/]+")) yield canRead;
+                if (route.matches("POST knowledge-bases/[^/]+/documents")) {
+                    String space = route.split("/")[1];
+                    yield access.has(PUBLISH) && access.publicationSpaces().contains(space);
+                }
+                if (route.matches("POST platform/jobs/[^/]+/retry")) yield access.has(PUBLISH);
+                if (route.matches("DELETE documents/[^/]+")) {
+                    yield access.has(PUBLISH) || (sandbox && access.has(REVIEW)
+                            && route.startsWith("DELETE documents/sandbox-"));
+                }
+                yield sandbox && access.has(REVIEW) && (route.matches("GET lab/submissions/[^/]+")
+                        || route.matches("POST lab/submissions/[^/]+/(approve|reject)"));
+            }
+        };
+    }
+}

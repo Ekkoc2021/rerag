@@ -1,5 +1,7 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.iam.Permission;
+import com.rerag.boot.iam.TenantDirectory;
 import com.rerag.service.ingest.ChunkStrategy;
 import com.rerag.service.retrieval.EmbeddingProvider;
 import jakarta.validation.Valid;
@@ -24,11 +26,11 @@ public class IngestionQueue {
     private final JdbcTemplate db;
     private final DocumentCatalogService catalog;
     private final EmbeddingProvider embedding;
-    private final UserGrantResolver grants;
+    private final TenantDirectory grants;
     private final ObjectMapper mapper;
 
     public IngestionQueue(JdbcTemplate db, DocumentCatalogService catalog, EmbeddingProvider embedding,
-                          UserGrantResolver grants, ObjectMapper mapper) {
+                          TenantDirectory grants, ObjectMapper mapper) {
         this.db=db;
         this.catalog=catalog;
         this.embedding=embedding;
@@ -53,7 +55,7 @@ public class IngestionQueue {
             @RequestParam(defaultValue="STRUCTURED") ChunkStrategy strategy,
             @RequestBody @Valid DocumentUploadRequest request) {
         String space = request.knowledgeSpace();
-        if (!"curator".equals(actor) || space == null || !grants.resolve(actor).orElseThrow().contains(space))
+        if (!canPublish(actor, space))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (request.content() == null || request.content().isBlank() || request.contentBase64()!=null
                 || request.content().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 2097152
@@ -72,17 +74,25 @@ public class IngestionQueue {
         return result.getFirst();
     }
 
+    private boolean canPublish(String actor, String space) {
+        var access = grants.current(actor).access();
+        return space != null && access.has(Permission.PUBLISH) && access.publicationSpaces().contains(space);
+    }
+
     @GetMapping
-    public List<Map<String,Object>> jobs() {
-        return db.queryForList("select id,space,doc,version,strategy,state,attempts,chunks,error,updated from ingestion_job order by created desc limit 100");
+    public List<Map<String,Object>> jobs(@RequestHeader("X-User-Id") String actor) {
+        return db.queryForList("""
+                select id,space,doc,version,strategy,state,attempts,chunks,error,updated from ingestion_job
+                where space=any(?) order by created desc limit 100
+                """, (Object) grants.current(actor).access().publicationSpaces().toArray(String[]::new));
     }
 
     @PostMapping("/{id}/retry")
-    public Map<String,Boolean> retry(@PathVariable UUID id) {
+    public Map<String,Boolean> retry(@RequestHeader("X-User-Id") String actor, @PathVariable UUID id) {
         int n = db.update("""
             update ingestion_job set state='QUEUED', attempts=0, available=now(), updated=now(), error=null
-            where id=? and state='FAILED'
-            """,id);
+            where id=? and state='FAILED' and space=any(?)
+            """, id, grants.current(actor).access().publicationSpaces().toArray(String[]::new));
         if (n!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
         return Map.of("queued",true);
     }
@@ -106,6 +116,13 @@ public class IngestionQueue {
             """,lease);
         if (tasks.isEmpty()) return;
         var job = tasks.getFirst();
+        if (!canPublish((String) job.get("actor"), (String) job.get("space"))) {
+            db.update("""
+                    update ingestion_job set state='FAILED',error='ACCESS_REVOKED',lease=null,updated=now()
+                    where id=? and lease=?
+                    """, job.get("id"), lease);
+            return;
+        }
         try {
             var doc = mapper.readValue((String)job.get("body"),DocumentUploadRequest.class);
             var result = catalog.upload((String)job.get("actor"),(String)job.get("space"),doc,

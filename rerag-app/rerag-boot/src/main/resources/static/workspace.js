@@ -62,13 +62,26 @@ const expansions={NONE:'默认',AUTO:'自动识别意图',REWRITE:'查询改写'
 const engines={ELASTICSEARCH:'Elasticsearch',MILVUS:'Milvus'};
 const reasons={NO_EVIDENCE:'没有找到足够的相关资料。试试补充具体章节或术语。',VERIFICATION_FAILED:'回答未通过引用或数值核验。可在检索测试中核对原文。',CONFLICT:'资料之间存在冲突，暂时无法给出确定答案。',GENERATION_REFUSED:'现有资料不足以可靠回答这个问题。',GENERATION_UNAVAILABLE:'生成服务暂时不可用，请稍后重试。'};
 let token='',docs=[],online=false,busy=false,current='',expansion='NONE',engine='ELASTICSEARCH';
-const historyKey='rerag.course.history.v1:'+location.pathname.replace(/index\.html$/,'');
+let actor='learner';
+let signedIn=false;
+// Manual accounts may change only after a fresh page has discarded all in-memory chat state.
+function endSession(){
+ token='';
+ location.reload();
+}
+window.addEventListener('pageshow',event=>{if(!local&&event.persisted)endSession()});
+let historyKey;
+function loadHistoryIndex(){
+ historyKey='rerag.course.history.v1:'+location.pathname.replace(/index\.html$/,'')+(local?'':':'+actor);
+ ids=[];
+ try {
+  const data=JSON.parse(localStorage.getItem(historyKey)||'[]');
+  if(Array.isArray(data)) ids=data.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(0,24);
+ } catch {}
+}
 const memory=new Map();
 let ids=[];
-try {
- const data=JSON.parse(localStorage.getItem(historyKey)||'[]');
- if(Array.isArray(data)) ids=data.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)).slice(0,24);
-} catch {}
+if(local)loadHistoryIndex();
 function keepIds() {
  try {localStorage.setItem(historyKey,JSON.stringify(ids))} catch {}
 }
@@ -89,7 +102,7 @@ function status(state,text) {
 }
 async function api(path,body,options=false,signal=null) {
  const headers={'Content-Type':'application/json','X-Rerag-UI':'course'};
- if(!local){headers.Authorization='Bearer '+token;headers['X-User-Id']='learner'}
+ if(!local){headers.Authorization='Bearer '+token;headers['X-User-Id']=actor}
  if(options){
    headers['X-Rerag-Strategy']=$('strategy').value;
    headers['X-Rerag-Expansion']=expansion;
@@ -104,8 +117,10 @@ async function api(path,body,options=false,signal=null) {
   throw Error('连接中断或请求超时。请检查小主机和 SSH 转发。');
  }
  if(!response.ok){
-   if(response.status===401){token='';online=false;status('failed',local?'登录已失效':'请登录')}
-   throw Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'学习者令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status);
+   if(response.status===401){
+     if(signedIn&&!local)endSession();
+     token='';online=false;status('failed',local?'登录已失效':'请登录')}
+   throw Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status);
  }
  return response.json();
 }
@@ -117,24 +132,37 @@ async function connect() {
    docs=r.documents.sort((a,b)=>a.documentId.localeCompare(b.documentId));
    $('count').textContent=docs.length;
    $('subtitle').textContent=docs.length?'基于 '+docs.length+' 篇 RAG 课程文档，为你解答并标注原文出处':'课程知识库暂时没有已发布的文档';
-   const initial=!online;online=true;status('online','服务在线');renderHistory();
+   const initial=!online;
+   if(initial&&!local){
+     signedIn=true;
+     loadHistoryIndex();
+     $('role').textContent=actor;
+     $('account').textContent='课程用户';
+   }
+   online=true;status('online','服务在线');renderHistory();
    if(initial)restoreTitles();
    return true;
- }catch(e){online=false;status('failed',local?'连接失败':'请登录');throw e}
+ }catch(e){
+   if(signedIn&&!local)endSession();
+   online=false;
+   status('failed',local?'连接失败':'请登录');
+   throw e;
+ }
 }
 function profile(){
  if(local||online){
    const hint=node('p','text',local?'通过本机 SSH 通道使用课程学习者身份。关闭启动终端会断开连接。知识运营和运行控制台需要各自的角色令牌。':'课程令牌只在当前页面内存中使用，刷新或退出后需要重新登录。');
-   const action=local?btn('重新连接',refresh,'secondary','rotate'):btn('退出登录',()=>location.reload(),'secondary');
-   openPanel('当前身份',info('账号','learner'),info('权限范围','课程知识库'),info('连接方式',local?'本机 SSH 转发':'课程访问令牌'),hint,action);
+   const action=local?btn('重新连接',refresh,'secondary','rotate'):btn('退出登录',endSession,'secondary');
+   openPanel('当前身份',info('账号',actor),info('当前工作台','课程知识库'),info('连接方式',local?'本机 SSH 转发':'课程访问令牌'),hint,action);
    return;
  }
+ const username=node('input');username.value=actor;username.required=true;username.maxLength=64;username.autocomplete='off';
  const pwd=node('input');pwd.type='password';pwd.autocomplete='off';pwd.required=true;
  const form=node('form'),msg=node('p','warning');msg.hidden=true;
  const login=node('button','primary','登录');login.type='submit';
- form.append(node('p','text','请输入 learner 的课程访问令牌。不要填写模型 API Key 或小主机密码。'),field('课程访问令牌',pwd),msg,login);
+ form.append(node('p','text','请使用有 course 查阅权限的账号。不要填写模型 API Key 或小主机密码。'),field('账号',username),field('访问令牌',pwd),msg,login);
  form.onsubmit=async e=>{
-   e.preventDefault();login.disabled=true;token=pwd.value.trim();
+   e.preventDefault();login.disabled=true;actor=username.value.trim();token=pwd.value.trim();pwd.value='';
    try{if(await connect())box.close()}
    catch(err){token='';msg.hidden=false;msg.textContent=err.message}
    finally{login.disabled=false}
@@ -343,13 +371,12 @@ async function resume(id){
  if(busy||!ready())return;
  const version=++historyGeneration;hideMenu();
  try {
-  if(!memory.get(id)?.entries){
-    const {messages,truncated}=await api('conversations/'+encodeURIComponent(id)+'/messages');
-    if(version!==historyGeneration)return;
-    const entries=messages.map(m=>m.role==='USER'?{question:m.content}:{...m,answer:m.content});
-    memory.set(id,{title:entries[0]?.question?.slice(0,40)||'课程对话',entries});
-    if(truncated)notify('记录过长，当前仅展示早期消息。');
-  }
+  // Reauthorize every resume, even when this tab still has a copy of an earlier answer.
+  const {messages,truncated}=await api('conversations/'+encodeURIComponent(id)+'/messages');
+  if(version!==historyGeneration)return;
+  const entries=messages.map(m=>m.role==='USER'?{question:m.content}:{...m,answer:m.content});
+  memory.set(id,{title:entries[0]?.question?.slice(0,40)||'课程对话',entries});
+  if(truncated)notify('记录过长，当前仅展示早期消息。');
   view(id);log.replaceChildren();
   for(const m of memory.get(id).entries)log.append('question'in m?node('div','user',m.question):assistant(m));
   renderHistory();fill('');scrollEnd();

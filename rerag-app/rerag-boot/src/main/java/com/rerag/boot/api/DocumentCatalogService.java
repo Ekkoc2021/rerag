@@ -154,12 +154,14 @@ public final class DocumentCatalogService {
         rejectNul(documentId, "documentId");
         requirePositiveVersion(version);
 
+        Set<String> withdrawalSpaces = userGrantResolver.withdrawalSpaces(userId.strip(), documentId);
         List<DocumentCatalogEntry> entries = catalog.listByDocument(documentId);
         if (entries.isEmpty()) {
             throw new DocumentNotFoundException(documentId);
         }
         for (DocumentCatalogEntry entry : entries) {
             requireEntryGrant(grantedSpaces, documentId, entry);
+            requireEntryGrant(withdrawalSpaces, documentId, entry);
         }
         if (version == null) {
             withdrawWholeDocument(documentId, entries);

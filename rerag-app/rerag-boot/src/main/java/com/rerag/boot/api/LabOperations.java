@@ -1,5 +1,6 @@
 package com.rerag.boot.api;
 
+import com.rerag.boot.iam.TenantDirectory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
@@ -19,7 +20,11 @@ public class LabOperations {
     private final DocumentCatalogService documents;
     private final ObjectMapper json;
 
-    public LabOperations(JdbcTemplate db, DocumentCatalogService documents, ObjectMapper json) {
+    private final TenantDirectory directory;
+
+    public LabOperations(JdbcTemplate db, DocumentCatalogService documents, ObjectMapper json,
+                         TenantDirectory directory) {
+        this.directory = directory;
         this.db = db;
         this.documents = documents;
         this.json = json;
@@ -39,7 +44,7 @@ public class LabOperations {
     @PostMapping("/submissions")
     public Map<String,Object> submit(@RequestHeader("X-User-Id") String actor,
                                     @Valid @RequestBody DocumentUploadRequest doc) {
-        if (!"editor".equals(actor) || !doc.documentId().startsWith("sandbox-")
+        if (!doc.documentId().startsWith("sandbox-")
                 || !"sandbox".equals(doc.knowledgeSpace()) || doc.contentBase64()!=null
                 || doc.content()==null || doc.content().isBlank() || doc.content().length()>200000
                 || !doc.filename().endsWith(".md")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -74,7 +79,7 @@ public class LabOperations {
     @PostMapping("/submissions/{id}/{action}")
     public Map<String,Object> decide(@RequestHeader("X-User-Id") String actor,
                                      @PathVariable UUID id, @PathVariable String action) {
-        if (!"approver".equals(actor) || !Set.of("reject","approve").contains(action))
+        if (!Set.of("reject","approve").contains(action))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         boolean reject = action.equals("reject");
         int n=db.update("""
@@ -103,9 +108,9 @@ public class LabOperations {
                                         @Valid @RequestBody Feedback feedback) {
         int n=db.update("""
             insert into lab_feedback(trace_id,positive,note)
-              select trace_id,?,? from answer_trace where trace_id=? and user_id=?
+              select trace_id,?,? from answer_trace where trace_id=? and user_id=? and created_at>?
               on conflict(trace_id) do update set positive=excluded.positive,note=excluded.note,updated=now()
-            """,feedback.positive(),feedback.note(),feedback.traceId(),actor);
+            """,feedback.positive(),feedback.note(),feedback.traceId(),actor,historyAfter(actor));
         if(n==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return Map.of("saved",true);
     }
@@ -119,7 +124,11 @@ public class LabOperations {
     public List<Map<String,Object>> runs(@RequestHeader("X-User-Id") String actor) {
         return db.queryForList("""
             select id,mode,elapsed_ms,created,report::text as summary
-              from lab_run where actor=? order by created desc limit 50
-            """,actor);
+              from lab_run where actor=? and created>? order by created desc limit 50
+            """,actor,historyAfter(actor));
+    }
+
+    private java.sql.Timestamp historyAfter(String actor) {
+        return java.sql.Timestamp.from(directory.current(actor).access().historyAfter());
     }
 }

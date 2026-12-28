@@ -45,7 +45,8 @@ public final class ConversationService {
     public ConversationMessagesResponse listMessages(String userId, String conversationId) {
         String identity = requireAuthorizedIdentity(userId);
         String id = requireConversationId(conversationId);
-        requireActiveOwned(conversationStore.findByIdAndOwner(id, identity));
+        requireActiveOwned(conversationStore.findByIdAndOwner(id, identity)
+                .filter(value -> userGrantResolver.permitsHistory(identity, value.createdAt())));
         List<ConversationMessage> fetched = conversationStore.listMessages(id, 0L,
                 MAX_MESSAGES_PER_RESPONSE + 1);
         boolean truncated = fetched.size() > MAX_MESSAGES_PER_RESPONSE;

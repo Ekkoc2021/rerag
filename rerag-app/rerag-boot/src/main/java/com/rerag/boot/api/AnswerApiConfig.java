@@ -51,6 +51,7 @@ public class AnswerApiConfig {
     }
 
     @Bean
+    @org.springframework.context.annotation.Profile("!lab")
     @ConditionalOnMissingBean(UserGrantResolver.class)
     public UserGrantResolver userGrantResolver(IdentityProperties properties) {
         return new InMemoryUserGrantResolver(properties.users());

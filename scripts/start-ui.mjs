@@ -53,7 +53,7 @@ const server = http.createServer(async (req, res) => {
             if (name === 'index.html') data = data.replace('content="manual"', 'content="local"');
             return finish(200,data,type);
         }
-        if (req.method === 'GET' && ['/console.html','/lab.html'].includes(path)) {
+        if (req.method === 'GET' && ['/console.html','/lab.html','/iam.html'].includes(path)) {
             res.writeHead(302, {Location:remote + path});
             return res.end();
         }

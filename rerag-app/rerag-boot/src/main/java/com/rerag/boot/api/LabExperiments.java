@@ -127,8 +127,11 @@ public class LabExperiments {
 
     private UUID store(String actor, String mode, long start, Object report) {
         UUID id = UUID.randomUUID();
-        db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
-                id,actor,mode,(System.nanoTime()-start)/1_000_000,json.writeValueAsString(report));
+        long elapsed = (System.nanoTime() - start) / 1_000_000;
+        db.update("""
+                insert into lab_run(id,actor,mode,elapsed_ms,report,created)
+                values(?,?,?,?,?::jsonb,clock_timestamp() - ? * interval '1 millisecond')
+                """, id, actor, mode, elapsed, json.writeValueAsString(report), elapsed);
         return id;
     }
 }
