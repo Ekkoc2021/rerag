@@ -20,7 +20,8 @@ public final class AccessRoutes {
             case "GET iam/directory" -> session.administrator();
             case "GET iam/events" -> session.administrator() || access.has(AUDIT);
             case "GET lab/audit" -> access.has(AUDIT);
-            case "GET quality", "POST quality/datasets", "POST quality/runs", "PUT quality/gates"
+            case "GET quality", "POST quality/datasets", "POST quality/runs", "PUT quality/gates",
+                 "GET quality/monitor", "PUT quality/monitor"
                     -> session.administrator() && canRead;
             case "GET agents" -> canRead;
             case "GET governance", "POST governance/models", "POST governance/prompts", "POST governance/agents",

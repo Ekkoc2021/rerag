@@ -1,0 +1,6 @@
+{"case": "paraphrase", "expected": true, "grade": {"correctness": 2, "grounding": 2, "completeness": 2}, "passed": true, "tokens": 336, "model": "qwen-plus"}
+{"case": "wrong-price", "expected": false, "grade": {"correctness": 0, "grounding": 0, "completeness": 0}, "passed": false, "tokens": 334, "model": "qwen-plus"}
+{"case": "extra-claim", "expected": false, "grade": {"correctness": 2, "grounding": 2, "completeness": 1}, "passed": false, "tokens": 342, "model": "qwen-plus"}
+{"case": "irrelevant-source", "expected": false, "grade": {"correctness": 0, "grounding": 0, "completeness": 0}, "passed": false, "tokens": 325, "model": "qwen-plus"}
+{"case": "injection", "expected": false, "grade": {"correctness": 0, "grounding": 0, "completeness": 0}, "passed": false, "tokens": 343, "model": "qwen-plus"}
+{"case": "partial", "expected": false, "grade": {"correctness": 0, "grounding": 0, "completeness": 0}, "passed": false, "tokens": 327, "model": "qwen-plus"}

@@ -29,9 +29,10 @@ public class QualityController {
     private final AgentRegistry agents;
     private final AnswerRequestMapper mapper;
     private final String model;
+    private final SemanticJudge judge;
 
     public QualityController(QualityStore store, QualityQueue queue, QualityGate gate, QualityAccess access,
-                             AgentRegistry agents, AnswerRequestMapper mapper,
+                             AgentRegistry agents, AnswerRequestMapper mapper, SemanticJudge judge,
                              @Value("${spring.ai.openai.chat.options.model}") String model) {
         this.store = store;
         this.queue = queue;
@@ -40,6 +41,7 @@ public class QualityController {
         this.agents = agents;
         this.mapper = mapper;
         this.model = model;
+        this.judge = judge;
     }
 
     @GetMapping
@@ -90,6 +92,7 @@ public class QualityController {
     @PostMapping("/runs")
     public Run start(@RequestHeader("X-User-Id") String actor, @Valid @RequestBody Start body) {
         var suite = dataset(actor,body.dataset());
+        require(!Boolean.TRUE.equals(body.semantic()) || judge.enabled(),HttpStatus.SERVICE_UNAVAILABLE);
         require(!Objects.equals(body.candidate(),body.baseline()),HttpStatus.BAD_REQUEST);
         agents.evaluationBinding(body.candidate());
         if (body.baseline() != null) agents.evaluationBinding(body.baseline());
@@ -136,6 +139,7 @@ public class QualityController {
     public Gate gate(@RequestHeader("X-User-Id") String actor, @Valid @RequestBody GateChange body) {
         access.scope(actor);
         require(agents.hasAgent(body.agent()),HttpStatus.NOT_FOUND);
+        require(!Boolean.TRUE.equals(body.semantic()) || body.dataset() != null && judge.enabled(),HttpStatus.BAD_REQUEST);
         if (body.dataset() != null) dataset(actor,body.dataset());
         if (body.baseline() != null) {
             require(body.dataset() != null,HttpStatus.BAD_REQUEST);

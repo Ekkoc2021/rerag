@@ -48,6 +48,12 @@ public final class ReasoningGraph {
     private static final String FINALIZE = "finalize";
 
     private final CompiledGraph compiled;
+    private final EvidenceRetriever retriever;
+
+    /** Retain the production retrieval boundary while isolating per-request model observations. */
+    public ReasoningGraph withModels(QueryPlanner planner, EvidenceAssessor assessor, AnswerGenerator generator) {
+        return new ReasoningGraph(planner, assessor, retriever, generator);
+    }
 
     public ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever,
                           AnswerGenerator answerGenerator) {
@@ -58,7 +64,7 @@ public final class ReasoningGraph {
                    AnswerGenerator answerGenerator, boolean parallelPair) {
         Objects.requireNonNull(planner, "planner");
         Objects.requireNonNull(assessor, "assessor");
-        Objects.requireNonNull(retriever, "retriever");
+        this.retriever = Objects.requireNonNull(retriever, "retriever");
         Objects.requireNonNull(answerGenerator, "answerGenerator");
         try {
             // No checkpoint saver: this slice never resumes a run, so any saver would only retain

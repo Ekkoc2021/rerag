@@ -6,6 +6,8 @@
 
 **从零理解 RAG 请先读[教学文档](docs/learn/README.md)**。第 8 至 20 篇讲解语料验收、真实模型联调、效果评测、Agent、知识运营、多实例一致性和发布验收。
 
+**第 16 阶段**　[盲测、语义裁判和稳定性实践](docs/learn/26-盲测语义裁判与生产稳定性.md) · [真实验收、405 条压测及演练数据](evaluation/lab/STABILITY.md) · [离线交互图](evaluation/lab/reports/s16/pressure.html)。最终盲测复测联合通过 20/24，未达到预设门槛。小主机用于验证，保留失败样本和限流记录。
+
 **第 15 阶段**　[从七道错题优化召回与生成](docs/learn/25-从七道错题优化召回与生成.md) · [60 题跨版本对比与验收](evaluation/lab/OPTIMIZATION.md)。按题号核对来源、拒答、参数校验和响应时间，也保留中间版本的退步题。
 
 **第 14 阶段**　[打开质量评测](http://127.0.0.1:18080/admin/index.html#quality) · [从评测题集到发布门禁](docs/learn/24-从评测题集到发布门禁.md) · [真实数据与验收记录](evaluation/lab/QUALITY.md)。管理员可导入题集、并排验证版本、定位失败题并设置发布条件。

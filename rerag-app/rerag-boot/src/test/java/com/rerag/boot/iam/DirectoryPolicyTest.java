@@ -150,6 +150,8 @@ class DirectoryPolicyTest {
         String run = "/api/v1/quality/runs/095de521-b3a2-4615-b939-901ceb6ba3fe";
         assertFalse(AccessRoutes.allowed(reader,"GET",run));
         assertFalse(AccessRoutes.allowed(reader,"PUT","/api/v1/quality/gates"));
+        assertFalse(AccessRoutes.allowed(reader,"PUT","/api/v1/quality/monitor"));
+        assertFalse(AccessRoutes.allowed(reader,"GET","/api/v1/quality/monitor"));
         assertTrue(AccessRoutes.allowed(owner,"GET",run));
         assertTrue(AccessRoutes.allowed(owner,"PUT",run + "/reviews/Q1"));
         assertFalse(AccessRoutes.allowed(owner,"DELETE",run));

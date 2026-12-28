@@ -74,8 +74,9 @@ final class QualityQueue {
                     insert into quality_result(tenant,run,position,payload) values(?,?,?,?::jsonb)
                     """,store.tenant,run.id(),run.done(),store.encode(result));
             if (last) {
+                var spec = store.spec(run.id());
                 Summary summary = QualityScoring.summarize(suite,run.candidate(),run.baseline(),
-                        store.results(run.id()),store.rates(run.id()));
+                        store.results(run.id()),spec.rates(),Boolean.TRUE.equals(spec.semantic()));
                 store.db.update("update quality_run set summary=?::jsonb where tenant=? and id=?",
                         store.encode(summary),store.tenant,run.id());
             }

@@ -107,6 +107,9 @@ public final class AnswerResponseMapper {
         if (reason == null) {
             return "degraded";
         }
+        if (reason.equals("MODEL_FALLBACK") || reason.startsWith("MODEL_FALLBACK+")) {
+            return "model_fallback";
+        }
         return switch (reason) {
             case "PLANNER_CONTRACT_VIOLATION" -> "planner_contract_violation";
             case "REFLECTION_CONTRACT_VIOLATION" -> "reflection_contract_violation";

@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Profile("lab")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
+        name="rerag.quality.workers", havingValue="true", matchIfMissing=true)
 final class QualityWorker {
     private final ExecutorService executor = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("quality-run").factory());
     private final AtomicBoolean busy = new AtomicBoolean();
@@ -27,9 +29,11 @@ final class QualityWorker {
     private final AgentRegistry agents;
     private final ManagedPipeline pipeline;
     private final AnswerRequestMapper mapper;
+    private final SemanticJudge judge;
 
     QualityWorker(QualityStore store, QualityQueue queue, QualityAccess access, AgentRegistry agents,
-                  ManagedPipeline pipeline, AnswerRequestMapper mapper) {
+                  ManagedPipeline pipeline, AnswerRequestMapper mapper, SemanticJudge judge) {
+        this.judge = judge;
         this.store = store;
         this.queue = queue;
         this.access = access;
@@ -71,12 +75,14 @@ final class QualityWorker {
             var request = mapper.toReasoningRequest(new AnswerRequest(example.question(), example.dimensions(),
                     example.asOf() == null ? run.created().toString() : example.asOf()), example.grantedSpaces());
             var meter = new Meter();
+            boolean semantic = Boolean.TRUE.equals(store.spec(run.id()).semantic());
             long start = System.nanoTime();
             Result result;
             try {
                 var trial = pipeline.evaluate(request, binding, meter);
                 result = QualityScoring.evaluate(example,ref,trial.result(),trial.ranking(),meter.snapshot(),
                         elapsed(start),trial.steps());
+                if (semantic) result = result.withJudgment(judge.grade(example,trial.result(),result.usage()));
             } catch (RuntimeException failure) {
                 result = QualityScoring.error(example,ref,elapsed(start),meter.snapshot(),"PIPELINE_FAILURE");
             }

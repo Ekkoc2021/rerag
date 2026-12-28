@@ -1,6 +1,7 @@
 package com.rerag.boot.quality;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
@@ -54,8 +55,10 @@ public final class Quality {
                        @NotNull @DecimalMin("0") @Digits(integer=7,fraction=6) BigDecimal output) {}
     public record Start(@NotNull UUID dataset, @NotBlank @Size(max=64) String candidate,
                         @Size(max=64) String baseline, @NotNull UUID requestId,
-                        @Size(max=20) Map<@NotBlank @Size(max=120) String, @NotNull @Valid Rate> rates) {
+                        @Size(max=20) Map<@NotBlank @Size(max=120) String, @NotNull @Valid Rate> rates,
+                        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean semantic) {
         public Start {
+            if (Boolean.FALSE.equals(semantic)) semantic = null;
             if (baseline != null && baseline.isBlank()) baseline = null;
             if (rates == null) rates = Map.of();
         }
@@ -63,15 +66,25 @@ public final class Quality {
 
     public record Usage(int calls, long input, long output, int unknown) {}
     public record Citation(String id, long version, String anchor, boolean matched) {}
+    public record Judgment(String rubric, String model, Integer correctness, Integer grounding, Integer completeness,
+                           String code, boolean passed, long ms, int input, int output) {
+        public boolean available() { return correctness != null; }
+    }
+    public record SemanticStats(int judged, int passed, int joint, int unavailable, long tokens, long p95) {}
 
     public record Result(String example, String ref, String outcome, String reason, String answer,
                          List<Citation> citations, List<String> top5, List<String> missing, List<String> missingTerms,
                          int firstRank, int retrieved, boolean degraded, boolean passed, long ms,
-                         Map<String, Usage> usage, List<String> steps) {}
+                         Map<String, Usage> usage, List<String> steps, Judgment judgment) {
+        Result withJudgment(Judgment value) {
+            return new Result(example,ref,outcome,reason,answer,citations,top5,missing,missingTerms,firstRank,
+                    retrieved,degraded,passed,ms,usage,steps,value);
+        }
+    }
 
     public record Metrics(int count, int passed, int errors, int degraded, int positives, int covered,
                           int negatives, int refused, int hit, double mrr, double recall, long p50, long p95,
-                          Map<String, Usage> usage, long tokens, BigDecimal cost) {}
+                          Map<String, Usage> usage, long tokens, BigDecimal cost, SemanticStats semantic) {}
     public record Summary(Metrics candidate, Metrics baseline, List<String> regressions,
                           List<String> gains, List<String> blockers) {}
 
@@ -87,9 +100,9 @@ public final class Quality {
     public record Report(Run run, Suite suite, List<Result> results, Map<String, Rate> rates, List<Review> reviews) {}
     public record GateChange(@NotBlank @Pattern(regexp="[a-z][a-z0-9_-]{0,39}") String agent,
                              UUID dataset, @Size(max=64) String baseline, @PositiveOrZero int previous,
-                             @NotBlank @Size(max=250) String reason) {}
+                             @NotBlank @Size(max=250) String reason, Boolean semantic) {}
     public record Gate(String agent, UUID dataset, String baseline, int revision,
-                       String reason, String actor, Instant created) {}
+                       String reason, String actor, Instant created, Boolean semantic) {}
     public record Overview(List<Dataset> datasets, List<Run> runs, List<Gate> gates, List<Gate> history,
                            String model, long epoch, String pipeline) {}
 }

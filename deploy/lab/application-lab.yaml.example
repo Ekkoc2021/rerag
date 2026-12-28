@@ -26,6 +26,8 @@ spring:
       base-url: http://127.0.0.1:1
       api-key: unused
       chat:
+        timeout: 20s
+        max-retries: 0
         base-url: ${RERAG_CHAT_BASE_URL}
         api-key: ${lab.chat.key}
         # DeepSeek pilot only. Remove for gateways that do not support this field.
@@ -43,6 +45,11 @@ spring:
           dimensions: ${RERAG_VECTOR_DIMENSIONS}
 
 rerag:
+  secondary:
+    # Explicit opt-in. Only enable for data cleared for the secondary provider.
+    api-key: ${lab.embedding.key}
+    model: qwen-plus
+    failover: true
   shared-cache: true
   milvus-url: http://vector:19530
   deployment: primary
@@ -67,7 +74,7 @@ rerag:
     ch17 面试题库
   multi-topic-versions: "ch00@1,ch01@1,ch02@1,ch03@1,ch04@1,ch05@1,ch07@1,ch08@1,ch10@1,ch11@1,ch13@1,ch14@1,ch16@1,ch17@1,activation@1,branch@1,online@1,old-branch@1,backoffice@1"
   answer-cache:
-    pipeline-version: lab-v20
+    pipeline-version: lab-v22
 
   rerank:
     url: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank

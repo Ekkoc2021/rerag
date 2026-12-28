@@ -44,6 +44,18 @@ export interface Usage {
   unknown: number
 }
 export interface Result {
+  judgment?: {
+    model: string
+    rubric: string
+    passed: boolean
+    code: string
+    correctness: number | null
+    grounding: number | null
+    completeness: number | null
+    ms: number
+    input: number
+    output: number
+  } | null
   example: string
   ref: string
   outcome: string
@@ -62,6 +74,14 @@ export interface Result {
   steps: string[]
 }
 export interface Metrics {
+  semantic?: {
+    judged: number
+    passed: number
+    joint: number
+    unavailable: number
+    tokens: number
+    p95: number
+  } | null
   count: number
   passed: number
   errors: number
@@ -111,6 +131,7 @@ export interface Run {
   issues: number
 }
 export interface Gate {
+  semantic?: boolean
   agent: string
   dataset: string | null
   baseline: string | null
@@ -135,6 +156,19 @@ export interface Overview {
   model: string
   epoch: number
   pipeline: string
+}
+export interface Monitor {
+  watch: {
+    revision: number
+    actor: string
+    template: string | null
+    minutes: number
+    due: string | null
+    last: string | null
+    state: string
+  }
+  history: { revision: number; state: string; run: string | null; created: string }[]
+  judgeReady: boolean
 }
 export interface Report {
   run: Run
@@ -184,8 +218,11 @@ export function gateReports(gates: Gate[], runs: Run[]) {
 export function datasetName(d?: Dataset) {
   return d ? d.name + ' · ' + d.key + '@' + d.version : '题集不可见'
 }
+export const joint = (r: Result) => r.passed && (!r.judgment || r.judgment.passed)
 export function failureLabel(item: Example, result?: Result) {
-  if (!result || result.passed) return ''
+  if (!result || joint(result)) return ''
+  if (result.passed && result.judgment)
+    return result.judgment.correctness == null ? '裁判不可用' : '语义未通过'
   if (result.outcome === 'ERROR') return '执行异常'
   if (result.degraded) return '链路降级'
   if (item.refuse) return '拒答不符'
@@ -201,7 +238,7 @@ export function resultRows(report: Report) {
     const current = index.get(item.id + '/' + report.run.candidate)
     const old = report.run.baseline ? index.get(item.id + '/' + report.run.baseline) : undefined
     const review = report.reviews.find((r) => r.example === item.id)
-    const delta = current && old && current.passed !== old.passed ? (current.passed ? '改善' : '退步') : ''
+    const delta = current && old && joint(current) !== joint(old) ? (joint(current) ? '改善' : '退步') : ''
     return { item, current, old, review, delta, category: failureLabel(item, current) }
   })
 }

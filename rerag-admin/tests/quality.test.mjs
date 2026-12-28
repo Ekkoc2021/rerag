@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   failureLabel,
+  joint,
   gateReports,
   blockers,
   demoCases,
@@ -13,6 +14,33 @@ import {
   verdict,
   match,
 } from '../src/quality.ts'
+
+test('盲测题与开发集无重复编号或相同问句', () => {
+  const read = (name) =>
+    parseCases(readFileSync(new URL('../../evaluation/lab/' + name, import.meta.url), 'utf8'))
+  const dev = read('cases.jsonl')
+  const blind = read('holdout-v1.jsonl')
+  assert.equal(blind.length, 24)
+  assert.equal(blind.filter((r) => r.refuse).length, 5)
+  for (const key of ['question', 'id']) {
+    const normalize = (e) => e[key].normalize('NFKC').replace(/\s/g, '').toLowerCase()
+    // X04/N07 intentionally ask the same question with different grants in the development set.
+    const previous = new Set(dev.map(normalize))
+    assert.equal(new Set(blind.map(normalize)).size, blind.length)
+    assert.ok(blind.every((e) => !previous.has(normalize(e))))
+  }
+})
+test('保留历史规则成绩，语义失败和缺失回执进入待复核', () => {
+  const item = demoCases()[0]
+  assert.ok(joint({ passed: true }))
+  const wrong = { passed: true, judgment: { passed: false, correctness: 0 } }
+  assert.equal(failureLabel(item, wrong), '语义未通过')
+  assert.equal(
+    failureLabel(item, { passed: true, judgment: { passed: false, correctness: null } }),
+    '裁判不可用',
+  )
+  assert.equal(joint({ passed: false, judgment: { passed: true } }), false)
+})
 
 test('历史开发题可导入，保留证据、时点与权限', () => {
   const original = readFileSync(new URL('../../evaluation/lab/cases.jsonl', import.meta.url), 'utf8')

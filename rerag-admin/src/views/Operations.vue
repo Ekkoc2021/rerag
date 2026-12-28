@@ -57,6 +57,41 @@ function synchronize() {
       </div>
     </section>
     <section class="panel">
+      <h2>在线质量 · 近 12 个窗口</h2>
+      <small
+        >每分钟记录前五分钟，窗口有重叠。新计算耗时不含缓存和 HTTP 错误。拒答包含正确的权限拒答。</small
+      >
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>窗口截止</th>
+              <th>新计算 / 缓存</th>
+              <th>拒答</th>
+              <th>校验失败</th>
+              <th>降级</th>
+              <th>无引用回答</th>
+              <th>新计算 P95</th>
+              <th>差评 / 反馈</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="w in data.quality" :key="w.end">
+              <td>{{ time(w.end) }}</td>
+              <td>{{ w.fresh }} / {{ w.cached }}</td>
+              <td>{{ w.refused }}</td>
+              <td>{{ w.verificationFailures }}</td>
+              <td>{{ w.degraded }}</td>
+              <td>{{ w.uncited }}</td>
+              <td>{{ w.fresh ? w.p95 + ' ms' : '—' }}</td>
+              <td>{{ w.negative }} / {{ w.feedback }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <small v-if="!data.quality?.length">等待首次采样</small>
+    </section>
+    <section class="panel">
       <h2>模型用量 · 近 24 小时</h2>
       <div class="scroll">
         <table>

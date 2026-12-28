@@ -1,0 +1,1 @@
+{"mode":"unavailable","concurrency":1,"n":5,"startUtc":"2026-12-28T09:05:18.919157+00:00","agent":"course-guide@1","timeoutSec":75,"profile":"retail","path":"canary","wallSec":3.5568,"requestsPerSec":1.406,"goodPerSec":0.0,"p50":376.476,"p95":2086.544,"p99":2086.544,"max":2086.544,"ok":0,"cached":0,"degraded":0,"status":{"503":5},"failures":{"HTTP_503":5}}

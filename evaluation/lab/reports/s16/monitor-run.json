@@ -1,0 +1,251 @@
+{
+  "run": {
+    "id": "68a41f1b-0a92-49e0-b324-50976c914d4c",
+    "dataset": "4ce8292a-bc2d-4f8b-9af4-1a2630698824",
+    "candidate": "course-guide@1",
+    "baseline": null,
+    "created": "2026-12-28T09:09:45.383009Z",
+    "epoch": 64,
+    "pipeline": "lab-v22",
+    "status": "COMPLETE",
+    "done": 7,
+    "total": 7,
+    "failure": null,
+    "summary": {
+      "candidate": {
+        "count": 7,
+        "passed": 7,
+        "errors": 0,
+        "degraded": 0,
+        "positives": 7,
+        "covered": 7,
+        "negatives": 0,
+        "refused": 0,
+        "hit": 7,
+        "mrr": 0.8571428571428571,
+        "recall": 0.8571428571428571,
+        "p50": 2209,
+        "p95": 4413,
+        "usage": {
+          "deepseek-flash": {
+            "calls": 18,
+            "input": 35027,
+            "output": 1395,
+            "unknown": 0
+          }
+        },
+        "tokens": 36422,
+        "cost": null,
+        "semantic": null
+      },
+      "baseline": null,
+      "regressions": [],
+      "gains": [],
+      "blockers": []
+    },
+    "stale": false,
+    "issues": 0
+  },
+  "frozen": "2026-12-28T07:34:47.519947878Z",
+  "rules": {
+    "minPass": 90,
+    "minCitation": 90,
+    "maxP95": 90000,
+    "maxRegressions": 0,
+    "maxTokens": 500000
+  },
+  "rows": [
+    {
+      "example": "K08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2157,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3495,
+          "output": 108,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K19",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2848,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 4128,
+          "output": 205,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "K22",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2209,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3473,
+          "output": 124,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 2,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "C08",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2084,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3575,
+          "output": 107,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M01",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 4274,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 8955,
+          "output": 296,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 3,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "M04",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 4413,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 4,
+          "input": 8932,
+          "output": 448,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 4,
+      "missingSources": 0,
+      "missingTerms": 0
+    },
+    {
+      "example": "B06",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1986,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 2469,
+          "output": 107,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "SCOPED_LOOKUP",
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null,
+      "citations": 1,
+      "missingSources": 0,
+      "missingTerms": 0
+    }
+  ]
+}

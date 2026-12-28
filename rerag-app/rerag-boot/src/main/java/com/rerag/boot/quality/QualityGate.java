@@ -28,7 +28,7 @@ final class QualityGate implements PublicationGuard {
             require(previous == command.previous(),HttpStatus.CONFLICT);
             require(command.dataset() != null || old != null && old.dataset() != null,HttpStatus.BAD_REQUEST);
             var gate = new Gate(command.agent(),command.dataset(),command.baseline(),previous+1,
-                    command.reason(),actor,Instant.now());
+                    command.reason(),actor,Instant.now(),command.semantic());
             store.db.update("insert into quality_gate(tenant,agent,revision,payload) values(?,?,?,?::jsonb)",
                     store.tenant,gate.agent(),gate.revision(),store.encode(gate));
             return gate;
@@ -46,5 +46,10 @@ final class QualityGate implements PublicationGuard {
         if (gate == null || gate.dataset() == null) return;
         var reports = store.latest(ref,gate);
         require(!reports.isEmpty() && passed(reports.getFirst()), HttpStatus.PRECONDITION_FAILED);
+        if (Boolean.TRUE.equals(gate.semantic())) {
+            var score = reports.getFirst().summary().candidate();
+            require(score.semantic() != null && score.semantic().judged() == score.count(),
+                    HttpStatus.PRECONDITION_FAILED);
+        }
     }
 }

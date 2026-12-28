@@ -1,0 +1,48 @@
+{
+  "pipeline": "lab-v22",
+  "epoch": 64,
+  "alerts": [
+    "MODEL_ERROR",
+    "MODEL_FALLBACK",
+    "QUALITY_DRIFT"
+  ],
+  "quality": [
+    {
+      "end": "2026-12-28T09:10:00Z",
+      "fresh": 23,
+      "cached": 0,
+      "refused": 1,
+      "verificationFailures": 1,
+      "degraded": 9,
+      "uncited": 0,
+      "p95": 5635,
+      "feedback": 0,
+      "negative": 0
+    },
+    {
+      "end": "2026-12-28T09:09:00Z",
+      "fresh": 65,
+      "cached": 0,
+      "refused": 6,
+      "verificationFailures": 6,
+      "degraded": 8,
+      "uncited": 0,
+      "p95": 3275,
+      "feedback": 0,
+      "negative": 0
+    },
+    {
+      "end": "2026-12-28T09:08:00Z",
+      "fresh": 113,
+      "cached": 0,
+      "refused": 6,
+      "verificationFailures": 6,
+      "degraded": 8,
+      "uncited": 0,
+      "p95": 2705,
+      "feedback": 0,
+      "negative": 0
+    }
+  ],
+  "state": "ALERT"
+}

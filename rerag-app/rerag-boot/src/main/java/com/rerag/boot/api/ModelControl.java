@@ -1,8 +1,7 @@
 package com.rerag.boot.api;
 
 import java.util.concurrent.Semaphore;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
+import java.time.Duration;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
@@ -28,6 +27,7 @@ public class ModelControl {
 
     public interface Observer {
         void invoked(String model, Integer input, Integer output);
+        default void fallback() {}
     }
 
     @Bean
@@ -37,14 +37,14 @@ public class ModelControl {
     }
 
     @Bean
-    public Clients clients(ChatModel model, JdbcTemplate db, MeterRegistry meters,
+    public Clients clients(ChatModel model, JdbcTemplate db, MeterRegistry meters, SecondaryChat secondary,
             @Value("${rerag.fallback-model:}") String fallback) {
         db.execute("""
             create table if not exists chat_usage (
              id bigserial primary key, created timestamptz default now(), model text not null,
              fallback boolean not null, ok boolean not null, ms bigint not null, input int, output int)
             """);
-        return new Clients(new Controlled(model,db,meters,fallback));
+        return new Clients(new Controlled(model,db,meters,fallback,secondary));
     }
 
     static final class Controlled implements ChatModel {
@@ -53,14 +53,20 @@ public class ModelControl {
         private final JdbcTemplate db;
         private final MeterRegistry meters;
         private final Semaphore permits = new Semaphore(8);
-        private final AtomicInteger failed = new AtomicInteger();
-        private final AtomicLong reopen = new AtomicLong();
+        private final ModelCircuit circuit = new ModelCircuit(System::nanoTime,Duration.ofSeconds(30));
+        private final SecondaryChat secondary;
 
         Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback) {
+            this(model,db,meters,fallback,null);
+        }
+
+        Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback, SecondaryChat secondary) {
+            this.secondary=secondary;
             delegate=model;
             this.db=db;
             this.meters=meters;
             this.fallback=fallback;
+            meters.gauge("rerag.chat.circuit.open", circuit, c -> c.state() == ModelCircuit.State.CLOSED ? 0 : 1);
         }
 
         // ChatClient uses getOptions() to build provider-specific runtime requests.
@@ -71,31 +77,36 @@ public class ModelControl {
         ChatResponse call(Prompt prompt, Observer observer) {
             if (!permits.tryAcquire()) throw new IllegalStateException("Chat concurrency limit");
             try {
-                if (System.currentTimeMillis() >= reopen.get()) {
+                boolean external = observer != null && secondary != null && secondary.enabled();
+                long ticket = circuit.acquire();
+                if (ticket >= 0) {
                     try {
-                        var response=invoke(prompt,false,observer);
-                        failed.set(0);
+                        var response=invoke(prompt,false,false,observer);
+                        circuit.finish(ticket,true);
                         return response;
                     } catch (RuntimeException primaryFailure) {
-                        if (failed.incrementAndGet()>=4) {
-                            reopen.set(System.currentTimeMillis()+30000);
-                            failed.set(0);
-                        }
-                        if (fallback.isBlank()) throw primaryFailure;
+                        circuit.finish(ticket,false);
+                        if ((!external && fallback.isBlank()) || Thread.currentThread().isInterrupted()) throw primaryFailure;
                     }
-                } else if (fallback.isBlank()) throw new IllegalStateException("Chat circuit open");
+                } else {
+                    meters.counter("rerag.chat.circuit.rejected").increment();
+                    if (!external && fallback.isBlank()) throw new IllegalStateException("Chat circuit open");
+                }
+                if (observer != null) observer.fallback();
+                if (external) return invoke(prompt,true,true,observer);
                 var options = prompt.getOptions()==null ? delegate.getOptions().mutate() : prompt.getOptions().mutate();
-                return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,observer);
+                return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer);
             } finally {
                 permits.release();
             }
         }
 
-        private ChatResponse invoke(Prompt prompt, boolean backup, Observer observer) {
+        private ChatResponse invoke(Prompt prompt, boolean backup, boolean external, Observer observer) {
             long start=System.nanoTime();
             ChatResponse result=null;
             try {
-                result=delegate.call(prompt);
+                result=external ? secondary.answer(prompt) : delegate.call(prompt);
+                if (result == null) throw new IllegalStateException("Missing model response");
                 return result;
             } catch (RuntimeException failure) {
                 System.getLogger(ModelControl.class.getName()).log(System.Logger.Level.WARNING,
@@ -105,7 +116,8 @@ public class ModelControl {
                 try {
                     var meta=result == null ? null : result.getMetadata();
                     var usage=meta == null ? null : meta.getUsage();
-                    String name=meta==null || meta.getModel()==null ? (backup?fallback:"primary") : meta.getModel();
+                    String name=meta==null || meta.getModel()==null
+                            ? (external ? secondary.model() : backup ? fallback : "primary") : meta.getModel();
                     if (observer != null) observer.invoked(name, usage == null ? null : usage.getPromptTokens(),
                             usage == null ? null : usage.getCompletionTokens());
                     meters.counter("rerag.chat.calls","backend",backup?"fallback":"primary","outcome",

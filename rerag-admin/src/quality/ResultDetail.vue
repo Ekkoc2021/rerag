@@ -8,11 +8,22 @@ defineProps<{ label: string; result?: Result }>()
     <template v-if="result">
       <div class="tags">
         <span class="badge" :class="result.passed ? 'DONE' : 'FAILED'">{{
-          result.passed ? '通过' : '未通过'
+          result.passed ? '规则通过' : '规则未通过'
         }}</span
         >{{ result.outcome }} · {{ result.ms }} ms
       </div>
       <p class="prose">{{ result.answer || result.reason }}</p>
+      <article v-if="result.judgment">
+        <b>语义裁判 · {{ result.judgment.code }}</b>
+        <p v-if="result.judgment.correctness != null">
+          正确 {{ result.judgment.correctness }} / 2 · 支撑 {{ result.judgment.grounding }} / 2 · 完整
+          {{ result.judgment.completeness }} / 2
+        </p>
+        <small
+          >{{ result.judgment.model }} · {{ result.judgment.rubric }} · {{ result.judgment.ms }} ms · 输入
+          {{ result.judgment.input }} / 输出 {{ result.judgment.output }}</small
+        >
+      </article>
       <small v-if="result.degraded">执行发生降级</small>
       <small v-if="result.missing.length">缺少指定证据 · {{ result.missing.join('、') }}</small>
       <small v-if="result.missingTerms.length">未覆盖关键内容 · {{ result.missingTerms.join('、') }}</small>

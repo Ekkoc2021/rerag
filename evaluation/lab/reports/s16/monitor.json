@@ -1,0 +1,42 @@
+{
+  "duplicate": 409,
+  "history": [
+    {
+      "revision": 1,
+      "state": "ARMED",
+      "run": "f34548e1-1070-46da-ace1-5f61f0b582e1",
+      "created": "2026-12-28T09:09:35.494655Z"
+    },
+    {
+      "revision": 1,
+      "state": "RUNNING",
+      "run": "68a41f1b-0a92-49e0-b324-50976c914d4c",
+      "created": "2026-12-28T09:09:45.386980Z"
+    },
+    {
+      "revision": 1,
+      "state": "PASS",
+      "run": "68a41f1b-0a92-49e0-b324-50976c914d4c",
+      "created": "2026-12-28T09:10:15.397624Z"
+    },
+    {
+      "revision": 1,
+      "state": "ALERT",
+      "run": "68a41f1b-0a92-49e0-b324-50976c914d4c",
+      "created": "2026-12-28T09:10:18.764902Z"
+    },
+    {
+      "revision": 1,
+      "state": "PASS",
+      "run": "68a41f1b-0a92-49e0-b324-50976c914d4c",
+      "created": "2026-12-28T09:10:30.404447Z"
+    },
+    {
+      "revision": 2,
+      "state": "OFF",
+      "run": null,
+      "created": "2026-12-28T09:10:33.250690Z"
+    }
+  ],
+  "final": "OFF"
+}

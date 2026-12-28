@@ -29,10 +29,6 @@ import tools.jackson.databind.ObjectMapper;
 @Profile("lab")
 public final class ManagedPipeline {
     private final ReasoningGraph baseline;
-    private final QueryPlanner planner;
-    private final EvidenceAssessor assessor;
-    private final AnswerGenerator generator;
-    private final ChatClient model;
     private final ElasticsearchEvidenceIndex index;
     private final ObjectProvider<MilvusStore> milvus;
     private final JdbcTemplate db;
@@ -43,8 +39,7 @@ public final class ManagedPipeline {
     private final String outline;
     private static final String PIN = ManagedPipeline.class.getName() + ".selection";
 
-    ManagedPipeline(ReasoningGraph baseline, QueryPlanner planner, EvidenceAssessor assessor,
-            AnswerGenerator generator, ChatClient model, ElasticsearchProperties config,
+    ManagedPipeline(ReasoningGraph baseline, ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
             ObjectProvider<MilvusStore> milvus, AgentRegistry agents, ModelControl.Clients clients,
             @Value("${rerag.course-outline:}") String outline, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
@@ -52,10 +47,6 @@ public final class ManagedPipeline {
         this.clients = clients;
         this.outline = outline;
         this.baseline = baseline;
-        this.planner = planner;
-        this.assessor = assessor;
-        this.generator = generator;
-        this.model = model;
         this.index = new ElasticsearchEvidenceIndex(config, embedding, reranker.getIfAvailable());
         this.db = db;
         this.json = json;
@@ -112,13 +103,40 @@ public final class ManagedPipeline {
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref());
     }
 
+    private static final class Attempt implements ModelControl.Observer {
+        private final ModelControl.Observer delegate;
+        private volatile boolean fallback;
+
+        Attempt(ModelControl.Observer delegate) { this.delegate = delegate; }
+
+        @Override public void invoked(String model, Integer input, Integer output) {
+            if (delegate != null) delegate.invoked(model,input,output);
+        }
+
+        @Override public void fallback() { fallback = true; }
+
+        ReasoningResult finish(ReasoningResult r) {
+            if (!fallback) return r;
+            return new ReasoningResult(r.outcome(), r.refusalReason(), r.refusalDetail(), r.rounds(),
+                    r.subQuestions(), r.assessments(), r.citations(), r.answer(), r.answerDraft(), true,
+                    r.degraded() ? "MODEL_FALLBACK+" + r.degradationReason() : "MODEL_FALLBACK");
+        }
+    }
+
     ReasoningResult answer(ReasoningRequest request, String traceId, String actor) {
         var choice = selection();
+        var attempt = new Attempt(null);
+        var model = clients.measured(attempt);
+        var planner = new LlmQueryPlanner(model,outline);
+        var assessor = new LlmEvidenceAssessor(model);
+        var generator = generator(choice.binding(),model);
         if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
-                && choice.backend() == Backend.ELASTICSEARCH) return baseline.run(request);
+                && choice.backend() == Backend.ELASTICSEARCH) {
+            return attempt.finish(baseline.withModels(planner,assessor,generator).run(request));
+        }
         long start = System.nanoTime();
         var policy = policy(choice, model);
-        var result = policy.answer(request, planner, assessor, generator(choice.binding(), model));
+        var result = attempt.finish(policy.answer(request, planner, assessor, generator));
         var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
@@ -137,17 +155,18 @@ public final class ManagedPipeline {
     public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
-        ChatClient scoped = clients.measured(observer);
+        var attempt = new Attempt(observer);
+        ChatClient scoped = clients.measured(attempt);
         var policy = policy(choice, scoped);
         var result = policy.answer(request, new LlmQueryPlanner(scoped, outline),
                 new LlmEvidenceAssessor(scoped), generator(binding, scoped));
-        return new Trial(result, policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
+        return new Trial(attempt.finish(result), policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
     }
 
     private AnswerGenerator generator(Binding binding, ChatClient client) {
-        if (binding == null) return generator;
+        if (binding == null) return new LlmAnswerGenerator(client);
         return new LlmAnswerGenerator(client, binding.model().options(), binding.instruction(),
-                agents.reportedNames(binding.model().model()));
+                agents.reportedNames(binding.model().model()), SecondaryChat::trusted);
     }
 
     private ExperimentPolicy policy(Selection choice, ChatClient client) {

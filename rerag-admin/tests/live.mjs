@@ -98,6 +98,31 @@ async function smoke() {
           await page.locator('.tabs .chosen').filter({ hasText: '智能体' }).waitFor()
           await page.screenshot({ path: '.m2/admin-agents.png', animations: 'disabled' })
         }
+        if (key === 'quality') {
+          await button(page, '持续巡检').click()
+          await page.getByText('最近巡检记录', { exact: true }).waitFor()
+          await page.setViewportSize({ width: 390, height: 900 })
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+          await page.setViewportSize({ width: 1440, height: 900 })
+          await button(page, '评测任务').click()
+          const judged = page.locator('tbody tr').filter({ hasText: '联合' }).first()
+          if (await judged.count()) {
+            await button(judged, '查看报告').click()
+            await page
+              .getByText(/联合通过/)
+              .first()
+              .waitFor()
+            await button(page, '查看明细').first().click()
+            await page
+              .getByText(/语义裁判 · /)
+              .first()
+              .waitFor()
+            await page.keyboard.press('Escape')
+            await button(page, '返回评测列表').click()
+            checks.push('semantic report')
+          }
+          checks.push('monitor')
+        }
         if (key === 'quality' && process.argv.includes('--images')) {
           await page.screenshot({ path: '.m2/admin-quality.png', animations: 'disabled' })
           const paired = page

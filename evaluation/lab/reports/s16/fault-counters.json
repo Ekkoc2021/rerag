@@ -1,0 +1,26 @@
+[
+  {
+    "samples": "fallback.jsonl",
+    "pipeline": "lab-v21",
+    "primaryErrors": 4,
+    "fallbackCallsOk": 16,
+    "circuitOpen": 1,
+    "circuitRejected": 12
+  },
+  {
+    "samples": "unavailable.jsonl",
+    "pipeline": "lab-v21",
+    "primaryErrors": 4,
+    "fallbackCallsOk": 0,
+    "circuitOpen": 1,
+    "circuitRejected": 1
+  },
+  {
+    "samples": "fallback-v22.jsonl",
+    "pipeline": "lab-v22",
+    "primaryErrors": 4,
+    "fallbackCallsOk": 16,
+    "circuitOpen": 1,
+    "circuitRejected": 12
+  }
+]

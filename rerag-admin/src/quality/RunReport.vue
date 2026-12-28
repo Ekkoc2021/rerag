@@ -4,6 +4,7 @@ import { ArrowLeft, Download } from '@lucide/vue'
 import { time, number } from '../domain'
 import {
   active,
+  joint,
   blockers,
   datasetName,
   download,
@@ -32,7 +33,9 @@ const filter = ref('')
 const selected = ref('')
 const detail = computed(() => rows.value.find((row) => row.item.id === selected.value))
 const pending = computed(() =>
-  rows.value.filter((row) => !row.current?.passed || row.review?.verdict === 'ISSUE').map((r) => r.item),
+  rows.value
+    .filter((row) => !row.current || !joint(row.current) || row.review?.verdict === 'ISSUE')
+    .map((r) => r.item),
 )
 const categories = computed(() => {
   const groups = new Map<string, number>()
@@ -51,7 +54,7 @@ const visible = computed(() =>
       case '改善':
         return r.delta === '改善'
       case '未通过':
-        return r.current && !r.current.passed
+        return r.current && !joint(r.current)
       case '有问题':
         return r.review?.verdict === 'ISSUE'
       default:
@@ -131,12 +134,19 @@ function saveFile() {
     <b>P95 {{ delta(summary.candidate.p95 - summary.baseline.p95) }} ms</b>
     <b>Token {{ delta(summary.candidate.tokens - summary.baseline.tokens) }}</b>
   </div>
+  <template v-for="{ name, score } in metrics" :key="name">
+    <div v-if="score.semantic" class="tags">
+      <b>{{ name }} · 联合通过 {{ score.semantic.joint }} / {{ score.count }}</b>
+      <span>语义通过 {{ score.semantic.passed }} · 缺失 {{ score.semantic.unavailable }}</span>
+      <span>裁判 P95 {{ score.semantic.p95 }} ms · {{ number(score.semantic.tokens) }} Token（单列）</span>
+    </div>
+  </template>
   <div v-if="summary" class="scroll">
     <table>
       <thead>
         <tr>
           <th>版本</th>
-          <th>总通过率</th>
+          <th>规则通过率</th>
           <th>完整引用率</th>
           <th>拒答匹配</th>
           <th>Hit@5</th>
@@ -188,7 +198,7 @@ function saveFile() {
       >
     </article>
     <p class="hint">
-      检索指标取第一次返回给推理图的前五个片段，仅统计应回答的题。自动通过核对证据片段、文档版本、必含短语或拒答原因。参考答案供人复核。费用仅计有回执和单价的对话模型，缺失时总价留空。
+      检索指标取第一次返回的前五个片段，仅统计应回答的题。规则核对引文、版本、必含短语或拒答原因。启用语义裁判时，裁判会读取参考答案和实际引文，三项满分且规则通过才计入联合通过。费用仅计有回执和单价的问答模型，不含裁判，缺数据时留空。
     </p>
     <small
       >最低通过率 {{ report.suite.dataset.rules.minPass }}% · 最低完整引用率
@@ -231,8 +241,8 @@ function saveFile() {
         }}<small>{{ row.item.id }} · {{ row.category || row.item.refuse || '应回答' }}</small>
       </td>
       <td v-for="(trial, i) in [row.current, row.old]" :key="i">
-        <span v-if="trial" class="badge" :class="trial.passed ? 'DONE' : 'FAILED'">{{
-          trial.passed ? '通过' : '未通过'
+        <span v-if="trial" class="badge" :class="joint(trial) ? 'DONE' : 'FAILED'">{{
+          joint(trial) ? '通过' : '未通过'
         }}</span
         ><span v-else>—</span>
       </td>

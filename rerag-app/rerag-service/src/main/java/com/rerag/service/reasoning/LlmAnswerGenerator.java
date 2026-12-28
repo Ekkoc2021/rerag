@@ -43,6 +43,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
     private final ChatOptions options;
     private final String guidance;
     private final Set<String> reportedModels;
+    private final java.util.function.Predicate<org.springframework.ai.chat.model.ChatResponse> approvedBackup;
     private final BeanOutputConverter<AnswerResponse> converter =
             new BeanOutputConverter<>(AnswerResponse.class);
     private final BeanOutputConverter<CourseResponse> courseConverter =
@@ -54,6 +55,12 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
 
     /** A release configures only this generator, never the shared planner, assessor or evidence contract. */
     public LlmAnswerGenerator(ChatClient chatClient, ChatOptions options, String guidance, Set<String> reportedModels) {
+        this(chatClient, options, guidance, reportedModels, ignored -> false);
+    }
+
+    public LlmAnswerGenerator(ChatClient chatClient, ChatOptions options, String guidance, Set<String> reportedModels,
+                              java.util.function.Predicate<org.springframework.ai.chat.model.ChatResponse> approvedBackup) {
+        this.approvedBackup = Objects.requireNonNull(approvedBackup);
         this.reportedModels = Set.copyOf(reportedModels);
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
         this.options = options;
@@ -187,7 +194,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             } else {
                 var result = chatClient.prompt(prompt.mutate().chatOptions(options).build()).call().chatResponse();
                 if (result == null || result.getMetadata().getModel() == null
-                        || !reportedModels.contains(result.getMetadata().getModel())) {
+                        || (!reportedModels.contains(result.getMetadata().getModel()) && !approvedBackup.test(result))) {
                     throw new IllegalStateException("Pinned answer model unavailable");
                 }
                 content = result.getResult().getOutput().getText();

@@ -7,6 +7,7 @@ const props = defineProps<{
   data: Overview
   governance: Governance
   gateMode: boolean
+  judgeReady: boolean
   seed?: Run
   initial?: string
   busy: boolean
@@ -25,6 +26,7 @@ const reason = ref('')
 const candidate = ref(props.seed?.candidate || '')
 const dataset = ref(props.seed?.dataset || props.initial || props.data.datasets[0]?.id || '')
 const baseline = ref(props.seed?.baseline || '')
+const semantic = ref(!!props.seed?.summary?.candidate.semantic)
 const selected = computed(() => props.data.datasets.find((item) => item.id === dataset.value))
 const rateModels = Array.from(
   new Set(
@@ -42,6 +44,7 @@ function usePolicy() {
   if (props.gateMode || policy?.dataset) {
     dataset.value = policy?.dataset || ''
     baseline.value = policy?.baseline || ''
+    semantic.value = !!policy?.semantic
   }
   if (!props.gateMode && baseline.value === candidate.value) baseline.value = ''
 }
@@ -62,6 +65,7 @@ function save() {
       return
     emit('save', {
       agent: family.value,
+      semantic: !!dataset.value && semantic.value,
       dataset: dataset.value || null,
       baseline: (dataset.value && baseline.value) || null,
       reason: reason.value,
@@ -79,10 +83,11 @@ function save() {
     }
     if (input && output) prices[model] = r as Rate
   }
-  const signature = JSON.stringify([dataset.value, candidate.value, baseline.value, prices])
+  const signature = JSON.stringify([dataset.value, candidate.value, baseline.value, prices, semantic.value])
   if (submission?.signature !== signature) submission = { id: crypto.randomUUID(), signature }
   emit('save', {
     requestId: submission.id,
+    semantic: semantic.value,
     dataset: dataset.value,
     candidate: candidate.value,
     baseline: baseline.value || null,
@@ -137,6 +142,17 @@ function save() {
           {{ selected.rules.maxP95 }} ms · 最多退步 {{ selected.rules.maxRegressions }} 题 · 总量 ≤
           {{ selected.rules.maxTokens }} Token
         </div>
+        <label v-if="dataset">
+          <span
+            ><input type="checkbox" v-model="semantic" :disabled="!judgeReady && !semantic" />
+            {{ gateMode ? '门禁必须包含语义裁判' : '启用独立语义裁判' }}</span
+          >
+          <small>{{
+            judgeReady
+              ? '逐题向第二供应商发送问题、参考答案、回答和引文，另计用量。规则与语义须同时达到要求。'
+              : '尚未配置裁判服务'
+          }}</small>
+        </label>
         <template v-if="gateMode">
           <label>变更原因<textarea v-model.trim="reason" required maxlength="250" rows="3" /></label>
           <small

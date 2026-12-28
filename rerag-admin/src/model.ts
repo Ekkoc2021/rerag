@@ -51,6 +51,18 @@ export interface Activity {
   errors: number
 }
 export interface Platform {
+  quality?: {
+    end: string
+    fresh: number
+    cached: number
+    refused: number
+    verificationFailures: number
+    degraded: number
+    uncited: number
+    p95: number
+    feedback: number
+    negative: number
+  }[]
   deployment: string
   epoch: number
   cache: { live: number; hits: number; errors: number }

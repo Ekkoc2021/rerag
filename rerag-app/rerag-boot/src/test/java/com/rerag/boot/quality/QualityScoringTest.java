@@ -14,6 +14,22 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 class QualityScoringTest {
+    @Test void semanticGatesNeedCompleteReceiptsAndIndependentJointPasses() {
+        var positive = answer("a","30 GEL",1);
+        var negative = refusal("a",RefusalReason.NO_EVIDENCE);
+        var ok = new Judgment("v1","judge",2,2,2,"OK",true,501,7,3);
+        var bad = new Judgment("v1","judge",2,1,2,"UNSUPPORTED",false,500,5,4);
+        var summary = QualityScoring.summarize(SUITE,"a",null,
+                List.of(positive.withJudgment(bad),negative.withJudgment(ok)),Map.of(),true);
+        assertEquals(2,summary.candidate().passed());
+        assertEquals(1,summary.candidate().semantic().joint());
+        assertEquals(19,summary.candidate().semantic().tokens());
+        assertEquals(400,summary.candidate().p95());
+        assertFalse(QualityGate.passed(run(summary,Status.COMPLETE,false,0)));
+        var missing = QualityScoring.summarize(SUITE,"a",null,List.of(positive,negative),Map.of(),true);
+        assertEquals(2,missing.candidate().semantic().unavailable());
+        assertTrue(missing.blockers().contains("语义裁判回执不完整"));
+    }
     private static final Example PRICE = new Example("P","price?","30 GEL",null,Map.of("price","30 GEL"),
             null,List.of("30 GEL"),Set.of("retail"),null,null,null);
     private static final Example REFUSAL = new Example("N","secret?",null,"NO_EVIDENCE",null,null,

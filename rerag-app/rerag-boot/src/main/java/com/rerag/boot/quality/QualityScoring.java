@@ -61,19 +61,19 @@ public final class QualityScoring {
                 : result.answer() == null && item.refuse().equals(reason);
         return new Result(item.id(), ref, result.outcome().name(), reason, result.answer(), citations,
                 hits.stream().map(EvidenceHit::chunkId).toList(), List.copyOf(missing), absent,
-                rank, retrieved.size(), result.degraded(), correct && !result.degraded(), ms, usage, steps);
+                rank, retrieved.size(), result.degraded(), correct && !result.degraded(), ms, usage, steps, null);
     }
 
     public static Result error(Example item, String ref, long ms, Map<String, Usage> usage, String code) {
         return new Result(item.id(), ref, "ERROR", code, null, List.of(), List.of(),
-                List.copyOf(item.evidence().keySet()), item.terms(), 0, 0, false, false, ms, usage, List.of());
+                List.copyOf(item.evidence().keySet()), item.terms(), 0, 0, false, false, ms, usage, List.of(), null);
     }
 
     private static long percentile(long[] times, double fraction) {
         return times[(int) Math.ceil(fraction * times.length) - 1];
     }
 
-    private static int count(Collection<Result> rows, Predicate<Result> predicate) {
+    private static <T> int count(Collection<T> rows, Predicate<T> predicate) {
         return (int) rows.stream().filter(predicate).count();
     }
 
@@ -97,7 +97,21 @@ public final class QualityScoring {
         return total.movePointLeft(6);
     }
 
-    private static Metrics metrics(Map<String, Result> scored, Map<String, Example> examples, Map<String, Rate> rates) {
+    private static boolean joint(Result row, boolean semantic) {
+        return row.passed() && (!semantic || row.judgment() != null && row.judgment().passed());
+    }
+
+    private static SemanticStats semanticStats(Collection<Result> rows) {
+        var grades = rows.stream().map(Result::judgment).filter(Objects::nonNull).toList();
+        int available = count(grades, Judgment::available);
+        var times = grades.stream().mapToLong(Judgment::ms).sorted().toArray();
+        return new SemanticStats(available, count(grades, Judgment::passed), count(rows, r -> joint(r,true)),
+                rows.size() - available, grades.stream().mapToLong(j -> (long) j.input() + j.output()).sum(),
+                times.length == 0 ? 0 : percentile(times,.95));
+    }
+
+    private static Metrics metrics(Map<String, Result> scored, Map<String, Example> examples,
+                                   Map<String, Rate> rates, boolean semantic) {
         var rows = scored.values();
         var positive = rows.stream().filter(r -> examples.get(r.example()).refuse() == null).toList();
         int passed = count(rows, Result::passed);
@@ -116,29 +130,40 @@ public final class QualityScoring {
                 count(rows, Result::degraded), positive.size(), count(positive, r -> r.missing().isEmpty()),
                 negatives, refused, count(positive, r -> r.firstRank() > 0), mrr, recall, percentile(times, .5),
                 percentile(times, .95), usage, usage.values().stream().mapToLong(u -> u.input() + u.output()).sum(),
-                cost(usage, rates));
+                cost(usage, rates), semantic ? semanticStats(rows) : null);
     }
 
     public static Summary summarize(Suite suite, String candidate, String baseline,
                                     List<Result> results, Map<String, Rate> rates) {
+        return summarize(suite,candidate,baseline,results,rates,false);
+    }
+
+    static Summary summarize(Suite suite, String candidate, String baseline, List<Result> results,
+                             Map<String, Rate> rates, boolean semantic) {
         var examples = suite.cases().stream().collect(Collectors.toMap(Example::id, item -> item));
         var selected = select(results, candidate, examples.keySet());
-        Metrics score = metrics(selected, examples, rates);
+        Metrics score = metrics(selected, examples, rates, semantic);
         Metrics reference = null;
         var regressions = new ArrayList<String>();
         var gains = new ArrayList<String>();
         if (baseline != null) {
             var original = select(results, baseline, examples.keySet());
-            reference = metrics(original, examples, rates);
+            reference = metrics(original, examples, rates, semantic);
             for (Example example : suite.cases()) {
-                boolean old = original.get(example.id()).passed();
-                boolean now = selected.get(example.id()).passed();
+                boolean old = joint(original.get(example.id()),semantic);
+                boolean now = joint(selected.get(example.id()),semantic);
                 if (old && !now) regressions.add(example.id());
                 if (!old && now) gains.add(example.id());
             }
         }
         Rules rules = suite.dataset().rules();
         var reasons = new ArrayList<String>();
+        if (semantic) {
+            if (score.semantic().unavailable() > 0 || reference != null && reference.semantic().unavailable() > 0) {
+                reasons.add("语义裁判回执不完整");
+            }
+            if (score.semantic().joint() * 100 < rules.minPass() * score.count()) reasons.add("规则与语义联合通过率不足");
+        }
         if (score.errors() > 0 || score.degraded() > 0) reasons.add("候选存在错误或降级");
         if (reference != null && (reference.errors() > 0 || reference.degraded() > 0)) reasons.add("基线存在错误或降级");
         if (score.refused() != score.negatives()) reasons.add("拒答原因未全部匹配");

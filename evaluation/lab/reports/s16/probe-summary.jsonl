@@ -1,0 +1,1 @@
+{"mode":"fresh","concurrency":1,"n":4,"startUtc":"2026-12-28T08:57:23.892198+00:00","agent":"course-guide@1","timeoutSec":75,"path":"gateway-tls","wallSec":10.0091,"requestsPerSec":0.4,"goodPerSec":0.4,"p50":2633.636,"p95":2974.034,"p99":2974.034,"max":2974.034,"ok":4,"cached":0,"degraded":0,"status":{"200":4},"failures":{}}

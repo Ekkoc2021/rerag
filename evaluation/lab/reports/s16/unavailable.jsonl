@@ -1,0 +1,6 @@
+{"mode":"unavailable","concurrency":1,"n":5,"startUtc":"2026-12-28T09:05:18.919157+00:00","agent":"course-guide@1","timeoutSec":75,"profile":"retail","path":"canary"}
+{"i":0,"case":"B01","asOf":"2026-06-08T09:05:07.460301+00:00","http":503,"startMs":0.161,"ok":false,"failure":"HTTP_503","ms":2086.544}
+{"i":1,"case":"B02","asOf":"2026-06-08T09:05:07.460301+00:00","http":503,"startMs":2086.827,"ok":false,"failure":"HTTP_503","ms":376.476}
+{"i":2,"case":"B03","asOf":"2026-06-08T09:05:07.460301+00:00","http":503,"startMs":2463.419,"ok":false,"failure":"HTTP_503","ms":429.161}
+{"i":3,"case":"B06","asOf":"2026-06-08T09:05:07.460301+00:00","http":503,"startMs":2892.75,"ok":false,"failure":"HTTP_503","ms":319.761}
+{"i":4,"case":"B01","asOf":"2026-06-08T09:05:07.460301+00:00","http":503,"startMs":3212.645,"ok":false,"failure":"HTTP_503","ms":344.159}

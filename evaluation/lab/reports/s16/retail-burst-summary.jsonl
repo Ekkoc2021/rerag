@@ -1,0 +1,1 @@
+{"mode":"fresh","concurrency":16,"n":16,"startUtc":"2026-12-28T09:06:47.484519+00:00","agent":"course-guide@1","timeoutSec":75,"profile":"retail","path":"gateway-tls","wallSec":2.5415,"requestsPerSec":6.295,"goodPerSec":4.722,"p50":2016.749,"p95":2537.291,"p99":2537.291,"max":2537.291,"ok":12,"cached":0,"degraded":0,"status":{"200":12,"429":4},"failures":{"HTTP_429":4}}

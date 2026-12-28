@@ -1,0 +1,1 @@
+{"mode":"fallback","concurrency":1,"n":8,"startUtc":"2026-12-28T09:09:26.013573+00:00","agent":"course-guide@1","timeoutSec":75,"profile":"retail","path":"canary","wallSec":24.8524,"requestsPerSec":0.322,"goodPerSec":0.322,"p50":2677.967,"p95":6073.49,"p99":6073.49,"max":6073.49,"ok":8,"cached":0,"degraded":8,"status":{"200":8},"failures":{}}

@@ -46,6 +46,18 @@ final class QualityStore {
     private void initialize() {
         db.execute("select pg_advisory_xact_lock(73014001)");
         db.execute("""
+                create table if not exists quality_watch(
+                    tenant text not null, revision int not null, actor text not null, template uuid,
+                    minutes int not null, due timestamptz not null default clock_timestamp(),
+                    last_run uuid, state text not null, primary key(tenant,revision))
+                """);
+        db.execute("""
+                create table if not exists quality_event(
+                    tenant text not null, revision int not null, seq bigserial, state text not null,
+                    run uuid, created timestamptz not null default clock_timestamp(),
+                    primary key(tenant,seq))
+                """);
+        db.execute("""
                 create table if not exists quality_dataset(
                     tenant text not null, id uuid not null, family text not null, version int not null,
                     metadata jsonb not null, examples jsonb not null, created timestamptz default clock_timestamp(),
@@ -166,8 +178,12 @@ final class QualityStore {
     }
 
     Map<String, Rate> rates(UUID id) {
+        return spec(id).rates();
+    }
+
+    Start spec(UUID id) {
         return db.queryForObject("select spec from quality_run where tenant=? and id=?",
-                (rs,n) -> json.readValue(rs.getString(1),Start.class).rates(),tenant,id);
+                (rs,n) -> json.readValue(rs.getString(1),Start.class),tenant,id);
     }
 
     List<Result> results(UUID id) {

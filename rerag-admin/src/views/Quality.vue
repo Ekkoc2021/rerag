@@ -19,17 +19,26 @@ import {
   type Report,
   type Suite,
   type Overview,
+  type Monitor,
 } from '../quality'
 import SetEditor from '../quality/SetEditor.vue'
 import RunEditor from '../quality/RunEditor.vue'
 import RunReport from '../quality/RunReport.vue'
+import MonitorPanel from '../quality/MonitorPanel.vue'
 import Grid from '../components/Grid.vue'
 import Progress from '../components/Progress.vue'
 
 const { busy, error, request, run } = useTask()
 const data = ref<Overview>()
 const governance = ref<Governance>()
-const tabs = { runs: '评测任务', datasets: '评测题集', gates: '发布门禁' }
+const tabs = { runs: '评测任务', datasets: '评测题集', gates: '发布门禁', monitor: '持续巡检' }
+const monitor = ref<Monitor>()
+function changeMonitor(body: object) {
+  run(async () => {
+    monitor.value = await request<Monitor>('quality/monitor', { method: 'PUT', body })
+    notify('巡检配置已记录')
+  })
+}
 const tab = ref<keyof typeof tabs>('runs')
 const editor = ref<'sets' | 'gate' | 'run'>()
 const source = ref<Suite>()
@@ -73,6 +82,7 @@ const kpis = computed(() => {
 const name = (id: string | null) => datasetName(data.value?.datasets.find((d) => d.id === id))
 async function load() {
   data.value = await request<Overview>('quality')
+  if (!report.value) monitor.value = await request<Monitor>('quality/monitor')
   const id = report.value?.run.id
   if (id) {
     const value = await request<Report>('quality/runs/' + id)
@@ -85,7 +95,9 @@ onMounted(() => {
   refresh()
   timer = window.setInterval(() => {
     // A reviewer must keep the revision they actually inspected, even while other jobs finish.
-    const watching = report.value ? active(report.value.run) : data.value?.runs.some(active)
+    const watching = report.value
+      ? active(report.value.run)
+      : data.value?.runs.some(active) || tab.value === 'monitor'
     if (!editor.value && !busy.value && !error.value && !document.hidden && watching) refresh()
   }, 4000)
 })
@@ -134,7 +146,7 @@ function save(body: object) {
     await load()
   })
 }
-function open(row: Run) {
+function open(row: Pick<Run, 'id'>) {
   run(async () => {
     report.value = await request<Report>('quality/runs/' + row.id)
   })
@@ -197,7 +209,7 @@ function newItem() {
           </div>
           <div class="actions">
             <button :disabled="busy" @click="refresh"><RefreshCw />刷新</button>
-            <button class="primary" :disabled="busy" @click="newItem">
+            <button v-if="tab !== 'monitor'" class="primary" :disabled="busy" @click="newItem">
               <Plus />{{
                 tab === 'gates'
                   ? '设置发布门禁'
@@ -248,7 +260,17 @@ function newItem() {
                   :class="active(r) ? 'PENDING' : r.summary && !blockers(r).length ? 'DONE' : 'FAILED'"
                   >{{ verdict(r) }}</span
                 >
-                <small v-if="gateIds.has(r.id)">门禁依据</small>
+                <small v-if="r.summary?.candidate.semantic"
+                  >联合 {{ pct(r.summary.candidate.semantic.joint, r.summary.candidate.count) }}</small
+                >
+                <small v-if="gateIds.has(r.id)"
+                  >门禁依据{{
+                    data.gates.some((g) => g.agent === r.candidate.split('@')[0] && g.semantic) &&
+                    !r.summary?.candidate.semantic
+                      ? ' · 缺少必需裁判'
+                      : ''
+                  }}</small
+                >
               </td>
               <td>
                 <div class="actions">
@@ -296,6 +318,14 @@ function newItem() {
             >
           </Grid>
         </template>
+        <template v-else-if="tab === 'monitor'">
+          <MonitorPanel
+            v-if="monitor"
+            v-bind="{ monitor, data, busy }"
+            @change="changeMonitor"
+            @inspect="open({ id: $event })"
+          />
+        </template>
         <template v-else>
           <small
             >启用后，发布与回退必须通过指定题集、对照版本对应的最近一次评测。已在线的版本不会自动下线。</small
@@ -310,7 +340,9 @@ function newItem() {
               ><td>
                 <b>{{ g.agent }}</b>
               </td>
-              <td>{{ g.dataset ? name(g.dataset) : '已停用' }}</td>
+              <td>
+                {{ g.dataset ? name(g.dataset) : '已停用' }}<small v-if="g.semantic">须语义裁判</small>
+              </td>
               <td>{{ g.baseline || '单版' }}</td>
               <td>
                 #{{ g.revision }} · {{ g.actor }}<small>{{ time(g.created) }}</small>
@@ -338,6 +370,7 @@ function newItem() {
       v-else-if="editor && governance && data"
       v-bind="{ data, governance, initial, seed, busy, error }"
       :gate-mode="editor === 'gate'"
+      :judge-ready="!!monitor?.judgeReady"
       @close="close"
       @save="save"
     />

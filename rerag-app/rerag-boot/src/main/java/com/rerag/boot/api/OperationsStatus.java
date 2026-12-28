@@ -12,16 +12,18 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class OperationsStatus {
     private final JdbcTemplate db;
+    private final QualityPulse pulse;
     private final SharedAnswerCache cache;
     private final String deployment;
     private final BigDecimal inputPrice;
     private final BigDecimal outputPrice;
 
-    public OperationsStatus(JdbcTemplate db,SharedAnswerCache cache,
+    public OperationsStatus(JdbcTemplate db,SharedAnswerCache cache,QualityPulse pulse,
             @Value("${rerag.deployment}") String deployment,
             @Value("${rerag.chat-input-price-per-million:-1}") BigDecimal input,
             @Value("${rerag.chat-output-price-per-million:-1}") BigDecimal output) {
         this.db=db;
+        this.pulse=pulse;
         this.cache=cache;
         this.deployment=deployment;
         inputPrice=input;
@@ -35,10 +37,12 @@ public class OperationsStatus {
 
     @Scheduled(fixedDelay=30000,initialDelay=30000)
     public void scan() {
+        signal("MODEL_FALLBACK",db.queryForObject("select exists(select from chat_usage where fallback and created>now()-interval '5 minutes')",Boolean.class));
         signal("JOB_FAILURE",db.queryForObject("select exists(select 1 from ingestion_job where state='FAILED')",Boolean.class));
         signal("HTTP_ERROR",db.queryForObject("select count(*)>=3 from lab_audit where created>now()-interval '5 minutes' and status>=500",Boolean.class));
         signal("MODEL_ERROR",db.queryForObject("select count(*)>=3 from chat_usage where created>now()-interval '5 minutes' and not ok",Boolean.class));
         signal("VECTOR_BEHIND",db.queryForObject("select exists(select 1 from vector_release where active and epoch<>?)",Boolean.class,cache.current()));
+        signal("QUALITY_DRIFT",pulse.sample().alert());
     }
 
     private void signal(String category,boolean alert) {
@@ -55,6 +59,7 @@ public class OperationsStatus {
     public Map<String,Object> status() {
         var out = new LinkedHashMap<String,Object>();
         out.put("deployment",deployment);
+        out.put("quality",pulse.recent(12));
         out.put("epoch",cache.current());
         out.put("cache",Map.of("live",cache.size(),"hits",cache.hits(),"errors",cache.failures()));
         out.put("traffic",db.queryForMap("""

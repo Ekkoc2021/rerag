@@ -142,6 +142,15 @@ class AnswerResponseMapperTest {
     }
 
     @Test
+    void exposesOnlyTheStableBackupCode() {
+        var only = hit("a", "30 GEL");
+        var result = new ReasoningResult(ReasoningOutcome.ANSWER_READY,null,null,1,
+                List.of(),List.of(new Assessment.Sufficient(List.of(only))),List.of(only),
+                "价格 [e1]。",null,true,"MODEL_FALLBACK+private diagnostic");
+        assertThat(mapper.toResponse(result,"trace-1").degradationReason()).isEqualTo("model_fallback");
+    }
+
+    @Test
     void mapsTheDegradationReasonToAStablePublicCode() {
         EvidenceHit only = hit("a", "30 GEL");
         ReasoningResult result = new ReasoningResult(ReasoningOutcome.ANSWER_READY, null, null, 1,
