@@ -1,0 +1,29 @@
+{
+  "name": "rerag-admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "vue-tsc --noEmit",
+    "build": "npm run check && vite build",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:live": "node tests/live.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@lucide/vue": "1.96.0",
+    "vue": "^3.5.21"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.1",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "playwright-core": "^1.56.1",
+    "prettier": "3.5.3",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.8",
+    "vue-tsc": "^3.0.8"
+  }
+}

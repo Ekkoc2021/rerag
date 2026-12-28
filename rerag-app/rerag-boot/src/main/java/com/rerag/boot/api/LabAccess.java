@@ -52,6 +52,12 @@ public final class LabAccess extends OncePerRequestFilter {
             "/", "/index.html", "/mark.svg", "/workspace.js", "/workspace.css",
             "/lab.html", "/console.html", "/iam.html", "/iam.js", "/iam.css");
 
+    // Vite fingerprints the public application bundle. Do not expose arbitrary paths or source maps.
+    static boolean adminAsset(String path) {
+        return path.equals("/admin/index.html")
+                || path.matches("/admin/assets/[a-zA-Z0-9_-]+[.](js|css|svg)");
+    }
+
     private boolean authenticate(TenantDirectory.Session session, String header) throws IOException {
         if (oidc != null) return oidc.matches(session.actor(), header);
         if (!session.bootstrap()) return directory.matchesLocal(session, header);
@@ -66,7 +72,7 @@ public final class LabAccess extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
         String path = req.getRequestURI();
-        if (path.equals("/actuator/health") || (PUBLIC_ASSETS.contains(path)
+        if (path.equals("/actuator/health") || ((PUBLIC_ASSETS.contains(path) || adminAsset(path))
                 && ("GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod())))) {
             chain.doFilter(req,res);
             return;

@@ -36,6 +36,14 @@ class LabAccessTest {
         assertFalse(allowed(Permission.READ,"POST","/api/v1/platform/jobs"));
     }
 
+    @Test void onlyBundledAdminAssetsArePublic() {
+        assertTrue(LabAccess.adminAsset("/admin/index.html"));
+        assertTrue(LabAccess.adminAsset("/admin/assets/index-A0_hB.js"));
+        assertFalse(LabAccess.adminAsset("/admin/assets/index.js.map"));
+        assertFalse(LabAccess.adminAsset("/admin/assets/../api/v1/iam/me"));
+        assertFalse(LabAccess.adminAsset("/api/v1/admin/activity"));
+    }
+
     @Test void tokenIsBoundToActor() {
         var users = new Properties();
         String token = "t".repeat(48);

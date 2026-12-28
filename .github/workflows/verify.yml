@@ -25,13 +25,26 @@ jobs:
           uv run --frozen pytest -q
           uv run --frozen ruff check app tests ../scripts ../deploy/lab
           uv run --frozen python -B ../scripts/test_lab_reports.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: rerag-admin/package-lock.json
+      - name: Build administration platform
+        working-directory: rerag-admin
+        run: |
+          npm ci
+          npm test
+          npm run build
       - name: Workspace script syntax
         run: |
           node --check scripts/start-ui.mjs
           node --check scripts/check-ui.mjs
           node --check rerag-app/rerag-boot/src/main/resources/static/workspace.js
       - name: Java unit and HTTP contracts
-        run: mvn -B -ntp -f rerag-app/pom.xml verify
+        run: mvn -B -ntp -f rerag-app/pom.xml clean verify
+      - name: Verify bundled management pages
+        run: node rerag-admin/tests/bundle.mjs
       - name: Course anchors when the private corpus is available
         if: hashFiles('docs/knowledge/**/*.md') != ''
         run: python -B -X utf8 scripts/check_knowledge.py --course --strict

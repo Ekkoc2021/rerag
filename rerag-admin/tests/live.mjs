@@ -1,0 +1,159 @@
+// Live lab only. Read five authorized identities from stdin. Never record traces or request headers.
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const root = 'http://127.0.0.1:18080/admin/index.html'
+const chrome =
+  process.env.RERAG_CHROME || String.raw`D:\ProgramFile\other\Google\Chrome\Application\chrome.exe`
+const users = Object.fromEntries(
+  readFileSync(0, 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .map((s) => [s.split('=')[0], s.slice(s.indexOf('=') + 1)]),
+)
+for (const name of ['curator', 'learner', 'editor', 'approver', 'auditor'])
+  if (!users[name]) throw Error('Missing lab identity')
+const browser = await chromium.launch({ executablePath: chrome, headless: true })
+const errors = []
+const checks = []
+let step = 'open login'
+const button = (scope, name) => scope.getByRole('button', { name, exact: true })
+async function open(actor, token = users[actor]) {
+  step = 'sign in ' + actor
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, locale: 'zh-CN' })
+  page.setDefaultTimeout(8500)
+  page.on('pageerror', (err) => errors.push('browser ' + err.name + ' ' + err.message.slice(0, 80)))
+  page.on('response', (r) => {
+    if (r.status() >= 400 && !page.expected?.includes(r.status()))
+      errors.push(r.status() + ' ' + new URL(r.url()).pathname.split('/').slice(0, 5).join('/'))
+  })
+  await page.goto(root)
+  if (process.argv.includes('--images') && actor === 'curator')
+    await page.screenshot({ path: '.m2/admin-login.png' })
+  await page.locator('input[autocomplete="username"]').fill(actor)
+  await page.locator('input[type=password]').fill(token)
+  await button(page, '登录').click()
+  await page.locator('.shell').waitFor()
+  await page.locator('.metrics').waitFor()
+  await page.locator('.loading').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('.warning').count(), 0)
+  assert.equal(await page.evaluate(() => sessionStorage.length + localStorage.length), 0)
+  if (process.argv.includes('--images') && actor === 'curator')
+    await page.screenshot({ path: '.m2/admin-overview.png' })
+  return page
+}
+
+async function go(page, key) {
+  step = 'view ' + key
+  await page
+    .locator('aside a[href="#' + key + '"]')
+    .last()
+    .click()
+  await page.waitForURL((url) => url.hash === '#' + key)
+  await page.locator('.view>.panel, .studio, .metrics, .view .panel').first().waitFor()
+  await page.locator('.loading').waitFor({ state: 'hidden' })
+  await page.waitForLoadState('networkidle')
+  assert.equal(await page.locator('[role=alert]').count(), 0)
+}
+async function smoke() {
+  const roles = {
+    curator: [
+      'overview',
+      'documents',
+      'jobs',
+      'studio',
+      'history',
+      'feedback',
+      'users',
+      'departments',
+      'roles',
+      'operations',
+      'audit',
+    ],
+    learner: ['overview', 'documents', 'studio', 'history'],
+    editor: ['overview', 'documents', 'submissions', 'studio', 'history'],
+    approver: ['overview', 'documents', 'reviews', 'studio', 'history'],
+    auditor: ['overview', 'audit'],
+  }
+  const covered = new Set()
+  for (const [actor, keys] of Object.entries(roles)) {
+    const page = await open(actor)
+    const links = await page.locator('nav a').evaluateAll((nodes) => nodes.map((a) => a.hash.slice(1)))
+    assert.deepEqual(links, keys)
+    for (const key of [...keys, 'profile']) {
+      if (!covered.has(key) || key === 'audit') {
+        await go(page, key)
+        if (actor === 'auditor' && key === 'audit') {
+          assert.ok(await page.locator('tbody tr').count())
+          const download = page.waitForEvent('download')
+          await button(page, '导出筛选结果').click()
+          await (await download).delete()
+        }
+        if (key === 'documents') {
+          const first = page.locator('tbody tr').first()
+          await button(first, '版本详情').click()
+          await page.locator('dialog article').first().waitFor()
+          await page.keyboard.press('Escape')
+        }
+        for (const width of [390, 1440]) {
+          await page.setViewportSize({ width, height: 900 })
+          assert.ok(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            'horizontal overflow ' + key,
+          )
+        }
+        covered.add(key)
+      }
+    }
+    if (actor === 'learner') {
+      await page.evaluate(() => (location.hash = 'users'))
+      await page.getByRole('heading', { level: 1, name: '工作概览' }).waitFor()
+      assert.equal(await page.locator('nav a[href="#users"]').count(), 0)
+    }
+    await button(page, '退出登录').click()
+    await button(page, '登录').waitFor()
+    await page.close()
+    checks.push(actor + ' navigation')
+  }
+  checks.push(covered.size + ' pages at 390px and 1440px')
+}
+try {
+  if (process.argv.includes('--exercise')) {
+    const { exercise } = await import('./workflows.mjs')
+    await exercise({ open, go, button, checks, users, target: (s) => (step = s) })
+  } else await smoke()
+  if (errors.length) throw Error('browser errors')
+  console.log(JSON.stringify({ passed: checks }))
+} catch (error) {
+  for (const c of browser.contexts())
+    for (const p of c.pages()) {
+      console.error(
+        JSON.stringify(
+          await p
+            .evaluate(() => ({
+              hash: location.hash.slice(0, 12),
+              dialogs: document.querySelectorAll('dialog[open]').length,
+              notice: document.querySelector('.toast')?.innerText.slice(0, 80),
+              alerts: document.querySelector('[role=alert]')?.innerText.slice(0, 80),
+            }))
+            .catch(() => ({})),
+        ),
+      )
+    }
+  console.error(
+    JSON.stringify({
+      step,
+      checks,
+      errors,
+      reason: error.name,
+      detail: error.message
+        .split('\n')[0]
+        .replace(/Bearer .*/, '[redacted]')
+        .slice(0, 150),
+    }),
+  )
+  process.exitCode = 1
+} finally {
+  await browser.close()
+}

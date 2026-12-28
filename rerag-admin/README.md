@@ -1,0 +1,41 @@
+# ReRAG 管理平台
+
+Vue 3、TypeScript、Vite。管理端与 Java 后端一起发布，使用独立于学习者代理的用户身份。[使用教程](../docs/learn/22-企业管理平台从登录到上线验收.md) · [验收记录](../evaluation/lab/ADMIN.md)
+
+## 运行发布版
+
+双击仓库根目录 [start-rerag.cmd](../start-rerag.cmd)，在浏览器打开 [管理平台](http://127.0.0.1:18080/admin/index.html)。当前租户的访问令牌仅在内存中使用。直接转发 18080 也能访问，勿重复占用端口。
+
+## 构建与检查
+
+在仓库根目录用 Node 24、JDK 21 和 Maven 执行。以 PowerShell 为例，每步成功后继续。
+
+```powershell
+npm.cmd --prefix rerag-admin ci
+npm.cmd --prefix rerag-admin test
+npm.cmd --prefix rerag-admin run build
+mvn.cmd -B -ntp -f rerag-app/pom.xml clean package
+node rerag-admin/tests/bundle.mjs
+```
+
+构建顺序很重要。Vite 将资源写到本目录的 dist，Maven 复制到 JAR 的 static/admin。只运行 Maven 无法从 Vue 源码生成前端。CI 额外验证 JAR 中的文件列表和后端静态资源白名单。
+
+开发时先建立到试点的 SSH 隧道，再执行 `npm.cmd --prefix rerag-admin run dev`，访问终端打印的 127.0.0.1 地址。Vite 开发代理会把 /api 转发到本机 18080，写入的目标是真实试点。验证正式打包效果请用 18080 的 /admin/index.html。
+
+## 自动化
+
+```powershell
+node scripts/check-ui.mjs
+./deploy/lab/check-admin-ui.ps1
+```
+
+第二个命令在 Windows 上使用受信的 SSH 主机指纹，默认只读。需要安装 Chrome，默认路径见 [live.mjs](tests/live.mjs)，可用 RERAG_CHROME 覆盖。本机需先建立受信的 18080 转发。不要在端口来源不明时使用验收账号。命令用管道将五个试点身份传给 Node，勿将输出原始凭据的 SSH 子命令单独执行。
+
+`-Suite all` 会写数据、消费模型额度、更新目录并同步向量。可以单独选择 qa、publishing、approval、directory、vectors。单独的 extended 补测链路诊断、PDF、新版本、撤回冲突和向量同步。只对专用试点使用，执行前确认其他管理员没有同时修改目录。测试文档会撤回，保留审计、任务记录、审批记录、归档会话、反馈和停用的浏览器探针用户。
+
+## 维护入口
+
+- [domain.ts](src/domain.ts) 定义纯规则和菜单映射，[api.ts](src/api.ts) 负责令牌、请求、取消和权限复核。
+- [App.vue](src/App.vue) 管理导航、页面装载和快捷键。页面在 [views](src/views)，共享表格、对话框、上传表单和趋势图在 [components](src/components)。
+- [domain.test.mjs](tests/domain.test.mjs) 检查纯规则。[live.mjs](tests/live.mjs) 验证真实页面，[workflows.mjs](tests/workflows.mjs) 负责跨角色操作。
+- API 权限以 Java 端 [AccessRoutes](../rerag-app/rerag-boot/src/main/java/com/rerag/boot/iam/AccessRoutes.java) 和业务层资源检查为准。

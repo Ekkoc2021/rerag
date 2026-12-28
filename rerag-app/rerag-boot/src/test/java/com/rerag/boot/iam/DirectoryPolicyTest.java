@@ -143,6 +143,22 @@ class DirectoryPolicyTest {
         assertEquals(Set.of(), access.withdrawalSpaces("guide"));
     }
 
+    @Test void adminRoutesRequireBusinessRightsEvenWhenTheUrlIsKnown() {
+        var reader = new TenantDirectory.Session("blue", 1, "sam", false, true, example().access("sam"));
+        var owner = new TenantDirectory.Session("blue", 1, "owner", true, true, example().access("owner"));
+        var editor = new TenantDirectory.Session("blue", 1, "lee", false, false, example().access("lee"));
+        assertTrue(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/conversations"));
+        assertTrue(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/documents/guide/versions"));
+        assertFalse(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/submissions"));
+        assertTrue(AccessRoutes.allowed(editor, "GET", "/api/v1/admin/submissions"));
+        assertFalse(AccessRoutes.allowed(reader, "GET", "/api/v1/admin/feedback"));
+        assertFalse(AccessRoutes.allowed(reader, "PUT", "/api/v1/admin/feedback/trace1"));
+        assertTrue(AccessRoutes.allowed(owner, "GET", "/api/v1/admin/feedback"));
+        assertTrue(AccessRoutes.allowed(owner, "PUT", "/api/v1/admin/feedback/trace1"));
+        assertFalse(AccessRoutes.allowed(owner, "GET", "/api/v1/admin/activity"));
+        assertFalse(AccessRoutes.allowed(owner, "POST", "/api/v1/admin/feedback/trace1"));
+    }
+
     @Test void localTokenIsRandomAndOnlyItsBearerFormMatches() {
         String token = LocalTokens.generate();
         byte[] digest = LocalTokens.digest(token);

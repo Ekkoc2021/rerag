@@ -126,6 +126,18 @@ public final class DocumentCatalogService {
         return responseMapper.toUploadResponse(metadata, published.chunkIds().size());
     }
 
+    /** Keep unauthorized documents indistinguishable from missing ones in version history. */
+    public List<DocumentDetailResponse> versions(String userId, String documentId) {
+        var spaces = grantedSpaces(userId);
+        var versions = catalog.listByDocument(documentId).stream()
+                .filter(entry -> spaces.contains(entry.metadata().knowledgeSpace()))
+                .map(responseMapper::toDetail)
+                .sorted(java.util.Comparator.comparingLong(DocumentDetailResponse::version).reversed())
+                .toList();
+        if (versions.isEmpty()) throw new DocumentNotFoundException(documentId);
+        return versions;
+    }
+
     /** Lists the latest version of every document in a granted knowledge space. */
     public DocumentListResponse list(String userId, String knowledgeBaseId) {
         requireIngestion();

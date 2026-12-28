@@ -1,6 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
+// The learner proxy never forwards admin credentials. Use the separate, direct SSH endpoint.
+if(local)$('adminLink').href='http://127.0.0.1:18080/admin/index.html';
 const paths = {
  plus:'M12 5v14M5 12h14', close:'M6 6l12 12M18 6 6 18', more:'M4 12h.6M11.7 12h.6M19.4 12h.6',
  books:'M4 4h4v16H4zM11 4v16M14 5l4-1 3 15-4 1zM4 9h4', layers:'m12 3 10 5-10 5L2 8zM3 12l9 5 9-5M3 16l9 5 9-5',

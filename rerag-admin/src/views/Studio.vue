@@ -1,0 +1,290 @@
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import { Play, ThumbsUp, ThumbsDown, Plus, ArrowUpRight } from '@lucide/vue'
+import { notify, useTask, user } from '../api'
+import { dimensions, spaceName, time } from '../domain'
+import type { Answer, Experiment, Entry, Trace } from '../model'
+import Modal from '../components/Modal.vue'
+import Progress from '../components/Progress.vue'
+const modes = { answers: '正式问答', rank: '四路检索', experiment: '策略实验', diagnose: '链路诊断' }
+type Mode = keyof typeof modes
+const mode = ref<Mode>('answers')
+const question = ref('')
+const dims = ref('')
+const asOf = ref('')
+const strategy = ref('RERAG')
+const expansion = ref('NONE')
+const backend = ref('ELASTICSEARCH')
+const generate = ref(true)
+const note = ref('')
+const trace = ref<Trace>()
+const answer = ref<Answer>()
+const report = ref<Experiment>()
+const thread = ref(new URLSearchParams(location.hash.split('?')[1] || '').get('thread') || '')
+const messages = ref<Entry[]>([])
+const { busy, error, request, run } = useTask()
+const comparison: Record<'lexical' | 'dense' | 'fused' | 'ranked', string> = {
+  lexical: '关键词',
+  dense: '语义向量',
+  fused: '融合排序',
+  ranked: '重排结果',
+}
+const lastTrace = ref('')
+const retryKey = ref<{ signature: string; id: string }>()
+const body = computed(() => ({
+  question: question.value.trim(),
+  dimensions: dimensions(dims.value),
+  asOf: asOf.value ? new Date(asOf.value).toISOString() : undefined,
+}))
+function clear() {
+  answer.value = undefined
+  report.value = undefined
+  note.value = ''
+  lastTrace.value = ''
+}
+function newThread() {
+  thread.value = ''
+  messages.value = []
+  question.value = ''
+  retryKey.value = undefined
+  clear()
+  history.replaceState(null, '', '#studio')
+}
+async function restore() {
+  const result = await request<{ messages: Entry[]; truncated: boolean }>(
+    'conversations/' + thread.value + '/messages',
+  )
+  messages.value = result.messages
+  if (result.truncated) notify('会话过长，本页仅显示服务端返回的部分记录')
+}
+onMounted(() => {
+  if (thread.value) {
+    if (!/^[\w-]+$/.test(thread.value)) {
+      newThread()
+      return
+    }
+    run(restore)
+  }
+})
+async function ask() {
+  const input = body.value
+  if (!thread.value) {
+    const room = await request<{ conversationId: string }>('conversations', {
+      body: { title: input.question.slice(0, 60) },
+    })
+    thread.value = room.conversationId
+    history.replaceState(null, '', '#studio?thread=' + thread.value)
+  }
+  const headers = {
+    'X-Rerag-Strategy': strategy.value,
+    'X-Rerag-Expansion': expansion.value,
+    'X-Rerag-Backend': backend.value,
+  }
+  const signature = JSON.stringify([input, headers, thread.value])
+  if (retryKey.value?.signature !== signature) retryKey.value = { signature, id: crypto.randomUUID() }
+  const response = await request<Answer>('answers', {
+    headers,
+    body: { ...input, conversationId: thread.value, requestId: retryKey.value.id },
+  })
+  answer.value = response
+  lastTrace.value = response.traceId || ''
+  retryKey.value = undefined
+  await restore()
+}
+const execute = () =>
+  run(async () => {
+    clear()
+    if (!question.value.trim()) throw Error('请先填写问题')
+    if (mode.value === 'answers') return ask()
+    const params =
+      mode.value === 'experiment'
+        ? '?' +
+          new URLSearchParams({
+            strategy: strategy.value,
+            expansion: expansion.value,
+            generate: String(generate.value),
+          })
+        : ''
+    report.value = await request<Experiment>('lab/' + mode.value + params, { body: body.value })
+    answer.value = report.value.response
+  })
+const viewTrace = (id: string) =>
+  run(async () => {
+    trace.value = await request<Trace>('traces/' + id)
+  })
+function feedback(positive: boolean) {
+  run(async () => {
+    await request('lab/feedback', { body: { traceId: lastTrace.value, positive, note: note.value.trim() } })
+    notify('反馈已保存')
+    note.value = ''
+  })
+}
+</script>
+<template>
+  <div class="studio">
+    <form class="panel studio-form" @submit.prevent="execute">
+      <h2>测试配置</h2>
+      <fieldset :disabled="busy">
+        <label
+          >运行模式<select v-model="mode" @change="clear">
+            <option v-for="(label, id) in modes" :key="id" :value="id">{{ label }}</option>
+          </select></label
+        >
+        <label
+          >问题<textarea
+            rows="5"
+            required
+            maxlength="2000"
+            v-model="question"
+            placeholder="输入希望知识库回答的问题"
+          ></textarea>
+        </label>
+        <template v-if="mode === 'answers' || mode === 'experiment'">
+          <div class="fields">
+            <label
+              >问答策略<select v-model="strategy">
+                <option
+                  v-for="s in ['RERAG', 'NAIVE', 'ADVANCED', 'SELF_RAG', 'CRAG', 'ADAPTIVE', 'AGENTIC']"
+                  :key="s"
+                >
+                  {{ s }}
+                </option>
+              </select></label
+            >
+            <label
+              >查询扩展<select v-model="expansion">
+                <option v-for="s in ['NONE', 'AUTO', 'REWRITE', 'HYDE', 'MULTI_QUERY']" :key="s">
+                  {{ s }}
+                </option>
+              </select></label
+            >
+          </div>
+          <label v-if="mode === 'answers'"
+            >检索后端<select v-model="backend">
+              <option value="ELASTICSEARCH">Elasticsearch</option>
+              <option value="MILVUS">Milvus</option>
+            </select></label
+          >
+          <label v-else class="check"><input v-model="generate" type="checkbox" />生成答案</label></template
+        >
+        <label>业务维度 JSON<input v-model="dims" placeholder='{"region":"north"}' /></label>
+        <label>资料生效时间<input type="datetime-local" v-model="asOf" /></label>
+        <button class="primary full">
+          <Play />{{
+            busy ? '执行中…' : mode === 'answers' ? (thread ? '继续提问' : '发起问答') : '运行测试'
+          }}
+        </button>
+      </fieldset>
+      <p class="hint">可检索范围 · {{ user?.access.spaces.map(spaceName).join('、') }}</p>
+    </form>
+    <section class="panel">
+      <div class="panel-title">
+        <h2>{{ modes[mode] }}</h2>
+        <button v-if="mode === 'answers'" @click="newThread" :disabled="busy"><Plus />新会话</button>
+      </div>
+      <Progress v-bind="{ busy, error }" action="关闭提示" @retry="error = ''" />
+      <details v-if="mode === 'answers' && messages.length" :open="!answer">
+        <summary>当前会话 · {{ messages.length }} 条消息</summary>
+        <div class="messages">
+          <article v-for="entry in messages" :key="entry.messageId">
+            <b>{{ entry.role === 'USER' ? '提问' : '回答' }}</b> · {{ time(entry.createdAt) }}
+            <button
+              v-if="entry.traceId && entry.role !== 'USER'"
+              class="link"
+              :disabled="busy"
+              @click="viewTrace(entry.traceId)"
+            >
+              轨迹
+            </button>
+            <p class="prose">{{ entry.content }}</p>
+          </article>
+        </div>
+      </details>
+      <div
+        v-if="!busy && !report && !answer && (mode !== 'answers' || !messages.length)"
+        class="empty hero-empty"
+      >
+        <ArrowUpRight /><b>等待运行</b><span>正式问答支持追问。检索与实验结果可在“会话与实验”中复查。</span>
+      </div>
+      <article v-if="answer">
+        <div class="tags">
+          <span class="badge" :class="answer.outcome">{{ answer.answer ? '已回答' : '已拒答' }}</span
+          ><span class="chip">{{ answer.rounds }} 轮</span
+          ><span v-if="answer.cached" class="chip">命中缓存</span
+          ><span v-if="answer.degraded" class="badge FAILED">已降级</span>
+          <button v-if="lastTrace" :disabled="busy" class="link" @click="viewTrace(lastTrace)">
+            查看轨迹
+          </button>
+        </div>
+        <p class="prose">
+          {{ answer.answer || answer.refusalDetail || answer.refusalReason || '当前证据不足' }}
+        </p>
+        <details v-for="(c, i) in answer.citations" :key="c.chunkId">
+          <summary>引用 {{ i + 1 }} · {{ c.sourceAnchor }} · v{{ c.documentVersion }}</summary>
+          <small>{{ c.chunkId }}</small>
+          <pre>{{ c.text }}</pre>
+        </details>
+        <form v-if="lastTrace" @submit.prevent>
+          <label
+            >回答反馈<input v-model="note" maxlength="600" placeholder="说明问题或改进建议（选填）"
+          /></label>
+          <div class="actions">
+            <button :disabled="busy" @click="feedback(true)"><ThumbsUp />有帮助</button
+            ><button :disabled="busy" @click="feedback(false)"><ThumbsDown />需改进</button>
+          </div>
+        </form>
+      </article>
+      <template v-if="report">
+        <small>实验编号 · {{ report.runId }}</small>
+        <template v-if="report.rankings">
+          <p>
+            向量{{ report.rankings.vectorAvailable ? '可用' : '不可用' }} · 重排
+            {{ report.rankings.rerankStatus }}
+          </p>
+          <div class="fields">
+            <article v-for="(label, key) in comparison" :key="key" class="record">
+              <h3>{{ label }} · {{ report.rankings[key].length }}</h3>
+              <details v-for="(hit, i) in report.rankings[key]" :key="hit.chunkId">
+                <summary>{{ i + 1 }}. {{ hit.sourceAnchor }}</summary>
+                <small>{{ hit.chunkId }}</small>
+                <pre>{{ hit.text }}</pre>
+              </details>
+            </article>
+          </div></template
+        >
+        <details v-for="hit in report.hits" :key="hit.chunkId">
+          <summary>{{ hit.sourceAnchor }}</summary>
+          <pre>{{ hit.text }}</pre>
+        </details>
+        <details v-if="report.decisions || report.diagnostic" open>
+          <summary>执行记录</summary>
+          <pre>{{ JSON.stringify(report.diagnostic || report.decisions, null, 2) }}</pre>
+        </details></template
+      >
+    </section>
+  </div>
+  <Modal v-if="trace" title="问答轨迹" @close="trace = undefined">
+    <p>{{ trace.question }}</p>
+    <small>{{ trace.traceId }}</small>
+    <dl>
+      <dt>检索范围</dt>
+      <dd>{{ trace.knowledgeSpaces.map(spaceName).join('、') }}</dd>
+      <dt>创建时间</dt>
+      <dd>{{ time(trace.createdAt) }}</dd>
+      <dt>回答状态</dt>
+      <dd>{{ trace.outcome }}</dd>
+      <dt>耗时</dt>
+      <dd>{{ trace.durationMillis }} ms</dd>
+      <dt>引用数</dt>
+      <dd>{{ trace.citationCount }}</dd>
+      <dt>推理轮次</dt>
+      <dd>{{ trace.rounds }}</dd>
+      <dt>命中缓存</dt>
+      <dd>{{ trace.cached ? '是' : '否' }}</dd>
+      <dt>上下文策略</dt>
+      <dd>{{ trace.contextStrategy || '—' }}</dd>
+      <dt>改写结果</dt>
+      <dd>{{ trace.rewrittenQuestion || '—' }}</dd>
+    </dl>
+  </Modal>
+</template>

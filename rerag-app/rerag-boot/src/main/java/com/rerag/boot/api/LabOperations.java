@@ -39,6 +39,12 @@ public class LabOperations {
               trace_id text primary key references answer_trace(trace_id) on delete cascade,
               positive boolean not null, note text not null, updated timestamptz default now())
             """);
+        db.execute("""
+            alter table lab_feedback
+                add column if not exists handled_by text,
+                add column if not exists handled_at timestamptz,
+                add column if not exists resolution text
+            """);
     }
 
     @PostMapping("/submissions")
@@ -109,7 +115,8 @@ public class LabOperations {
         int n=db.update("""
             insert into lab_feedback(trace_id,positive,note)
               select trace_id,?,? from answer_trace where trace_id=? and user_id=? and created_at>?
-              on conflict(trace_id) do update set positive=excluded.positive,note=excluded.note,updated=now()
+              on conflict(trace_id) do update set positive=excluded.positive,note=excluded.note,updated=clock_timestamp(),
+                  handled_by=null,handled_at=null,resolution=null
             """,feedback.positive(),feedback.note(),feedback.traceId(),actor,historyAfter(actor));
         if(n==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return Map.of("saved",true);

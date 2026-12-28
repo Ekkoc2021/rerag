@@ -1,6 +1,6 @@
 # 小主机 Docker 联调手册
 
-## 阶段 7–11 的当前安装
+## 阶段 7–12 的当前安装
 
 本节优先于下文的历史部署步骤。现在运行 `rerag-demo` 和 `rerag-edge` 两套 Compose。专用 Redis 和内嵌 etcd 的 Milvus 已在 demo 网络运行。下文 `rerag-milvus` 是早期分时试验，勿与本套重复启动。其他项目容器保持原样。
 
@@ -19,6 +19,14 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0
 - [运行控制台](http://127.0.0.1:18080/console.html)和[知识问答与审核](http://127.0.0.1:18080/lab.html)通过 SSH 直连主实例。默认用 curator，平台状态要求 OPERATE，入库任务要求 PUBLISH 和对应的发布空间。需要使用该部署的用户令牌，切勿粘贴模型密钥。
 - [主租户 HTTPS](https://127.0.0.1:18443/console.html)通过网关在 app 和 replica 间分配请求。[blue 租户](https://127.0.0.1:18443/blue/console.html)使用独立的账号、库和索引。blue 初始无教材。自签证书仅用于试点，先从已验证的主机获取公开证书、核验指纹并建立信任。私钥留在主机。正式环节需要组织证书。
 - 公共端口只绑定主机回环地址。关闭前面的 SSH 窗口就会断开本地访问，Docker 服务继续运行。
+
+### 第 12 阶段的管理平台
+
+直接打开[统一管理平台](http://127.0.0.1:18080/admin/index.html)。经过网关访问时使用 [primary 入口](https://127.0.0.1:18443/admin/index.html) 或 [blue 入口](https://127.0.0.1:18443/blue/admin/index.html)，需要转发 18443 并信任已验证的证书。浏览器从入口地址推导 API 前缀，无需改主机 IP 或填接口地址。
+
+在开发机按 [rerag-admin 构建说明](../../rerag-admin/README.md) 先生成 dist，再执行 Maven clean package，最后验证 JAR。部署仍用原有的 [promote.sh](promote.sh)。Spring Boot 同时提供前端资源和服务，不需要另外部署 Node 进程。已部署 JAR 的用户只需启动原工作台或转发 SSH。
+
+首次启动会给 lab_feedback 补齐处理人、处理时间、处理说明三个可空列。变更前备份两个租户的数据库。发布后运行 [工作台检查](../../scripts/check-ui.mjs) 和 [浏览器检查](check-admin-ui.ps1)。每次修改文档或执行 check-edge.py 后，最终在运行监控中确认向量版本。具体顺序和验收范围见[联调记录](../../evaluation/lab/ADMIN.md)。
 
 ### 第 11 阶段的身份目录
 

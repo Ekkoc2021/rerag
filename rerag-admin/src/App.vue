@@ -1,0 +1,246 @@
+<script setup lang="ts">
+import { computed, ref, onMounted, onUnmounted, defineAsyncComponent, watch, type Component } from 'vue'
+import {
+  LayoutDashboard,
+  Files,
+  Layers,
+  Send,
+  ClipboardCheck,
+  MessagesSquare,
+  History,
+  MessageSquareText,
+  Users,
+  Network,
+  ShieldCheck,
+  Activity,
+  ScrollText,
+  UserRound,
+  LogOut,
+  Menu,
+  Search,
+  RefreshCw,
+  ChevronRight,
+  ArrowUpRight,
+  X,
+  TriangleAlert,
+  Check,
+  Building2,
+} from '@lucide/vue'
+import { pages, visiblePages, type Page } from './domain'
+import { user, notice, logout, offline, verifySession } from './api'
+import Login from './views/Login.vue'
+import Overview from './views/Overview.vue'
+import Modal from './components/Modal.vue'
+const Documents = defineAsyncComponent(() => import('./views/Documents.vue'))
+const Workflow = defineAsyncComponent(() => import('./views/Workflow.vue'))
+const Studio = defineAsyncComponent(() => import('./views/Studio.vue'))
+const Threads = defineAsyncComponent(() => import('./views/History.vue'))
+const Feedback = defineAsyncComponent(() => import('./views/Feedback.vue'))
+const Directory = defineAsyncComponent(() => import('./views/Directory.vue'))
+const Operations = defineAsyncComponent(() => import('./views/Operations.vue'))
+const Audit = defineAsyncComponent(() => import('./views/Audit.vue'))
+const Profile = defineAsyncComponent(() => import('./views/Profile.vue'))
+
+const icons: Record<Page, Component> = {
+  overview: LayoutDashboard,
+  documents: Files,
+  jobs: Layers,
+  submissions: Send,
+  reviews: ClipboardCheck,
+  studio: MessagesSquare,
+  history: History,
+  feedback: MessageSquareText,
+  users: Users,
+  departments: Network,
+  roles: ShieldCheck,
+  operations: Activity,
+  audit: ScrollText,
+  profile: UserRound,
+}
+const groups: { title: string; items: Page[] }[] = [
+  { title: '', items: ['overview'] },
+  { title: '知识管理', items: ['documents', 'jobs', 'submissions', 'reviews'] },
+  { title: '问答运营', items: ['studio', 'history', 'feedback'] },
+  { title: '组织管理', items: ['users', 'departments', 'roles'] },
+  { title: '平台治理', items: ['operations', 'audit'] },
+]
+const allowed = computed(() => (user.value ? visiblePages(user.value) : []))
+const nav = computed(() =>
+  groups
+    .map((g) => ({ ...g, items: g.items.filter((k) => allowed.value.includes(k)) }))
+    .filter((g) => g.items.length),
+)
+const route = ref(location.hash)
+const page = computed<Page>(() => {
+  const key = route.value.slice(1).split('?')[0] as Page
+  return allowed.value.includes(key) ? key : 'overview'
+})
+const sidebar = ref(false)
+const searching = ref(false)
+const query = ref('')
+const refreshKey = ref(0)
+const results = computed(() =>
+  allowed.value.filter(
+    (k) => pages[k].includes(query.value.trim()) || k.includes(query.value.trim().toLowerCase()),
+  ),
+)
+function openSearch() {
+  query.value = ''
+  searching.value = true
+}
+function firstResult() {
+  if (results.value[0]) {
+    location.hash = results.value[0]
+    searching.value = false
+  }
+}
+function navigate() {
+  route.value = location.hash
+  sidebar.value = false
+  searching.value = false
+  window.scrollTo(0, 0)
+  if (user.value) void verifySession()
+}
+async function refresh() {
+  await verifySession()
+  if (user.value && !offline.value) refreshKey.value++
+}
+function keys(event: KeyboardEvent) {
+  if (
+    (event.metaKey || event.ctrlKey) &&
+    event.key.toLowerCase() === 'k' &&
+    user.value &&
+    !document.querySelector('dialog[open]')
+  ) {
+    event.preventDefault()
+    openSearch()
+  }
+  if (event.key === 'Escape') sidebar.value = false
+}
+function verify() {
+  if (!document.hidden) void verifySession()
+}
+function restorePage(event: PageTransitionEvent) {
+  if (event.persisted) logout('请重新验证身份')
+}
+let timer: number
+onMounted(() => {
+  window.addEventListener('hashchange', navigate)
+  document.addEventListener('keydown', keys)
+  document.addEventListener('visibilitychange', verify)
+  window.addEventListener('pageshow', restorePage)
+  timer = window.setInterval(verify, 30000)
+})
+onUnmounted(() => {
+  window.clearInterval(timer)
+  window.removeEventListener('hashchange', navigate)
+  window.removeEventListener('pageshow', restorePage)
+  document.removeEventListener('keydown', keys)
+  document.removeEventListener('visibilitychange', verify)
+})
+watch(user, (current, previous) => {
+  if (!current) {
+    sidebar.value = false
+    searching.value = false
+    route.value = ''
+    offline.value = false
+  } else if (!previous) route.value = location.hash
+})
+watch(
+  [page, user],
+  () => (document.title = (user.value ? pages[page.value] : '登录') + ' · ReRAG 管理平台'),
+  { immediate: true },
+)
+</script>
+<template>
+  <Login v-if="!user" />
+  <div v-else class="shell" :class="{ expanded: sidebar }">
+    <button v-if="sidebar" aria-label="关闭导航" class="shade" @click="sidebar = false"></button>
+    <aside>
+      <a href="#overview" class="brand"
+        ><img :src="'../mark.svg'" width="32" alt="" />ReRAG <span>管理平台</span></a
+      >
+      <nav @click="sidebar = false">
+        <div v-for="group in nav" :key="group.title">
+          <h5 v-if="group.title">{{ group.title }}</h5>
+          <a
+            v-for="item in group.items"
+            :key="item"
+            :href="'#' + item"
+            :aria-current="item === page ? 'page' : undefined"
+            ><component :is="icons[item]" />{{ pages[item] }}</a
+          >
+        </div>
+      </nav>
+      <a class="return" href="../"><MessagesSquare />问答工作台<ArrowUpRight /></a>
+      <div class="account">
+        <a href="#profile" @click="sidebar = false" title="我的权限"
+          ><span class="avatar">{{ user.actor[0].toUpperCase() }}</span>
+          <div>
+            <b>{{ user.actor }}</b
+            ><small>{{ user.administrator ? '目录管理员' : '我的权限' }}</small>
+          </div></a
+        >
+        <button class="icon" title="退出登录" aria-label="退出登录" @click="logout()"><LogOut /></button>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <button class="icon mobile" aria-label="展开导航" @click="sidebar = true"><Menu /></button>
+        <div class="crumb">
+          <Building2 />{{ user.tenant }} <ChevronRight /><strong>{{ pages[page] }}</strong>
+        </div>
+        <button class="quick" aria-label="查找功能" @click="openSearch">
+          <Search /><span>查找功能</span><kbd>Ctrl K</kbd>
+        </button>
+        <button class="icon" aria-label="刷新页面数据" title="刷新页面数据" @click="refresh">
+          <RefreshCw />
+        </button>
+        <a class="avatar mobile" href="#profile">{{ user.actor[0].toUpperCase() }}</a>
+      </header>
+      <div class="content">
+        <div class="page-title">
+          <h1>{{ pages[page] }}</h1>
+          <span class="tenant"><span class="dot"></span>{{ user.tenant }}</span>
+        </div>
+        <div class="warning" role="alert" v-if="offline">暂时无法验证身份，请检查连接后刷新。</div>
+        <div class="view" :key="route + '-' + refreshKey">
+          <Overview v-if="page === 'overview'" />
+          <Documents v-else-if="page === 'documents'" />
+          <Workflow
+            v-else-if="page === 'jobs' || page === 'reviews' || page === 'submissions'"
+            :page="page"
+          />
+          <Studio v-else-if="page === 'studio'" />
+          <Threads v-else-if="page === 'history'" />
+          <Feedback v-else-if="page === 'feedback'" />
+          <Directory
+            v-else-if="page === 'users' || page === 'departments' || page === 'roles'"
+            :kind="page"
+          />
+          <Operations v-else-if="page === 'operations'" />
+          <Audit v-else-if="page === 'audit'" />
+          <Profile v-else />
+        </div>
+      </div>
+    </main>
+    <Modal v-if="searching" title="查找功能" @close="searching = false">
+      <input
+        v-model="query"
+        type="search"
+        placeholder="输入页面名称"
+        autofocus
+        @keydown.enter="firstResult"
+      />
+      <a v-for="item in results" :key="item" class="list-line" :href="'#' + item" @click="searching = false"
+        ><strong><component :is="icons[item]" />{{ pages[item] }}</strong
+        ><ChevronRight
+      /></a>
+      <p v-if="!results.length">没有符合条件的功能</p>
+    </Modal>
+    <div class="toast" role="status" v-if="notice" :class="{ failed: notice.error }">
+      <TriangleAlert v-if="notice.error" /><Check v-else />{{ notice.text
+      }}<button aria-label="关闭提示" class="icon" @click="notice = undefined"><X /></button>
+    </div>
+  </div>
+</template>

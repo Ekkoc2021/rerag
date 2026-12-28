@@ -15,6 +15,11 @@ for(const [target,kind] of [[base,'local'],[boot,'manual']]){
 for (const page of ['/lab.html','/console.html','/iam.html','/iam.js','/iam.css']) assert.equal((await read(boot+page)).status,200);
 assert.equal((await read(boot+'/api/v1/iam/directory')).status,401);
 assert.equal((await read(base+'/api/v1/iam/directory',{'X-Rerag-UI':'course'})).status,404);
+const admin=await read(boot+'/admin/index.html');
+assert.equal(admin.status,200);
+assert.ok((await admin.text()).includes('id="app"'));
+assert.equal((await read(boot+'/api/v1/admin/activity')).status,401);
+assert.equal((await read(base+'/api/v1/admin/activity',{'X-Rerag-UI':'course'})).status,404);
 const docs='/api/v1/knowledge-bases/course/documents';
 assert.equal((await read(boot+docs)).status,401);
 assert.equal((await read(base+docs)).status,403);

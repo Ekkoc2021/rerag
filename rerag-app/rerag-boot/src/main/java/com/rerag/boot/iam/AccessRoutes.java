@@ -20,6 +20,10 @@ public final class AccessRoutes {
             case "GET iam/directory" -> session.administrator();
             case "GET iam/events" -> session.administrator() || access.has(AUDIT);
             case "GET lab/audit" -> access.has(AUDIT);
+            case "GET admin/activity" -> access.has(OPERATE);
+            case "GET admin/submissions" -> sandbox && access.has(SUBMIT);
+            case "GET admin/feedback" -> session.administrator() && canRead;
+            case "GET admin/conversations" -> canRead;
             case "POST answers", "POST conversations", "POST lab/feedback", "GET lab/runs",
                  "POST lab/rank", "POST lab/experiment", "POST lab/diagnose" -> canRead;
             case "POST lab/submissions" -> sandbox && access.has(SUBMIT);
@@ -32,7 +36,11 @@ public final class AccessRoutes {
                         || route.matches("(POST|DELETE) iam/users/[a-zA-Z0-9_-]+/token")) {
                     yield session.administrator();
                 }
-                if (route.matches("GET (traces|documents)/[^/]+")
+                if (route.matches("PUT admin/feedback/[a-zA-Z0-9_-]+")) {
+                    yield session.administrator() && canRead;
+                }
+                if (route.matches("GET admin/documents/[^/]+/versions")
+                        || route.matches("GET (traces|documents)/[^/]+")
                         || route.matches("GET knowledge-bases/[^/]+/documents")
                         || route.matches("GET conversations/[^/]+/messages")
                         || route.matches("DELETE conversations/[^/]+")) yield canRead;
