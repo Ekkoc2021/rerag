@@ -64,6 +64,7 @@ async function smoke() {
       'documents',
       'graph',
       'jobs',
+      'meeting',
       'studio',
       'history',
       'feedback',

@@ -31,6 +31,10 @@ test('reader sees no privileged operations', () => {
 test('empty grants do not expose knowledge or business controls', () => {
   assert.deepEqual(visiblePages(member(['READ'], [])), ['overview', 'profile'])
 })
+test('meeting desk requires a business read grant', () => {
+  assert.ok(visiblePages(member(['READ'], ['retail'])).includes('meeting'))
+  assert.ok(!visiblePages(member(['PUBLISH'], ['staff'])).includes('meeting'))
+})
 test('inactive member has no navigation', () => {
   const user = member()
   user.access.active = false

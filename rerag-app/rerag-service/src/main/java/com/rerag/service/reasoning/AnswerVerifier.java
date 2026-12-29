@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
  *   <li>a number is compared together with its sign and unit. Signs accept {@code -}, U+2212 and
  *       the Chinese "负" (spaces between sign and digits are allowed), including a sign written
  *       before a prefix unit ({@code -GEL30}). Supported units are the whitelist
- *       GEL/GB/MB/KB/TB/PB/G/Mbps/Kbps/ms/GHz/MHz, 元/天/月/年/次/小时/工作日/个/条/份/日/周/秒/分钟
+ *       GEL/GB/MB/KB/TB/PB/G/Mbps/Kbps/ms/GHz/MHz, 元/天/月/年/次/小时/工作日/个/条/份/日/周/秒/分钟/人
  *       and the exact currency words 美元/欧元/人民币/日元/英镑. A bare answer number only matches
  *       a bare evidence number; a number with a unit must match value and unit. A trailing token
  *       that is a letter, Chinese character, currency symbol or other unit-like symbol but not a
@@ -135,7 +135,7 @@ final class AnswerVerifier {
     private static final Set<String> SUPPORTED_UNITS = Set.of(
             "GEL", "GB", "MB", "KB", "TB", "PB", "G", "MBPS", "KBPS", "MS", "GHZ", "MHZ",
             "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
-            "秒", "美元", "欧元", "人民币", "日元", "英镑");
+            "秒", "人", "美元", "欧元", "人民币", "日元", "英镑");
     private static final Set<String> QUANTITY_UNITS = quantityUnits();
     // An identifier token may contain a legal thousands grouping, so 1,200Gbps is one token.
     private static final Pattern IDENTIFIER_TOKEN = Pattern.compile(
@@ -992,6 +992,8 @@ final class AnswerVerifier {
     }
 
     private String supportedHanUnit(String han) {
+        // Capacity needs its own unit. Do not accept 人次, 人天 or a currency as a head count.
+        if (han.equals("人")) return "人";
         if (han.startsWith("个工作日")) {
             return "工作日";
         }

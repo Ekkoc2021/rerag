@@ -19,6 +19,15 @@ import org.junit.jupiter.params.provider.ValueSource;
  * sentence. Unsupported units, currency symbols and non-ASCII numerals fail closed.
  */
 class AnswerVerifierTest {
+    @Test
+    void aHeadCountCannotBeBorrowedFromMoneyOrAttendanceTotals() {
+        var evidence = List.of(ReasoningFixtures.hit("room", "松影厅可容纳 8 人，费用 60 元。"));
+        assertThat(AnswerVerifier.verify("容量为 8 人[e1]。", evidence, evidence).verified()).isTrue();
+        for (String quantity : List.of("8 人次", "8 人民币", "8 人天", "60 人", "8 元", "9 人")) {
+            assertThat(AnswerVerifier.verify(quantity + "[e1]。", evidence, evidence).verified())
+                    .as(quantity).isFalse();
+        }
+    }
     @Test void aTupleIsATechnicalLiteralOnlyInCourseEvidenceAndMustBeCited() {
         var hit = ReasoningFixtures.hit("source","三元组数据包含问题、相关文档和不相关文档。");
         var sources = List.of(hit);

@@ -39,6 +39,7 @@ export const pages = {
   overview: '工作概览',
   documents: '知识文档',
   graph: '知识图谱',
+  meeting: '会议服务与运维',
   jobs: '入库任务',
   submissions: '我的投稿',
   reviews: '内容审批',
@@ -67,6 +68,7 @@ export function visiblePages(session: Session): Page[] {
   if (has('PUBLISH')) items.push('jobs')
   if (scope.includes('sandbox') && has('SUBMIT')) items.push('submissions')
   if (scope.includes('sandbox') && has('REVIEW')) items.push('reviews')
+  if (read && scope.some((s) => ['care', 'retail', 'staff'].includes(s))) items.push('meeting')
   if (read) items.push('studio', 'history')
   if (read && session.administrator) items.push('feedback')
   if (session.administrator) items.push('governance', 'users', 'departments', 'roles')
