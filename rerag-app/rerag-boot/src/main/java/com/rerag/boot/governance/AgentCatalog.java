@@ -29,7 +29,12 @@ public record AgentCatalog(Map<String, Model> models, Map<String, Template> prom
         return new AgentCatalog(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     }
 
-    public enum Backend { ELASTICSEARCH, MILVUS }
+    public enum Backend {
+        ELASTICSEARCH, MILVUS, GRAPH_LOCAL, GRAPH_GLOBAL;
+
+        public boolean graph() { return this == GRAPH_LOCAL || this == GRAPH_GLOBAL; }
+        public boolean supports(Strategy strategy) { return !graph() || strategy != Strategy.NAIVE; }
+    }
 
     public record Model(String name, String model, Double temperature, Integer maxTokens) {
         public ChatOptions options() {
@@ -93,7 +98,8 @@ public record AgentCatalog(Map<String, Model> models, Map<String, Template> prom
         require(item != null && label(item.name) && label(item.audience)
                 && item.modelRef != null && models.containsKey(item.modelRef)
                 && item.promptRef != null && prompts.containsKey(item.promptRef)
-                && item.strategy != null && item.expansion != null && item.backend != null, HttpStatus.BAD_REQUEST);
+                && item.strategy != null && item.expansion != null && item.backend != null
+                && item.backend.supports(item.strategy), HttpStatus.BAD_REQUEST);
         String ref = nextRef(id, agents);
         return new Change(new AgentCatalog(models, prompts, with(agents, ref, item), checks, active), ref);
     }

@@ -268,9 +268,13 @@ public class JdbcConversationStore implements ConversationStore {
         if (summaryMapper.updateSummary(entity) > 0) {
             return;
         }
-        // updateSummary is compare-and-set on covered_through_seq; 0 rows means either the row is
-        // absent or an equal/newer summary already exists. Only absent rows are inserted.
-        if (summaryMapper.selectById(summary.conversationId()) != null) {
+        // A concurrent first writer can commit a shorter summary between UPDATE and SELECT.
+        // Repeat the conditional update in that case. A newer winner still cannot regress.
+        var existing = summaryMapper.selectById(summary.conversationId());
+        if (existing != null) {
+            if (existing.getCoveredThroughSeq() < summary.coveredThroughSeq()) {
+                summaryMapper.updateSummary(entity);
+            }
             return;
         }
         try {

@@ -49,7 +49,7 @@ import java.util.Set;
 public final class IngestService {
 
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".md", ".markdown", ".txt");
-    private static final Set<String> PDF_EXTENSIONS = Set.of(".pdf");
+    private static final Set<String> BINARY_EXTENSIONS = Set.of(".pdf", ".jpg", ".jpeg", ".png");
     private static final int MAX_CONTENT_BYTES = 2 * 1024 * 1024;
 
     private final ParserClient parserClient;
@@ -104,7 +104,7 @@ public final class IngestService {
         if (content.length == 0) {
             throw new IngestValidationException("content must not be empty");
         }
-        requireSupportedExtension(filename, PDF_EXTENSIONS, "Supported extension: .pdf");
+        requireSupportedExtension(filename, BINARY_EXTENSIONS, "Supported extensions: .pdf, .png, .jpg, .jpeg");
         requireContentSize(content.length, "Document exceeds the 2 MiB content limit");
         requirePublishableVersion(metadata);
 

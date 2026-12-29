@@ -62,6 +62,7 @@ async function smoke() {
     curator: [
       'overview',
       'documents',
+      'graph',
       'jobs',
       'studio',
       'history',
@@ -74,9 +75,9 @@ async function smoke() {
       'operations',
       'audit',
     ],
-    learner: ['overview', 'documents', 'studio', 'history'],
-    editor: ['overview', 'documents', 'submissions', 'studio', 'history'],
-    approver: ['overview', 'documents', 'reviews', 'studio', 'history'],
+    learner: ['overview', 'documents', 'graph', 'studio', 'history'],
+    editor: ['overview', 'documents', 'graph', 'submissions', 'studio', 'history'],
+    approver: ['overview', 'documents', 'graph', 'reviews', 'studio', 'history'],
     auditor: ['overview', 'audit'],
   }
   const covered = new Set()

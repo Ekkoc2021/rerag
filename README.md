@@ -4,7 +4,9 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[原 27 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[28 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+
+**第 19 阶段**　[从扫描件到可追溯的图谱问答](docs/learn/28-从扫描件到可追溯的图谱问答.md) · [小主机验收和失败记录](evaluation/lab/GRAPH.md)。管理平台的“知识文档”支持预览扫描 PDF、PNG、JPEG。“知识图谱”可以抽取关系、查找多跳路径、浏览社群和核对问答引用。
 
 **第 17 阶段**　[从盲测错题到长时间压测](docs/learn/27-从盲测错题到长时间压测.md) · [验收报告和逐题记录](evaluation/lab/GENERALIZATION.md) · [30 分钟压测交互图](evaluation/lab/reports/s17/soak.html)。新题首轮联合通过 18/24。小主机 lab-v25 终验开发集 59/60，旧题和新题复测均为 23/24。保留降级、误拒答和裁判不可用的记录，继续用于受限试点。
 

@@ -34,10 +34,16 @@ import org.springframework.ai.converter.BeanOutputConverter;
 public final class LlmEvidenceAssessor implements EvidenceAssessor {
 
     private final ChatClient chatClient;
+    private final GraphGuidance graph;
     private final BeanOutputConverter<AssessmentResponse> converter =
             new BeanOutputConverter<>(AssessmentResponse.class);
 
     public LlmEvidenceAssessor(ChatClient chatClient) {
+        this(chatClient, null);
+    }
+
+    public LlmEvidenceAssessor(ChatClient chatClient, GraphGuidance graph) {
+        this.graph = graph;
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
     }
 
@@ -56,7 +62,8 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence) {
         List<EvidenceHit> supplied = List.copyOf(evidence);
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
-        AssessmentResponse response = request(AssessorPrompts.user(subQuestion, byNumber));
+        AssessmentResponse response = request(AssessorPrompts.user(subQuestion, byNumber)
+                + (graph == null ? "" : graph.context(byNumber)));
         String verdict = requireText(response.verdict(), "verdict").toUpperCase(Locale.ROOT);
         return switch (verdict) {
             case "SUFFICIENT" -> sufficient(response.evidenceIds(), byNumber);
@@ -73,7 +80,7 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
         String content;
         try {
             content = chatClient.prompt(new Prompt(List.of(
-                            new SystemMessage(AssessorPrompts.system()),
+                            new SystemMessage(AssessorPrompts.system() + (graph == null ? "" : GraphGuidance.ASSESS)),
                             new UserMessage(userPrompt + "\n\n" + converter.getFormat()))))
                     .call()
                     .content();

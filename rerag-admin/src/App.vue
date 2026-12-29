@@ -2,6 +2,7 @@
 import { computed, ref, onMounted, onUnmounted, defineAsyncComponent, watch, type Component } from 'vue'
 import {
   LayoutDashboard,
+  Waypoints,
   Files,
   Layers,
   Send,
@@ -33,6 +34,7 @@ import { user, notice, logout, offline, verifySession } from './api'
 import Login from './views/Login.vue'
 import Overview from './views/Overview.vue'
 import Modal from './components/Modal.vue'
+const Graph = defineAsyncComponent(() => import('./views/Graph.vue'))
 const Documents = defineAsyncComponent(() => import('./views/Documents.vue'))
 const Workflow = defineAsyncComponent(() => import('./views/Workflow.vue'))
 const Studio = defineAsyncComponent(() => import('./views/Studio.vue'))
@@ -48,6 +50,7 @@ const Profile = defineAsyncComponent(() => import('./views/Profile.vue'))
 const icons: Record<Page, Component> = {
   overview: LayoutDashboard,
   documents: Files,
+  graph: Waypoints,
   jobs: Layers,
   submissions: Send,
   reviews: ClipboardCheck,
@@ -65,7 +68,7 @@ const icons: Record<Page, Component> = {
 }
 const groups: { title: string; items: Page[] }[] = [
   { title: '', items: ['overview'] },
-  { title: '知识管理', items: ['documents', 'jobs', 'submissions', 'reviews'] },
+  { title: '知识管理', items: ['documents', 'graph', 'jobs', 'submissions', 'reviews'] },
   { title: '问答运营', items: ['studio', 'history', 'feedback', 'governance', 'quality'] },
   { title: '组织管理', items: ['users', 'departments', 'roles'] },
   { title: '平台治理', items: ['operations', 'audit'] },
@@ -213,6 +216,7 @@ watch(
         <div class="view" :key="route + '-' + refreshKey">
           <Overview v-if="page === 'overview'" />
           <Documents v-else-if="page === 'documents'" />
+          <Graph v-else-if="page === 'graph'" />
           <Workflow
             v-else-if="page === 'jobs' || page === 'reviews' || page === 'submissions'"
             :page="page"

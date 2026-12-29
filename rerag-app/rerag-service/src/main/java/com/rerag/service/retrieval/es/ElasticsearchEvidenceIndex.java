@@ -20,6 +20,7 @@ import com.rerag.service.retrieval.UpsertOutcome;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -173,6 +174,33 @@ public final class ElasticsearchEvidenceIndex
                     "space",doc.path("knowledgeSpace").asText(),"vector",vector));
         }
         return rows;
+    }
+
+    /** Publication-only lookup. Caller has write and read grants on this exact knowledge space. */
+    public List<EvidenceHit> graphDocument(String space, String document, int max) {
+        if (space.isBlank() || document.isBlank() || max < 1 || max > 256) throw new IllegalArgumentException();
+        var request = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+        request.put("size", max + 1);
+        request.putObject("_source").putArray("excludes").add("vector");
+        var filter = request.putObject("query").putObject("bool").putArray("filter");
+        filter.addObject().putObject("term").put("knowledgeSpace", space);
+        filter.addObject().putObject("prefix").put("chunkId", document + ":");
+        filter.addObject().putObject("term").put("withdrawn", false);
+        request.putArray("sort").addObject().put("chunkId", "asc");
+        return parseChunks(executeSearch(request)).stream().map(IndexedChunk::hit).toList();
+    }
+
+    /** No graph labels may participate in ranking before the original evidence passes these filters. */
+    public List<EvidenceHit> graphSources(EvidenceQuery query, Collection<String> ids) {
+        if (ids.isEmpty() || query.grantedSpaces().isEmpty()) return List.of();
+        if (ids.size() > 200) throw new IllegalArgumentException("Too many graph source IDs");
+        ObjectNode request = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
+        request.put("size", ids.size());
+        request.putObject("_source").putArray("excludes").add("vector");
+        var filter = (ArrayNode) request.at("/query/bool/filter");
+        var terms = filter.addObject().putObject("terms").putArray("chunkId");
+        ids.forEach(terms::add);
+        return parseChunks(executeSearch(request)).stream().map(IndexedChunk::hit).toList();
     }
 
     /** A vector backend may propose IDs only. Enforce the original ES filters again before returning any text. */

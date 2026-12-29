@@ -52,7 +52,7 @@ public class QualityController {
         long epoch = store.epoch();
         var runs = store.recent(epoch).stream().filter(run -> ids.contains(run.dataset())
                 && run.created().isAfter(scope.historyAfter())).toList();
-        return new Overview(datasets,runs,store.gates(false),store.gates(true),model,epoch,store.pipeline);
+        return new Overview(datasets,runs,store.gates(false),store.gates(true),model,epoch,store.pipeline());
     }
 
     @PostMapping("/datasets")

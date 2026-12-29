@@ -19,7 +19,18 @@ const version = ref((props.previous?.version ?? 0) + 1)
 const content = ref('')
 const file = ref<File>()
 const reading = ref(false)
-const pdf = computed(() => file.value?.name.toLowerCase().endsWith('.pdf'))
+const binary = computed(() => /\.(pdf|jpe?g|png)$/i.test(file.value?.name ?? ''))
+const preview = ref<{ sourceAnchor: string; text: string }[]>([])
+function inspect() {
+  run(async () => {
+    const selected = file.value
+    if (!selected) return
+    const chunks = await request<typeof preview.value>('graph/preview', {
+      body: { filename: selected.name, contentBase64: await base64(selected) },
+    })
+    if (selected === file.value) preview.value = chunks
+  })
+}
 const strategy = ref('STRUCTURED')
 const trust = ref('OFFICIAL')
 const dims = ref('')
@@ -33,19 +44,24 @@ async function selectFile(event: Event) {
   input.value = ''
   reading.value = true
   fileError.value = ''
+  preview.value = []
   file.value = undefined
   content.value = ''
   try {
     const extension = next.name.split('.').pop()?.toLowerCase()
     if (
       !extension ||
-      !(submit ? ['md'] : queue ? ['txt', 'markdown', 'md'] : ['txt', 'md', 'markdown', 'pdf']).includes(
-        extension,
-      )
+      !(
+        submit
+          ? ['md']
+          : queue
+            ? ['txt', 'markdown', 'md']
+            : ['txt', 'md', 'markdown', 'pdf', 'png', 'jpg', 'jpeg']
+      ).includes(extension)
     )
       throw Error('不支持此文件格式')
     if (next.size > 2 * 1024 * 1024) throw Error('文件超过当前表单大小限制')
-    if (extension !== 'pdf')
+    if (!['pdf', 'png', 'jpg', 'jpeg'].includes(extension))
       content.value = new TextDecoder('utf-8', { fatal: true }).decode(await next.arrayBuffer())
     file.value = next
     if (!props.previous && !code.value.replace(/^sandbox-$/, '')) {
@@ -63,7 +79,7 @@ function base64(data: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result).split(',')[1])
-    reader.onerror = () => reject(Error('无法读取 PDF'))
+    reader.onerror = () => reject(Error('无法读取文件'))
     reader.readAsDataURL(data)
   })
 }
@@ -71,7 +87,7 @@ const save = () =>
   run(async () => {
     const id = code.value.trim()
     if (id.includes('..') || !id || id === 'sandbox-' || id === '.') throw Error('请填写可用的文档编号')
-    if (!pdf.value && !content.value.trim()) throw Error('请填写正文或上传文件')
+    if (!binary.value && !content.value.trim()) throw Error('请填写正文或上传文件')
     if (from.value && until.value && from.value >= until.value) throw Error('失效时间需要晚于生效时间')
     const body = {
       documentId: id,
@@ -82,7 +98,7 @@ const save = () =>
       dimensions: dimensions(dims.value),
       validFrom: from.value ? new Date(from.value).toISOString() : undefined,
       validUntil: until.value ? new Date(until.value).toISOString() : undefined,
-      ...(pdf.value ? { contentBase64: await base64(file.value!) } : { content: content.value }),
+      ...(binary.value ? { contentBase64: await base64(file.value!) } : { content: content.value }),
     }
     const url = submit
       ? 'lab/submissions'
@@ -151,17 +167,31 @@ const save = () =>
             ? '选择 Markdown 文件'
             : queue
               ? '选择 Markdown / TXT 文件，最大 2 MB'
-              : '选择 PDF / Markdown / TXT 文件，最大 2 MB')
+              : '选择 PDF / PNG / JPEG / Markdown / TXT 文件，最大 2 MB')
         }}
         <input
           class="sr"
           type="file"
           :disabled="reading"
-          :accept="submit ? '.md' : queue ? '.txt,.md,.markdown' : '.txt,.md,.markdown,.pdf'"
+          :accept="
+            submit ? '.md' : queue ? '.txt,.md,.markdown' : '.txt,.md,.markdown,.pdf,.png,.jpg,.jpeg'
+          "
           @change="selectFile"
       /></label>
       <small v-if="fileError" class="danger">{{ fileError }}</small>
-      <label v-if="!pdf"
+      <section v-if="binary" class="record">
+        <button type="button" :disabled="busy || reading" @click="inspect">预览解析与 OCR</button>
+        <p class="hint">
+          自动识别扫描页。@ocr 后的数字为页均置信度，发布前请核对原图中的编号、金额与单位。
+        </p>
+        <div v-if="preview.length" style="max-height: 260px; overflow: auto">
+          <article v-for="(chunk, index) in preview" :key="index">
+            <span class="chip">{{ chunk.sourceAnchor }}</span>
+            <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ chunk.text }}</p>
+          </article>
+        </div>
+      </section>
+      <label v-if="!binary"
         >文档正文<textarea
           v-model="content"
           :maxlength="submit ? 200000 : 2097152"

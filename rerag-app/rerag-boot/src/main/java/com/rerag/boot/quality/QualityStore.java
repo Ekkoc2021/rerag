@@ -1,6 +1,7 @@
 package com.rerag.boot.quality;
 
 import com.rerag.boot.quality.Quality.*;
+import com.rerag.boot.graph.GraphProjection;
 import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.config.AnswerCacheProperties;
 import java.sql.ResultSet;
@@ -26,19 +27,21 @@ import tools.jackson.databind.ObjectMapper;
 final class QualityStore {
     final JdbcTemplate db;
     final String tenant;
-    final String pipeline;
+    private final String pipeline;
+    private final GraphProjection graph;
     private final TransactionTemplate transactions;
     private final ObjectMapper json;
     private final KnowledgeEpoch knowledge;
 
     QualityStore(JdbcTemplate db, PlatformTransactionManager manager, ObjectMapper json,
-                 KnowledgeEpoch knowledge, AnswerCacheProperties cache,
+                 KnowledgeEpoch knowledge, AnswerCacheProperties cache, GraphProjection graph,
                  @org.springframework.beans.factory.annotation.Value("${rerag.deployment}") String tenant) {
         this.db = db;
         this.tenant = tenant;
         this.json = json;
         this.pipeline = cache.pipelineVersion();
         this.knowledge = knowledge;
+        this.graph = graph;
         this.transactions = new TransactionTemplate(manager);
         transactions.executeWithoutResult(status -> initialize());
     }
@@ -94,6 +97,9 @@ final class QualityStore {
     }
 
     long epoch() { return knowledge.current(); }
+
+    // A projection can change without publishing a document. Invalidate paired gates together.
+    String pipeline() { return pipeline + "/g" + graph.revision(); }
     String encode(Object object) { return json.writeValueAsString(object); }
 
     void lock() {
@@ -150,9 +156,9 @@ final class QualityStore {
             from quality_run r where r.tenant=?
             """;
 
-    private Run map(ResultSet rs, long epoch) throws SQLException {
+    private Run map(ResultSet rs, long epoch, String currentPipeline) throws SQLException {
         String summary = rs.getString("summary");
-        boolean stale = rs.getLong("epoch") != epoch || !pipeline.equals(rs.getString("pipeline"));
+        boolean stale = rs.getLong("epoch") != epoch || !currentPipeline.equals(rs.getString("pipeline"));
         return new Run(rs.getObject("id", UUID.class),rs.getObject("dataset", UUID.class),
                 rs.getString("candidate"),rs.getString("baseline"),rs.getString("actor"),
                 rs.getTimestamp("created").toInstant(),rs.getLong("epoch"),rs.getString("pipeline"),
@@ -162,19 +168,22 @@ final class QualityStore {
 
     Run run(UUID id) {
         long epoch = epoch();
-        return first(db.query(RUNS + " and r.id=?", (rs,n) -> map(rs,epoch), tenant,id));
+        String current = pipeline();
+        return first(db.query(RUNS + " and r.id=?", (rs,n) -> map(rs,epoch,current), tenant,id));
     }
 
     List<Run> recent(long epoch) {
-        return db.query(RUNS + " order by r.created desc limit 100", (rs,n) -> map(rs,epoch), tenant);
+        String current = pipeline();
+        return db.query(RUNS + " order by r.created desc limit 100", (rs,n) -> map(rs,epoch,current), tenant);
     }
 
     List<Run> latest(String ref, Gate gate) {
         long epoch = epoch();
+        String current = pipeline();
         return db.query(RUNS + """
                  and r.candidate=? and r.dataset=? and r.baseline is not distinct from ?::text
                  order by r.created desc limit 1
-                """, (rs,n) -> map(rs,epoch), tenant, ref, gate.dataset(), gate.baseline());
+                """, (rs,n) -> map(rs,epoch,current), tenant, ref, gate.dataset(), gate.baseline());
     }
 
     Map<String, Rate> rates(UUID id) {

@@ -1,0 +1,8 @@
+{"start":"2026-12-29T02:20:10.831453+00:00","mode":"explore","prefix":"graph19-r2-","at":"2032-01-01T00:00:00Z","pipeline":"lab-v27","epoch":115}
+{"actor":"reviewer","port":18080,"at":"2032-01-01T00:00:00Z","status":200,"nodes":11,"relations":8,"paths":[[1,"graph19-r2-room"],[2,"graph19-r2-model"],[3,"graph19-r2-team"],[4,"graph19-r2-depot"]],"internal":false}
+{"actor":"reviewer","port":18082,"at":"2032-01-01T00:00:00Z","status":200,"nodes":11,"relations":8,"paths":[[1,"graph19-r2-room"],[2,"graph19-r2-model"],[3,"graph19-r2-team"],[4,"graph19-r2-depot"]],"internal":false}
+{"actor":"reviewer","port":18081,"at":"2032-01-01T00:00:00Z","status":401,"nodes":null,"relations":null,"paths":[],"internal":false}
+{"actor":"curator","port":18080,"at":"2032-01-01T00:00:00Z","status":200,"nodes":12,"relations":9,"paths":[[1,"graph19-r2-room"],[2,"graph19-r2-model"],[3,"graph19-r2-private"],[3,"graph19-r2-team"],[4,"graph19-r2-depot"]],"internal":true}
+{"actor":"learner","port":18080,"at":"2032-01-01T00:00:00Z","status":200,"nodes":0,"relations":0,"paths":[],"internal":false}
+{"actor":"reviewer","port":18080,"at":"2032-02-01T00:00:00Z","status":200,"nodes":0,"relations":0,"paths":[],"internal":false}
+{"mode":"communities","status":200,"topics":["ZX702 · 星环投影机 · 星桥大厅","松柏小组 · 兰亭工坊","海棠打印机 · 文印中心 · 远帆阅览室","白帆音箱 · 南山展厅 · 青竹小组"]}

@@ -8,8 +8,9 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from .chunker import Chunk, ChunkLimitExceeded, chunk_blocks
+from .ocr import OcrError, OcrUnavailable
 from .parser import parse
-from .pdf_parser import InvalidPDF, chunk_pdf
+from .pdf_parser import InvalidPDF, chunk_image, chunk_pdf
 
 app = FastAPI(title="rerag-parser")
 
@@ -74,14 +75,15 @@ class PDFRequest(BaseModel):
 def pdf(request: PDFRequest) -> ChunkResponse:
     """Parse text PDFs and ruled tables (2 MiB decoded, 100 pages). Same token as /chunk.
 
-    No OCR: image-only pages require a different ingestion path. Page-local anchors use
+    Scan pages and PNG/JPEG files use local OCR when enabled. Page-local anchors use
     logical lines; a table row counts as one line. Embedded Chinese text does not need
     a system font at runtime; SimSun is used only to generate a Chinese test fixture.
     """
     if not all(v.strip() for v in (request.documentId, request.filename, request.contentBase64)):
         raise HTTPException(400, 'documentId, filename and contentBase64 must not be blank')
-    if PurePath(request.filename).suffix.lower() != '.pdf':
-        raise HTTPException(415, 'Expected a .pdf filename')
+    extension = PurePath(request.filename).suffix.lower()
+    if extension not in {".pdf", ".jpg", ".jpeg", ".png"}:
+        raise HTTPException(415, "Expected PDF, PNG or JPEG")
     if len(request.contentBase64) > 4 * ((MAX_CONTENT_BYTES + 2) // 3):
         raise HTTPException(413, 'PDF exceeds the decoded content limit')
     try:
@@ -91,9 +93,14 @@ def pdf(request: PDFRequest) -> ChunkResponse:
     if len(data) > MAX_CONTENT_BYTES:
         raise HTTPException(413, 'PDF exceeds the decoded content limit')
     try:
-        chunks = chunk_pdf(request.documentId, data)
+        if extension == ".pdf":
+            chunks = chunk_pdf(request.documentId, data)
+        else:
+            chunks = chunk_image(request.documentId, data, extension)
     except ChunkLimitExceeded as exc:
         raise HTTPException(413, str(exc)) from exc
-    except InvalidPDF as exc:
+    except OcrUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except (InvalidPDF, OcrError) as exc:
         raise HTTPException(400, str(exc)) from exc
     return ChunkResponse(documentId=request.documentId, chunks=chunks)

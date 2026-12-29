@@ -1,0 +1,33 @@
+{
+  "hostDate": "2026-12-29",
+  "scope": "Docker lab, synthetic data, sanitized operational observations",
+  "release": {
+    "id": "graph19-c",
+    "jarSha256": "8ec7fdd9135ff6de7c46ab94a0b0b6915f043af713bba071062a609625c81b87",
+    "configSha256": "526de5cc189fd7ec287df042ea141d9226c438ae5a5debed8c4bc21b5120818d",
+    "parserImageId": "8ab993c5e57358674ea42a3957213a77b847301a885d2f9f932a2a407ba9cd29",
+    "freshAnswerPorts": [18080,18082],
+    "pipelineAfterPhotoV2": "lab-v28/g23",
+    "knowledgeEpoch": 119,
+    "milvusVectors": 2033,
+    "reviewerPathBothReplicas": ["星环投影机","ZX702","松柏小组","兰亭工坊"]
+  },
+  "tests": {
+    "service":{"total":1219,"skipped":74,"errors":0,"failures":0},
+    "boot":{"total":240,"skipped":0,"errors":0,"failures":0},
+    "parserPassed":79,
+    "adminPassed":22,
+    "browser":"162.0.8222.0",
+    "checks":["curator permissions, 4 hops, drilldown, quote, communities, 390px","mixed.pdf preview","device.png preview","device.jpg preview","reviewer permissions, 4 hops, drilldown, quote, communities, 390px","live answer with source"],
+    "errors":[],
+    "passed":["judge ballots","semantic report","monitor","curator navigation","learner navigation","editor navigation","approver navigation","auditor navigation","17 pages at 390px and 1440px"]
+  },
+  "observedFailures": [
+    {"phase":"parser-jpeg-first","error":"AttributeError: 'JpegImageFile' object has no attribute 'n_frames'","fix":"Default to one frame when absent, retain checks on multi-frame images"},
+    {"phase":"maven","test":"EvalReportTest.writesTheReportToAFile","error":"AccessDeniedException during JUnit temp directory cleanup","fix":"Pass workspace TEMP, TMP and JAVA_TOOL_OPTIONS to forked tests"},
+    {"phase":"maven","test":"concurrentSummariesConvergeToTheHighestCoveredSeq","fix":"Repeat guarded update after a competing first insert and add SummaryFirstWriterTest"},
+    {"phase":"lab-v27","endpoint":"lab/diagnose","prefix":"graph19-r2-","case":"local","verification":"UNIT","eligible":["model","room","team"]},
+    {"phase":"lab-v27","endpoint":"lab/diagnose","prefix":"graph19-r2-","case":"ocr","verification":"UNIT","eligible":["sheet"]},
+    {"phase":"lab-v27","endpoint":"lab/diagnose","prefix":"graph19-r2-","case":"multi","verification":"NONE","eligible":["model","team","depot"]}
+  ]
+}

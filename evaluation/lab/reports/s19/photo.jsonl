@@ -1,0 +1,5 @@
+{"start":"2026-12-29T02:29:50.479580+00:00","mode":"photo","prefix":"graph19-ink1-","at":"2032-01-01T00:00:00Z","pipeline":"lab-v28/g21","epoch":115}
+{"preview":[["p1-L1-L2@ocr-88","远帆阅览室配备海棠打印机 。\n海菜打印机归属文印中心 。"]]}
+{"build":"graph19-ink1-photo","status":200,"result":{"rejected":0,"relations":2,"calls":1,"revision":22,"chunks":1},"pipeline":"lab-v28/g22","epoch":117}
+{"anchor":"p1-L1-L2@ocr-88","fact":{"subject":"远帆阅览室","relation":"配备","object":"海棠打印机","quote":"远帆阅览室配备海棠打印机"}}
+{"answer":null,"refusal":"NO_EVIDENCE","anchors":[]}

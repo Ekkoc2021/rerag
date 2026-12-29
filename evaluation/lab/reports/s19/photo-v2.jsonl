@@ -1,0 +1,6 @@
+{"start":"2026-12-29T02:31:15.394946+00:00","mode":"photo","prefix":"graph19-ink1-","at":"2032-01-01T00:00:00Z","pipeline":"lab-v28/g22","epoch":117}
+{"preview":[["p1-L1-L2@ocr-88","远帆阅览室配备海棠打印机 。\n海棠打印机归属文印中心 。"]]}
+{"build":"graph19-ink1-photo","status":200,"result":{"rejected":0,"relations":2,"calls":1,"revision":23,"chunks":1},"pipeline":"lab-v28/g23","epoch":119}
+{"anchor":"p1-L1-L2@ocr-88","fact":{"subject":"远帆阅览室","relation":"配备","object":"海棠打印机","quote":"远帆阅览室配备海棠打印机"}}
+{"anchor":"p1-L1-L2@ocr-88","fact":{"subject":"海棠打印机","relation":"归属","object":"文印中心","quote":"海棠打印机归属文印中心"}}
+{"answer":"远帆阅览室配备的打印机归属文印中心。[1]","refusal":null,"anchors":["p1-L1-L2@ocr-88"]}

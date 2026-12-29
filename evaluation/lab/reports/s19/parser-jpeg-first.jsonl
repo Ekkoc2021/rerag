@@ -1,0 +1,2 @@
+{"name": "blank-last.pdf", "digest": "2a31d24bcb95f433baf20e7b3fd7af0e5b53098e49266a2d682cb65d93b28b31", "status": 400, "detail": "Page 2 (75%, 0 selectable characters): Page 2: OCR needs review: insufficient text or low confidence", "ms": 511.92}
+{"name": "blank.png", "digest": "2755f1e8f9b399d035bc0443aa9183a4f93f8f40c686b90cfc3bc7bd811194e5", "status": 400, "detail": "OCR needs review: insufficient text or low confidence", "ms": 289.26}

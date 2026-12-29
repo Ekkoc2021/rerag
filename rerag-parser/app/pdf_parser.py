@@ -1,14 +1,9 @@
-"""Extract horizontal text and ruled tables. Logical lines are numbered per page;
-wrapped cells count as one table row. No rendering, OCR or external services.
+"""Read native PDF text and ruled tables. Use local OCR for scans when enabled."""
 
-Scanned pages fail the request: a page whose image union (clipped to the page)
-covers >= 50% with fewer than 200 selectable characters is rejected (with its page
-number) rather than silently indexing only the footer. Pages with non-positive
-dimensions are rejected too. A heading-only document keeps its headings as chunks.
-"""
-
+import re
 from bisect import bisect_right
 from collections import Counter
+from dataclasses import replace
 from io import BytesIO
 from itertools import pairwise
 
@@ -17,6 +12,7 @@ from pdfminer.pdfexceptions import PDFException
 from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 
 from .chunker import ChunkLimitExceeded, chunk_blocks
+from .ocr import OcrError, Reader, read_image
 from .parser import Heading, Paragraph, Table, mark_table_labels
 
 HEADING_SIZE = 14.0
@@ -166,6 +162,8 @@ def chunk_pdf(document_id: str, data: bytes, *, heading_size: float = HEADING_SI
         raise InvalidPDF("Invalid PDF signature")
     blocks = []
     starts = []
+    scans = {}
+    reader = Reader()
     sizes = set()
     offset = glyphs = 0
     try:
@@ -177,21 +175,29 @@ def chunk_pdf(document_id: str, data: bytes, *, heading_size: float = HEADING_SI
                 glyphs += len(page.chars)
                 if glyphs > MAX_GLYPHS:
                     raise ChunkLimitExceeded("PDF exceeds the extracted character limit")
-                if page.images and not any(c["text"].strip() for c in page.chars):
-                    raise InvalidPDF(f"Page {len(starts)} is image-only; OCR is not supported")
                 width, height = float(page.width), float(page.height)
                 if width <= 0 or height <= 0:
                     raise InvalidPDF(f"Page {len(starts)} has an invalid page size")
                 coverage = image_coverage(page.images, width, height)
-                if coverage >= IMAGE_COVERED:
-                    selectable = sum(1 for c in page.chars if c["text"].strip())
-                    if selectable < SCAN_TEXT_CHARS:
+                selectable = sum(1 for c in page.chars if c["text"].strip())
+                if page.images and (
+                    not selectable or (coverage >= IMAGE_COVERED and selectable < SCAN_TEXT_CHARS)
+                ):
+                    try:
+                        scan = reader.pdf(page, len(starts))
+                    except OcrError as exc:
                         raise InvalidPDF(
-                            f"Page {len(starts)} appears scanned (image coverage "
-                            f"{coverage:.0%}, {selectable} selectable characters); "
-                            "OCR is not supported"
-                        )
-                items, offset = read_page(page, offset, heading_size, sizes)
+                            f"Page {len(starts)} ({coverage:.0%}, {selectable} selectable characters): {exc}"
+                        ) from exc
+                    scans[len(starts)] = scan.confidence
+                    text = "\n".join(scan.lines)
+                    glyphs += len(text)
+                    if glyphs > MAX_GLYPHS:
+                        raise ChunkLimitExceeded("PDF exceeds the extracted character limit")
+                    items = [Paragraph(offset + 1, text)]
+                    offset += len(scan.lines)
+                else:
+                    items, offset = read_page(page, offset, heading_size, sizes)
                 blocks.extend(items)
                 page.close()
     except (ChunkLimitExceeded, InvalidPDF):
@@ -210,7 +216,7 @@ def chunk_pdf(document_id: str, data: bytes, *, heading_size: float = HEADING_SI
     ) as exc:
         raise InvalidPDF("Unreadable or encrypted PDF") from exc
     if not blocks:
-        raise InvalidPDF("No extractable PDF text; OCR is not supported")
+        raise InvalidPDF("No extractable PDF text")
     # Rank heading sizes across the document so later, larger titles get the right level.
     levels = {size: i for i, size in enumerate(sorted(sizes, reverse=True), 1)}
     blocks = [
@@ -225,4 +231,20 @@ def chunk_pdf(document_id: str, data: bytes, *, heading_size: float = HEADING_SI
         page = bisect_right(starts, n)
         return page, n - starts[page - 1] + 1
 
-    return chunk_blocks(document_id, blocks, page_line=page_line)
+    chunks = chunk_blocks(document_id, blocks, page_line=page_line)
+    return [mark_scan(c, scans) for c in chunks]
+
+
+def mark_scan(chunk, scores):
+    match = re.match(r"p(\d+)-", chunk.sourceAnchor)
+    page = int(match[1]) if match else None
+    if page not in scores:
+        return chunk
+    return replace(chunk, sourceAnchor=f"{chunk.sourceAnchor}@ocr-{scores[page]}")
+
+
+def chunk_image(document_id, data, extension):
+    scan = read_image(data, extension)
+    blocks = [Paragraph(1, "\n".join(scan.lines))]
+    chunks = chunk_blocks(document_id, blocks, page_line=lambda line: (1, line))
+    return [mark_scan(c, {1: scan.confidence}) for c in chunks]

@@ -3,6 +3,7 @@ package com.rerag.boot.api;
 import com.rerag.boot.governance.AgentCatalog.Backend;
 import com.rerag.boot.governance.AgentCatalog.Binding;
 import com.rerag.boot.governance.AgentRegistry;
+import com.rerag.boot.graph.GraphRetrieval;
 import com.rerag.service.reasoning.*;
 import com.rerag.service.reasoning.ExperimentPolicy.*;
 import com.rerag.service.retrieval.*;
@@ -31,6 +32,7 @@ public final class ManagedPipeline {
     private final ReasoningGraph baseline;
     private final ElasticsearchEvidenceIndex index;
     private final ObjectProvider<MilvusStore> milvus;
+    private final GraphRetrieval graph;
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final Strategy defaultStrategy;
@@ -41,7 +43,7 @@ public final class ManagedPipeline {
 
     ManagedPipeline(ReasoningGraph baseline, ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
-            ObjectProvider<MilvusStore> milvus, AgentRegistry agents, ModelControl.Clients clients,
+            ObjectProvider<MilvusStore> milvus, GraphRetrieval graph, AgentRegistry agents, ModelControl.Clients clients,
             @Value("${rerag.course-outline:}") String outline, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
         this.agents = agents;
         this.clients = clients;
@@ -51,6 +53,7 @@ public final class ManagedPipeline {
         this.db = db;
         this.json = json;
         this.milvus = milvus;
+        this.graph = graph;
         this.defaultStrategy = defaultStrategy;
     }
 
@@ -88,6 +91,9 @@ public final class ManagedPipeline {
             if (attributes.getResponse() != null) attributes.getResponse().setHeader("X-Rerag-Agent", ref);
         }
         // Cache lookup, idempotent replay and execution must all use the same immutable release.
+        if (!choice.backend().supports(choice.strategy())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "NAIVE requires dense retrieval");
+        }
         request.setAttribute(PIN, choice);
         return choice;
     }
@@ -100,6 +106,7 @@ public final class ManagedPipeline {
     String variant() {
         var choice = selection();
         return choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+                + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref());
     }
 
@@ -128,14 +135,15 @@ public final class ManagedPipeline {
         var attempt = new Attempt(null);
         var model = clients.measured(attempt);
         var planner = new LlmQueryPlanner(model,outline);
-        var assessor = new LlmEvidenceAssessor(model);
-        var generator = generator(choice.binding(),model);
+        var guidance = choice.backend().graph() ? new GraphGuidance() : null;
+        var assessor = new LlmEvidenceAssessor(model, guidance);
+        var generator = generator(choice.binding(), model, guidance);
         if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
                 && choice.backend() == Backend.ELASTICSEARCH) {
             return attempt.finish(baseline.withModels(planner,assessor,generator).run(request));
         }
         long start = System.nanoTime();
-        var policy = policy(choice, model);
+        var policy = policy(choice, model, guidance);
         var result = attempt.finish(policy.answer(request, planner, assessor, generator));
         var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
@@ -157,21 +165,27 @@ public final class ManagedPipeline {
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
         var attempt = new Attempt(observer);
         ChatClient scoped = clients.measured(attempt);
-        var policy = policy(choice, scoped);
+        var guidance = choice.backend().graph() ? new GraphGuidance() : null;
+        var policy = policy(choice, scoped, guidance);
         var result = policy.answer(request, new LlmQueryPlanner(scoped, outline),
-                new LlmEvidenceAssessor(scoped), generator(binding, scoped));
+                new LlmEvidenceAssessor(scoped, guidance), generator(binding, scoped, guidance));
         return new Trial(attempt.finish(result), policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
     }
 
-    private AnswerGenerator generator(Binding binding, ChatClient client) {
-        if (binding == null) return new LlmAnswerGenerator(client);
+    private AnswerGenerator generator(Binding binding, ChatClient client, GraphGuidance guidance) {
+        if (binding == null) return new LlmAnswerGenerator(client, null, "", java.util.Set.of(), ignored -> false, guidance);
         return new LlmAnswerGenerator(client, binding.model().options(), binding.instruction(),
-                agents.reportedNames(binding.model().model()), SecondaryChat::trusted);
+                agents.reportedNames(binding.model().model()), SecondaryChat::trusted, guidance);
     }
 
-    private ExperimentPolicy policy(Selection choice, ChatClient client) {
+    private boolean usesGraph(Selection choice) {
+        return choice.backend().graph();
+    }
+
+    private ExperimentPolicy policy(Selection choice, ChatClient client, GraphGuidance guidance) {
         return new ExperimentPolicy(choice.strategy(), choice.expansion(),
                 q -> {
+                    if (usesGraph(choice)) return graph.rank(q, choice.backend() == Backend.GRAPH_GLOBAL, guidance);
                     if (choice.backend() == Backend.MILVUS) {
                         var vectors = milvus.getIfAvailable();
                         if (vectors == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);

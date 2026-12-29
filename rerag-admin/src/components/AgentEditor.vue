@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   backends,
   expansions,
@@ -51,6 +51,12 @@ function save() {
         : { ...agent.value }
   emit('save', id.value, { ...item, name: name.value })
 }
+watch(
+  () => agent.value.strategy,
+  (s) => {
+    if (s === 'NAIVE' && agent.value.backend.startsWith('GRAPH_')) agent.value.backend = 'ELASTICSEARCH'
+  },
+)
 </script>
 <template>
   <Modal :title="(source ? '新版本 · ' : '新建') + tabs[kind]" :busy="busy" @close="emit('close')">
@@ -136,7 +142,13 @@ function save() {
           </div>
           <label
             >检索后端<select v-model="agent.backend">
-              <option v-for="v in backends" :key="v">{{ v }}</option>
+              <option
+                v-for="v in backends"
+                :key="v"
+                :disabled="agent.strategy === 'NAIVE' && v.startsWith('GRAPH_')"
+              >
+                {{ v }}
+              </option>
             </select></label
           >
         </template>

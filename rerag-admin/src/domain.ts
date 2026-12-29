@@ -38,6 +38,7 @@ export const spaceName = (id: string) => spaces[id] ?? id
 export const pages = {
   overview: '工作概览',
   documents: '知识文档',
+  graph: '知识图谱',
   jobs: '入库任务',
   submissions: '我的投稿',
   reviews: '内容审批',
@@ -62,7 +63,7 @@ export function visiblePages(session: Session): Page[] {
   const has = (right: Permission) => grants.includes(right)
   const read = has('READ') && scope.length > 0
   const items: Page[] = ['overview']
-  if (read) items.push('documents')
+  if (read) items.push('documents', 'graph')
   if (has('PUBLISH')) items.push('jobs')
   if (scope.includes('sandbox') && has('SUBMIT')) items.push('submissions')
   if (scope.includes('sandbox') && has('REVIEW')) items.push('reviews')

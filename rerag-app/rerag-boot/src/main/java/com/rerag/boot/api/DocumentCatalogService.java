@@ -93,7 +93,7 @@ public final class DocumentCatalogService {
 
         PublishResult published;
         try {
-            if (isPdfFilename(request.filename())) {
+            if (isBinaryFilename(request.filename())) {
                 published = ingestService.ingestPdf(metadata, request.filename(),
                         decodePdfContent(request));
             } else {
@@ -265,21 +265,22 @@ public final class DocumentCatalogService {
         }
     }
 
-    private static boolean isPdfFilename(String filename) {
+    private static boolean isBinaryFilename(String filename) {
         if (filename == null) {
             return false;
         }
         String name = filename.substring(Math.max(filename.lastIndexOf('/'),
                 filename.lastIndexOf('\\')) + 1);
         int dot = name.lastIndexOf('.');
-        return dot >= 0 && name.substring(dot).equalsIgnoreCase(".pdf");
+        return dot >= 0 && java.util.Set.of(".pdf", ".png", ".jpg", ".jpeg")
+                .contains(name.substring(dot).toLowerCase(java.util.Locale.ROOT));
     }
 
     private static String textContent(DocumentUploadRequest request) {
         requireExactlyOneContent(request);
         if (request.contentBase64() != null) {
             throw new InvalidRequestFieldException("content",
-                    "must be provided for non-PDF uploads");
+                    "must be provided for text uploads");
         }
         return request.content();
     }
@@ -288,7 +289,7 @@ public final class DocumentCatalogService {
         requireExactlyOneContent(request);
         if (request.contentBase64() == null) {
             throw new InvalidRequestFieldException("contentBase64",
-                    "is required for PDF uploads");
+                    "is required for PDF or image uploads");
         }
         String encoded = request.contentBase64();
         if (encoded.length() > MAX_PDF_BASE64_LENGTH) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { Play, ThumbsUp, ThumbsDown, Plus, ArrowUpRight } from '@lucide/vue'
 import { notify, useTask, user } from '../api'
 import { dimensions, spaceName, time } from '../domain'
@@ -20,6 +20,9 @@ const asOf = ref('')
 const strategy = ref<Retrieval['strategy']>('RERAG')
 const expansion = ref<Retrieval['expansion']>('NONE')
 const backend = ref<Retrieval['backend']>('ELASTICSEARCH')
+watch(strategy, (s) => {
+  if (s === 'NAIVE' && backend.value.startsWith('GRAPH_')) backend.value = 'ELASTICSEARCH'
+})
 const generate = ref(true)
 const note = ref('')
 const trace = ref<Trace>()
@@ -181,6 +184,8 @@ function feedback(positive: boolean) {
             >检索后端<select v-model="backend">
               <option value="ELASTICSEARCH">Elasticsearch</option>
               <option value="MILVUS">Milvus</option>
+              <option :disabled="strategy === 'NAIVE'" value="GRAPH_LOCAL">图谱 · 局部多跳</option>
+              <option :disabled="strategy === 'NAIVE'" value="GRAPH_GLOBAL">图谱 · 全局社群</option>
             </select></label
           >
           <label v-else class="check"><input v-model="generate" type="checkbox" />生成答案</label></template

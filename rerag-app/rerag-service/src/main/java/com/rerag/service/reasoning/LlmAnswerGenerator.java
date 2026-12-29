@@ -40,6 +40,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
     private static final Pattern ERROR_CODE = Pattern.compile(
             "(?:错误码|故障码|异常码)\\h*[:：]?\\h*(\\d{4,10})(?![.\\d])");
     private final ChatClient chatClient;
+    private final GraphGuidance graph;
     private final ChatOptions options;
     private final String guidance;
     private final Set<String> reportedModels;
@@ -60,6 +61,13 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
 
     public LlmAnswerGenerator(ChatClient chatClient, ChatOptions options, String guidance, Set<String> reportedModels,
                               java.util.function.Predicate<org.springframework.ai.chat.model.ChatResponse> approvedBackup) {
+        this(chatClient, options, guidance, reportedModels, approvedBackup, null);
+    }
+
+    public LlmAnswerGenerator(ChatClient chatClient, ChatOptions options, String guidance, Set<String> reportedModels,
+                              java.util.function.Predicate<org.springframework.ai.chat.model.ChatResponse> approvedBackup,
+                              GraphGuidance graph) {
+        this.graph = graph;
         this.approvedBackup = Objects.requireNonNull(approvedBackup);
         this.reportedModels = Set.copyOf(reportedModels);
         this.chatClient = Objects.requireNonNull(chatClient, "chatClient");
@@ -84,13 +92,18 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
         String user = AnswerPrompts.user(question, byNumber, course);
         if (!course) {
             String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
+            if (graph != null) {
+                user += graph.context(byNumber);
+                system += GraphGuidance.ANSWER;
+            }
             AnswerDraft first = decode(request(user, system, converter), byNumber);
             if (scope != null && first instanceof AnswerDraft.Answered answer
-                    && answer.text().length() <= MAX_ANSWER_LENGTH && repeatsErrorCode(question, answer)
+                    && answer.text().length() <= MAX_ANSWER_LENGTH && (graph != null || repeatsErrorCode(question, answer))
                     && !AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied).verified()) {
                 // The original business verifier still guards the second draft. Never copy a
                 // rejected answer or model-generated instructions into the next prompt.
-                return decode(request(user, system + AnswerPrompts.errorCodeRetry(), converter), byNumber);
+                String retry = graph != null ? GraphGuidance.RETRY : AnswerPrompts.errorCodeRetry();
+                return decode(request(user, system + retry, converter), byNumber);
             }
             return first;
         }

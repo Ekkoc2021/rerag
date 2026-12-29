@@ -34,7 +34,7 @@ final class QualityQueue {
                     insert into quality_run(tenant,id,dataset,actor,request_id,spec,candidate,baseline,epoch,pipeline,total)
                     values(?,?,?,?,?,?::jsonb,?,?,?,?,?)
                     """,store.tenant,id,spec.dataset(),actor,spec.requestId(),store.encode(spec),spec.candidate(),
-                    spec.baseline(),store.epoch(),store.pipeline,size * (spec.baseline()==null ? 1 : 2));
+                    spec.baseline(),store.epoch(),store.pipeline(),size * (spec.baseline()==null ? 1 : 2));
             return store.run(id);
         });
     }

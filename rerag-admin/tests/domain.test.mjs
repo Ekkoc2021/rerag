@@ -19,7 +19,14 @@ function member(permissions = ['READ'], spaces = ['course'], publicationSpaces =
   }
 }
 test('reader sees no privileged operations', () => {
-  assert.deepEqual(visiblePages(member()), ['overview', 'documents', 'studio', 'history', 'profile'])
+  assert.deepEqual(visiblePages(member()), [
+    'overview',
+    'documents',
+    'graph',
+    'studio',
+    'history',
+    'profile',
+  ])
 })
 test('empty grants do not expose knowledge or business controls', () => {
   assert.deepEqual(visiblePages(member(['READ'], [])), ['overview', 'profile'])

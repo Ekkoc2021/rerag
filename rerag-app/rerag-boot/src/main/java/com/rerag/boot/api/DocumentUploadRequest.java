@@ -12,7 +12,7 @@ import java.util.Map;
  * Public body for {@code POST /api/v1/knowledge-bases/{knowledgeBaseId}/documents}. The knowledge
  * space is taken from the path; an optional {@code knowledgeSpace} is accepted only to detect a
  * mismatch and can never widen the authorization scope. Exactly one of {@code content} (Markdown
- * and plain text) or {@code contentBase64} (PDF) must be supplied; the parser and ingestion layers
+ * and plain text) or {@code contentBase64} (PDF, JPEG, PNG) must be supplied. The ingestion layers
  * enforce content limits and supported extensions. Generic {@code dimensions} are validated against
  * the target knowledge-space schema.
  *

@@ -1,0 +1,8 @@
+{"start":"2026-12-29T02:19:06.604781+00:00","mode":"lifecycle","prefix":"graph19-life1-","at":"2032-01-01T00:00:00Z","pipeline":"lab-v27","epoch":106}
+{"stage":"built-v1","objects":["南树队"],"expected":["南树队"],"revision":17}
+{"stage":"stale-v1","objects":[],"expected":[],"revision":17}
+{"stage":"rebuilt-v2","objects":["北树队"],"expected":["北树队"],"revision":18}
+{"stage":"removed","objects":[],"expected":[],"revision":19}
+{"stage":"conflict","backend":"GRAPH_LOCAL","reason":"CONFLICT"}
+{"stage":"conflict","backend":"ELASTICSEARCH","reason":"CONFLICT"}
+{"stage":"withdrawn","objects":[],"expected":[],"revision":20}

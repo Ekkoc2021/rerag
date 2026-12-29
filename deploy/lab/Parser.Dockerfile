@@ -1,6 +1,8 @@
 ARG BASE=python:3.13-slim
 FROM ${BASE}
 WORKDIR /srv
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*
+ENV RERAG_OCR_ENABLED=true
 ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
 COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt

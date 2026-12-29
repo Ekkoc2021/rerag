@@ -1,6 +1,6 @@
 export const strategies = ['RERAG', 'NAIVE', 'ADVANCED', 'SELF_RAG', 'CRAG', 'ADAPTIVE', 'AGENTIC'] as const
 export const expansions = ['NONE', 'AUTO', 'REWRITE', 'HYDE', 'MULTI_QUERY'] as const
-export const backends = ['ELASTICSEARCH', 'MILVUS'] as const
+export const backends = ['ELASTICSEARCH', 'MILVUS', 'GRAPH_LOCAL', 'GRAPH_GLOBAL'] as const
 export interface Retrieval {
   strategy: (typeof strategies)[number]
   expansion: (typeof expansions)[number]
