@@ -55,9 +55,39 @@ try {
   await page.getByLabel('人工判断').selectOption('HANDOFF')
   await button(page, '记录判断').click()
   await page.getByText('已记录 · 需报修交接').waitFor()
-  await page.close()
   const tech = await open('staff')
   await tech.locator('aside a[href="#meeting"]').click()
+  await page.getByText('同题对照实验').click()
+  await page.getByLabel('实验组合').selectOption('D')
+  await button(page, '运行一次').click()
+  await page.getByText(/Token · 核验/).waitFor({ timeout: 155000 })
+  await tech.getByText('设备台账与扫描单核对').click()
+  await tech
+    .locator('.assets')
+    .getByText(/湖光投影仪/)
+    .first()
+    .waitFor()
+  assert.equal(await page.locator('.assets').count(), 0)
+  await page.getByLabel('确认资产').selectOption('QS-SY-01')
+  await button(page, '生成报修草稿').click()
+  const myOrder = page.locator('.orders article').first()
+  await button(myOrder, '确认提交报修').waitFor()
+  const id = (await myOrder.locator('small').innerText()).split(' ')[1]
+  assert.match(id, /^[0-9a-f-]{36}$/)
+  await button(myOrder, '确认提交报修').click()
+  await myOrder.getByText(/等待受理/).waitFor()
+  await button(tech, '刷新工单').click()
+  const assigned = tech.locator('.orders article').filter({ hasText: id })
+  await assigned.getByText(/石榴小组/).waitFor()
+  await button(assigned, '确认受理').click()
+  await assigned.getByLabel('处理方式').selectOption('SPARE')
+  await button(assigned, '登记处理结果').click()
+  await assigned.getByText(/待报修人复核/).waitFor()
+  await button(page, '刷新工单').click()
+  await button(myOrder, '复核并结案').click()
+  await myOrder.getByText(/已复核结案/).waitFor()
+  assert.doesNotMatch(await myOrder.innerText(), /石榴小组/)
+  await page.close()
   await check(tech, '查巡检单', '350')
   assert.ok((await tech.locator('.desk .response').innerText()).includes('@ocr-'))
   await tech.close()
@@ -65,7 +95,19 @@ try {
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      checks: ['roles', 'capacity', 'handoff', 'ledger', 'ocr', '390px'],
+      checks: [
+        'roles',
+        'capacity',
+        'handoff',
+        'ledger',
+        'ocr',
+        '390px',
+        'trial',
+        'inventory',
+        'dispatch',
+        'review',
+      ],
+      id,
       failed,
     }),
   )

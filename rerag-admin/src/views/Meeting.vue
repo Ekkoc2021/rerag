@@ -5,6 +5,7 @@ import { useTask, user } from '../api'
 import type { Answer } from '../model'
 import { time } from '../domain'
 import AssetDesk from '../components/AssetDesk.vue'
+import WorkOrders from '../components/WorkOrders.vue'
 
 const decisions = {
   VERIFIED: '已核对制度',
@@ -213,6 +214,7 @@ function save() {
         </article>
       </section>
     </div>
+    <WorkOrders :trace="saved?.decision === 'HANDOFF' ? saved.trace : undefined" />
     <AssetDesk v-if="open.includes('staff')" />
     <details class="panel">
       <summary>同题对照实验</summary>
