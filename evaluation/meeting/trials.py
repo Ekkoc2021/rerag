@@ -3,18 +3,20 @@
 import argparse
 
 from lab import call
-from measure import replay, score
+from measure import in_scope, replay, score
 from scenario import TASKS
 
 ARMS = ["A", "B", "C", "D"]
 
 
-def trial(pair):
+def trial(pair, port=18080):
     task, variant = pair
-    code, packet, ms = call("meeting/trials/" + variant, task.request(), task.actor)
+    code, packet, ms = call(
+        "meeting/trials/" + variant, task.request(), task.actor, port=port
+    )
     result = packet.get("response", {})
     candidates = [v.split(":")[0] for v in packet.get("candidates", [])]
-    if any(not doc.startswith(task.prefix) for doc in candidates):
+    if any(not in_scope(task, doc) for doc in candidates):
         raise ValueError("Unexpected document")
     return {
         "id": task.id,

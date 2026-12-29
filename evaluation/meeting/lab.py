@@ -18,7 +18,7 @@ def call(
     method=None,
     timeout=155,
 ):
-    if port not in (18080, 18082, 18081):
+    if port not in (18080, 18082, 18081, 18089):
         raise ValueError(port)
     lines = Path("/etc/rerag/demo/lab.users").read_text().splitlines()
     keys = dict(line.split("=", 1) for line in lines if "=" in line)

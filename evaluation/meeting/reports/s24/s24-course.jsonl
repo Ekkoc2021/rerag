@@ -1,0 +1,5 @@
+{"snapshot":{"pipeline":"lab-v32/g65","epoch":351}}
+{"id":"K02","status":200,"ms":3043.4,"cached":false,"docs":["ch00"],"answer":"Faithfulness 大于等于 0.85[1]。HitRate 大于等于 0.80[1]。","reason":null,"correct":true}
+{"id":"K03","status":200,"ms":2797.08,"cached":false,"docs":["ch01"],"answer":"采用 Adaptive RAG 策略，按 query 复杂度自适应选择[1]。","reason":null,"correct":true}
+{"id":"K06","status":200,"ms":2375.47,"cached":false,"docs":["ch02","ch02"],"answer":"MRR（平均倒数排名）越高[1][2]。","reason":null,"correct":true}
+{"id":"K08","status":200,"ms":1575.38,"cached":false,"docs":["ch03"],"answer":"长度为 500 字符，重叠量为 50 字符[1]。","reason":null,"correct":true}

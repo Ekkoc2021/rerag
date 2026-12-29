@@ -6,7 +6,17 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from lab import archive, call, emit, stamp
-from scenario import SCANS, TASKS
+from scenario import GRANTS, PREFIX, SCANS, TASKS
+
+
+def in_scope(task, chunk):
+    if chunk.startswith(task.prefix):
+        return True
+    return (
+        task.prefix == PREFIX
+        and "staff" in GRANTS[task.actor]
+        and chunk.startswith("meeting-exp-")
+    )
 
 
 def includes(text, word):
@@ -22,7 +32,7 @@ def score(task, result):
         for item in citations
         if item["documentVersion"] == 1
     }
-    if any(not c["chunkId"].startswith(task.prefix) for c in citations):
+    if any(not in_scope(task, c["chunkId"]) for c in citations):
         raise ValueError("Unexpected document scope")
     answer = result.get("answer") or ""
     missing = [w for w in task.terms if not includes(answer, w)]

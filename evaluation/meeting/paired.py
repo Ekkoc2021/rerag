@@ -31,6 +31,15 @@ def summarize(paths):
                 y = b[k]
                 if x["correct"] != y["correct"]:
                     changes["gained" if y["correct"] else "lost"] += 1
+                else:
+                    changes["bothPass" if x["correct"] else "bothFail"] += 1
+                if (
+                    x["candidates"] == y["candidates"]
+                    and x["eligible"] == y["eligible"]
+                ):
+                    changes["matched"] += 1
+                    changes["matchedLeftPass"] += int(x["correct"])
+                    changes["matchedRightPass"] += int(y["correct"])
                 if x["candidates"] != y["candidates"]:
                     changes["differentCandidates"] += 1
                 if x["eligible"] != y["eligible"]:
