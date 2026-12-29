@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运营商 RAG 后端 · 源码课</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9f9;color:#1e3540;font:16px/1.85 system-ui,"Microsoft YaHei",sans-serif}
+main{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1370px;margin:auto}
+aside{background:#112c38;color:white;position:sticky;top:0;height:100vh;overflow:auto;padding:26px 14px}
+header{padding:0 12px 14px;font-size:20px;font-weight:650}
+header small{display:block;color:#81d5bf;font:600 12px/2 monospace;letter-spacing:.1em}
+input{font:inherit;font-size:14px;width:100%;border:1px solid #526b75;background:#203e4b;color:white;padding:8px 12px;border-radius:6px;margin-bottom:14px}
+input::placeholder{color:#cee1e3}
+nav a{display:flex;gap:10px;color:#d8e6e9;text-decoration:none;font-size:14px;padding:8px;line-height:1.6;border-radius:6px}
+nav a[aria-current],nav a:hover{background:#27515a;color:#fff}
+nav b{color:#8cdac7;font:14px/1.65 monospace}
+[hidden]{display:none!important}
+article{min-width:0;width:100%;background:white;padding:38px clamp(22px,5vw,78px) 64px;overflow-wrap:anywhere}
+h1,h2{line-height:1.45;letter-spacing:-.02em}
+h1{font-size:clamp(24px,3vw,34px);margin:0 0 12px}
+h2{font-size:22px;margin-top:40px;padding-top:20px;border-top:1px solid #d8e4e6}
+a{color:#006e68;text-underline-offset:4px}
+article a:hover{color:#832f11}
+figure,pre{margin:24px 0;padding:20px;overflow:auto;border-radius:10px;background:#f5f9fa;border:1px solid #d8e4e6}
+figure svg{display:block;margin:auto;min-width:min(560px,100%);height:auto}
+figure svg[style]{min-width:min(520px,90vw)}
+pre{background:#112c38;color:#ebf9fb;line-height:1.65}
+code{font:14px/1.7 Consolas,monospace}
+p code,td>code{background:#edf5f5;border-radius:4px;padding:2px 5px}
+table{border-collapse:collapse;font-size:15px;width:100%;text-align:left}
+article:not([data-page=home]) table{table-layout:fixed}
+article:not([data-page=home]) th:first-child{width:35%}
+button{margin:6px 0 0;background:#e2f4ee;border:1px solid #abd8ca;color:#09594d;cursor:pointer;padding:4px 10px;border-radius:6px}
+td pre{margin:0;padding:14px 10px;tab-size:4}
+pre i{color:#8dbdc8;display:inline-block;font-style:normal;width:4ch;margin-right:1ch;text-align:right}
+pre mark{display:inline-block;background:#294e53;min-width:100%;color:#ffebac;box-shadow:inset 3px 0 #e9b649}
+th,td{padding:12px;border-bottom:1px solid #dde5e6;vertical-align:top}
+th{background:#edf5f5}
+details{border:1px solid #d5e7e5;border-radius:8px;padding:14px 18px;margin:12px 0}
+summary{cursor:pointer;color:#055959;font-weight:650}
+details[open]{background:#f4faf8}
+footer{display:flex;justify-content:space-between;margin-top:36px}
+@media(max-width:840px){
+ main{display:block}aside{position:static;height:auto;padding:12px}
+ nav{max-height:118px;overflow:auto}header{font-size:16px;padding-bottom:6px}header small{display:inline;margin-right:12px}
+ input{margin-bottom:4px}article{padding:24px 18px}table{display:block;overflow:auto}
+ td{min-width:142px}td,th{padding:9px}figure{padding:6px}pre{padding:12px}
+ article:not([data-page=home]) :is(table,tbody,tr,td){display:block}
+ article:not([data-page=home]) thead{display:none}
+ article:not([data-page=home]) td{min-width:0;padding:8px 5px}
+ article:not([data-page=home]) tr:not([id]) td:first-child{border:0;padding-bottom:0}
+ article:not([data-page=home]) tr:not([id]) td:first-child br{display:none}
+ td button{margin-left:6px}
+ button{padding:4px 6px}
+}
+</style>
+<main>
+<aside>
+<header><small>ReRAG / 28</small>运营商后端源码课</header>
+<input id="find" aria-label="筛选专题" placeholder="按编号或标题筛选">
+<nav aria-label="专题目录"><!-- nav --></nav>
+</aside>
+<!-- chapters -->
+</main>
+<script>
+const links = [...document.querySelectorAll('nav a')]
+const articles = [...document.querySelectorAll('article')]
+const search = document.querySelector('#find')
+for (const button of document.querySelectorAll('button[aria-controls]')) {
+  button.addEventListener('click', () => {
+    const row = document.getElementById(button.getAttribute('aria-controls'))
+    row.hidden = !row.hidden
+    button.setAttribute('aria-expanded', String(!row.hidden))
+    button.textContent = row.hidden ? '查看附近源码' : '收起源码'
+  })
+}
+function show() {
+  const hash = location.hash.slice(1)
+  const id = articles.some(a => a.dataset.page === hash) ? hash : 'home'
+  for (const section of articles) {
+    section.hidden = section.dataset.page !== id
+    if (!section.hidden) document.title = section.querySelector('h1').textContent + ' · ReRAG'
+  }
+  for (const a of links) {
+    if (a.hash === '#' + id) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  window.scrollTo(0, 0)
+  if (matchMedia('(max-width:840px)').matches && hash) {
+    document.querySelector('article:not([hidden])').scrollIntoView()
+  }
+}
+search.addEventListener('input', () => {
+  for (const a of links) a.hidden = !a.textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+})
+window.addEventListener('hashchange', show)
+show()
+</script>
+</html>

@@ -1,6 +1,6 @@
 # 第十八阶段 · 从第一次取证到独立优化 RAG
 
-[离线图册 · 36 张图](atlas.html)　[STAR 面试情景](STAR.md)　[真实测量与复算](../../evaluation/lab/TEACHING.md)　[项目原 27 篇教程](../learn/README.md)
+[离线图册 · 36 张图](atlas.html)　[STAR 面试情景](STAR.md)　[真实测量与复算](../../evaluation/lab/TEACHING.md)　[项目教程](../learn/README.md)　[第 28 阶段 · 运营商后端源码课](../backend28/README.md)
 
 第一次接触项目，先学 01、02。能解释“为什么资料里明明有价格，系统还要拒答”以后，跳到 16 学会量效果，再顺着 03–15 查证据在哪丢了。17、18 用来判断改动是否值得上线。每次只做一个实验，运行前先写预测，运行后保留一个和预测不一致的样本。
 

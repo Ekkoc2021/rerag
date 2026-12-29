@@ -1,0 +1,6 @@
+{"snapshot":{"pipeline":"lab-v35/g65","epoch":353}}
+{"id":"meeting20-G01","actor":"staff","arm":"D","status":200,"ms":1768.13,"calls":2,"tokens":3480,"reason":null,"expected":true,"answered":true,"refs":["meet20-place","meet20-serial","meet20-owner"]}
+{"id":"meeting20-G01","actor":"staff","arm":"VERIFIED","status":200,"ms":57.98,"calls":0,"tokens":0,"reason":null,"expected":true,"answered":true,"refs":["meet20-place","meet20-serial","meet20-owner"]}
+{"id":"meeting20-G01","actor":"operator","arm":"D","status":200,"ms":1101.12,"calls":1,"tokens":1908,"reason":"NO_EVIDENCE","expected":false,"answered":false,"refs":[]}
+{"id":"meeting20-G01","actor":"operator","arm":"VERIFIED","status":200,"ms":1170.8,"calls":1,"tokens":1906,"reason":"NO_EVIDENCE","expected":false,"answered":false,"refs":[]}
+{"snapshot":{"pipeline":"lab-v35/g65","epoch":353}}
