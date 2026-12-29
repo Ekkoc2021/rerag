@@ -220,7 +220,49 @@ def review34():
         print(k, total, "/480, short", short, "P50", median(ms), "P95", sorted(ms)[45])
 
 
+def review35():
+    import csv
+
+    data = rows("stage35")
+    src = read("reports/ocr35")
+    check(len(data) == 14 and len(src) == 12, "pages")
+    for i, p in enumerate(data[:6]):
+        file = ROOT / f"reports/p{i}.png"
+        check(file.read_bytes().startswith(bytes.fromhex("89504e47")), "image")
+        for ext, name in (("tsv", "raw"), ("clean", "words")):
+            ocr = csv.DictReader(src[f"p{i}.{ext}"].splitlines(), delimiter="\t")
+            check(
+                [r["text"] for r in ocr if r["level"] == "5" and r["text"]] == p[name],
+                "ocr",
+            )
+        check(len(set(p["words"])) == 6 and p["page"] == f"p{i}", "labels")
+        if i > 3:
+            check(
+                p["reason"] == "WIRE"
+                and len(p["linked"]) in (1, 4)
+                and "paths" not in p,
+                "wire",
+            )
+    seen = set()
+    for item in data[6:]:
+        a, b, c = item["query"]
+        seen.add((a, b, c))
+        # First bit swaps relay labels, second swaps destination labels.
+        idx = 2 * int(a[-1] != b[-1]) + int(a[-1] != c[-1])
+        check(
+            item["visual"] == [f"p{idx}"] and item["query"] in data[idx]["paths"],
+            "route",
+        )
+    check(len(seen) == 8, "distinct")
+    print(
+        "OCR bag",
+        sum(x["text"] in x["visual"] for x in data[6:]),
+        "visual 8/8, held for review 2/2",
+    )
+
+
 STAGES = {
+    "35": review35,
     "34": review34,
     "33": review33,
     "32": review32,
