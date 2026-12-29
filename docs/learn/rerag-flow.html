@@ -122,9 +122,9 @@ tr:nth-child(even){background:#f8fafc}
 
     <div class="stats">
       <div class="stat"><div class="v">12</div><div class="l">步骤</div></div>
-      <div class="stat"><div class="v">3-5</div><div class="l">模型调用</div></div>
+      <div class="stat"><div class="v">7</div><div class="l">推理图节点</div></div>
       <div class="stat"><div class="v">&lt; 5s</div><div class="l">目标 P90</div></div>
-      <div class="stat"><div class="v">4</div><div class="l">拒答原因类型</div></div>
+      <div class="stat"><div class="v">7</div><div class="l">拒答及转人工原因码</div></div>
     </div>
   </div>
   <div class="footer">ReRAG · Java 21 + Spring AI + ES · 2026-12</div>
@@ -142,7 +142,7 @@ tr:nth-child(even){background:#f8fafc}
     <div class="arrow">→</div>
     <div class="step s1">③缓存<br><span style="font-weight:400;font-size:11px">CacheKey查询</span></div>
     <div class="arrow">→</div>
-    <div class="step s2">④预处理<br><span style="font-weight:400;font-size:11px">错误码/禁答判断</span></div>
+    <div class="step s2">④预处理<br><span style="font-weight:400;font-size:11px">禁答关键词判断</span></div>
     <div class="arrow">→</div>
     <div class="step s2">⑤规划<br><span style="font-weight:400;font-size:11px">调模型·拆子问题</span></div>
   </div>
@@ -176,7 +176,7 @@ tr:nth-child(even){background:#f8fafc}
   </div>
 
   <div style="margin-top:28px;padding:16px 20px;background:#fff;border:1px solid var(--border);border-radius:10px;font-size:13.5px;color:var(--muted)">
-    <b style="color:var(--text)">调模型的节点</b>：⑤规划、⑦反思、⑧生成 = 常规 3 次；补查一轮再加规划+反思 = 最多 5 次。①②③④⑥⑨⑩⑪⑫ 全部不调模型（⑥检索在混合模式下 ES 内部可调向量化/重排）。
+    <b style="color:var(--text)">哪些步骤可能调模型</b>　⑤规划、⑦按子问题反思、⑧生成。⑥检索可调用向量化和重排。补查、改写与重试会改变实际用量。
   </div>
   <div class="footer">ReRAG · Pipeline Overview</div>
 </section>
@@ -190,7 +190,7 @@ tr:nth-child(even){background:#f8fafc}
     <div class="grow col">
       <div class="card blue">
         <div class="title"><span class="num">1</span>身份与权限 <span class="tag">不调模型</span></div>
-        <div class="desc">X-User-Id → UserGrantResolver → grantedSpaces（知识空间集合）<br>空/未知身份 → 403 RERAG_USER_NOT_AUTHORIZED</div>
+        <div class="desc">本地 X-User-Id，试点另验令牌并判定角色及授权空间。<br>身份校验失败与已认证但无权分别排查。</div>
       </div>
       <div class="card blue">
         <div class="title"><span class="num">2</span>业务转换层 <span class="tag">不调模型</span></div>
@@ -198,7 +198,7 @@ tr:nth-child(even){background:#f8fafc}
       </div>
       <div class="card blue">
         <div class="title"><span class="num">3</span>缓存查询 <span class="tag">不调模型</span></div>
-        <div class="desc">CacheKey = 问题归一化 + dimensions map + grantedSpaces + 精确 asOf Instant + 知识版本(epoch) + 流水线版本<br>命中已核验答案 → 直接返回 cached=true, rounds=0（不进入推理图）</div>
+        <div class="desc">CacheKey = 问题归一化 + dimensions map + grantedSpaces + 精确 asOf Instant + 知识版本(epoch) + 流水线版本 + 会话标识与上下文指纹<br>命中已核验答案 → 直接返回 cached=true, rounds=0（不进入推理图）</div>
       </div>
     </div>
     <div style="width:480px">
@@ -235,7 +235,7 @@ tr:nth-child(even){background:#f8fafc}
     <div class="grow col" style="gap:12px">
       <div class="card green">
         <div class="title"><span class="num">4</span>AnalyzeNode 预处理 <span class="tag">不调模型</span></div>
-        <div class="desc">识别错误码/产品编码 · 判断禁答类别（合同/赔偿/投诉/个人信息）<br>禁答 → ESCALATED / OUT_OF_SCOPE，不检索不调模型</div>
+        <div class="desc">按关键词判断禁答类别（合同/赔偿/投诉/个人信息）<br>禁答 → ESCALATED / OUT_OF_SCOPE，不检索不调模型</div>
       </div>
       <div class="card green">
         <div class="title"><span class="num">5</span>PlanNode 查询规划 <span class="tag">调模型</span></div>
@@ -244,12 +244,12 @@ tr:nth-child(even){background:#f8fafc}
     </div>
     <div class="grow col" style="gap:12px">
       <div class="card green">
-        <div class="title"><span class="num">6</span>RetrieveNode 检索 <span class="tag">不调模型</span></div>
+        <div class="title"><span class="num">6</span>RetrieveNode 检索 <span class="tag">可调向量和重排</span></div>
         <div class="desc">EvidenceRetriever.search() → 过滤：grantedSpaces + dimensions map + [validFrom, validUntil) + 未撤回 + 官方优先 → 先过滤再截断<br>混合检索：BM25 + kNN → RRF融合 → 可选重排</div>
       </div>
       <div class="card green">
         <div class="title"><span class="num">7</span>ReflectNode 反思 <span class="tag">调模型</span></div>
-        <div class="desc">每个子问题：证据够不够？有缺口？冲突？<br>有缺口且轮次<2 → 回到规划补查 · 无依据/冲突/轮次用尽 → REFUSED</div>
+        <div class="desc">每个子问题：证据够不够？有缺口？冲突？<br>有缺口且轮次&lt;2 → 回到规划补查 · 无依据/冲突/轮次用尽 → REFUSED</div>
       </div>
     </div>
   </div>
@@ -291,7 +291,7 @@ tr:nth-child(even){background:#f8fafc}
       </div>
       <div class="card purple">
         <div class="title"><span class="num">10</span>FinalizeNode 收尾 <span class="tag">不调模型</span></div>
-        <div class="desc">组装 ReasoningResult：outcome + refusalReason + answer + citations + rounds + degraded + traceId</div>
+        <div class="desc">组装 ReasoningResult，内含 outcome、refusalReason、answer、citations、rounds 和 degraded。应用响应另带 traceId。</div>
       </div>
     </div>
     <div style="width:520px">
@@ -405,7 +405,7 @@ tr:nth-child(even){background:#f8fafc}
 <!-- ═══════════════ Slide 8: Status ═══════════════ -->
 <section class="slide">
   <h2>当前状态</h2>
-  <p class="sub">已完成 RAG 初期阶段：核心链路全部打通，离线全量测试通过</p>
+  <p class="sub">lab-v25 受限试点 · 已联调真实依赖，仍需验证跨机容灾和业务容量</p>
 
   <div class="row">
     <div class="grow">
@@ -419,27 +419,27 @@ tr:nth-child(even){background:#f8fafc}
           <tr><td>✅ 四类知识接入</td><td>文档上传 / 业务库 / Wiki / 历史工单</td></tr>
           <tr><td>✅ HTTP API</td><td>问答 / 文档管理 / 轨迹查询</td></tr>
           <tr><td>✅ 缓存与指标</td><td>精确 asOf 缓存 / 轨迹脱敏 / Micrometer</td></tr>
-          <tr><td>✅ 评测框架</td><td>离线可运行，支持维度 map</td></tr>
+          <tr><td>✅ 评测框架</td><td>离线与试点评测、语义复核、发布门禁</td></tr>
           <tr><td>✅ 调试页</td><td>通用 dimensions JSON 输入</td></tr>
         </table>
       </div>
     </div>
     <div style="width:420px" class="col">
       <div class="card" style="text-align:center;padding:28px">
-        <div style="font-size:48px;font-weight:700;color:var(--blue)">1119</div>
-        <div style="font-size:13px;color:var(--muted)">Java 测试（1064 通过，55 跳过）</div>
+        <div style="font-size:48px;font-weight:700;color:var(--blue)">1450</div>
+        <div style="font-size:13px;color:var(--muted)">第 17 阶段 Java 测试通过，0 跳过</div>
       </div>
       <div class="card" style="text-align:center;padding:28px">
-        <div style="font-size:48px;font-weight:700;color:var(--green)">70</div>
-        <div style="font-size:13px;color:var(--muted)">Python 测试</div>
+        <div style="font-size:48px;font-weight:700;color:var(--green)">22</div>
+        <div style="font-size:13px;color:var(--muted)">第 17 阶段管理端单测通过</div>
       </div>
       <div class="card" style="padding:20px">
-        <div class="title" style="font-size:15px">下一步：真机联调（P0）</div>
+        <div class="title" style="font-size:15px">下一步 · 生产准入</div>
         <div class="desc">
-          · PostgreSQL / Elasticsearch / 模型网关<br>
+          · 多机故障切换与恢复<br>
           · 300+ 真实评测集验证<br>
           · 统一登录接入<br>
-          · 跨实例共享状态（Redis）
+          · 长尾延迟与有效吞吐
         </div>
       </div>
     </div>

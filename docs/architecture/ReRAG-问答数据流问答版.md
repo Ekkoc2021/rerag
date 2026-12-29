@@ -372,4 +372,4 @@ flowchart TD
 - 提示词已去掉电信业务措辞，模型也不能新增/覆盖维度；但 AnswerVerifier 的单位白名单仍偏电信/中文业务，按空间配置核验单位/拒答类别尚未实现。
 - 评测 JSON 已统一为通用 `dimensions` map；`EvalRunner` 在配置 schema 下有效空间为空时把用例记为 `ERROR`（说明维度不满足 schema，不执行图），不再回退到全部授权。
 - 连接器仍缺调度、HTTP 触发和持久化游标；业务库/Wiki/工单配置示例和连接器实现均已使用通用维度配置。
-- 真实 PostgreSQL、Elasticsearch、模型网关、解析服务联调与真实 300+ 评测集仍未完成。
+- 试点已完成真实 PostgreSQL、Elasticsearch、模型网关和解析服务联调。60 道开发题和两套各 24 道的评测并不能替代大规模独立业务集。见[验收](../../evaluation/lab/GENERALIZATION.md)。

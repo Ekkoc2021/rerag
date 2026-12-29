@@ -1,8 +1,10 @@
 # 项目骨架与依赖基线 实现计划
 
+> 历史计划，以下步骤只用于理解初版骨架。请从仓库根目录操作，当前构建方法见[主说明](../../README.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**目标：** 建立 `E:\workspace\my\rerag` 下的 Java 多模块工程和 Python 服务骨架，并用测试锁定三个框架的版本与接口。
+**目标：** 建立 `仓库根目录` 下的 Java 多模块工程和 Python 服务骨架，并用测试锁定三个框架的版本与接口。
 
 **架构：** Java 工程分 `rerag-common`、`rerag-service`、`rerag-boot` 三个模块，通过 BOM 锁定 Spring Boot 4.2.0、Spring AI 2.1.0、Spring AI Alibaba Graph 2.1.0.1。Python 侧只有一个带健康检查接口的 FastAPI 服务。本计划只建立骨架，不实现任何业务功能。
 
@@ -17,12 +19,11 @@
 - **Maven 命令统一使用下面的写法**（下文简称“Maven 命令”）。`JAVA_HOME` 必须指向 JDK 21，因为本机默认的 `JAVA_HOME` 是 JDK 17：
 
 ```bash
-JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
-E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
-  -gs E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -s E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
-  -f E:/workspace/my/rerag/rerag-app/pom.xml verify
+mvn \
+  -gs rerag-app/.mvn/settings-aliyun.xml \
+  -s rerag-app/.mvn/settings-aliyun.xml \
+  -Dmaven.repo.local=.m2/repository \
+  -f rerag-app/pom.xml verify
 ```
 
 - **uv 命令前加镜像地址**，因为本机不能直接访问 PyPI：
@@ -611,12 +612,11 @@ management:
 运行下面的命令启动应用，它在后台持续运行：
 
 ```bash
-JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
-E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
-  -gs E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -s E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
-  -f E:/workspace/my/rerag/rerag-app/pom.xml \
+mvn \
+  -gs rerag-app/.mvn/settings-aliyun.xml \
+  -s rerag-app/.mvn/settings-aliyun.xml \
+  -Dmaven.repo.local=.m2/repository \
+  -f rerag-app/pom.xml \
   -pl rerag-boot spring-boot:run
 ```
 
@@ -700,7 +700,7 @@ def test_health_returns_ok():
 - [ ] **步骤 5：安装依赖**
 
 ```bash
-cd E:/workspace/my/rerag/rerag-parser && UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple/ uv sync
+cd rerag-parser && UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple/ uv sync
 ```
 
 预期：输出中包含 `Installed` 字样，并生成 `.venv` 目录。如果 `uv` 提示找不到符合要求的 Python 版本，报告 `python --version` 的输出。
@@ -708,7 +708,7 @@ cd E:/workspace/my/rerag/rerag-parser && UV_DEFAULT_INDEX=https://mirrors.aliyun
 - [ ] **步骤 6：运行测试，确认失败**
 
 ```bash
-cd E:/workspace/my/rerag/rerag-parser && uv run pytest
+cd rerag-parser && uv run pytest
 ```
 
 预期：失败，提示 `ModuleNotFoundError: No module named 'app.main'`。
@@ -729,7 +729,7 @@ def health() -> dict[str, str]:
 - [ ] **步骤 8：运行测试和代码检查，确认通过**
 
 ```bash
-cd E:/workspace/my/rerag/rerag-parser && uv run pytest && uv run ruff check app tests
+cd rerag-parser && uv run pytest && uv run ruff check app tests
 ```
 
 预期：`1 passed`，随后 `ruff` 输出 `All checks passed!`。
@@ -767,11 +767,10 @@ cd E:/workspace/my/rerag/rerag-parser && uv run pytest && uv run ruff check app 
 下面的命令在本机（Windows，Git Bash）可以直接执行。其他环境请替换 JDK、Maven 和 Maven 配置文件的路径。
 
 ```bash
-JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
-E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
-  -gs E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -s E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
+mvn \
+  -gs rerag-app/.mvn/settings-aliyun.xml \
+  -s rerag-app/.mvn/settings-aliyun.xml \
+  -Dmaven.repo.local=.m2/repository \
   -f rerag-app/pom.xml verify
 ```
 
@@ -787,11 +786,10 @@ E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
 | `RERAG_LLM_EMBEDDING_MODEL` | 向量化模型的名称 |
 
 ```bash
-JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
-E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
-  -gs E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -s E:/workspace/my/rerag/rerag-app/.mvn/settings-aliyun.xml \
-  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
+mvn \
+  -gs rerag-app/.mvn/settings-aliyun.xml \
+  -s rerag-app/.mvn/settings-aliyun.xml \
+  -Dmaven.repo.local=.m2/repository \
   -f rerag-app/pom.xml -pl rerag-boot spring-boot:run
 ```
 

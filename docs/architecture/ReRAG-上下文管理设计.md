@@ -1,5 +1,7 @@
 # ReRAG 上下文管理设计
 
+> 本页用例数记录上下文功能首次落地时的范围。现行试点与离线练习见[专题 11](../rag-lab/11.md)；外部提供方仍需按部署单独验证。
+
 > 状态：已按 Phase 1 / Phase 2 / Phase 3 实现（全量 Java 测试 1347，0 失败，73 个真实 PG/ES 环境用例跳过）。实现入口：`com.rerag.service.conversation`、`com.rerag.service.context`、`rerag-boot/.../api/ConversationController`、`AnswerService` 多轮分支；旧库升级需执行 `db/migration-context-management.sql`。本文档保留设计意图与实际契约说明。
 >
 > 核心原则：

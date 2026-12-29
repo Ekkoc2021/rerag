@@ -4,7 +4,7 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**从零理解 RAG 请先读[教学文档](docs/learn/README.md)**。第 8 至 20 篇讲解语料验收、真实模型联调、效果评测、Agent、知识运营、多实例一致性和发布验收。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[原 27 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
 
 **第 17 阶段**　[从盲测错题到长时间压测](docs/learn/27-从盲测错题到长时间压测.md) · [验收报告和逐题记录](evaluation/lab/GENERALIZATION.md) · [30 分钟压测交互图](evaluation/lab/reports/s17/soak.html)。新题首轮联合通过 18/24。小主机 lab-v25 终验开发集 59/60，旧题和新题复测均为 23/24。保留降级、误拒答和裁判不可用的记录，继续用于受限试点。
 
@@ -26,7 +26,7 @@
 
 当前代码已实现：完整推理链路（规划 → 检索 → 反思补查 → 生成 → 确定性核验 → 拒答）；内存与 Elasticsearch 两套检索适配器（同一套契约测试，ES 支持精确过滤、BM25 + 向量 kNN 混合检索与可选重排）；MyBatis-Plus PostgreSQL 持久化（文档版本、目录、轨迹）；Markdown/纯文本/PDF 解析与上传管理 API、业务库/Wiki/历史工单连接器；答案缓存、轨迹、指标、评测框架与静态调试页。
 
-2026-12-26 小主机 console-v15 复测，Java 1,379 项通过、0 跳过，解析器 72 项通过。52 道可答题中，前五名命中 46 道，正式问答答出 47 道，46 道严格覆盖全部指定原句，8 道预期拒答均匹配。[上线检查](evaluation/lab/PLATFORM.md)仍为 HOLD。当前供受限试点和学习使用。
+历史快照 · 2026-12-26 小主机 console-v15 复测，Java 1,379 项通过、0 跳过，解析器 72 项通过。52 道可答题中，前五名命中 46 道，正式问答答出 47 道，46 道严格覆盖全部指定原句，8 道预期拒答均匹配。[上线检查](evaluation/lab/PLATFORM.md)仍为 HOLD。当前供受限试点和学习使用。
 
 通过[SSH 转发](deploy/lab/README.md)访问[问答与审核](http://127.0.0.1:18080/lab.html)和[运行控制台](http://127.0.0.1:18080/console.html)。第 7–10 阶段的多策略入口、后台任务、Milvus、Redis、身份与监控在 lab 配置下启用。
 
@@ -36,26 +36,24 @@
 
 1. [GraphApiBaselineTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/GraphApiBaselineTest.java)：沿 `START → increment` 读条件边。计数不足 3 就回到同一节点，到 3 就结束；这是图 API 的验证，并非资费补检索。
 2. [ChatClientConfig](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ChatClientConfig.java) → [ChatClientConfigTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ChatClientConfigTest.java)：看 `ChatClient` 如何由框架提供的 builder 构建，再看测试如何用模拟的 `ChatModel` 验证装配，不发送提示词。
-3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存参考实现如何满足；Elasticsearch 实现在 `com.rerag.service.retrieval.es`，用同一份契约测试（有状态本地假 ES 离线跑，真实 ES 由 `RERAG_ES_URL` 开启）；Milvus 尚未实现。
+3. [EvidenceRetriever](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/EvidenceRetriever.java) / [ChunkIndexWriter](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/ChunkIndexWriter.java) → [InMemoryEvidenceIndex](rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/InMemoryEvidenceIndex.java) → [EvidenceBackendContract](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/EvidenceBackendContract.java) → [InMemoryEvidenceIndexTest](rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/InMemoryEvidenceIndexTest.java)：先读端口 Javadoc 的语义约定（同版本冲突抛错、撤回后同版本重放静默忽略、空授权 fail-closed），再看内存参考实现如何满足；Elasticsearch 实现在 `com.rerag.service.retrieval.es`，用同一份契约测试（有状态本地假 ES 离线跑，真实 ES 由 `RERAG_ES_URL` 开启）。试点另有 [MilvusStore](rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java) 负责向量候选，原文和版本由 ES 回查。
 4. [ReasoningGraph](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java) → [ReasoningGraphAcceptanceTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ReasoningGraphAcceptanceTest.java)：真实 Graph 编排“规划 → 检索 → 反思 → 补查 → 生成 → 核验 → 收尾”。测试用脚本替身固定规划与反思结论，覆盖补查、拒答、冲突、禁答转人工、空授权、子问题证据隔离。生产适配器在 [LlmReasoningAcceptanceTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/LlmReasoningAcceptanceTest.java)，用模拟 `ChatModel` 返回 JSON 联测。
 5. [AnswerVerifier](rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java) → [AnswerVerifierTest](rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/AnswerVerifierTest.java)：确定性核验。重点读按句绑定引用、数字带单位和正负号、千分位整体识别、日期整体比对，以及畸形写法一律拒答的用例。
 6. [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java) → [ReragApplicationTests](rerag-app/rerag-boot/src/test/java/com/rerag/boot/ReragApplicationTests.java)：从 Spring Boot 入口读到上下文测试，确认完整应用也能注入 `ChatClient`。
 7. [Python 应用](rerag-parser/app/main.py) → [parser.py](rerag-parser/app/parser.py) → [chunker.py](rerag-parser/app/chunker.py)：`/health` 与内部 `POST /internal/v1/chunk`、`POST /internal/v1/chunk-pdf`。支持 Markdown、纯文本和可提取文字的 PDF：按标题路径、表格按行带表头和适用条件、问答对不拆；PDF 按 `p{页}-L{行}` 定位，疑似扫描页明确拒绝。[结构测试](rerag-parser/tests/test_structure.py) 与 [PDF 测试](rerag-parser/tests/test_pdf.py) 覆盖这些规则。Office 尚未支持；Java 上传接口按文件类型接收文本或 PDF（`content` / `contentBase64`）。
-8. [AnswerController](rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java) → [AnswerApiIntegrationTest](rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerApiIntegrationTest.java)：问答 HTTP 接口。身份只从 `X-User-Id` 由服务端映射权限；答案引用编号按返回列表重新编号；核验失败详情对外脱敏。测试用模拟 `ChatModel` 和预置证据走真实 Graph。
+8. [AnswerController](rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java) → [AnswerApiIntegrationTest](rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerApiIntegrationTest.java)：问答 HTTP 接口。本地开发按 `X-User-Id` 映射权限，lab 另需访问令牌和目录授权；答案引用编号按返回列表重新编号；核验失败详情对外脱敏。测试用模拟 `ChatModel` 和预置证据走真实 Graph。
 
 ## 复现验证（Windows Git Bash）
 
-从项目根目录 `E:/workspace/my/rerag` 执行。需要 JDK 21、Maven 3.6.3、Python 3.10+ 和 uv；首次拉取依赖需要访问阿里云镜像，不需要公司仓库、模型密钥或中间件。
+从含 `rerag-app/pom.xml` 的仓库根目录打开 Git Bash。先执行 `java -version`、`mvn -v`，确认 Maven 使用 JDK 21。构建解析服务需 Python 3.10+ 和 uv。首次下载依赖需要联网。完整管理端需先按[管理端说明](rerag-admin/README.md)构建前端。
 
 **Java**：全局与用户设置都指向[项目镜像配置](rerag-app/.mvn/settings-aliyun.xml)，依赖只进本项目的 `.m2/repository`，不复用公司 Maven 缓存。`verify` 会运行测试并打包。
 
 ```bash
-cd E:/workspace/my/rerag && \
-JAVA_HOME=D:/ProgramFile/java/jdk-21.0.9 \
-E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
+mvn \
   -gs rerag-app/.mvn/settings-aliyun.xml \
   -s rerag-app/.mvn/settings-aliyun.xml \
-  -Dmaven.repo.local=E:/workspace/my/rerag/.m2/repository \
+  "-Dmaven.repo.local=$PWD/.m2/repository" \
   -f rerag-app/pom.xml verify
 ```
 
@@ -63,7 +61,7 @@ E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
 
 ```bash
 (
-  cd E:/workspace/my/rerag/rerag-parser || exit 1
+  cd rerag-parser || exit 1
   unset UV_INDEX UV_INDEX_URL UV_DEFAULT_INDEX UV_EXTRA_INDEX_URL UV_FIND_LINKS
   export UV_NO_CACHE=1
   uv sync --locked && uv run --locked pytest && uv run --locked ruff check app tests
@@ -75,7 +73,7 @@ E:/tool/apache-maven-3.6.3-bin/apache-maven-3.6.3/bin/mvn \
 只读源码或验证骨架可跳过这一步，不必启动后台进程或手动请求健康接口。若要启动 Java，先为[运行配置](rerag-app/rerag-boot/src/main/resources/application.yml)设置 `RERAG_LLM_BASE_URL`、`RERAG_LLM_API_KEY`、`RERAG_LLM_CHAT_MODEL`、`RERAG_LLM_EMBEDDING_MODEL`，并设置 `RERAG_RETRIEVAL_MODE=memory` 使用进程内检索栈（不设置则需要自行提供读写适配器，只提供一个会启动失败）。身份映射是开发用的：在 `application.yml` 或环境变量中配置 `rerag.identity.users.<userId>=space1,space2`，未配置时所有请求返回 403。然后在根目录运行已打包的 JAR：
 
 ```bash
-D:/ProgramFile/java/jdk-21.0.9/bin/java -jar rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1
+java -jar rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar --server.address=127.0.0.1
 ```
 
 问答接口（文档管理接口默认关闭，需要设置 `RERAG_DOCUMENTAPI_ENABLED=true`，或启动参数 `--rerag.document-api.enabled=true`，才能上传）：
@@ -100,7 +98,7 @@ curl -s http://127.0.0.1:8080/api/v1/knowledge-bases/retail/documents \
 
 需要先启动 Python 解析服务，并配置 `rerag.parser.base-url` 与 `rerag.parser.token`。身份映射是开发用的：在 `application.yml` 或环境变量中配置 `rerag.identity.users.<userId>=space1,space2`，`retail` 就是这里的一个知识空间。
 
-已知限制：新版本发布成功但文档目录写入失败时，服务会撤回新版本，但被它替换掉的旧版本共享切片无法自动恢复，需要发布更高版本；目录里的历史版本 `chunkCount` 是发布时数量，不是当前可答数量；没有删除审计记录，并发上传也没有加锁。进程内目录与版本快照都不持久化，重启即丢失。
+本地模式的进程内目录和版本快照随重启丢失。试点有数据库和审计，但目录、索引与版本依然不是单个事务。目录保存失败后需核对旧切片，必要时发布更高版本。历史 `chunkCount` 表示发布时的数量。
 
 Python 可单独启动。完成上面的同步后，从根目录运行（仅监听本机，`Ctrl+C` 退出）：
 

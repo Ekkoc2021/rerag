@@ -1,0 +1,5 @@
+{"mode":"begin","utc":"2026-12-29T01:20:09.825602+00:00","seed":1804,"size":4096,"dimensions":32,"queries":24,"k":10,"repeats":3,"digest":"981b15df5b84c824347ca95b4c9fb6f62721369b224f7cb78717be582677944a"}
+{"mode":"creating","name":"teach18_fd7b1b6e705e462aa88d05b386898c57","kind":"HNSW","options":{"M":8,"efConstruction":64}}
+{"mode":"index","kind":"HNSW","detail":{"failReason":"","fieldName":"vector","indexName":"lesson","indexState":"Finished","indexType":"HNSW","indexedRows":0,"indexoffsetcache.enabled":"","metricType":"COSINE","mmap.enabled":"","pendingRows":0,"totalRows":0},"state":"LoadStateLoading"}
+{"mode":"index","kind":"HNSW","detail":{"failReason":"","fieldName":"vector","indexName":"lesson","indexState":"Finished","indexType":"HNSW","indexedRows":0,"indexoffsetcache.enabled":"","metricType":"COSINE","mmap.enabled":"","pendingRows":0,"totalRows":0},"state":"LoadStateLoaded"}
+{"mode":"removed","name":"teach18_fd7b1b6e705e462aa88d05b386898c57"}

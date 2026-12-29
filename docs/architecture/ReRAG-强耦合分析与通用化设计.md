@@ -206,5 +206,5 @@ flowchart LR
 - **数字核验**：`AnswerVerifier` 单位白名单仍偏电信/中文常见单位；按空间配置单位/语言/拒答类别仍未做。
 - **连接器运维能力**：业务库/Wiki/工单已支持通用维度配置，但仍无调度入口/HTTP 触发/持久化游标；工单指纹缓存与 Wiki 删除水位为进程内实现，Wiki 删除两步操作仍非事务。
 - **迁移与 ES reindex**：旧 PostgreSQL 库需手动执行 `db/migration-from-fixed-dimensions.sql`（脚本必须引用旧列来回填并删除旧列，应用不自动执行）；现有 Elasticsearch 索引需重建/reindex 为 `dimensions: flattened` 映射；旧答案缓存需清理。
-- **真实环境**：真实 PostgreSQL、Elasticsearch、模型网关、Embedding、Rerank、解析服务未联调；真实环境用例按 `RERAG_PG_URL` / `RERAG_ES_URL` 条件跳过。
+- **真实环境**。后续试点已验证 PostgreSQL、ES、模型、Embedding、Rerank 与解析服务，开发与合成题成绩见[验收报告](../../evaluation/lab/GENERALIZATION.md)。企业实际语料需另外验收。
 - **维度来源**：维度仍由调用方/配置/受信任服务端提供；模型不能自行新增、修改或覆盖维度与 `asOf`。
