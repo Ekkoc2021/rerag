@@ -4,10 +4,13 @@
 
 ## 先离线看结果
 
+[本地打开逐题复盘页](reports/s25/index.html)。从根目录运行 `python -B -X utf8 evaluation/meeting/brief.py` 可从报告重新构建。页面不发起在线推理，所有引用文档编号与答复都来自仓库归档。
+
 从项目根目录运行，分析脚本使用 Python 3.10 以上的标准库。使用普通模式运行，保留一致性断言。应用代码在 Java 后端和 Vue 管理台。这里的脚本只负责实验。
 
 ```powershell
 python -B -X utf8 -m unittest discover -s evaluation/meeting
+python -B -X utf8 evaluation/meeting/verify.py
 python -B -X utf8 evaluation/meeting/report.py evaluation/meeting/reports/s20/s20-baseline.jsonl
 python -B -X utf8 evaluation/meeting/paired.py evaluation/meeting/reports/s21/s21-1.jsonl evaluation/meeting/reports/s21/s21-2.jsonl
 python -B -X utf8 evaluation/meeting/report24.py

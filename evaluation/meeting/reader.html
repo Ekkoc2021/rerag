@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>一场会的证据链 · ReRAG 试点复盘</title>
+    <style>
+      :root {
+        font-family: "Microsoft YaHei", system-ui, sans-serif;
+        color: #152c33;
+        background: #f4f5f0;
+        line-height: 1.65;
+        --deep: #123d42;
+        --line: #d7dfdb;
+        --muted: #486365;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        max-width: 1220px;
+        padding: 26px clamp(13px, 4vw, 46px) 42px;
+      }
+      header {
+        color: white;
+        background: #123d42;
+        padding: 26px clamp(18px, 3.5vw, 36px);
+        border-radius: 14px;
+        position: relative;
+      }
+      header p {
+        color: #d4e7e2;
+        margin: 6px 0;
+        max-width: 63ch;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font:
+          600 clamp(24px, 4vw, 38px) / 1.4 Georgia,
+          "Microsoft YaHei";
+        margin: 7px 0;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      footer,
+      label {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      header small {
+        letter-spacing: 2px;
+        color: #a7d6c6;
+      }
+      .controls,
+      .stats,
+      .spread {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .controls {
+        margin: 20px 0 14px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+      }
+      select,
+      input,
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: inherit;
+        background: white;
+        padding: 10px;
+        border: 1px solid #c6d3cd;
+        border-radius: 8px;
+        min-height: 42px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+        text-align: left;
+      }
+      button:hover {
+        border-color: #007660;
+      }
+      button[aria-current="true"] {
+        color: white;
+        background: var(--deep);
+      }
+      label:has(input) {
+        flex: auto;
+      }
+      .stats {
+        margin: 10px 0 18px;
+        gap: 8px;
+      }
+      .stats span {
+        background: #e0ebe6;
+        padding: 6px 12px;
+        font-size: 14px;
+        border-radius: 6px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      nav {
+        display: grid;
+        gap: 7px;
+        max-height: 610px;
+        overflow: auto;
+        padding: 4px;
+      }
+      nav button {
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      strong {
+        color: #08745f;
+      }
+      strong.bad {
+        color: #a23516;
+      }
+      section,
+      article {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+        overflow-wrap: anywhere;
+      }
+      section {
+        padding: clamp(12px, 2vw, 24px);
+      }
+      article {
+        margin-top: 12px;
+      }
+      article p {
+        margin: 8px 0;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      footer {
+        padding: 22px 2px;
+      }
+      a {
+        color: #145659;
+      }
+      @media (max-width: 690px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          max-height: 154px;
+        }
+        label {
+          width: 100%;
+        }
+        .controls {
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>ReRAG　/　会务服务与设备运维</small>
+      <h1>一场会的证据链</h1>
+      <p>
+        从云帆厅的十人报价，追到投影仪的维护小组。选一题，对照不同方案的原答、引用和失败位置。
+      </p>
+    </header>
+    <div class="controls">
+      <label>试验批次<select id="run"></select></label>
+      <label
+        >筛选<select id="filter">
+          <option value="all">全部任务</option>
+          <option value="diff">结论有变化</option>
+          <option value="fail">至少一组失败</option>
+        </select></label
+      >
+      <label
+        >查找任务<input
+          id="find"
+          type="search"
+          placeholder="输入题号、角色或关键词"
+      /></label>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <main>
+      <nav id="list" aria-label="试点任务"></nav>
+      <section id="view" aria-live="polite"></section>
+    </main>
+    <footer>
+      小主机合成试点 · 计数按当前筛选 · 通过指事实词、依据与拒答规则通过。A
+      普通检索，B 精简生成，C 图辅助，D 图辅助加精简生成。阶段 20
+      使用正式链路，后续为受控试验。耗时含接口调用，不代表人工办理时间。
+      <a id="source">查看原始记录</a>
+    </footer>
+    <script>
+      const runs = /*DATA*/ [];
+      const el = (id) => document.getElementById(id);
+      const node = (tag, txt) => {
+        const n = document.createElement(tag);
+        n.textContent = txt;
+        return n;
+      };
+      const names = {
+        GRAPH: "图谱",
+        ELASTICSEARCH: "普通检索",
+        A: "A 普通检索",
+        B: "B 精简",
+        C: "C 图辅助",
+        D: "D 图辅助 + 精简",
+        ROUTED: "按问题选路",
+        RANK_ONLY: "去关系提示",
+        RETRY: "允许重写",
+      };
+      runs.forEach(({ title }, i) => el("run").add(new Option(title, i)));
+      let selected = "G01";
+      el("run").value = "2";
+      function display(t) {
+        const v = el("view");
+        v.replaceChildren();
+        if (!t) {
+          v.append(node("p", "没有匹配的任务，请调整筛选条件。"));
+          return;
+        }
+        selected = t.id;
+        for (const b of el("list").children)
+          b.setAttribute("aria-current", String(b.dataset.id === selected));
+        v.append(node("small", t.id + " · " + t.actor), node("h2", t.q));
+        for (const [
+          name,
+          ok,
+          answer,
+          reason,
+          ms,
+          docs,
+          missing,
+          check,
+          tokens,
+        ] of [...t.arms].sort((a, b) => a[0].localeCompare(b[0]))) {
+          const a = node("article", ""),
+            top = node("div", ""),
+            status = node("strong", ok ? "通过" : "未通过");
+          status.className = ok ? "" : "bad";
+          top.className = "spread";
+          top.append(node("h3", names[name] || name), status);
+          a.append(
+            top,
+            node("p", answer || "拒答 · " + (reason || "无结果")),
+            node(
+              "small",
+              Math.round(ms) +
+                " ms" +
+                (tokens == null ? "" : " · " + tokens + " Token") +
+                (check && check !== "NONE" ? " · " + check : ""),
+            ),
+          );
+          if (docs.length) a.append(node("div", "引用　" + docs.join(" / ")));
+          if (missing.length)
+            a.append(node("div", "缺少　" + missing.join(" / ")));
+          v.append(a);
+        }
+      }
+      function render() {
+        const r = runs[Number(el("run").value)],
+          q = el("find").value.trim().toLowerCase(),
+          mode = el("filter").value;
+        el("source").href = r.source;
+        const shown = r.tasks.filter((t) => {
+          const ok = t.arms.filter((a) => a[1]).length;
+          return (
+            [t.id, t.actor, t.q].join(" ").toLowerCase().includes(q) &&
+            (mode === "all" ||
+              (ok < t.arms.length && (mode === "fail" || ok > 0)))
+          );
+        });
+        const stats = el("stats"),
+          list = el("list");
+        stats.replaceChildren(node("b", shown.length + " 题"));
+        list.replaceChildren();
+        for (const arm of r.tasks[0].arms.map((a) => a[0]).sort()) {
+          const n = shown.filter((t) =>
+            t.arms.some((a) => a[0] === arm && a[1]),
+          ).length;
+          stats.append(
+            node("span", (names[arm] || arm) + "　" + n + " / " + shown.length),
+          );
+        }
+        for (const t of shown) {
+          const b = node("button", t.id + "　" + t.q);
+          b.dataset.id = t.id;
+          b.title = t.q;
+          b.onclick = () => display(t);
+          list.append(b);
+        }
+        display(shown.find((t) => t.id === selected) || shown[0]);
+        list
+          .querySelector("[aria-current=true]")
+          ?.scrollIntoView({ block: "nearest" });
+      }
+      for (const k of ["run", "filter", "find"]) el(k).oninput = render;
+      render();
+    </script>
+  </body>
+</html>

@@ -6,6 +6,10 @@ Vue 3、TypeScript、Vite。管理端与 Java 后端一起发布，使用独立�
 
 双击仓库根目录 [start-rerag.cmd](../start-rerag.cmd)，在浏览器打开 [管理平台](http://127.0.0.1:18080/admin/index.html)。当前租户的访问令牌仅在内存中使用。直接转发 18080 也能访问，勿重复占用端口。
 
+## 会议服务与运维
+
+打开[会议工作台](http://127.0.0.1:18080/admin/index.html#meeting)。前台咨询、人工交接与派单，维修人员受理，报修人复核。角色权限见[业务教程](../docs/learn/29-从会议咨询到故障交接.md)。同题实验不写工单。[真实双账号回归](tests/meeting.mjs) 会提交一张试点单，纯学习可以先从[离线复盘页](../evaluation/meeting/reports/s25/index.html)开始。仓库根目录执行 `node rerag-admin/tests/meeting-report.mjs` 可检查离线页面。
+
 ## 构建与检查
 
 在仓库根目录用 Node 24、JDK 21 和 Maven 执行。以 PowerShell 为例，每步成功后继续。
