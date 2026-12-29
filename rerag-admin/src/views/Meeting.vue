@@ -54,6 +54,35 @@ const question = ref(current.value.question)
 const backend = ref('GRAPH_LOCAL')
 const asOf = ref('2033-03-01T02:00:00Z')
 const result = ref<Answer>()
+interface Trial {
+  arm: string
+  response: Answer
+  candidates: string[]
+  calls: number
+  tokens: number | null
+  verification: string
+}
+const trials = ref<Trial[]>([])
+const arm = ref('A')
+const arms = {
+  A: '普通检索',
+  B: '普通检索 + 精简',
+  C: '局部图',
+  D: '局部图 + 精简',
+  RANK_ONLY: '图排序，无关系提示',
+  RETRY: '局部图 + 精简 + 重写一次',
+  GLOBAL: '全局图 + 精简',
+  ROUTED: '按问题选路',
+}
+function compare() {
+  run(async () => {
+    const dimensions = await request<Record<string, string>>('meeting/journal/scope')
+    const value = await request<Trial>('meeting/trials/' + arm.value, {
+      body: { question: question.value.trim(), dimensions, asOf: asOf.value },
+    })
+    trials.value = [value, ...trials.value].slice(0, 8)
+  })
+}
 const history = ref<Entry[]>([])
 const saved = computed(() => history.value.find((x) => x.trace === result.value?.traceId))
 const decision = ref<keyof typeof decisions>('CHECK_DESK')
@@ -63,6 +92,7 @@ async function refresh() {
 }
 onMounted(() => run(refresh))
 watch([question, backend, asOf], () => {
+  trials.value = []
   result.value = undefined
 })
 function select(o: (typeof options)[number]) {
@@ -182,6 +212,26 @@ function save() {
         </article>
       </section>
     </div>
+    <details class="panel">
+      <summary>同题对照实验</summary>
+      <p class="hint">
+        使用上方咨询内容和时点，固定前五条候选，不读取答案缓存。每次实验可能产生模型费用，不登记人工判断。
+      </p>
+      <div class="actions">
+        <label
+          >实验组合<select v-model="arm" :disabled="busy">
+            <option v-for="(label, id) in arms" :key="id" :value="id">{{ id }} · {{ label }}</option>
+          </select></label
+        >
+        <button :disabled="busy || !question.trim()" @click="compare">运行一次</button>
+      </div>
+      <article v-for="(v, i) in trials" :key="i" class="record">
+        <b>{{ v.arm }} · {{ v.response.answer || v.response.refusalReason }}</b>
+        <p>调用 {{ v.calls }} 次 · {{ v.tokens ?? '未知' }} Token · 核验 {{ v.verification }}</p>
+        <small>候选 {{ v.candidates.map((x) => x.split(':')[0]).join('、') || '无' }}</small>
+        <p v-for="c in v.response.citations" :key="c.chunkId">{{ c.sourceAnchor }} · {{ c.text }}</p>
+      </article>
+    </details>
   </div>
 </template>
 <style scoped>

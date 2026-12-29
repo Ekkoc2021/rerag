@@ -12,6 +12,20 @@ import java.util.concurrent.ConcurrentHashMap;
  * against the specific numbered set again at each step so rejected chunks cannot enter generation.
  */
 public final class GraphGuidance {
+    private final boolean concise;
+    private final boolean retry;
+
+    public GraphGuidance() { this(true, true); }
+
+    /** Trial flags are request-local. Regular graph questions retain the production defaults. */
+    public GraphGuidance(boolean concise, boolean retry) {
+        this.concise = concise;
+        this.retry = retry;
+    }
+
+    boolean retryEnabled() { return retry; }
+    String style() { return concise ? ANSWER : ""; }
+
     private final Map<EvidenceHit, String> labels = new ConcurrentHashMap<>();
 
     public void include(KnowledgeGraph.View view, boolean global, List<EvidenceHit> selected) {

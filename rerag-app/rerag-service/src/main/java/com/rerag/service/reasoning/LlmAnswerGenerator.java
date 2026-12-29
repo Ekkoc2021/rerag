@@ -94,11 +94,12 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
             if (graph != null) {
                 user += graph.context(byNumber);
-                system += GraphGuidance.ANSWER;
+                system += graph.style();
             }
             AnswerDraft first = decode(request(user, system, converter), byNumber);
             if (scope != null && first instanceof AnswerDraft.Answered answer
-                    && answer.text().length() <= MAX_ANSWER_LENGTH && (graph != null || repeatsErrorCode(question, answer))
+                    && answer.text().length() <= MAX_ANSWER_LENGTH
+                    && (graph != null ? graph.retryEnabled() : repeatsErrorCode(question, answer))
                     && !AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied).verified()) {
                 // The original business verifier still guards the second draft. Never copy a
                 // rejected answer or model-generated instructions into the next prompt.
