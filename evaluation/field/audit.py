@@ -74,7 +74,35 @@ def review30():
     summarize(results, read("school.labels"))
 
 
-STAGES = {"30": review30}
+def review31():
+    import context as c
+
+    docs = read("school")["docs"]
+    c.checks(docs)
+    cases = {q: v for _, _, q, v in c.CASES}
+    data = rows("stage31")
+    for x, task in zip(data, c.tasks(docs), strict=True):
+        check(all(x[k] == task[k] for k in task if k != "prompt"), "arm")
+        _, selected = c.route(x["q"], docs)
+        x["strict"] = c.verify(x["text"], selected) == "SUPPORTED"
+        x["typed"] = c.typed_verify(x["text"], selected, x["q"]) == "SUPPORTED"
+        x["correct"] = json.loads(x["text"])["value"] == cases[x["q"]]
+        check(not x["typed"] or x["correct"], "false acceptance")
+    for arm in ("full", "extract"):
+        group = [x for x in data if x["arm"] == arm]
+        print(
+            arm,
+            {k: sum(x[k] for x in group) for k in ("strict", "typed", "correct")},
+            "prompt",
+            sum(x["usage"]["prompt_tokens"] for x in group),
+            "median",
+            median(x["ms"] for x in group),
+            "strict by position",
+            [sum(x["strict"] for x in group if x["pos"] == p) for p in (0, 6, 11)],
+        )
+
+
+STAGES = {"30": review30, "31": review31}
 if __name__ == "__main__":
     for stage in sys.argv[1:] or STAGES:
         STAGES[stage]()
