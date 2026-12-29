@@ -114,7 +114,26 @@ def review32():
         and not missing["citations"],
         "availability",
     )
-    expected = ["ANSWERED", "NO_ACTIVE_SLOT", "NO_ACTIVE_SLOT", "NOT_AVAILABLE", "NOT_AVAILABLE", "NOT_AVAILABLE", "CLARIFY_TICKET", "POLICY_UNAVAILABLE", "POLICY_UNAVAILABLE", "POLICY_UNAVAILABLE", "COUNTED", "DENIED", "HANDOFF", "CLARIFY_TICKET", "UNSUPPORTED", "NOT_AVAILABLE", "ANSWERED", "POLICY_UNAVAILABLE"]
+    expected = [
+        "ANSWERED",
+        "NO_ACTIVE_SLOT",
+        "NO_ACTIVE_SLOT",
+        "NOT_AVAILABLE",
+        "NOT_AVAILABLE",
+        "NOT_AVAILABLE",
+        "CLARIFY_TICKET",
+        "POLICY_UNAVAILABLE",
+        "POLICY_UNAVAILABLE",
+        "POLICY_UNAVAILABLE",
+        "COUNTED",
+        "DENIED",
+        "HANDOFF",
+        "CLARIFY_TICKET",
+        "UNSUPPORTED",
+        "NOT_AVAILABLE",
+        "ANSWERED",
+        "POLICY_UNAVAILABLE",
+    ]
     data = rows("stage32")
     for i, (x, result) in enumerate(zip(data, expected, strict=True)):
         check(x["case"] == i and x["result"] == result, i)
@@ -141,7 +160,41 @@ def review32():
     )
 
 
-STAGES = {"32": review32, "30": review30, "31": review31}
+def review33():
+    train = read("train")
+    gold = read("school.labels")
+    dev = {k: v for k, v in gold.items() if k not in train}
+    check(
+        len(train) == len(dev) == 24 and all(gold[k] == v for k, v in train.items()),
+        "train",
+    )
+    header, *data = rows("stage33")
+    train_ids = set().union(*train.values())
+    check(train_ids.isdisjoint(set().union(*dev.values())), "group split")
+    for name, m in header["models"].items():
+        for key, p, n in m["examples"]:
+            check(
+                p in train[key] and n in train_ids and n not in train[key], "negative"
+            )
+        check(len(m["examples"]) == 30 and m["headNorm"] > 0, "training")
+        print(
+            name,
+            "pairs",
+            len(m["examples"]),
+            "loss",
+            m["loss"][0],
+            m["loss"][-1],
+            "weights",
+            [round(v, 3) for v in m["weights"]],
+        )
+    for x in data:
+        for k, h in x["ranks"].items():
+            if k.endswith("Rank"):
+                check(set(h) <= set(x["pool"]), "pool")
+    summarize(data, dev)
+
+
+STAGES = {"33": review33, "32": review32, "30": review30, "31": review31}
 if __name__ == "__main__":
     for stage in sys.argv[1:] or STAGES:
         STAGES[stage]()
