@@ -1,0 +1,27 @@
+{
+  "release": "meeting26-c",
+  "pipeline": "lab-v35/g65",
+  "epoch": 353,
+  "jarSha256": "9719532efac4b23254f4a9a468c14df4d9ffc641ce90b9598b2f2c61559f3db0",
+  "jdk": 21,
+  "mavenCleanPackage": {
+    "reported": 1482,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 74
+  },
+  "isolatedRerun": {
+    "reported": 74,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "isolatedServices": [
+    "PostgreSQL 16",
+    "Elasticsearch 8.19.14"
+  ],
+  "adminTests": 23,
+  "jarAdminEntries": 26,
+  "offlineTests": 13,
+  "browserReport": "chrome.json"
+}

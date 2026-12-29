@@ -37,16 +37,22 @@ def publish_ocr():
     return {"write": receipt, "ms": round(1000 * (time.perf_counter() - begin))}
 
 
-def pressure(name, count, interval, ids, concurrent_ocr=False):
+def pressure(
+    name, count, interval, ids, concurrent_ocr=False, *, worker=None, prefix="s24-"
+):
     tasks = {task.id: task for task in TASKS}
 
     def send(slot):
         t = tasks[ids[slot % len(ids)]]
         start = time.monotonic()
-        row = trial((t, "D" if t.id.startswith("G") else "ROUTED"))
+        row = (
+            worker(t, slot)
+            if worker
+            else trial((t, "D" if t.id.startswith("G") else "ROUTED"))
+        )
         return {"slot": slot, "arrivedMs": round((start - origin) * 1000), **row}
 
-    with archive("s24-" + name) as f, ThreadPoolExecutor(max_workers=4) as pool:
+    with archive(prefix + name) as f, ThreadPoolExecutor(max_workers=4) as pool:
         emit(
             f,
             snapshot=stamp(),

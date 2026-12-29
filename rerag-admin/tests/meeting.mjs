@@ -43,7 +43,34 @@ async function check(page, name, expected) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.setViewportSize({ width: 1440, height: 960 })
 }
-try {
+// Read-only mode avoids submitting new repair orders during a capacity review.
+async function checkRelations() {
+  const page = await open('staff')
+  await page.locator('aside a[href="#meeting"]').click()
+  await check(page, '维修分工', '青杉小组')
+  await page.getByText('同题对照实验').click()
+  await page.getByLabel('实验组合').selectOption('VERIFIED')
+  await button(page, '运行一次').click()
+  await page.getByText(/调用 0 次 · 0 Token/).waitFor()
+  const proof = page.locator('article').filter({ hasText: 'VERIFIED ·' })
+  const content = await proof.innerText()
+  for (const key of ['meet20-place', 'meet20-serial', 'meet20-owner', '[1]', '[2]', '[3]']) {
+    assert.ok(content.includes(key), key)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.close()
+  assert.deepEqual(failed, [])
+  console.log(
+    JSON.stringify({
+      browser: browser.version(),
+      checks: ['formal', 'VERIFIED', 'citations', '390px'],
+      failed,
+    }),
+  )
+}
+
+async function checkOrders() {
   const learner = await open('learner')
   assert.equal(await learner.locator('nav a[href="#meeting"]').count(), 0)
   await learner.close()
@@ -111,6 +138,11 @@ try {
       failed,
     }),
   )
+}
+
+try {
+  if (process.argv.includes('--relations')) await checkRelations()
+  else await checkOrders()
 } finally {
   await browser.close()
 }

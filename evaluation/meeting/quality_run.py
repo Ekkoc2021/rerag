@@ -6,10 +6,10 @@ from uuid import uuid4
 from lab import archive, emit, need
 
 
-def run(key):
+def run(key, prefix="s24-"):
     quality = need("quality")
     dataset = next(d for d in quality["datasets"] if d["key"] == key)
-    with archive("s24-judge-" + key) as f:
+    with archive(prefix + "judge-" + key) as f:
         job = need(
             "quality/runs",
             {

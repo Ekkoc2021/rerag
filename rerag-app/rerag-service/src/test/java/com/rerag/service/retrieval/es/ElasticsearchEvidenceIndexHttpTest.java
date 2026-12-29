@@ -59,6 +59,36 @@ class ElasticsearchEvidenceIndexHttpTest {
     }
 
     @Test
+    void exactLookupRequiresCompleteScopedResults() throws Exception {
+        var row = chunk("a", 1, "retail", "A", "GE", "shop", "A | 维护团队 | 甲方组");
+        var response = (ObjectNode) MAPPER.readTree(searchResponse(List.of(row)));
+        response.put("timed_out", false);
+        var shards = response.putObject("_shards").put("failed", 0);
+        var count = ((ObjectNode) response.get("hits")).putObject("total").put("relation", "eq").put("value", 1);
+        respond(request -> new FakeElasticsearchServer.Response(200, response.toString()));
+        ensureAndClear();
+        var query = query(RETAIL, TODAY, 5);
+        assertThat(index.smallScope(query)).containsExactly(row.hit());
+        var body = MAPPER.readTree(fake.requests().getFirst().body());
+        assertThat(body.path("size").asInt()).isEqualTo(65);
+        assertThat(body.at("/query/bool/filter")).isEqualTo(
+                ElasticsearchQueryBuilder.searchRequest(query).orElseThrow().at("/query/bool/filter"));
+        response.put("timed_out", true);
+        assertThat(index.smallScope(query)).isEmpty();
+        response.put("timed_out", false);
+        shards.put("failed", 1);
+        assertThat(index.smallScope(query)).isEmpty();
+        shards.put("failed", 0);
+        count.put("relation", "gte");
+        assertThat(index.smallScope(query)).isEmpty();
+        count.put("relation", "eq").put("value", 2);
+        assertThat(index.smallScope(query)).isEmpty();
+        count.put("value", 65);
+        assertThat(index.smallScope(query)).isEmpty();
+        assertThat(index.smallScope(query(Set.of("care", "retail"), TODAY, 5))).isEmpty();
+    }
+
+    @Test
     void ensureIndexPutsMappingIdempotently() throws Exception {
         fake.respondWith(request -> new FakeElasticsearchServer.Response(200,
                 "{\"acknowledged\":true}"));

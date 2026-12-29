@@ -59,4 +59,6 @@ if __name__ == "__main__":
         raise RuntimeError("Verification needs enabled assertions")
     check_journey()
     check_scale()
-    print("Teaching records verified. Peak-load and citation gates remain unresolved.")
+    print(
+        "Stages 20-25 verified. See report26.py for follow-up peak-load and citation checks."
+    )

@@ -4,7 +4,9 @@
 
 ## 会议服务与设备运维试点
 
-当前小主机使用 `lab-v32`，主副本均启用 `rerag.meeting.dimension=region` 和 `rerag.meeting.value=meeting20`。转发后进入[会议工作台](http://127.0.0.1:18080/admin/index.html#meeting)。示例日期为 2033 年 3 月，使用已有的授权测试账号。该入口写入独立的 PostgreSQL 试点工单表，不向外部服务派单。初始化与重跑见[实验手册](../../evaluation/meeting/README.md)，用已有环境学习时不需要重新导入。演练完成后知识代次 353，图修订 65，向量回执 2150 条。主副本的后续写入会推进代次。
+当前小主机使用 `lab-v35`，主副本均启用 `rerag.meeting.dimension=region` 和 `rerag.meeting.value=meeting20`。转发后进入[会议工作台](http://127.0.0.1:18080/admin/index.html#meeting)。示例日期为 2033 年 3 月，使用已有的授权测试账号。该入口写入独立的 PostgreSQL 试点工单表，不向外部服务派单。初始化与重跑见[实验手册](../../evaluation/meeting/README.md)，用已有环境学习时不需要重新导入。演练完成后知识代次 353，图修订 65，向量回执 2150 条。主副本的后续写入会推进代次。
+
+第 26 阶段的 [设备关系核实与引文验收](../../docs/learn/35-为什么请求没发出去和引用不齐.md) 不改表，不重建图。`rerag.meeting.exact-lookup` 默认开启，`rerag.meeting.fact-dimension` 默认 `topic`，只允许这个额外维度标识同一业务范围里的不同事实。新租户先核实维度含义。要关闭设备关系优化，把第一项设为 `false`，递增 `rerag.answer-cache.pipeline-version`，再用 [promote.sh](promote.sh) 发布至各实例。该开关不关闭报价抽取或提示变更。做整版回退时，校验同一份发布前备份中的 JAR 和配置，按原发布流程成对恢复并验证两个问答端口。
 
 ## 阶段 17 的运行与验证
 

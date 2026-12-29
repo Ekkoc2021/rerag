@@ -190,6 +190,28 @@ public final class ElasticsearchEvidenceIndex
         return parseChunks(executeSearch(request)).stream().map(IndexedChunk::hit).toList();
     }
 
+    /**
+     * A small, complete scope for exact relation lookup. Never infer uniqueness from a top-k
+     * sample. Incomplete shards and oversized scopes must use the normal retrieval path.
+     */
+    public List<EvidenceHit> smallScope(EvidenceQuery query) {
+        if (query.grantedSpaces().size() != 1 || query.request().dimensions().isEmpty()) return List.of();
+        int maximum = 64;
+        ObjectNode request = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
+        request.put("size", maximum + 1);
+        request.put("track_total_hits", maximum + 1);
+        request.putObject("_source").putArray("excludes").add("vector");
+        var response = executeSearch(request);
+        var total = response.at("/hits/total");
+        if (response.path("timed_out").asBoolean(true) || response.at("/_shards/failed").asInt(-1) != 0
+                || !"eq".equals(total.path("relation").asText()) || total.path("value").asInt(-1) > maximum) {
+            return List.of();
+        }
+        var chunks = parseChunks(response);
+        if (chunks.size() != total.path("value").asInt(-1)) return List.of();
+        return chunks.stream().map(IndexedChunk::hit).toList();
+    }
+
     /** No graph labels may participate in ranking before the original evidence passes these filters. */
     public List<EvidenceHit> graphSources(EvidenceQuery query, Collection<String> ids) {
         if (ids.isEmpty() || query.grantedSpaces().isEmpty()) return List.of();

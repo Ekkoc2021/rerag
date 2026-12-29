@@ -88,6 +88,12 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
     private AnswerDraft draft(String question, List<EvidenceHit> evidence, RequestScope scope) {
         boolean course = scope != null && scope.courseOnly();
         List<EvidenceHit> supplied = List.copyOf(evidence);
+        // Do not change the original no-retry experimental arms. The same deterministic
+        // verification node checks this draft and may still reject unsupported units.
+        if (scope != null && !course && (graph == null || graph.retryEnabled())) {
+            var comparison = VenueComparison.extract(question, supplied);
+            if (comparison.isPresent()) return comparison.get();
+        }
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
         String user = AnswerPrompts.user(question, byNumber, course);
         if (!course) {
@@ -98,13 +104,14 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             }
             AnswerDraft first = decode(request(user, system, converter), byNumber);
             if (scope != null && first instanceof AnswerDraft.Answered answer
-                    && answer.text().length() <= MAX_ANSWER_LENGTH
-                    && (graph != null ? graph.retryEnabled() : repeatsErrorCode(question, answer))
-                    && !AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied).verified()) {
-                // The original business verifier still guards the second draft. Never copy a
-                // rejected answer or model-generated instructions into the next prompt.
-                String retry = graph != null ? GraphGuidance.RETRY : AnswerPrompts.errorCodeRetry();
-                return decode(request(user, system + retry, converter), byNumber);
+                    && answer.text().length() <= MAX_ANSWER_LENGTH && (graph == null || graph.retryEnabled())) {
+                var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);
+                if (!check.verified()) {
+                    String retry = retryInstruction(question, answer, supplied, check.violation().orElseThrow());
+                    // Only the original evidence and a static instruction reach the second call.
+                    // The independent VerifyNode still checks the new draft; never loop here.
+                    if (retry != null) return decode(request(user, system + retry, converter), byNumber);
+                }
             }
             return first;
         }
@@ -124,6 +131,15 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             return assemble(request(user, system + hint, courseConverter), byNumber);
         }
         return first;
+    }
+
+    private String retryInstruction(String question, AnswerDraft.Answered draft,
+                                    List<EvidenceHit> evidence, String violation) {
+        if (evidence.size() > 1 && (violation.contains("Chinese numeral") || violation.startsWith("number "))) {
+            return AnswerPrompts.quantityRetry();
+        }
+        if (graph != null) return GraphGuidance.RETRY;
+        return repeatsErrorCode(question, draft) ? AnswerPrompts.errorCodeRetry() : null;
     }
 
     private static boolean repeatsErrorCode(String question, AnswerDraft.Answered draft) {

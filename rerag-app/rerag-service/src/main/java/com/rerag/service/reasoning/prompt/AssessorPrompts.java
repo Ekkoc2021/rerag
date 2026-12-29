@@ -45,7 +45,10 @@ public final class AssessorPrompts {
             12. 同一事实有多种载体时，优先选择明确写出规则、限制、数据集组成或参数的定义行。
                 设计决策表优于流程图，带实现解释的正文优于孤立代码，示例定义优于一次运行的日志。
                 若问具体代码或配置赋值，必须选择原代码或赋值行。不要遗漏与答案直接相关的定义。
-            13. 输出对象本身，不要输出 schema。示例：
+            13. 故障上报的材料、受理部门与维修分工是不同的事实。只按当前子问题核验。
+                若问一般受理规则，制度明确写明适用场所、故障对象和受理方，可以按原文限定范围回答。
+                不得用维修关系推断受理方，不能把某处的规则套到另一处，更不能推断已受理。
+            14. 输出对象本身，不要输出 schema。示例：
                {"verdict":"SUFFICIENT","evidenceIds":["e1"],"reason":null,"newCriteria":null}
                {"verdict":"UNANSWERABLE","evidenceIds":[],"reason":"无关","newCriteria":null}
             """;

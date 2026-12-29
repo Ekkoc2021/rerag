@@ -30,6 +30,7 @@ public class MeetingTrials {
         B(false, true, false, false),
         C(true, false, true, false),
         D(true, true, true, false),
+        VERIFIED(true, true, true, false),
         RANK_ONLY(true, true, false, false),
         RETRY(true, true, true, true),
         GLOBAL(true, true, true, false),
@@ -86,6 +87,17 @@ public class MeetingTrials {
                       @Valid @RequestBody AnswerRequest input) {
         var req = requests.toReasoningRequest(input, directory.current(actor).access().spaces());
         Arm arm = variant == Arm.ROUTED ? route(req.question()) : variant;
+        if (arm == Arm.VERIFIED) {
+            var exact = graph.exact(req, true);
+            if (exact.isPresent()) {
+                var proof = exact.get();
+                var inspection = proof.inspection();
+                return new Result(arm, responses.toResponse(inspection.result(), UUID.randomUUID().toString()),
+                        proof.path().stream().map(EvidenceHit::chunkId).toList(), inspection.eligible(),
+                        inspection.verification(), 0, 0, false);
+            }
+            arm = Arm.D;
+        }
         var criteria = new EvidenceQuery.Request(req.question(), req.scope().dimensions(), req.scope().asOf(), 5);
         var query = new EvidenceQuery(criteria, req.scope().grantedSpaces());
         var advice = new GraphGuidance(arm.concise, arm.retry);

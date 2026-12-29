@@ -4,9 +4,11 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[34 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[35 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
 
-**第 20 至 25 阶段**　[会议服务与设备运维](docs/learn/29-从会议咨询到故障交接.md) · [离线逐题复盘](evaluation/meeting/reports/s25/index.html) · [业务主线与技术评审演示](docs/learn/34-用一场会议讲清RAG的技术取舍.md)。小主机已部署 lab-v32。启动转发后进入[管理台会议工作区](http://127.0.0.1:18080/admin/index.html#meeting)。300 个合成任务在三种策略下共 900 次请求，完整分母、峰值漏发和裁判阻断项见[容量评审](docs/learn/33-换园区之后还能用吗.md)。仅限内部试点。
+**第 26 阶段**　[从 14 次漏发排查到逐跳引用](docs/learn/35-为什么请求没发出去和引用不齐.md) · [离线点选每个到达时段](evaluation/meeting/reports/s26/index.html) · [复算和重跑](evaluation/meeting/README.md)。小主机 lab-v35 两轮受控高峰和一轮正式问答各通过 54/54。普通智能体两轮引用齐全均为 24/24，语义联合通过分别为 30/30、29/30。全局图的尾延迟和裁判分歧仍需跟踪。
+
+**第 20 至 25 阶段**　[会议服务与设备运维](docs/learn/29-从会议咨询到故障交接.md) · [离线逐题复盘](evaluation/meeting/reports/s25/index.html) · [业务主线与技术评审演示](docs/learn/34-用一场会议讲清RAG的技术取舍.md)。该阶段归档版本为 lab-v32。启动转发后进入[管理台会议工作区](http://127.0.0.1:18080/admin/index.html#meeting)。300 个合成任务在三种策略下共 900 次请求，完整分母、峰值漏发和裁判阻断项见[容量评审](docs/learn/33-换园区之后还能用吗.md)。仅限内部试点。
 
 **第 19 阶段**　[从扫描件到可追溯的图谱问答](docs/learn/28-从扫描件到可追溯的图谱问答.md) · [小主机验收和失败记录](evaluation/lab/GRAPH.md)。管理平台的“知识文档”支持预览扫描 PDF、PNG、JPEG。“知识图谱”可以抽取关系、查找多跳路径、浏览社群和核对问答引用。
 

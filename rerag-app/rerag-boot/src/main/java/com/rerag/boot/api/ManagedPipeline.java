@@ -11,6 +11,8 @@ import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex;
 import com.rerag.service.retrieval.es.ElasticsearchProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
+import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.ai.chat.client.ChatClient;
@@ -106,6 +108,7 @@ public final class ManagedPipeline {
     String variant() {
         var choice = selection();
         return choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+                + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref());
     }
@@ -130,8 +133,26 @@ public final class ManagedPipeline {
         }
     }
 
+    private boolean supportsExact(Selection choice) {
+        return graph.exactEnabled() && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
+                && (choice.backend() == Backend.ELASTICSEARCH || choice.backend() == Backend.GRAPH_LOCAL);
+    }
+
+    private Optional<GraphRetrieval.Exact> lookup(Selection choice, ReasoningRequest request) {
+        return supportsExact(choice) ? graph.exact(request, usesGraph(choice)) : Optional.empty();
+    }
+
+    private static final String EXACT = "VERIFIED_RELATIONS";
+
     ReasoningResult answer(ReasoningRequest request, String traceId, String actor) {
         var choice = selection();
+        long start = System.nanoTime();
+        var exact = lookup(choice, request);
+        if (exact.isPresent()) {
+            var proof = exact.get();
+            return record(traceId, actor, start, proof.inspection().result(),
+                    List.of(new Decision(EXACT, "", proof.path().size(), false, "EXACT")));
+        }
         var attempt = new Attempt(null);
         var model = clients.measured(attempt);
         var planner = new LlmQueryPlanner(model,outline);
@@ -142,17 +163,21 @@ public final class ManagedPipeline {
                 && choice.backend() == Backend.ELASTICSEARCH) {
             return attempt.finish(baseline.withModels(planner,assessor,generator).run(request));
         }
-        long start = System.nanoTime();
         var policy = policy(choice, model, guidance);
         var result = attempt.finish(policy.answer(request, planner, assessor, generator));
-        var record = Map.of("decisions", policy.decisions(), "outcome",result.outcome(),
+        return record(traceId, actor, start, result, policy.decisions());
+    }
+
+    private ReasoningResult record(String traceId, String actor, long start, ReasoningResult result,
+                                   List<Decision> decisions) {
+        var record = Map.of("decisions", decisions, "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
                 UUID.fromString(traceId),actor,variant(),(System.nanoTime()-start)/1_000_000,json.writeValueAsString(record));
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
                 && a.getResponse() != null) {
             a.getResponse().setHeader("X-Rerag-Steps", String.join(",",
-                    policy.decisions().stream().map(Decision::action).toList()));
+                    decisions.stream().map(Decision::action).toList()));
         }
         return result;
     }
@@ -163,6 +188,11 @@ public final class ManagedPipeline {
     public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
+        var exact = lookup(choice, request);
+        if (exact.isPresent()) {
+            var proof = exact.get();
+            return new Trial(proof.inspection().result(), proof.path(), List.of(EXACT));
+        }
         var attempt = new Attempt(observer);
         ChatClient scoped = clients.measured(attempt);
         var guidance = choice.backend().graph() ? new GraphGuidance() : null;

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>会议服务 · 多跳高峰与引用复盘</title>
+    <style>
+      :root {
+        font-family: system-ui, "Microsoft YaHei", sans-serif;
+        line-height: 1.6;
+        color: #183332;
+        background: #f2f5f3;
+        --green: #11564f;
+        --muted: #496765;
+        --line: #d0ded8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px clamp(14px, 4vw, 40px) 50px;
+      }
+      header {
+        background: #133e3c;
+        color: #fff;
+        padding: 24px;
+        border-radius: 16px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 36px);
+      }
+      h2 {
+        font-size: 21px;
+        margin-top: 26px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      header small {
+        color: #a6d7c8;
+        letter-spacing: 1.8px;
+      }
+      header p {
+        color: #daebe6;
+      }
+      main p {
+        margin: 6px 0;
+      }
+      main small,
+      footer,
+      aside {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      aside {
+        margin: 8px 0 14px;
+      }
+      section,
+      article {
+        background: white;
+        border: 1px solid var(--line);
+        padding: 18px;
+        border-radius: 13px;
+        margin: 10px 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      section h3 {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(18, 1fr);
+        gap: 5px;
+        margin: 15px 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+        font: inherit;
+        color: inherit;
+        background: #fff;
+        border: 1px solid #b9d2c4;
+        border-radius: 6px;
+        padding: 6px 10px;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--green);
+      }
+      .grid button {
+        min-width: 0;
+        padding: 6px 0;
+        background: #d9eee4;
+        color: #15493b;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .grid .miss {
+        color: #892e12;
+        background: #fee7d7;
+        border-color: #efb491;
+      }
+      .grid .fail {
+        color: white;
+        background: #a21e2c;
+      }
+      .grid [aria-pressed="true"] {
+        outline: 2px solid #152734;
+        outline-offset: 1px;
+        font-weight: bold;
+      }
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .detail {
+        min-height: 104px;
+        padding: 10px 14px;
+        background: #f4f7f5;
+        border-radius: 8px;
+      }
+      a {
+        color: #176457;
+      }
+      #reviews {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      #reviews article {
+        margin: 0;
+      }
+      footer {
+        margin-top: 18px;
+      }
+      @media (max-width: 720px) {
+        .grid {
+          grid-template-columns: repeat(9, 1fr);
+        }
+        #reviews {
+          grid-template-columns: 1fr;
+        }
+        section,
+        article {
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>ReRAG　/　阶段 26　·　小主机实测</small>
+      <h1>54 次到达，哪些没能发出？</h1>
+      <p>
+        每 500
+        毫秒尝试发起一次查询，最多同时处理三次。点击任一编号，对照同一时段的请求和引用。
+      </p>
+    </header>
+    <main>
+      <h2>01　对照每个计划时段</h2>
+      <aside>
+        绿色为规则通过，橙色为未发出，深红色为已发出但失败。每组从 0
+        开始，按行读取。P95 只算实际发出的请求。
+      </aside>
+      <div class="controls">
+        <button id="next">下一次漏发</button
+        ><span id="selection" aria-live="polite"></span>
+      </div>
+      <div id="panels"></div>
+      <h2>02　为什么依据没有出现在答案里？</h2>
+      <div class="controls">
+        <p>同一个普通智能体，同一批题的六次质量评测</p>
+        <select aria-label="查看引用问题" id="task">
+          <option value="C01">C01　两厅容量与工作日报价</option>
+          <option value="G01">G01　维护团队</option>
+          <option value="G02">G02　维护组驻地</option>
+          <option value="C06">C06　材料与受理部门</option>
+        </select>
+      </div>
+      <div id="reviews"></div>
+      <footer>
+        合成试点 ·
+        规则通过需要目标事实词与原文依据齐全。编号是每轮内部的计划位置。剩余时间由到达时刻和接口耗时估算。正式问答可能读缓存，实验组绕开答案缓存。两种入口请分别比较。<a
+          href="../../../../docs/learn/35-为什么请求没发出去和引用不齐.md"
+          >学习文档</a
+        >
+      </footer>
+    </main>
+    <script>
+      const archive = /*ARCHIVE*/ {};
+      const byId = (id) => document.getElementById(id);
+      const node = (tag, text = "") => {
+        const n = document.createElement(tag);
+        n.textContent = text;
+        return n;
+      };
+      function link(file) {
+        const n = node("a", "原始记录");
+        n.href = file;
+        return n;
+      }
+      const panels = [0, 9].map((batch, index) => {
+        const panel = node("section"),
+          header = node("h3"),
+          selector = node("select");
+        selector.setAttribute("aria-label", index ? "对照批次" : "原始批次");
+        archive.charts.forEach((r, i) => selector.add(new Option(r.name, i)));
+        selector.value = String(batch);
+        const summary = node("span"),
+          grid = node("div"),
+          detail = node("div");
+        grid.className = "grid";
+        detail.className = "detail";
+        selector.onchange = () => render();
+        header.append(selector, summary);
+        panel.append(header, grid, detail);
+        byId("panels").append(panel);
+        return { selector, summary, grid, detail };
+      });
+      let slot = 3;
+      function render() {
+        byId("selection").textContent =
+          "时段 " + slot + "　·　第 " + (slot * 0.5).toFixed(1) + " 秒";
+        for (const p of panels) {
+          const dataset = archive.charts[p.selector.value],
+            m = dataset.summary;
+          p.summary.textContent =
+            "通过 " +
+            m.passed +
+            " / " +
+            m.planned +
+            "　·　实发 " +
+            m.sent +
+            "　·　P95 " +
+            m.p95 +
+            " ms";
+          p.grid.replaceChildren();
+          dataset.events.forEach((row, i) => {
+            const b = node("button", i);
+            const label = row.skipped
+              ? "未发出"
+              : row.correct
+                ? "通过"
+                : "失败";
+            b.className = row.skipped ? "miss" : row.correct ? "ok" : "fail";
+            b.title = row.id + " " + label;
+            b.setAttribute("aria-label", "时段 " + i + " " + b.title);
+            b.setAttribute("aria-pressed", String(i === slot));
+            b.onclick = () => {
+              slot = i;
+              render();
+              p.grid.children[i].focus({ preventScroll: true });
+            };
+            p.grid.append(b);
+          });
+          const r = dataset.events[slot];
+          p.detail.replaceChildren(node("b", r.id + "　" + r.question));
+          if (r.blocked) {
+            p.detail.append(
+              node(
+                "p",
+                "并发位正由时段 " +
+                  r.blocked[0].join("、") +
+                  " 的请求占用，最快的还要约 " +
+                  r.blocked[1] +
+                  " 毫秒。",
+              ),
+            );
+          } else if (r.skipped) p.detail.append(node("p", r.skipped));
+          else {
+            p.detail.append(node("p", r.answer || r.reason || "未取得答案"));
+            p.detail.append(
+              node(
+                "small",
+                Math.round(r.ms) +
+                  " ms　·　" +
+                  (r.effective || "正式问答") +
+                  (r.cached ? " · 缓存" : "") +
+                  (r.calls == null ? "" : " · 对话调用 " + r.calls + " 次") +
+                  "　" +
+                  (r.docs || []).join(" / "),
+              ),
+            );
+          }
+          p.detail.append(node("br"), link(dataset.file));
+        }
+      }
+      byId("next").onclick = () => {
+        const misses = archive.charts[panels[0].selector.value].events;
+        for (let i = 1; i <= 54; i++) {
+          const k = (slot + i) % 54;
+          if (misses[k].skipped) {
+            slot = k;
+            render();
+            return;
+          }
+        }
+        byId("selection").textContent = "所选第一批没有漏发";
+      };
+      function review() {
+        const root = byId("reviews");
+        root.replaceChildren();
+        archive.reviews.forEach((d, i) => {
+          const v = d.summary,
+            r = d.evidence.find((x) => x.id === byId("task").value),
+            box = node("article");
+          box.append(
+            node(
+              "h3",
+              "第 " +
+                (i + 1) +
+                " 轮 · " +
+                v.version +
+                " · 依据齐全 " +
+                v.covered +
+                "/24",
+            ),
+          );
+          box.append(node("p", r.answer || "拒答 · " + r.reason));
+          box.append(
+            node(
+              "small",
+              (r.missing.length
+                ? "缺失　" + r.missing.join(" / ")
+                : "引用　" + r.citations.join(" / ")) +
+                " · " +
+                r.judgment,
+            ),
+          );
+          box.append(node("br"), link(d.file));
+          root.append(box);
+        });
+      }
+      byId("task").onchange = review;
+      render();
+      review();
+    </script>
+  </body>
+</html>

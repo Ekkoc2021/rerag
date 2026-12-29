@@ -51,7 +51,7 @@ public final class AccessRoutes {
             case "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
             case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
             default -> {
-                if (route.matches("POST meeting/trials/(A|B|C|D|RANK_ONLY|RETRY|GLOBAL|ROUTED)")) {
+                if (route.matches("POST meeting/trials/(A|B|C|D|VERIFIED|RANK_ONLY|RETRY|GLOBAL|ROUTED)")) {
                     yield canRead && access.spaces().stream().anyMatch(java.util.Set.of("retail","care","staff")::contains);
                 }
                 if (route.matches("GET quality/(datasets|runs)/[a-f0-9-]{36}")
