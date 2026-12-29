@@ -3,6 +3,7 @@
 set -euo pipefail
 case "${1:-}" in
   32) script=orders.py ;;
+  34) script=capacity.py ;;
   *) exit 2 ;;
 esac
 image=docker.xuanyuan.run/pgvector/pgvector:pg16

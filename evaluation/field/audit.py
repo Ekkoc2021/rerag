@@ -194,7 +194,39 @@ def review33():
     summarize(data, dev)
 
 
-STAGES = {"33": review33, "32": review32, "30": review30, "31": review31}
+def review34():
+    meta, *data = rows("stage34")
+    check(all(meta["cache"].values()) and len(data) == 48, "capacity")
+    print(meta)
+    plans = data[0]["plans"]
+    for k, p in plans.items():
+        check(("Seq Scan" if k == "exact" else "Index Scan") in str(p), p)
+    for k in data[0]["hits"]:
+        total = short = 0
+        ms = []
+        for i, x in enumerate(data):
+            hits = x["hits"][k]
+            check(
+                i == x["q"] and all(n % meta["tenants"] == x["tenant"] for n in hits),
+                "tenant",
+            )
+            check(
+                len(set(hits)) == len(hits) <= 10 and len(x["hits"]["exact"]) == 10,
+                "unique",
+            )
+            total += len(set(hits) & set(x["hits"]["exact"]))
+            short += len(hits) < 10
+            ms.append(x["ms"][k])
+        print(k, total, "/480, short", short, "P50", median(ms), "P95", sorted(ms)[45])
+
+
+STAGES = {
+    "34": review34,
+    "33": review33,
+    "32": review32,
+    "30": review30,
+    "31": review31,
+}
 if __name__ == "__main__":
     for stage in sys.argv[1:] or STAGES:
         STAGES[stage]()
