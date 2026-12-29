@@ -1,0 +1,30 @@
+[
+  {
+    "revision": 1,
+    "agent": "course-guide@1",
+    "arm": "feedback/1/candidate",
+    "outcome": "ANSWER_READY",
+    "cached": false
+  },
+  {
+    "revision": 1,
+    "agent": "fb-dense37@1",
+    "arm": "feedback/1/baseline",
+    "outcome": "ANSWER_READY",
+    "cached": false
+  },
+  {
+    "revision": 2,
+    "agent": "course-guide@1",
+    "arm": "feedback/2/candidate",
+    "outcome": "ANSWER_READY",
+    "cached": false
+  },
+  {
+    "revision": 3,
+    "agent": "fb-dense37@1",
+    "arm": "feedback/3/baseline",
+    "outcome": "ANSWER_READY",
+    "cached": false
+  }
+]

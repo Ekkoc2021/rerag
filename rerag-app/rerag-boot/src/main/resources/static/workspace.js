@@ -107,7 +107,9 @@ const titles = {
  ch10:'高级 RAG 架构设计',ch11:'高级策略 · Java 实战',ch13:'Agentic RAG 设计',ch14:'Agentic RAG · Java 实战',
  ch16:'项目介绍与简历模板',ch17:'面试题库'
 };
+const improvementEnabled=!local||document.documentElement.hasAttribute('data-feedback-preview');
 const strategies={RERAG:'ReRAG',NAIVE:'Naive',ADVANCED:'Advanced',SELF_RAG:'Self-RAG',CRAG:'CRAG',ADAPTIVE:'Adaptive',AGENTIC:'Agentic'};
+if(improvementEnabled)strategies.FEEDBACK='反馈优化通道';
 const expansions={NONE:'默认',AUTO:'自动识别意图',REWRITE:'查询改写',HYDE:'HyDE 假设答案',MULTI_QUERY:'多查询扩展'};
 const engines={ELASTICSEARCH:'Elasticsearch',MILVUS:'Milvus'};
 const reasons={NO_EVIDENCE:'没有找到足够的相关资料。试试补充具体章节或术语。',VERIFICATION_FAILED:'回答未通过引用或数值核验。可在检索测试中核对原文。',CONFLICT:'资料之间存在冲突，暂时无法给出确定答案。',GENERATION_REFUSED:'现有资料不足以可靠回答这个问题。',GENERATION_UNAVAILABLE:'生成服务暂时不可用，请稍后重试。'};
@@ -170,7 +172,8 @@ function status(state,text) {
 async function api(path,body,options=false,signal=null) {
  const headers={'Content-Type':'application/json','X-Rerag-UI':'course'};
  if(!local){headers.Authorization='Bearer '+token;headers['X-User-Id']=actor}
- if(options){
+ if(options && $('strategy').value==='FEEDBACK')headers['X-Rerag-Rollout']='feedback';
+ else if(options){
    headers['X-Rerag-Strategy']=$('strategy').value;
    headers['X-Rerag-Expansion']=expansion;
    headers['X-Rerag-Backend']=engine;
@@ -256,8 +259,9 @@ $('settings').onclick=()=>{
  const a=optionList(strategies,'', $('strategy').value);
  const b=optionList(expansions,'',expansion);
  const c=optionList(engines,'',engine);
+ a.onchange=()=>{b.disabled=c.disabled=a.value==='FEEDBACK'};a.onchange();
  openPanel('检索设置',field('问答策略',a),field('查询扩展',b),field('检索后端',c),
-  node('p','text','设置对下一条问题生效。默认 ReRAG 会按证据缺口补查。Milvus 依赖已同步的向量版本。'),
+  node('p','text',improvementEnabled?'设置对下一条问题生效。反馈优化通道由管理员配置灰度策略，未发布时请使用普通策略。':'设置对下一条问题生效。Milvus 依赖已同步的向量版本。'),
   btn('应用设置',()=>{mode(a.value);expansion=b.value;engine=c.value;box.close();notify('已应用 '+strategies[a.value]+' · '+engines[engine])},'primary'));
 };
 function item(heading,summary,action){
@@ -362,6 +366,72 @@ async function trace(id){
    if(t.rewrittenQuestion)details.append(info('改写后',t.rewrittenQuestion));
  }catch(e){pending.replaceWith(node('p','warning',e.message))}
 }
+// The default launcher can still talk to a pilot that only accepts the original quick vote.
+function addRatings(tools,traceId){
+ const options = {WRONG:'事实有误',CITATION:'出处不对',PARTIAL:'遗漏信息',OUTDATED:'资料过期',
+                  REFUSAL:'不该拒答',INTENT:'理解有误',OTHER:'其他'};
+ let saved;
+ for (const [title,glyph,positive] of [['有帮助','up',true],['需改进','dislike',false]]) {
+   const trigger=btn('',open,'plain rating',glyph,title);
+   trigger.setAttribute('aria-pressed','false');
+   tools.append(trigger);
+   async function save(data,submit){
+     if(tools.dataset.sending)return;
+     tools.dataset.sending='yes';submit.disabled=true;
+     try {
+       await api('lab/feedback',{traceId,positive,...data});
+       saved={positive,...data};
+       tools.querySelectorAll('.rating').forEach(b=>{
+         b.classList.toggle('chosen',b===trigger);
+         b.setAttribute('aria-pressed',String(b===trigger));
+       });
+       if(details.contains(submit))box.close();
+       notify('反馈已保存，感谢你的评价');
+     }catch(error){
+       const alert=submit.closest('form')?.querySelector('[role=alert]');
+       if(alert)alert.textContent=error.message;else notify(error.message);
+     }finally{delete tools.dataset.sending;submit.disabled=false}
+   }
+   function open(){
+     if (!improvementEnabled) return save({note:''},trigger);
+     const form=node('form','feedback-sheet');
+     const prior=saved?.positive===positive?saved:{};
+     let reason=prior.reason;
+     const choices=node('div','vote-options');
+     const note=node('textarea'),suggestion=node('textarea');
+     note.rows=3;note.maxLength=600;note.value=prior.note||'';
+     note.placeholder=positive?'哪些细节帮到了你？':'例如，遗漏了套餐生效时间';
+     suggestion.rows=4;suggestion.maxLength=2000;suggestion.value=prior.suggestion||'';
+     suggestion.placeholder='写下更准确的说法，或提供可以核对的出处';
+     form.append(node('p','feedback-intro',positive?'感谢认可。你可以补充有用的细节，帮助我们保留好的回答。':'选一个主要问题，帮助审核人员定位原因。'));
+     if(!positive){
+       for(const [value,label] of Object.entries(options)){
+         const tag=btn(label,()=>{
+           reason=reason===value?null:value;
+           for(const item of choices.children)item.setAttribute('aria-pressed',String(item.dataset.reason===reason));
+         },'vote-option');
+         tag.setAttribute('aria-pressed',String(value===reason));
+         tag.dataset.reason=value;
+         choices.append(tag);
+       }
+       form.append(choices);
+     }
+     form.append(field('详细意见（选填）',note));
+     if(!positive)form.append(field('建议答案（选填）',suggestion));
+     const consent=node('label','feedback-consent');
+     const reuse=node('input');reuse.type='checkbox';reuse.checked=!!prior.reuse;
+     consent.append(reuse,node('span','','允许将本轮问答和证据经脱敏、人工复核后用于评测和训练。未勾选仅供排查。'));
+     const alert=node('div','feedback-alert');alert.setAttribute('role','alert');
+     const submit=node('button','primary','提交反馈');submit.type='submit';
+     form.append(consent,node('small','','请勿填写电话号码、账号或客户隐私。重新提交会更新本次反馈。'),alert,submit);
+     form.onsubmit=e=>{
+       e.preventDefault();
+       save({reason:reason||null,note:note.value.trim(),suggestion:suggestion.value.trim(),reuse:reuse.checked},submit);
+     };
+     openPanel(positive?'这条回答有帮助':'这条回答哪里需要改进？',form);
+   }
+ }
+}
 function assistant(r){
  const wrap=node('article','assistant'),title=node('div','row'),logo=node('img');
  logo.src='./mark.svg';logo.alt='';title.append(logo,'ReRAG');
@@ -394,15 +464,7 @@ function assistant(r){
     catch{notify('无法访问剪贴板，请选中文字复制。')}
  },'plain','copy','复制回答'));
  if(r.traceId){
-   for(const [label,key,positive] of [['有帮助','up',true],['需改进','dislike',false]]){
-     const b=btn('',async()=>{
-        try{
-          await api('lab/feedback',{traceId:r.traceId,positive,note:''});
-          tools.querySelectorAll('.rating').forEach(el=>el.classList.toggle('chosen',el===b));
-          notify('反馈已保存');
-        }catch(e){notify(e.message)}
-     },'plain rating',key,label);tools.append(b);
-   }
+   addRatings(tools,r.traceId);
    tools.append(btn('回答详情',()=>trace(r.traceId),'plain','activity'));
  }
  wrap.append(tools);

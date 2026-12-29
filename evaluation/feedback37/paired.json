@@ -1,0 +1,810 @@
+{
+  "run": {
+    "id": "40cef12d-cd91-4fa0-9f61-a92d05a5fa5a",
+    "dataset": "d2392c5d-ad93-4713-a5b7-aaf44be0aee5",
+    "candidate": "course-guide@1",
+    "baseline": "fb-dense37@1",
+    "created": "2026-12-29T16:12:15.533018Z",
+    "epoch": 353,
+    "pipeline": "lab-v35/g65",
+    "status": "COMPLETE",
+    "done": 16,
+    "total": 16,
+    "failure": null,
+    "summary": {
+      "candidate": {
+        "count": 8,
+        "passed": 8,
+        "errors": 0,
+        "degraded": 0,
+        "positives": 8,
+        "covered": 8,
+        "negatives": 0,
+        "refused": 0,
+        "hit": 8,
+        "mrr": 0.9375,
+        "recall": 1,
+        "p50": 1867,
+        "p95": 2193,
+        "usage": {
+          "deepseek-flash": {
+            "calls": 20,
+            "input": 34390,
+            "output": 1160,
+            "unknown": 0
+          }
+        },
+        "tokens": 35550,
+        "cost": null,
+        "semantic": null
+      },
+      "baseline": {
+        "count": 8,
+        "passed": 5,
+        "errors": 0,
+        "degraded": 0,
+        "positives": 8,
+        "covered": 5,
+        "negatives": 0,
+        "refused": 0,
+        "hit": 5,
+        "mrr": 0.4583333333333333,
+        "recall": 0.625,
+        "p50": 1208,
+        "p95": 2424,
+        "usage": {
+          "deepseek-flash": {
+            "calls": 15,
+            "input": 24009,
+            "output": 1048,
+            "unknown": 0
+          }
+        },
+        "tokens": 25057,
+        "cost": null,
+        "semantic": null
+      },
+      "regressions": [],
+      "gains": [
+        "fb_655864a7-63b4-4d7a-92fd-6581832e1eda",
+        "fb_749550d0-5be4-476c-a9f8-2430067b7a15",
+        "fb_aa04a2bb-009f-4e08-814b-6a68dcb4417a"
+      ],
+      "blockers": []
+    },
+    "stale": false,
+    "issues": 0
+  },
+  "rules": {
+    "minPass": 85,
+    "minCitation": 85,
+    "maxP95": 45000,
+    "maxRegressions": 0,
+    "maxTokens": 250000
+  },
+  "results": [
+    {
+      "example": "fb_655864a7-63b4-4d7a-92fd-6581832e1eda",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "QueryEngine 至少实现 3 种优化[e1]。",
+      "citations": [
+        {
+          "id": "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+          "version": 1,
+          "anchor": "DeepRAG Engine 学习指引/六、每个 Stage 的验收标准/Stage 2 验收标准#L305-L312",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+        "ch00:7ae7b5cd4ad5bd67b7cdf2324d9a3540bea6db21dd62dfe9dbe9c544e6881983",
+        "ch00:c14d9a28b982a52d9db85e5f0ca1b9b029c97a0cf2f72d5b0365207b3883f9f2",
+        "ch00:bd759ba7f3214d78308acb2553683abba657ee19b1c1acedc06d213016575685",
+        "ch00:35a3fac2939a798c3120c3ab59ee15583bbcbdf66d594aae770db64715db6d00"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2174,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5504,
+          "output": 173,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_655864a7-63b4-4d7a-92fd-6581832e1eda",
+      "ref": "fb-dense37@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "answer": null,
+      "citations": [],
+      "top5": [
+        "ch07:4785bb1dade4c4549ab3c7a4ad0b9f8b955f1342328800e92e422e288b9a3f72",
+        "ch00:7ae7b5cd4ad5bd67b7cdf2324d9a3540bea6db21dd62dfe9dbe9c544e6881983",
+        "ch08:c5785e239fbf648e3717feeee554a91f2e7103b052283ab35fef04a56205b1d2",
+        "ch10:07ea63da843406521855bc11022430cd97b2d6a02c88fd22f486156ff7d60295",
+        "ch08:200e0208c00e8f3e7b627107c0d47ad2f16e80b49f7fb43af3fb3a44098d124c"
+      ],
+      "missing": [
+        "ch00"
+      ],
+      "missingTerms": [
+        "3"
+      ],
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": false,
+      "ms": 1138,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 1,
+          "input": 1752,
+          "output": 113,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_749550d0-5be4-476c-a9f8-2430067b7a15",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "Faithfulness 大于等于 0.85[e1]。HitRate 大于等于 0.80[e1]。",
+      "citations": [
+        {
+          "id": "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+          "version": 1,
+          "anchor": "DeepRAG Engine 学习指引/六、每个 Stage 的验收标准/Stage 2 验收标准#L305-L312",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+        "ch00:13732632ed53a9d0362617c88fd6dc1b574f5edd71fa23c9ffb597b8811d67c9",
+        "ch00:f7480128454b89349117e79d9f6dac5e41d8a3aad0fdd567b15a9e91c60f2d0f",
+        "ch00:bb2a6ec568f22569c103d276bd230ad17198775e09152de5f6d03971b7969f74",
+        "ch00:bd759ba7f3214d78308acb2553683abba657ee19b1c1acedc06d213016575685"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2167,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5266,
+          "output": 180,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_749550d0-5be4-476c-a9f8-2430067b7a15",
+      "ref": "fb-dense37@1",
+      "outcome": "REFUSED",
+      "reason": "NO_EVIDENCE",
+      "answer": null,
+      "citations": [],
+      "top5": [
+        "ch08:24641c2ec8d92a729103cd819170d273d1cccc029c6538d7b0d4013faac26632",
+        "ch10:211520b374a586f920b883f10b9b84ae7525f1a2d02a378b7cb9e961992c7899",
+        "ch08:75e7472e2753e7a53bbc0eef5d0801947ff6136592ccee9b06e67cc9807e8c8a",
+        "ch07:8f70dc74b461140ec242f85738dcbc9f120aa548bf6caf1bab34904abf7962ae",
+        "ch00:bb2a6ec568f22569c103d276bd230ad17198775e09152de5f6d03971b7969f74"
+      ],
+      "missing": [
+        "ch00"
+      ],
+      "missingTerms": [
+        "0.85",
+        "0.80"
+      ],
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": false,
+      "ms": 894,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 1,
+          "input": 1710,
+          "output": 85,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_b58956c2-fac1-4e83-a026-3937bf5a5055",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "采用 Adaptive RAG 策略，按问题复杂度自适应选择[e1]。",
+      "citations": [
+        {
+          "id": "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 3：高级 RAG 架构#L140-L140",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+        "ch01:46d9d37e2f2dc23c6fcbfefd224c39c008e9ff95c6bb0478cb5affedc1d197fd",
+        "ch01:d35f6b2c6a32ab6aad5a95dbd840285c860cb712c164b049943f5a1c5c9cfee4",
+        "ch01:4efd8b2393be1c0b401059d8bded222b2dff55f808bb1182e2f09a89333630e1",
+        "ch01:fd4b5b48d5f40c3184a22c1c11536c3ef30ff2e88bcf48c0ca539a1b58a3cf62"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2193,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4573,
+          "output": 166,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_b58956c2-fac1-4e83-a026-3937bf5a5055",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "设计采用 Adaptive RAG 策略，按问题复杂度自适应选路[e1]。实战中 Adaptive 策略按复杂度选路，效率最优[e2]。",
+      "citations": [
+        {
+          "id": "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 3：高级 RAG 架构#L140-L140",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        },
+        {
+          "id": "ch11:ba2aba1df5512aeb24114934ea6e2f412705b9be46f2635b4a605743570f87db",
+          "version": 1,
+          "anchor": "第11章 Java 实战 —— Stage 3/11.5 策略对比/策略特性对比表#L429-L429",
+          "matched": false,
+          "matchKind": null
+        }
+      ],
+      "top5": [
+        "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+        "ch10:eebf2edaca05748dbb6b3e4c2ef8fde3268d2d787ec27b561bd1a8785b35ba9e",
+        "ch11:ba2aba1df5512aeb24114934ea6e2f412705b9be46f2635b4a605743570f87db",
+        "ch11:378cb33f1f6970af481cdc65b436308235544af99f33237ebae015732c5d393e",
+        "ch03:4515b76a605764b8e3d67ffa3e4f5c7ceb7469a2a9420604c2471079df324da3"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1319,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3092,
+          "output": 150,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_aa04a2bb-009f-4e08-814b-6a68dcb4417a",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "每项优化都要有量化数据[e3]。用同一评估集跑对比[e1]。优化报告为每项优化提供 before/after 数据[e2]。",
+      "citations": [
+        {
+          "id": "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L122-L122",
+          "matched": false,
+          "matchKind": null
+        },
+        {
+          "id": "ch01:92eb281e6ecf631ce4d63b46b98544840341ead4b1cdc0e7d49a313d3e05d4c8",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L128-L128",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        },
+        {
+          "id": "ch01:d83d82520f15dfb5c7cc94227fd51ba0684bcfa1f1d221a46467ff19f8333cfc",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L118-L118",
+          "matched": false,
+          "matchKind": null
+        }
+      ],
+      "top5": [
+        "ch01:92eb281e6ecf631ce4d63b46b98544840341ead4b1cdc0e7d49a313d3e05d4c8",
+        "ch01:d83d82520f15dfb5c7cc94227fd51ba0684bcfa1f1d221a46467ff19f8333cfc",
+        "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060",
+        "ch01:66bcd59d277ae77d97a80a0d2a4bd806cf0e3d468bda16541ae204f2f091be50",
+        "ch01:c972d06ffcffeb06fec15effcdc4a9938e09adaf7838691b004305e1f7920130"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1823,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3356,
+          "output": 160,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_aa04a2bb-009f-4e08-814b-6a68dcb4417a",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "每项优化都跑评估、出数据、记录提升幅度[e3]。每项优化都与 Baseline 分数对比[e2]。同一评估集跑对比[e1]。",
+      "citations": [
+        {
+          "id": "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L122-L122",
+          "matched": false,
+          "matchKind": null
+        },
+        {
+          "id": "ch07:fe58cc8b56e4087b62e36df492588904ac9c192db71f4ef7a094fb571ed684c5",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化#L13-L13",
+          "matched": false,
+          "matchKind": null
+        },
+        {
+          "id": "ch05:00547444be0f4b10c8d01dff9f0bebc734f59eb43479d49e006be999b022714a",
+          "version": 1,
+          "anchor": "第5章 Java 实战 —— Stage 1/5.5 运行验证/Step 3：跑评估#L1436-L1436",
+          "matched": false,
+          "matchKind": null
+        }
+      ],
+      "top5": [
+        "ch07:f79088c74b65d901f5cdd82adb924e9293e5a160100f4fff815e2afc86bad499",
+        "ch07:fe58cc8b56e4087b62e36df492588904ac9c192db71f4ef7a094fb571ed684c5",
+        "ch05:00547444be0f4b10c8d01dff9f0bebc734f59eb43479d49e006be999b022714a",
+        "ch00:b531e8709b2fc888092bd43ed3334092f0faff6f85f457ad51182f0cdebf1c56",
+        "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060"
+      ],
+      "missing": [
+        "ch01"
+      ],
+      "missingTerms": [],
+      "firstRank": 0,
+      "retrieved": 0,
+      "degraded": false,
+      "passed": false,
+      "ms": 2424,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 4407,
+          "output": 268,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_fb6ce227-114d-46b6-bd6c-0b9ec9c53797",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "先让 LLM 生成假设性答案，再用假设答案的 embedding 做向量检索[e1]。",
+      "citations": [
+        {
+          "id": "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.1 Query 理解#L157-L157",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+        "ch02:498d4557c28b86a7537df72480dd3282b440fb9be726667400f9e008db1a23ee",
+        "ch02:d3f212f944ca0f6766af025b0bdc640eb91e1ba0ba1883a3ae9b89da6a35c1d8",
+        "ch02:a2529a0f3f383374a703e383cd603d67972b4ece2aa2f689d3047d499c31849c",
+        "ch02:ec82fe89901ebe900b2e2c75267900b6445080a4409bb7be863221861e061064"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1867,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3392,
+          "output": 100,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_fb6ce227-114d-46b6-bd6c-0b9ec9c53797",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "用假设性答案的 embedding 做向量检索[e1]。",
+      "citations": [
+        {
+          "id": "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.1 Query 理解#L157-L157",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch07:225b35e670a055c27f619ec00efefc432ab40368566a0e38cee2eda854e62592",
+        "ch17:b24efe0a7c3181d433773a9610d6a7bc7a8603ecb277ed7187c49bd2d5a2bfab",
+        "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+        "ch17:20f9ac18308515a693e7122cb5a1686a7cae9c0e2ea53fdadb6cddc1a0f5a3f2",
+        "ch17:cb8858531fb449496074f3898fc3c1a6372d4ba3eeae81eb7ed974ff846dd2b0"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 3,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1418,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3391,
+          "output": 129,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_21f9f92a-3ed6-4176-8cd4-6e685b6e2e62",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "MRR（平均倒数排名）越高[e1][e2]。",
+      "citations": [
+        {
+          "id": "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.7 RAG 评估基础/评估指标#L384-L384",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        },
+        {
+          "id": "ch02:ad71d2c2c3522bada0a2b1ab51068440d57329e537956f383d53ba0975815726",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.7 RAG 评估基础/评估指标/plaintext#L387-L399",
+          "matched": false,
+          "matchKind": null
+        }
+      ],
+      "top5": [
+        "ch02:ad71d2c2c3522bada0a2b1ab51068440d57329e537956f383d53ba0975815726",
+        "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+        "ch02:88ed23eeb8e2b94468fd5706e8bd6b9c27a560507d34807f332c58cbfab4ff55",
+        "ch02:07425ff32fd0c3fb192f8d8057457cda568e5e5037aed3aa83293244c91b2c36",
+        "ch02:3006c994b5559f613db6814760ec535a946c383fae5e533d63b6ac64bafae408"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 2,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 2009,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 3,
+          "input": 5195,
+          "output": 165,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_21f9f92a-3ed6-4176-8cd4-6e685b6e2e62",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "MRR（平均倒数排名）衡量正确来源排第几[e1]。",
+      "citations": [
+        {
+          "id": "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.7 RAG 评估基础/评估指标#L384-L384",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch02:ed96c99b8b101127a52248c271cc955fb1b3e98e6d1de614119b965e4607dd4c",
+        "ch17:4929de7d801fd4ded0c76796080f174b128277d2a70abfc495560366234f2450",
+        "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+        "ch05:8dee09d65cfb9fc942f616dc8ced68049249e3e46ec9756ea5e660bfb8dc870c",
+        "ch02:07425ff32fd0c3fb192f8d8057457cda568e5e5037aed3aa83293244c91b2c36"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 3,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1270,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3579,
+          "output": 132,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_7f3c991a-c419-4ec9-9cfa-efde29b764a2",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "Sparse（关键词检索）擅长查专有名词和编号[e1]。",
+      "citations": [
+        {
+          "id": "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L173-L173",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+        "ch02:adf5eb759d300cac420f443530f5c40d9e4ba617a725267184be3256c0314221",
+        "ch02:b85e7ed9879ac753ccf4f42672e0492cd7f9a0b2a5725d7f50b30e9aca7253b3",
+        "ch02:d25a2d77d30c53d6f185c27a3aeddda35208e4922e1c8538a9e79ce3b8d6c73f",
+        "ch02:6039d99c0001c4cfb0eb695c21faa21f66ad65b5480abf566d82b742e3bdbcf1"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1592,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3532,
+          "output": 112,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_7f3c991a-c419-4ec9-9cfa-efde29b764a2",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "Sparse（关键词检索）擅长查专有名词和编号[e1]。",
+      "citations": [
+        {
+          "id": "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L173-L173",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+        "ch02:79cb5095d6d035e28e9ee376a7cf55778fa2f0de2d6cf2ef4eafa6e6cf6c7644",
+        "ch02:bf792dab720e7cbf977caa86f76000be8d3bd3814d8f3468a5ba407981663b68",
+        "ch16:b5a48c5f4fd1ad9dd9df9adece4667cecce486132d5c5be66a768e5f74ba9c78",
+        "ch17:dc80a79927ad56526b89e8a7ff9b4258c6f9889098312dd379393c1075ee52f1"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1208,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3054,
+          "output": 98,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_d6d56222-e32f-4709-a16a-ce14c4d41328",
+      "ref": "course-guide@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "长度为 500 字符，重叠量为 50 字符[e1]。",
+      "citations": [
+        {
+          "id": "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+          "version": 1,
+          "anchor": "第3章 整体架构设计/3.3 核心模块设计/3.3.1 数据处理模块/Chunker —— 分块策略#L135-L135",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+        "ch03:bd0ae1360c260b9a1ef2cd4d7bdfbff2ff1f45b901da198117267cb9597a236c",
+        "ch03:4f91f74a4b9ae716b02a3b40a89529d79b7b1dc0731fe55d9a045454daa1481d",
+        "ch03:be265ea40ee368d4870fca0a14ec7fa348a1f1d01e3c4176243d819283840d51",
+        "ch03:a5994c23afe4f3e38849c810d009f403fa944cca5d30fd834fa71f79c0333704"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1818,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3572,
+          "output": 104,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    },
+    {
+      "example": "fb_d6d56222-e32f-4709-a16a-ce14c4d41328",
+      "ref": "fb-dense37@1",
+      "outcome": "ANSWER_READY",
+      "reason": null,
+      "answer": "长度为 500 字符，重叠量为 50 字符[e1]。",
+      "citations": [
+        {
+          "id": "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+          "version": 1,
+          "anchor": "第3章 整体架构设计/3.3 核心模块设计/3.3.1 数据处理模块/Chunker —— 分块策略#L135-L135",
+          "matched": true,
+          "matchKind": "PRIMARY"
+        }
+      ],
+      "top5": [
+        "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+        "ch17:deb1b5788f487d65f6e1e0ba1cb4122a29b2ee418b8a41c4952c5a3de151ab3a",
+        "ch17:900592f73de7156d692eb63fe12bdb2dedfb7e24b62a323fd1e2880d4824adec",
+        "ch17:9cc36c773e2abe0f44428092cf8260065dc2f9c72edfb42646483315042032f3",
+        "ch17:a47d686dc8598bad6733360ddde083193858797ef3810fbc7684b4ff7e6500e4"
+      ],
+      "missing": [],
+      "missingTerms": [],
+      "firstRank": 1,
+      "retrieved": 1,
+      "degraded": false,
+      "passed": true,
+      "ms": 1169,
+      "usage": {
+        "deepseek-flash": {
+          "calls": 2,
+          "input": 3024,
+          "output": 73,
+          "unknown": 0
+        }
+      },
+      "steps": [
+        "RETRIEVE",
+        "GENERATE"
+      ],
+      "judgment": null
+    }
+  ]
+}

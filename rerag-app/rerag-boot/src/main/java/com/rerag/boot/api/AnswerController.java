@@ -15,6 +15,9 @@ public class AnswerController {
 
     private final AnswerService answerService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ManagedPipeline managed;
+
     public AnswerController(AnswerService answerService) {
         this.answerService = answerService;
     }
@@ -23,6 +26,8 @@ public class AnswerController {
     public AnswerResponse answer(
             @RequestHeader(name = "X-User-Id", required = false) String userId,
             @Valid @RequestBody AnswerRequest request) {
-        return answerService.answer(userId, request);
+        AnswerResponse response = answerService.answer(userId, request);
+        if (managed != null) managed.snapshot(response);
+        return response;
     }
 }

@@ -95,6 +95,7 @@ public final class LabAccess extends OncePerRequestFilter {
             return;
         }
         res.setHeader("Cache-Control", "no-store");
+        res.setHeader("X-Rerag-Feedback", "37");
         directory.bind(req, session);
         long started = System.nanoTime();
         boolean permit = false;

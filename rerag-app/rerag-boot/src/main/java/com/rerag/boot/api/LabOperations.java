@@ -43,7 +43,10 @@ public class LabOperations {
             alter table lab_feedback
                 add column if not exists handled_by text,
                 add column if not exists handled_at timestamptz,
-                add column if not exists resolution text
+                add column if not exists resolution text,
+                add column if not exists reason text,
+                add column if not exists suggestion text,
+                add column if not exists reuse boolean not null default false
             """);
     }
 
@@ -107,19 +110,27 @@ public class LabOperations {
     }
 
     public record Feedback(@NotBlank @Size(max=64) String traceId, @NotNull Boolean positive,
-                           @NotNull @Size(max=600) String note) {}
+                           @NotNull @Size(max=600) String note,
+                           @Pattern(regexp="WRONG|CITATION|OUTDATED|PARTIAL|REFUSAL|INTENT|OTHER") String reason,
+                           @Size(max=2000) String suggestion, Boolean reuse) {}
 
     @PostMapping("/feedback")
     public Map<String,Boolean> feedback(@RequestHeader("X-User-Id") String actor,
                                         @Valid @RequestBody Feedback feedback) {
         int n=db.update("""
-            insert into lab_feedback(trace_id,positive,note)
-              select trace_id,?,? from answer_trace where trace_id=? and user_id=? and created_at>?
+            insert into lab_feedback(trace_id,positive,note,reason,suggestion,reuse)
+              select trace_id,?,?,?,?,? from answer_trace where trace_id=? and user_id=? and created_at>?
               on conflict(trace_id) do update set positive=excluded.positive,note=excluded.note,updated=clock_timestamp(),
+                  reason=excluded.reason,suggestion=excluded.suggestion,reuse=excluded.reuse,
                   handled_by=null,handled_at=null,resolution=null
-            """,feedback.positive(),feedback.note(),feedback.traceId(),actor,historyAfter(actor));
+            """,feedback.positive(),mask(feedback.note()),feedback.positive()?null:feedback.reason(),
+                mask(feedback.suggestion()),Boolean.TRUE.equals(feedback.reuse()),feedback.traceId(),actor,historyAfter(actor));
         if(n==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return Map.of("saved",true);
+    }
+
+    private static String mask(String text) {
+        return com.rerag.service.observ.PiiRedactor.redact(Objects.toString(text,"").strip());
     }
 
     @GetMapping("/audit")

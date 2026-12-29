@@ -15,7 +15,12 @@ import org.springframework.stereotype.Component;
 final class QualityGate implements PublicationGuard {
     private final QualityStore store;
 
-    QualityGate(QualityStore store) { this.store = store; }
+    private final FeedbackLedger ledger;
+
+    QualityGate(QualityStore store, FeedbackLedger ledger) {
+        this.store = store;
+        this.ledger = ledger;
+    }
 
     private Gate current(String agent) {
         return store.gates(false).stream().filter(g -> agent.equals(g.agent())).findFirst().orElse(null);
@@ -44,6 +49,7 @@ final class QualityGate implements PublicationGuard {
         store.lock();
         var gate = current(ref.split("@",2)[0]);
         if (gate == null || gate.dataset() == null) return;
+        require(ledger.allowedForEvaluation(gate.dataset()), HttpStatus.PRECONDITION_FAILED);
         var reports = store.latest(ref,gate);
         require(!reports.isEmpty() && passed(reports.getFirst()), HttpStatus.PRECONDITION_FAILED);
         if (Boolean.TRUE.equals(gate.semantic())) {

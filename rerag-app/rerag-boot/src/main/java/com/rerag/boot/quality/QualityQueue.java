@@ -14,7 +14,12 @@ import org.springframework.stereotype.Component;
 final class QualityQueue {
     private final QualityStore store;
 
-    QualityQueue(QualityStore store) { this.store = store; }
+    private final FeedbackLedger ledger;
+
+    QualityQueue(QualityStore store, FeedbackLedger ledger) {
+        this.store = store;
+        this.ledger = ledger;
+    }
 
     Run enqueue(String actor, Start spec, int size) {
         return store.write(() -> {
@@ -25,6 +30,7 @@ final class QualityQueue {
                 return rs.getObject(1,UUID.class);
             }, store.encode(spec),store.tenant,actor,spec.requestId());
             if (!existing.isEmpty()) return store.run(existing.getFirst());
+            QualityStore.require(ledger.allowedForEvaluation(spec.dataset()), HttpStatus.PRECONDITION_FAILED);
             int pending = store.db.queryForObject("""
                     select count(*) from quality_run where tenant=? and state in ('RUNNING','QUEUED')
                     """, Integer.class,store.tenant);

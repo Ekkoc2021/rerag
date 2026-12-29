@@ -6,7 +6,9 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[37 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[38 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+
+**第 37 阶段**　[从一次点踩到灰度回滚](docs/learn/38-从一次点踩到灰度回滚.md) · [8 题对比、训练数据与失败案例](evaluation/feedback37/README.md)。双击 [start-feedback.cmd](start-feedback.cmd) 使用第 37 阶段独立试点，在[反馈处理](http://127.0.0.1:18180/admin/index.html#feedback)完成证据标注、样本导出、对照评测、灰度与回滚。启动前请先关闭普通工作台。
 
 **第 30–36 阶段**　[运营商 RAG 优化实验与验收](docs/field/README.md) · [115 个公开考点对应表](docs/field/coverage.md) · [留出评测、三道错题与一小时答辩](docs/field/36.md)。小主机上运行隔离实验。预选方案的前三证据全齐从 15/24 到 21/24，未达到 23/24 门槛。
 

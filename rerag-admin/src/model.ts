@@ -35,6 +35,9 @@ export interface Submission {
   preview: string
 }
 export interface Feedback {
+  reason?: keyof typeof import('./feedback').reasons
+  suggestion?: string
+  reuse?: boolean
   id: string
   question: string
   outcome: string

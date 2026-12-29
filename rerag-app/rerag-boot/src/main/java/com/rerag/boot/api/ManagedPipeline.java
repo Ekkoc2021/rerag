@@ -32,6 +32,31 @@ import tools.jackson.databind.ObjectMapper;
 @Profile("lab")
 public final class ManagedPipeline {
     private final ReasoningGraph baseline;
+    private final FeedbackSnapshot snapshots;
+    private final com.rerag.boot.quality.FeedbackRollout rollout;
+    private final String modelName;
+    private static final String CAPTURE = ManagedPipeline.class.getName() + ".capture";
+
+    private FeedbackSnapshot.Capture capture() {
+        var servlet = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+        if (servlet.getAttribute(CAPTURE) instanceof FeedbackSnapshot.Capture value) return value;
+        var value = new FeedbackSnapshot.Capture();
+        servlet.setAttribute(CAPTURE,value);
+        return value;
+    }
+
+    void snapshot(AnswerResponse response) {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes current)
+                || !(current.getRequest().getAttribute(PIN) instanceof Selection pinned)) return;
+        var binding = pinned.binding();
+        snapshots.save(response,capture(),variant(),
+                binding == null ? modelName : binding.agent().modelRef() + " / " + binding.model().model(),
+                binding == null ? "default" : binding.agent().promptRef());
+    }
+
+    public List<EvidenceHit> searchForReview(EvidenceQuery query) {
+        return index.compare(query).ranked();
+    }
     private final ElasticsearchEvidenceIndex index;
     private final ObjectProvider<MilvusStore> milvus;
     private final GraphRetrieval graph;
@@ -46,7 +71,12 @@ public final class ManagedPipeline {
     ManagedPipeline(ReasoningGraph baseline, ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
             ObjectProvider<MilvusStore> milvus, GraphRetrieval graph, AgentRegistry agents, ModelControl.Clients clients,
+            FeedbackSnapshot snapshots, com.rerag.boot.quality.FeedbackRollout rollout,
+            @Value("${spring.ai.openai.chat.options.model}") String modelName,
             @Value("${rerag.course-outline:}") String outline, @Value("${rerag.strategy:RERAG}") Strategy defaultStrategy) {
+        this.snapshots = snapshots;
+        this.rollout = rollout;
+        this.modelName = modelName;
         this.agents = agents;
         this.clients = clients;
         this.outline = outline;
@@ -78,14 +108,24 @@ public final class ManagedPipeline {
         HttpServletRequest request = attributes.getRequest();
         if (request.getAttribute(PIN) instanceof Selection pinned) return pinned;
         String ref = request.getHeader("X-Rerag-Agent");
+        String rolloutTag = request.getHeader("X-Rerag-Rollout");
+        if (rolloutTag != null && (!"feedback".equals(rolloutTag) || ref != null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
         Selection choice;
-        if (ref == null) {
+        if (ref == null && rolloutTag == null) {
             choice = new Selection(select(request, "Strategy", defaultStrategy),
                     select(request, "Expansion", Expansion.NONE), select(request, "Backend", Backend.ELASTICSEARCH), null);
         } else {
             if (request.getHeader("X-Rerag-Strategy") != null || request.getHeader("X-Rerag-Expansion") != null
                     || request.getHeader("X-Rerag-Backend") != null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Agent and overrides are mutually exclusive");
+            }
+            if (rolloutTag != null) {
+                var route = rollout.route(request.getHeader("X-User-Id"));
+                ref = route.ref();
+                capture().rolloutTag = "feedback/" + route.revision() + "/" + route.arm();
+                if (attributes.getResponse()!=null) attributes.getResponse().setHeader("X-Rerag-Rollout", capture().rolloutTag);
             }
             Binding binding = agents.resolve(ref);
             var agent = binding.agent();
@@ -150,6 +190,7 @@ public final class ManagedPipeline {
         var exact = lookup(choice, request);
         if (exact.isPresent()) {
             var proof = exact.get();
+            capture().record(request.question(),proof.path());
             return record(traceId, actor, start, proof.inspection().result(),
                     List.of(new Decision(EXACT, "", proof.path().size(), false, "EXACT")));
         }
@@ -161,15 +202,17 @@ public final class ManagedPipeline {
         var generator = generator(choice.binding(), model, guidance);
         if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
                 && choice.backend() == Backend.ELASTICSEARCH) {
-            return attempt.finish(baseline.withModels(planner,assessor,generator).run(request));
+            return attempt.finish(baseline.withModels(planner,assessor,generator,capture()::record).run(request));
         }
         var policy = policy(choice, model, guidance);
+        policy.observe(capture()::record);
         var result = attempt.finish(policy.answer(request, planner, assessor, generator));
         return record(traceId, actor, start, result, policy.decisions());
     }
 
     private ReasoningResult record(String traceId, String actor, long start, ReasoningResult result,
                                    List<Decision> decisions) {
+        capture().steps = decisions.stream().map(Decision::action).toList();
         var record = Map.of("decisions", decisions, "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",

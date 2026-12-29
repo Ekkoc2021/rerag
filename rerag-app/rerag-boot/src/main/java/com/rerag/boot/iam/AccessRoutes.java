@@ -42,7 +42,9 @@ public final class AccessRoutes {
                  "POST governance/probe", "POST governance/publish", "POST governance/withdraw" -> session.administrator();
             case "GET admin/activity" -> access.has(OPERATE);
             case "GET admin/submissions" -> sandbox && access.has(SUBMIT);
-            case "GET admin/feedback" -> session.administrator() && canRead;
+            case "GET admin/feedback", "GET improvement", "GET improvement/case",
+                 "POST improvement/search", "POST improvement/labels", "POST improvement/versions", "GET improvement/export",
+                 "POST improvement/rollout" -> session.administrator() && canRead;
             case "GET admin/conversations" -> canRead;
             case "POST answers", "POST conversations", "POST lab/feedback", "GET lab/runs",
                  "POST lab/rank", "POST lab/experiment", "POST lab/diagnose" -> canRead;

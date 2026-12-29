@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { Play, ThumbsUp, ThumbsDown, Plus, ArrowUpRight } from '@lucide/vue'
-import { notify, useTask, user } from '../api'
+import { notify, useTask, user, improvementEnabled } from '../api'
 import { dimensions, spaceName, time } from '../domain'
 import type { Answer, Experiment, Entry, Trace } from '../model'
 import Modal from '../components/Modal.vue'
 import Progress from '../components/Progress.vue'
 import { strategies, expansions, answerHeaders, type Published, type Retrieval } from '../agents'
+import { reasons } from '../feedback'
+const reason = ref(''),
+  suggestion = ref(''),
+  reuse = ref(false)
 const agents = ref<Published[]>([])
 const agent = ref('')
 const answeredBy = ref('')
@@ -99,18 +103,25 @@ async function ask() {
     thread.value = room.conversationId
     history.replaceState(null, '', '#studio?thread=' + thread.value)
   }
-  const headers = answerHeaders(agent.value, {
-    strategy: strategy.value,
-    expansion: expansion.value,
-    backend: backend.value,
-  })
+  const headers =
+    agent.value === 'rolloutTag'
+      ? { 'X-Rerag-Rollout': 'feedback' }
+      : answerHeaders(agent.value, {
+          strategy: strategy.value,
+          expansion: expansion.value,
+          backend: backend.value,
+        })
   const signature = JSON.stringify([input, headers, thread.value])
   if (retryKey.value?.signature !== signature) retryKey.value = { signature, id: crypto.randomUUID() }
   const response = await request<Answer>('answers', {
     headers,
     body: { ...input, conversationId: thread.value, requestId: retryKey.value.id },
   })
-  answeredBy.value = agent.value
+  reason.value = ''
+  suggestion.value = ''
+  reuse.value = false
+  note.value = ''
+  answeredBy.value = agent.value === 'rolloutTag' ? '反馈优化通道' : agent.value
   answer.value = response
   lastTrace.value = response.traceId || ''
   retryKey.value = undefined
@@ -139,7 +150,16 @@ const viewTrace = (id: string) =>
   })
 function feedback(positive: boolean) {
   run(async () => {
-    await request('lab/feedback', { body: { traceId: lastTrace.value, positive, note: note.value.trim() } })
+    await request('lab/feedback', {
+      body: {
+        traceId: lastTrace.value,
+        positive,
+        note: note.value.trim(),
+        reason: positive ? null : reason.value || null,
+        suggestion: positive ? '' : suggestion.value.trim(),
+        reuse: reuse.value,
+      },
+    })
     notify('反馈已保存')
     note.value = ''
   })
@@ -168,6 +188,7 @@ function feedback(positive: boolean) {
         <label v-if="mode === 'answers'"
           >智能体<select v-model="agent">
             <option value="">手动配置</option>
+            <option v-if="improvementEnabled" value="rolloutTag">反馈优化通道 · 按发布策略分流</option>
             <option v-for="item in agents" :key="item.ref" :value="item.ref">
               {{ item.name }} · {{ item.ref }}
             </option>
@@ -277,6 +298,26 @@ function feedback(positive: boolean) {
           <label
             >回答反馈<input v-model="note" maxlength="600" placeholder="说明问题或改进建议（选填）"
           /></label>
+          <details v-if="improvementEnabled">
+            <summary>标记原因与建议答案</summary>
+            <label
+              >主要问题<select v-model="reason">
+                <option value="">未选择</option>
+                <option v-for="(title, id) in reasons" :key="id" :value="id">{{ title }}</option>
+              </select></label
+            >
+            <label
+              >建议答案<textarea
+                rows="3"
+                maxlength="2000"
+                v-model="suggestion"
+                placeholder="仅在选择需改进时提交，勿填个人信息"
+              ></textarea>
+            </label>
+          </details>
+          <label v-if="improvementEnabled" class="check"
+            ><input type="checkbox" v-model="reuse" />允许脱敏复核后用于评测和训练</label
+          >
           <div class="actions">
             <button :disabled="busy" @click="feedback(true)"><ThumbsUp />有帮助</button
             ><button :disabled="busy" @click="feedback(false)"><ThumbsDown />需改进</button>

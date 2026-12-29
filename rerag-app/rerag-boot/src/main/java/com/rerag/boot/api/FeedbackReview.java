@@ -40,7 +40,7 @@ public class FeedbackReview {
     @GetMapping
     public List<Map<String, Object>> inbox(@RequestHeader("X-User-Id") String actor) {
         return db.queryForList("""
-                select f.trace_id as id,t.question,t.outcome,f.positive,f.note,
+                select f.trace_id as id,t.question,t.outcome,f.positive,f.note,f.reason,f.suggestion,f.reuse,
                        to_char(f.updated at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as updated,
                        f.handled_by as handler,f.handled_at as handled,f.resolution
                 from lab_feedback f join answer_trace t on t.trace_id=f.trace_id

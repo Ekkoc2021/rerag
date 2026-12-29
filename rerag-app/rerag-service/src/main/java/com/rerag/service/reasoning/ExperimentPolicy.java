@@ -113,7 +113,19 @@ public final class ExperimentPolicy {
 
     private boolean spent() { return calls >= 6 || System.nanoTime() >= deadline; }
 
+    private java.util.function.BiConsumer<EvidenceQuery,List<EvidenceHit>> observer;
+
+    public void observe(java.util.function.BiConsumer<EvidenceQuery,List<EvidenceHit>> observer) {
+        this.observer = observer;
+    }
+
     public List<EvidenceHit> retrieve(EvidenceQuery query) {
+        var hits = retrieveScoped(query);
+        if (observer != null) observer.accept(query, hits);
+        return hits;
+    }
+
+    private List<EvidenceHit> retrieveScoped(EvidenceQuery query) {
         if (skipSearch || query.grantedSpaces().isEmpty() || spent()) return List.of();
         if (serving && memory.containsKey(query)) {
             steps.add(new Decision("REUSE_SCOPE_MATCH","",memory.get(query).size(),false,"N/A"));

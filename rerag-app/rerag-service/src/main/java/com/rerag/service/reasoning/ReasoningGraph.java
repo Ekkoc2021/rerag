@@ -50,7 +50,17 @@ public final class ReasoningGraph {
     private final CompiledGraph compiled;
     private final EvidenceRetriever retriever;
 
-    /** Retain the production retrieval boundary while isolating per-request model observations. */
+    /** Observe each actual search without changing its result, scope or ordering. */
+    public ReasoningGraph withModels(QueryPlanner planner, EvidenceAssessor assessor, AnswerGenerator generator,
+            java.util.function.BiConsumer<com.rerag.service.retrieval.EvidenceQuery,
+            java.util.List<com.rerag.service.retrieval.EvidenceHit>> observer) {
+        return new ReasoningGraph(planner, assessor, query -> {
+            var hits = retriever.search(query);
+            observer.accept(query, hits);
+            return hits;
+        }, generator);
+    }
+
     public ReasoningGraph withModels(QueryPlanner planner, EvidenceAssessor assessor, AnswerGenerator generator) {
         return new ReasoningGraph(planner, assessor, retriever, generator);
     }

@@ -1,0 +1,569 @@
+[
+  {
+    "id": "K01",
+    "example": "fb_655864a7-63b4-4d7a-92fd-6581832e1eda",
+    "question": "学习指引要求 Stage 2 的 QueryEngine 至少做几类优化？",
+    "answer": "",
+    "outcome": "REFUSED",
+    "refusal": "NO_EVIDENCE",
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE"
+    ],
+    "latencyMs": 18122,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch07:4785bb1dade4c4549ab3c7a4ad0b9f8b955f1342328800e92e422e288b9a3f72",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化/7.3 Query 理解引擎#L201-L201",
+          "matched": false
+        },
+        {
+          "id": "ch00:7ae7b5cd4ad5bd67b7cdf2324d9a3540bea6db21dd62dfe9dbe9c544e6881983",
+          "version": 1,
+          "anchor": "DeepRAG Engine 学习指引/八、学习节奏建议#L468-L468",
+          "matched": false
+        },
+        {
+          "id": "ch08:c5785e239fbf648e3717feeee554a91f2e7103b052283ab35fef04a56205b1d2",
+          "version": 1,
+          "anchor": "第8章 Java 实战 —— Stage 2/8.4 查询理解引擎/8.4.7 ProcessedQuery —— 处理结果#L299-L299",
+          "matched": false
+        },
+        {
+          "id": "ch10:07ea63da843406521855bc11022430cd97b2d6a02c88fd22f486156ff7d60295",
+          "version": 1,
+          "anchor": "第10章 迭代三设计详解 —— 高级 RAG 架构#L15-L15",
+          "matched": false
+        },
+        {
+          "id": "ch08:200e0208c00e8f3e7b627107c0d47ad2f16e80b49f7fb43af3fb3a44098d124c",
+          "version": 1,
+          "anchor": "第8章 Java 实战 —— Stage 2/8.9 Stage 2 组件全景图#L826-L826",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [],
+    "supplement": [
+      {
+        "id": "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+        "version": 1,
+        "anchor": "DeepRAG Engine 学习指引/六、每个 Stage 的验收标准/Stage 2 验收标准#L305-L312",
+        "matched": true
+      }
+    ],
+    "testVote": {
+      "positive": false,
+      "reason": "REFUSAL",
+      "note": "[S37 受控课程实验] 明确目标未答出"
+    },
+    "suggested": "REFUSAL",
+    "reviewed": "RETRIEVAL",
+    "analysis": "向量前五没有学习指引中的数量约束。补查同版本 ch00 后可答。"
+  },
+  {
+    "id": "K02",
+    "example": "fb_749550d0-5be4-476c-a9f8-2430067b7a15",
+    "question": "课程为 Stage 2 的忠实度和命中率分别设了什么目标？",
+    "answer": "",
+    "outcome": "REFUSED",
+    "refusal": "NO_EVIDENCE",
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE"
+    ],
+    "latencyMs": 1025,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch08:24641c2ec8d92a729103cd819170d273d1cccc029c6538d7b0d4013faac26632",
+          "version": 1,
+          "anchor": "第8章 Java 实战 —— Stage 2/8.1 本章目标#L23-L23",
+          "matched": false
+        },
+        {
+          "id": "ch10:211520b374a586f920b883f10b9b84ae7525f1a2d02a378b7cb9e961992c7899",
+          "version": 1,
+          "anchor": "第10章 迭代三设计详解 —— 高级 RAG 架构#L17-L17",
+          "matched": false
+        },
+        {
+          "id": "ch08:75e7472e2753e7a53bbc0eef5d0801947ff6136592ccee9b06e67cc9807e8c8a",
+          "version": 1,
+          "anchor": "第8章 Java 实战 —— Stage 2/8.10 运行验证/Step 3：对比 Naive vs Advanced#L988-L988",
+          "matched": false
+        },
+        {
+          "id": "ch07:8f70dc74b461140ec242f85738dcbc9f120aa548bf6caf1bab34904abf7962ae",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化/7.8 优化项与预期效果#L744-L744",
+          "matched": false
+        },
+        {
+          "id": "ch00:bb2a6ec568f22569c103d276bd230ad17198775e09152de5f6d03971b7969f74",
+          "version": 1,
+          "anchor": "DeepRAG Engine 学习指引/六、每个 Stage 的验收标准/Stage 1 验收标准#L296-L296",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [],
+    "supplement": [
+      {
+        "id": "ch00:e464be438541d81cda860d8c5b48232b47cffe2b084d53c191e9587b2af1560f",
+        "version": 1,
+        "anchor": "DeepRAG Engine 学习指引/六、每个 Stage 的验收标准/Stage 2 验收标准#L305-L312",
+        "matched": true
+      }
+    ],
+    "testVote": {
+      "positive": false,
+      "reason": "REFUSAL",
+      "note": "[S37 受控课程实验] 两项目标都未答出"
+    },
+    "suggested": "REFUSAL",
+    "reviewed": "RETRIEVAL",
+    "analysis": "只召回目标名词和章节标题，遗漏两个阈值。按原授权补查目标清单。"
+  },
+  {
+    "id": "K03",
+    "example": "fb_b58956c2-fac1-4e83-a026-3937bf5a5055",
+    "question": "项目概述中，第三阶段靠哪种策略按问题复杂度选路？",
+    "answer": "设计采用 Adaptive RAG 策略，按问题复杂度自适应选路[1]。实战中 Adaptive 策略按复杂度选路，效率最优[2]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 1774,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 3：高级 RAG 架构#L140-L140",
+          "matched": true
+        },
+        {
+          "id": "ch10:eebf2edaca05748dbb6b3e4c2ef8fde3268d2d787ec27b561bd1a8785b35ba9e",
+          "version": 1,
+          "anchor": "第10章 迭代三设计详解 —— 高级 RAG 架构#L25-L25",
+          "matched": false
+        },
+        {
+          "id": "ch11:ba2aba1df5512aeb24114934ea6e2f412705b9be46f2635b4a605743570f87db",
+          "version": 1,
+          "anchor": "第11章 Java 实战 —— Stage 3/11.5 策略对比/策略特性对比表#L429-L429",
+          "matched": false
+        },
+        {
+          "id": "ch11:378cb33f1f6970af481cdc65b436308235544af99f33237ebae015732c5d393e",
+          "version": 1,
+          "anchor": "第11章 Java 实战 —— Stage 3/11.5 策略对比/Stage3App 的策略注册#L404-L404",
+          "matched": false
+        },
+        {
+          "id": "ch03:4515b76a605764b8e3d67ffa3e4f5c7ceb7469a2a9420604c2471079df324da3",
+          "version": 1,
+          "anchor": "第3章 整体架构设计/3.5 四阶段迭代总览#L452-L452",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch01:725f4aeac0b2d5c1bc1c8d2947ee85fdca1dc5a48b60804e9f51139448ac090a",
+        "version": 1,
+        "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 3：高级 RAG 架构#L140-L140",
+        "matched": true
+      },
+      {
+        "id": "ch11:ba2aba1df5512aeb24114934ea6e2f412705b9be46f2635b4a605743570f87db",
+        "version": 1,
+        "anchor": "第11章 Java 实战 —— Stage 3/11.5 策略对比/策略特性对比表#L429-L429",
+        "matched": false
+      }
+    ],
+    "supplement": [],
+    "testVote": {
+      "positive": true,
+      "reason": null,
+      "note": "[S37 受控课程实验] 核对答案与原文"
+    },
+    "suggested": "OK",
+    "reviewed": "OK",
+    "analysis": "原文明确按复杂度选路。"
+  },
+  {
+    "id": "K04",
+    "example": "fb_aa04a2bb-009f-4e08-814b-6a68dcb4417a",
+    "question": "按项目概述，阶段二要怎样证明每次优化有效？",
+    "answer": "同一评估集跑对比[1]。每项优化都和 Baseline 分数对比[3]。每项优化都跑评估、出数据、记录提升幅度[2]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 1628,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch07:f79088c74b65d901f5cdd82adb924e9293e5a160100f4fff815e2afc86bad499",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化/小结#L784-L784",
+          "matched": false
+        },
+        {
+          "id": "ch07:fe58cc8b56e4087b62e36df492588904ac9c192db71f4ef7a094fb571ed684c5",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化#L13-L13",
+          "matched": false
+        },
+        {
+          "id": "ch05:00547444be0f4b10c8d01dff9f0bebc734f59eb43479d49e006be999b022714a",
+          "version": 1,
+          "anchor": "第5章 Java 实战 —— Stage 1/5.5 运行验证/Step 3：跑评估#L1436-L1436",
+          "matched": false
+        },
+        {
+          "id": "ch00:b531e8709b2fc888092bd43ed3334092f0faff6f85f457ad51182f0cdebf1c56",
+          "version": 1,
+          "anchor": "DeepRAG Engine 学习指引/一、项目学习路线图#L23-L23",
+          "matched": false
+        },
+        {
+          "id": "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060",
+          "version": 1,
+          "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L122-L122",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch01:1bcd109571386661ace932067a704510c94a2da07419529434180eed72a96060",
+        "version": 1,
+        "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L122-L122",
+        "matched": false
+      },
+      {
+        "id": "ch07:fe58cc8b56e4087b62e36df492588904ac9c192db71f4ef7a094fb571ed684c5",
+        "version": 1,
+        "anchor": "第7章 迭代二设计详解 —— 全链路深度优化#L13-L13",
+        "matched": false
+      },
+      {
+        "id": "ch05:00547444be0f4b10c8d01dff9f0bebc734f59eb43479d49e006be999b022714a",
+        "version": 1,
+        "anchor": "第5章 Java 实战 —— Stage 1/5.5 运行验证/Step 3：跑评估#L1436-L1436",
+        "matched": false
+      }
+    ],
+    "supplement": [
+      {
+        "id": "ch01:92eb281e6ecf631ce4d63b46b98544840341ead4b1cdc0e7d49a313d3e05d4c8",
+        "version": 1,
+        "anchor": "第1章 项目概述/1.5 四阶段迭代计划/Stage 2：全链路深度优化#L128-L128",
+        "matched": true
+      }
+    ],
+    "testVote": {
+      "positive": false,
+      "reason": "PARTIAL",
+      "note": "[S37 受控课程实验] 应给出优化前后对比依据"
+    },
+    "suggested": "RANKING",
+    "reviewed": "CITATION",
+    "analysis": "原答方向相近，遗漏指定项目概述里的 before/after 证据，需区分同义描述和指定出处。"
+  },
+  {
+    "id": "K05",
+    "example": "fb_fb6ce227-114d-46b6-bd6c-0b9ec9c53797",
+    "question": "按基础篇，HyDE 用什么内容做向量检索？",
+    "answer": "先让 LLM 生成假设性答案，再用假设答案的 embedding 去检索[1]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 1808,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch07:225b35e670a055c27f619ec00efefc432ab40368566a0e38cee2eda854e62592",
+          "version": 1,
+          "anchor": "第7章 迭代二设计详解 —— 全链路深度优化/7.3 Query 理解引擎/7.3.3 HyDE（Hypothetical Document Embeddings）/plaintext#L291-L302",
+          "matched": false
+        },
+        {
+          "id": "ch17:b24efe0a7c3181d433773a9610d6a7bc7a8603ecb277ed7187c49bd2d5a2bfab",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/五、Query 理解（5 题）/A5-1：[进阶] HyDE 的原理是什么？为什么有效？#L442-L442",
+          "matched": false
+        },
+        {
+          "id": "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.1 Query 理解#L157-L157",
+          "matched": true
+        },
+        {
+          "id": "ch17:20f9ac18308515a693e7122cb5a1686a7cae9c0e2ea53fdadb6cddc1a0f5a3f2",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/五、Query 理解（5 题）/A5-1：[进阶] HyDE 的原理是什么？为什么有效？#L459-L459",
+          "matched": false
+        },
+        {
+          "id": "ch17:cb8858531fb449496074f3898fc3c1a6372d4ba3eeae81eb7ed974ff846dd2b0",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/五、Query 理解（5 题）/A5-1：[进阶] HyDE 的原理是什么？为什么有效？#L454-L454",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch02:0fb6ba0accaf1cf2051d71f1d01f4dcb360a56c40de67a6572c2ac9d94a79b19",
+        "version": 1,
+        "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.1 Query 理解#L157-L157",
+        "matched": true
+      }
+    ],
+    "supplement": [],
+    "testVote": {
+      "positive": true,
+      "reason": null,
+      "note": "[S37 受控课程实验] 核对答案与原文"
+    },
+    "suggested": "OK",
+    "reviewed": "OK",
+    "analysis": "命中假设答案向量。"
+  },
+  {
+    "id": "K06",
+    "example": "fb_21f9f92a-3ed6-4176-8cd4-6e685b6e2e62",
+    "question": "检索结果里正确来源排得越靠前，哪项排名指标越高？",
+    "answer": "MRR（平均倒数排名）衡量正确来源排第几[1]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 1617,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch02:ed96c99b8b101127a52248c271cc955fb1b3e98e6d1de614119b965e4607dd4c",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.3 重排序（Reranking）#L195-L195",
+          "matched": false
+        },
+        {
+          "id": "ch17:4929de7d801fd4ded0c76796080f174b128277d2a70abfc495560366234f2450",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/六、评估（3 题）/A6-3：[进阶] HitRate 和 MRR 分别是怎么算的？#L630-L631",
+          "matched": false
+        },
+        {
+          "id": "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.7 RAG 评估基础/评估指标#L384-L384",
+          "matched": true
+        },
+        {
+          "id": "ch05:8dee09d65cfb9fc942f616dc8ced68049249e3e46ec9756ea5e660bfb8dc870c",
+          "version": 1,
+          "anchor": "第5章 Java 实战 —— Stage 1/5.4 代码走读/5.4.9 评估器/java#L1249-L1260",
+          "matched": false
+        },
+        {
+          "id": "ch02:07425ff32fd0c3fb192f8d8057457cda568e5e5037aed3aa83293244c91b2c36",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L178-L178",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch02:63b0d54b47c8d195940e3f4973563b63088973753aa2d220d283e25e2dec243a",
+        "version": 1,
+        "anchor": "第2章 核心概念 —— RAG 的技术基础/2.7 RAG 评估基础/评估指标#L384-L384",
+        "matched": true
+      }
+    ],
+    "supplement": [],
+    "testVote": {
+      "positive": false,
+      "reason": "PARTIAL",
+      "note": "[S37 受控课程实验] 指标名称正确，偏好带有倒数解释的答案"
+    },
+    "suggested": "RANKING",
+    "reviewed": "GENERATION",
+    "analysis": "MRR 本身正确。偏好给出倒数公式的解释，作偏好训练而非事实错误。"
+  },
+  {
+    "id": "K07",
+    "example": "fb_7f3c991a-c419-4ec9-9cfa-efde29b764a2",
+    "question": "基础篇认为查专有名词和编号哪条检索路径擅长？",
+    "answer": "Sparse（关键词检索）擅长查专有名词和编号[1]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 1833,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L173-L173",
+          "matched": true
+        },
+        {
+          "id": "ch02:79cb5095d6d035e28e9ee376a7cf55778fa2f0de2d6cf2ef4eafa6e6cf6c7644",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L168-L168",
+          "matched": false
+        },
+        {
+          "id": "ch02:bf792dab720e7cbf977caa86f76000be8d3bd3814d8f3468a5ba407981663b68",
+          "version": 1,
+          "anchor": "第2章 核心概念 —— RAG 的技术基础/2.5 概念辨析#L264-L264",
+          "matched": false
+        },
+        {
+          "id": "ch16:b5a48c5f4fd1ad9dd9df9adece4667cecce486132d5c5be66a768e5f74ba9c78",
+          "version": 1,
+          "anchor": "第16章 项目介绍与简历模板/一、项目定位/1.3 业务场景#L31-L31",
+          "matched": false
+        },
+        {
+          "id": "ch17:dc80a79927ad56526b89e8a7ff9b4258c6f9889098312dd379393c1075ee52f1",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/三、向量检索（5 题）/A3-5：[进阶] Dense 和 Sparse 检索的动态权重是怎么实现的？#L354-L356",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch02:5c86324038a965c90f2b26ab4984a63e77c13407182d84de241a10a1555265d9",
+        "version": 1,
+        "anchor": "第2章 核心概念 —— RAG 的技术基础/2.4 在线阶段：查询到答案/2.4.2 检索（Retrieval）#L173-L173",
+        "matched": true
+      }
+    ],
+    "supplement": [],
+    "testVote": {
+      "positive": true,
+      "reason": null,
+      "note": "[S37 受控课程实验] 核对答案与原文"
+    },
+    "suggested": "OK",
+    "reviewed": "OK",
+    "analysis": "原文给出关键词路径适合精确匹配。"
+  },
+  {
+    "id": "K08",
+    "example": "fb_d6d56222-e32f-4709-a16a-ce14c4d41328",
+    "question": "架构篇的基础分块长度和重叠量是多少？",
+    "answer": "长度为 500 字符，重叠量为 50 字符[1]。",
+    "outcome": "ANSWER_READY",
+    "refusal": null,
+    "variant": "NAIVE/NONE/ELASTICSEARCH/agent/fb-dense37@1",
+    "model": "course-flash@1 / deepseek-v4-flash",
+    "template": "course-style@1",
+    "steps": [
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "latencyMs": 2069,
+    "cached": false,
+    "ranking": [
+      [
+        {
+          "id": "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+          "version": 1,
+          "anchor": "第3章 整体架构设计/3.3 核心模块设计/3.3.1 数据处理模块/Chunker —— 分块策略#L135-L135",
+          "matched": true
+        },
+        {
+          "id": "ch17:deb1b5788f487d65f6e1e0ba1cb4122a29b2ee418b8a41c4952c5a3de151ab3a",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/二、文档处理（5 题）/A2-2：[基础] 为什么分块需要 overlap（重叠）？overlap 设多大合适？#L176-L176",
+          "matched": false
+        },
+        {
+          "id": "ch17:900592f73de7156d692eb63fe12bdb2dedfb7e24b62a323fd1e2880d4824adec",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/二、文档处理（5 题）/A2-2：[基础] 为什么分块需要 overlap（重叠）？overlap 设多大合适？#L171-L171",
+          "matched": false
+        },
+        {
+          "id": "ch17:9cc36c773e2abe0f44428092cf8260065dc2f9c72edfb42646483315042032f3",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/二、文档处理（5 题）/A2-2：[基础] 为什么分块需要 overlap（重叠）？overlap 设多大合适？#L163-L163",
+          "matched": false
+        },
+        {
+          "id": "ch17:a47d686dc8598bad6733360ddde083193858797ef3810fbc7684b4ff7e6500e4",
+          "version": 1,
+          "anchor": "Part A：基于实现内容的面试题/二、文档处理（5 题）/A2-2：[基础] 为什么分块需要 overlap（重叠）？overlap 设多大合适？#L169-L169",
+          "matched": false
+        }
+      ]
+    ],
+    "citations": [
+      {
+        "id": "ch03:fdd897879afe12d0d70d50b8c9b46d4496df082a3da268f61a8225f3b6c738a6",
+        "version": 1,
+        "anchor": "第3章 整体架构设计/3.3 核心模块设计/3.3.1 数据处理模块/Chunker —— 分块策略#L135-L135",
+        "matched": true
+      }
+    ],
+    "supplement": [],
+    "testVote": {
+      "positive": true,
+      "reason": null,
+      "note": "[S37 受控课程实验] 核对答案与原文"
+    },
+    "suggested": "OK",
+    "reviewed": "OK",
+    "analysis": "表格明确给出两个基线参数。"
+  }
+]

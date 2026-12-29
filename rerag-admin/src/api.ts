@@ -2,6 +2,7 @@ import { ref, shallowRef, onScopeDispose } from 'vue'
 import { accessKey, type Session } from './domain'
 
 export const user = shallowRef<Session>()
+export const improvementEnabled = ref(false)
 export const loginMessage = ref('')
 export const notice = shallowRef<{ text: string; error: boolean }>()
 let toastTimer: number
@@ -25,6 +26,7 @@ const messages: Record<number, string> = {
   404: '记录不存在或已无法访问，请刷新列表',
   409: '版本或状态已发生变化，也可能存在引用冲突。请刷新后核对',
   412: '发布未通过质量门禁，请到「质量评测」核对指定题集、对照版本、评测结果和复核记录',
+  422: '这个版本没有符合该格式要求的标注，请检查偏好对或负例',
   413: '文件超过服务端限制，请拆分后重试',
   429: '请求过于频繁，请稍后重试',
   503: '依赖服务暂时不可用，请检查模型和索引状态',
@@ -81,7 +83,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     const data = await response.json().catch(() => null)
     throw new ApiError(response.status, typeof data?.code === 'string' ? data.code : undefined)
   }
+  if (path === 'iam/me') improvementEnabled.value = response.headers.get('X-Rerag-Feedback') === '37'
   if (response.status === 204) return undefined as T
+  if (response.headers.get('Content-Type')?.includes('application/x-ndjson'))
+    return response.text() as Promise<T>
   return response.json() as Promise<T>
 }
 

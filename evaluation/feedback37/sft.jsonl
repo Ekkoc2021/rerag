@@ -1,0 +1,8 @@
+{"messages":[{"content":"学习指引要求 Stage 2 的 QueryEngine 至少做几类优化？","role":"user"},{"content":"至少实现 3 种查询优化。","role":"assistant"}]}
+{"messages":[{"content":"课程为 Stage 2 的忠实度和命中率分别设了什么目标？","role":"user"},{"content":"Faithfulness >= 0.85，HitRate >= 0.80。","role":"assistant"}]}
+{"messages":[{"content":"项目概述中，第三阶段靠哪种策略按问题复杂度选路？","role":"user"},{"content":"项目第三阶段按问题复杂度使用 Adaptive RAG。","role":"assistant"}]}
+{"messages":[{"content":"按项目概述，阶段二要怎样证明每次优化有效？","role":"user"},{"content":"在优化报告中记录每项优化前后的对比数据。","role":"assistant"}]}
+{"messages":[{"content":"按基础篇，HyDE 用什么内容做向量检索？","role":"user"},{"content":"HyDE 用模型生成的假设答案的 embedding 去检索。","role":"assistant"}]}
+{"messages":[{"content":"检索结果里正确来源排得越靠前，哪项排名指标越高？","role":"user"},{"content":"MRR，即正确文档排名倒数的平均值。","role":"assistant"}]}
+{"messages":[{"content":"基础篇认为查专有名词和编号哪条检索路径擅长？","role":"user"},{"content":"Sparse 关键词检索。","role":"assistant"}]}
+{"messages":[{"content":"架构篇的基础分块长度和重叠量是多少？","role":"user"},{"content":"基础分块长度 500 字符，重叠 50 字符。","role":"assistant"}]}

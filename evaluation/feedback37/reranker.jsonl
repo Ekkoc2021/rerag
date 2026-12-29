@@ -1,0 +1,10 @@
+{"label":1,"query":"学习指引要求 Stage 2 的 QueryEngine 至少做几类优化？","passage":"- [ ] 5 种 Chunker 全部实现：FixedSize、Recursive、Semantic、ParentChild、StructureAware\n- [ ] 对比报告生成：5 种策略跑同一评估集，生成对比报告\n- [ ] QueryEngine 可用：意图识别 + 改写 + HyDE + Multi-Query + Query 分解至少实现 3 种\n- [ ] 混合检索工作：Dense + Sparse 混合检索 + RRF 融合\n- [ ] Reranking 工作：BGE-Reranker Cross-Encoder 精排\n- [ ] 逐项优化有数据：每做一项优化，都跑评估记录了 before/after 数据\n- [ ] 最终指标：Faithfulness >= 0.85，HitRate >= 0.80（具体以实际数据为准）\n- [ ] 能回答以下问题： 5 种 Chunking 策略各有什么优劣？怎么选？ 混合检索为什么比纯向量检索效果好？ HyDE 的原理是什么？为什么有效？ Reranking 带来了多少提升？"}
+{"label":0,"query":"学习指引要求 Stage 2 的 QueryEngine 至少做几类优化？","passage":"> **练习 8.2**：在 Stage2App 中分别输入以下查询，观察 QueryEngine 的处理流程（看日志输出）："}
+{"label":1,"query":"课程为 Stage 2 的忠实度和命中率分别设了什么目标？","passage":"- [ ] 5 种 Chunker 全部实现：FixedSize、Recursive、Semantic、ParentChild、StructureAware\n- [ ] 对比报告生成：5 种策略跑同一评估集，生成对比报告\n- [ ] QueryEngine 可用：意图识别 + 改写 + HyDE + Multi-Query + Query 分解至少实现 3 种\n- [ ] 混合检索工作：Dense + Sparse 混合检索 + RRF 融合\n- [ ] Reranking 工作：BGE-Reranker Cross-Encoder 精排\n- [ ] 逐项优化有数据：每做一项优化，都跑评估记录了 before/after 数据\n- [ ] 最终指标：Faithfulness >= 0.85，HitRate >= 0.80（具体以实际数据为准）\n- [ ] 能回答以下问题： 5 种 Chunking 策略各有什么优劣？怎么选？ 混合检索为什么比纯向量检索效果好？ HyDE 的原理是什么？为什么有效？ Reranking 带来了多少提升？"}
+{"label":0,"query":"课程为 Stage 2 的忠实度和命中率分别设了什么目标？","passage":"> **为什么 Stage 2 不够？**"}
+{"label":1,"query":"检索结果里正确来源排得越靠前，哪项排名指标越高？","passage":"第2章 核心概念 —— RAG 的技术基础\n2.7 RAG 评估基础\n评估指标\n指标: **MRR（平均倒数排名）**; 衡量什么: 正确来源排第几; 怎么算: 正确文档排名的倒数的平均值"}
+{"label":0,"query":"检索结果里正确来源排得越靠前，哪项排名指标越高？","passage":"> RRF（Reciprocal Rank Fusion）是一种把多路检索结果合并排序的方法——核心思路是：一个文档在越多路结果中排名越靠前，它的最终排名就越高。"}
+{"label":1,"query":"基础篇认为查专有名词和编号哪条检索路径擅长？","passage":"第2章 核心概念 —— RAG 的技术基础\n2.4 在线阶段：查询到答案\n2.4.2 检索（Retrieval）\n方式: **Sparse（关键词检索）**; 原理: BM25 算法，基于词频匹配; 优势: 精确关键词匹配强，对专有名词、编号等效果好; 劣势: 不理解语义"}
+{"label":0,"query":"基础篇认为查专有名词和编号哪条检索路径擅长？","passage":"**主线 A：从零搭建知识检索能力**"}
+{"label":1,"query":"架构篇的基础分块长度和重叠量是多少？","passage":"第3章 整体架构设计\n3.3 核心模块设计\n3.3.1 数据处理模块\nChunker —— 分块策略\n决策: Baseline 参数; 方案: 500 字符 / 50 重叠; 理由: 和常见实践一致，作为对比基准"}
+{"label":0,"query":"架构篇的基础分块长度和重叠量是多少？","passage":"A2-2：[基础] 为什么分块需要 overlap（重叠）？overlap 设多大合适？\n---"}

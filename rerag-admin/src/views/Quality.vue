@@ -92,7 +92,13 @@ async function load() {
 const refresh = () => run(load)
 let timer: number
 onMounted(() => {
-  refresh()
+  const target = new URLSearchParams(location.hash.split('?')[1] || '').get('run')
+  if (target && /^[a-f0-9-]{36}$/.test(target)) {
+    run(async () => {
+      await load()
+      report.value = await request<Report>('quality/runs/' + target)
+    })
+  } else refresh()
   timer = window.setInterval(() => {
     // A reviewer must keep the revision they actually inspected, even while other jobs finish.
     const watching = report.value

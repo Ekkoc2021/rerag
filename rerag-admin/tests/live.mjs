@@ -131,6 +131,27 @@ async function smoke() {
           await button(page, '导出筛选结果').click()
           await (await download).delete()
         }
+        if (key === 'feedback' && (await button(page, '标注与数据集').count())) {
+          await button(page, '标注与数据集').click()
+          await page.locator('.sample-rows').waitFor()
+          for (const width of [375, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+          }
+          if (await page.locator('.sample button').count()) {
+            await page.locator('.sample button').first().click()
+            await page.locator('dialog .supervision').waitFor()
+            await page.keyboard.press('Escape')
+            checks.push('reviewed sample detail')
+          }
+          await button(page, '评测与灰度').click()
+          await page.locator('.compare').waitFor()
+          await page.setViewportSize({ width: 375, height: 844 })
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+          await page.setViewportSize({ width: 1440, height: 900 })
+          await button(page, '反馈收件箱').click()
+          checks.push('feedback datasets and rollout views')
+        }
         if (key === 'governance' && process.argv.includes('--images')) {
           await button(page, '智能体').click()
           await page.locator('.tabs .chosen').filter({ hasText: '智能体' }).waitFor()

@@ -14,6 +14,8 @@ const host = '127.0.0.1';
 const port = 18180;
 const base = 'http://' + host + ':' + port;
 const remote = 'http://127.0.0.1:18080';
+const feedback = process.argv.includes('--feedback');
+const upstreamPort = feedback ? 18087 : 18080;
 const pin = '.m2/rerag-lab-known-hosts';
 const target = process.env.RERAG_LAB_HOST || 'ekko@192.168.1.8';
 const paths = new Map([
@@ -51,7 +53,10 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'GET' && paths.has(path)) {
             const [name,type] = paths.get(path);
             let data = await readFile(new URL(name,assets),'utf8');
-            if (name === 'index.html') data = data.replace('content="manual"', 'content="local"');
+            if (name === 'index.html') {
+                data = data.replace('content="manual"', 'content="local"');
+                if (feedback) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview>');
+            }
             return finish(200,data,type);
         }
         if (req.method === 'GET' && ['/admin/index.html','/console.html','/lab.html','/iam.html'].includes(path)) {
@@ -79,6 +84,7 @@ const server = http.createServer(async (req, res) => {
         const headers = {'X-User-Id':'learner', 'Authorization':'Bearer '+bearer,
                          'Content-Type':'application/json'};
         if (path === '/api/v1/answers') {
+            if (req.headers['x-rerag-rollout'] === 'feedback') headers['X-Rerag-Rollout']='feedback';
             for (const key of ['x-rerag-strategy','x-rerag-expansion','x-rerag-backend']) {
                 if (/^[A-Z_]{1,24}$/.test(req.headers[key] || '')) headers[key] = req.headers[key];
             }
@@ -122,7 +128,13 @@ async function run() {
     if(process.argv.includes('--open')) {
         const old = await fetch(base+'/',{signal:AbortSignal.timeout(1500),redirect:'error'})
             .catch(()=>null);
-        if(old?.ok && (await old.text()).includes('name="rerag-access" content="local"')) {
+        const home = old?.ok ? await old.text() : '';
+        if(home.includes('name="rerag-access" content="local"')) {
+            if (feedback !== home.includes('data-feedback-preview')) {
+                console.error('请先关闭正在运行的工作台，再切换试点版本。');
+                process.exitCode = 1;
+                return;
+            }
             openWorkspace();
             return;
         }
@@ -132,7 +144,7 @@ async function run() {
     }
     const flags = ['-T','-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=20',
         '-o','ServerAliveCountMax=3','-o','ConnectTimeout=10',
-        '-L','127.0.0.1:18080:127.0.0.1:18080'];
+        '-L','127.0.0.1:18080:127.0.0.1:'+upstreamPort];
     if (existsSync(new URL('../'+pin,import.meta.url)) && target.endsWith('@192.168.1.8')) {
         flags.push('-o','UserKnownHostsFile='+pin,'-o','StrictHostKeyChecking=yes');
     }
