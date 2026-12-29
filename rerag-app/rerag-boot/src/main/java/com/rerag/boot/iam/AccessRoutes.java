@@ -17,6 +17,10 @@ public final class AccessRoutes {
 
         return switch (route) {
             case "GET iam/me" -> true;
+            case "GET meeting/assets" -> canRead && access.spaces().contains("staff");
+            case "POST meeting/assets", "POST meeting/assets/check" -> canRead && access.has(OPERATE)
+                    && access.has(PUBLISH) && access.spaces().contains("staff")
+                    && access.publicationSpaces().contains("staff");
             case "GET meeting/journal/scope", "GET meeting/journal", "POST meeting/journal" -> canRead && access.spaces().stream()
                     .anyMatch(java.util.Set.of("retail", "care", "staff")::contains);
             case "GET iam/directory" -> session.administrator();

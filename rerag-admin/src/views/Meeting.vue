@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, ClipboardCheck } from '@lucide/vue'
 import { useTask, user } from '../api'
 import type { Answer } from '../model'
 import { time } from '../domain'
+import AssetDesk from '../components/AssetDesk.vue'
 
 const decisions = {
   VERIFIED: '已核对制度',
@@ -212,6 +213,7 @@ function save() {
         </article>
       </section>
     </div>
+    <AssetDesk v-if="open.includes('staff')" />
     <details class="panel">
       <summary>同题对照实验</summary>
       <p class="hint">
