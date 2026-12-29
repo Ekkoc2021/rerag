@@ -102,7 +102,46 @@ def review31():
         )
 
 
-STAGES = {"30": review30, "31": review31}
+def review32():
+    policy, missing = rows("policy32")
+    check(
+        policy["id"] == "B01" and "30" in policy["answer"] and policy["citations"],
+        "price",
+    )
+    check(
+        missing["id"] == "F01"
+        and missing["reason"] == "NO_EVIDENCE"
+        and not missing["citations"],
+        "availability",
+    )
+    expected = ["ANSWERED", "NO_ACTIVE_SLOT", "NO_ACTIVE_SLOT", "NOT_AVAILABLE", "NOT_AVAILABLE", "NOT_AVAILABLE", "CLARIFY_TICKET", "POLICY_UNAVAILABLE", "POLICY_UNAVAILABLE", "POLICY_UNAVAILABLE", "COUNTED", "DENIED", "HANDOFF", "CLARIFY_TICKET", "UNSUPPORTED", "NOT_AVAILABLE", "ANSWERED", "POLICY_UNAVAILABLE"]
+    data = rows("stage32")
+    for i, (x, result) in enumerate(zip(data, expected, strict=True)):
+        check(x["case"] == i and x["result"] == result, i)
+        if i in (0, 16):
+            check(
+                x["slot"] == "2026-06-01T02:00:00+00:00" and x["revision"] == 2,
+                "latest",
+            )
+        if i == 16:
+            check(
+                x["trace"] == policy["trace"] and x["policy"] == policy["answer"],
+                "mixed",
+            )
+        if i == 10:
+            check(x["count"] == 2, "count")
+        if result not in ("COUNTED", "ANSWERED"):
+            check(
+                not {"policy", "trace", "slot", "count", "revision"}.intersection(x), i
+            )
+    print(
+        "routing",
+        len(data),
+        "including unavailable policy, cross-tenant, cancelled, mixed",
+    )
+
+
+STAGES = {"32": review32, "30": review30, "31": review31}
 if __name__ == "__main__":
     for stage in sys.argv[1:] or STAGES:
         STAGES[stage]()

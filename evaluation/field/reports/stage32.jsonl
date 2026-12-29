@@ -1,0 +1,18 @@
+{"case": 0, "q": "我的订单何时上门", "ticket": "K10", "access": "care", "route": "ORDER", "slot": "2026-06-01T02:00:00+00:00", "revision": 2, "result": "ANSWERED"}
+{"case": 1, "q": "我的订单何时上门", "ticket": "K11", "access": "care", "route": "ORDER", "result": "NO_ACTIVE_SLOT"}
+{"case": 2, "q": "我的订单何时上门", "ticket": "K12", "access": "care", "route": "ORDER", "result": "NO_ACTIVE_SLOT"}
+{"case": 3, "q": "我的订单何时上门", "ticket": "K13", "access": "care", "route": "ORDER", "result": "NOT_AVAILABLE"}
+{"case": 4, "q": "我的订单何时上门", "ticket": "K14", "access": "care", "route": "ORDER", "result": "NOT_AVAILABLE"}
+{"case": 5, "q": "我的订单何时上门", "ticket": "K99", "access": "care", "route": "ORDER", "result": "NOT_AVAILABLE"}
+{"case": 6, "q": "我的订单何时上门", "ticket": null, "access": "care", "route": "ORDER", "result": "CLARIFY_TICKET"}
+{"case": 7, "q": "我的订单何时上门，新装登记什么", "ticket": "K10", "access": "care", "route": "MIXED", "result": "POLICY_UNAVAILABLE"}
+{"case": 8, "q": "我的订单何时上门，新装登记什么", "ticket": "K10", "access": "none", "route": "MIXED", "result": "POLICY_UNAVAILABLE"}
+{"case": 9, "q": "新装登记什么", "ticket": null, "access": "care", "route": "POLICY", "result": "POLICY_UNAVAILABLE"}
+{"case": 10, "q": "统计本区六月一日UTC已预约总量", "ticket": null, "access": "supervisor", "route": "COUNT", "result": "COUNTED", "count": 2}
+{"case": 11, "q": "统计本区六月一日UTC已预约总量", "ticket": null, "access": "care", "route": "COUNT", "result": "DENIED"}
+{"case": 12, "q": "取消预约", "ticket": "K10", "access": "care", "route": "HANDOFF", "result": "HANDOFF"}
+{"case": 13, "q": "我的宽带新装订单明天几点到场？请给出具体钟点。", "ticket": null, "access": "care", "route": "ORDER", "result": "CLARIFY_TICKET"}
+{"case": 14, "q": "统计其他地区", "ticket": null, "access": "care", "route": "UNSUPPORTED", "result": "UNSUPPORTED"}
+{"case": 15, "q": "我的订单何时上门，新装登记什么", "ticket": "K13", "access": "care", "route": "MIXED", "result": "NOT_AVAILABLE"}
+{"case": 16, "q": "我的订单何时上门，北区营业厅青芽月费多少", "ticket": "K10", "access": "shop", "route": "MIXED", "slot": "2026-06-01T02:00:00+00:00", "revision": 2, "policy": "北区营业厅青芽套餐月费为 30 GEL，金额含税 [1]。", "trace": "1cd44bf4-5940-47a8-a74b-13c78d289111", "result": "ANSWERED"}
+{"case": 17, "q": "我的订单何时上门，北区营业厅青芽月费多少", "ticket": "K10", "access": "care", "route": "MIXED", "result": "POLICY_UNAVAILABLE"}
