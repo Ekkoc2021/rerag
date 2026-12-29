@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReRAG · 运营商面试演练</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f5f4;color:#193340;font:16px/1.85 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:30px 16px 80px}a{color:#086359}h1{line-height:1.3;font-size:clamp(24px,5vw,36px)}
+nav{position:sticky;top:0;background:#133b48;color:white;border-radius:10px;display:flex;flex-wrap:wrap;gap:10px;padding:12px;align-items:center}
+button,input{font:inherit;border:0;border-radius:5px;padding:6px 11px}button{cursor:pointer;background:#bef3db;color:#133b48}input{min-width:0;flex:1 1 230px}
+section{padding:20px;margin:18px 0;background:white;border:1px solid #cfe3dd;border-radius:10px;overflow-wrap:anywhere}
+header{font-size:21px;font-weight:bold}small{display:block;background:#f4f7f7;padding:10px;margin-bottom:14px}
+details{border-top:1px solid #d7e7e3;padding:10px 0}summary{cursor:pointer;font-weight:600}details details{padding:6px 12px;background:#ecf6f3;border:0;margin:8px 0}details details summary{color:#006459}section>details:last-child summary{color:#874314}p{margin:10px 0}
+</style>
+<main><a href="README.md">第 29 阶段</a>　<a href="experiments.md">20 个实验</a>　<a href="design.md">10 道设计</a>　<a href="defense.md">答辩稿</a>
+<h1>运营商 RAG · 面试演练</h1><p>先口述，再展开。每组五道主问题，逐题有追问，最后用三步排障检验能否落地。历史数字只对应标注的试验。</p>
+<nav><input type="search" aria-label="搜索" placeholder="题号、类名、故障或知识点"><button id="pick">抽一组</button><button id="reset">全部收起</button><output></output></nav>
+<!-- CONTENT -->
+</main>
+<script>
+const groups=[...document.querySelectorAll('section')]
+const query=document.querySelector('input')
+function show(){
+  const key=query.value.trim().toLowerCase()
+  groups.forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(key))
+  document.querySelector('output').textContent=groups.filter(x=>!x.hidden).length+' / 30 组'
+}
+query.oninput=show
+document.querySelector('#reset').onclick=()=>{
+  document.querySelectorAll('details').forEach(x=>x.open=false)
+  query.value='';show()
+}
+document.querySelector('#pick').onclick=()=>{
+  document.querySelector('#reset').click()
+  const chosen=groups[Math.floor(Math.random()*groups.length)]
+  groups.forEach(x=>x.hidden=x!==chosen)
+  document.querySelector('output').textContent=chosen.dataset.id+' 组'
+}
+show()
+</script></html>

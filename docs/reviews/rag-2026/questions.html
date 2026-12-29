@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG 面试自查 · 115 项</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#183648;background:#f4f7f7}
+main{max-width:1160px;margin:auto;padding:30px 26px 70px}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.25;margin:12px 0}
+a{color:#006a65;text-underline-offset:3px}header{font-size:14px}p{margin:10px 0}
+label{display:grid;gap:3px;font-size:13px;color:#476371}
+form{display:flex;gap:12px;margin:22px 0 12px;align-items:end;flex-wrap:wrap}
+input,select,button{font:inherit;font-size:15px;background:#fff;color:#123342;border:1px solid #aec6ca;border-radius:6px;padding:8px;height:42px}
+input{width:100%}label:last-of-type{flex:1 0 170px}button{background:#083e46;color:white;cursor:pointer;border-color:#083e46}
+output{display:block;font-size:16px;font-weight:650;padding:12px;border-left:4px solid #138071;background:#e2f2ee}
+table{width:100%;border-spacing:0;margin:14px 0;font-size:15px;background:#fff}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e2eaec}
+th{color:white;background:#173c4a;font-weight:500;position:sticky;top:0;white-space:nowrap}
+tr:hover{background:#f1f8f7}td:nth-child(2){width:47%}
+td:nth-child(1){font-weight:650;color:#45616e}
+td a{display:inline-block;padding:2px 3px}
+.grade{white-space:nowrap;padding:4px 8px;font-size:13px;font-weight:600;border-radius:5px}
+[data-g=足] td:nth-child(3) span,[data-h=足] td:last-child span{color:#086553;background:#dcf4ec}
+[data-g=半] td:nth-child(3) span,[data-h=半] td:last-child span{color:#855116;background:#fff1ce}
+[data-g=缺] td:nth-child(3) span,[data-h=缺] td:last-child span{color:#9e3141;background:#ffe7e7}
+small{color:#49636c;font-size:14px} [hidden]{display:none!important}
+@media(max-width:750px){
+main{padding:18px 14px} thead{display:none}table,tbody{display:block;background:transparent}
+tr{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 10px;margin-bottom:12px;background:white;padding:12px;border-radius:8px;border:1px solid #d7e5e6}
+td{border:0;padding:4px 0}td:nth-child(2){grid-column:1/-1;grid-row:2;width:auto}
+td:nth-child(3){grid-row:1;grid-column:2}td:last-child{grid-row:1;grid-column:3}
+td:nth-child(4){grid-column:1/3}td:nth-child(5){grid-column:3}
+td:nth-child(3):before{content:'项目 '}td:last-child:before{content:'合读 '}td:nth-child(4):before{content:'复习 '}td:nth-child(5):before{content:'K17 '}
+td:before{font-size:12px;color:#506875}label{flex:1 1 135px;min-width:0}
+}
+</style>
+<main>
+<header><a href="README.md">审查报告</a>　/　<a href="../../backend28/reader.html">离线源码课</a>　/　ReRAG · 74a8d00</header>
+<h1>115 个面试考点，哪些能讲透？</h1>
+<p>先按提示口述原理、取舍和一个反例，再点右侧课号复习。评分对象是教材，个人熟练度需要自己检验。题意已改写，同一知识点可能跨来源重复。</p>
+<p><a href="https://javaguide.cn/ai/interview-questions/rag-interview-questions.html">J · JavaGuide</a>　　<a href="https://github.com/adongwanai/AgentGuide/blob/main/docs/04-interview/02-rag-questions.md">A · AgentGuide</a>　　<a href="https://www.datacamp.com/blog/rag-interview-questions">D · DataCamp</a></p>
+<small>R 对应原理课，B 对应后端源码课，L 对应项目教程。K17 仅为本地参考教材第 17 章的题号。项目栏单独评估 ReRAG，合读栏加入 knowledge。课号是复习入口，部分覆盖时还需要回答该行的追问。</small>
+<form>
+<label>题目来源<select id="bank"><option value="">全部来源</option><option value="J">JavaGuide</option><option value="A">AgentGuide</option><option value="D">DataCamp</option></select></label>
+<label>统计范围<select id="mode"><option value="g">项目教程</option><option value="h">加上 knowledge</option></select></label>
+<label>筛选状态<select id="grade"><option value="">全部状态</option><option value="todo">部分和缺口</option><option value="缺">缺口</option><option value="半">部分</option><option value="足">可作答</option></select></label>
+<label>查找考点<input id="q" type="search" placeholder="例　J19、缓存、图谱"></label>
+<button type="reset">重置</button>
+</form>
+<output aria-live="polite"></output>
+<table>
+<thead><tr><th>编号</th><th>考点与自测提示</th><th>项目</th><th>复习入口</th><th>K17</th><th>合读</th></tr></thead>
+<tbody>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J01</td><td><strong>检索增强的价值</strong><br>画出问题如何对应到原文和答复</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/01.md">R01</a> <a href="../../learn/01-RAG是什么.md">L01</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J02</td><td><strong>有引用仍会错</strong><br>举出数字正确但引用错位的反例</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/12.md">B12</a> <a href="../../rag-lab/12.md">R12</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="足">
+<td>J03</td><td><strong>生成微调与外部知识</strong><br>术语格式和每月变动的价格分别交给谁处理</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/12.md">B12</a></td><td>B8</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J04</td><td><strong>向量模型选型</strong><br>固定切片和过滤，先比精确检索，再比近似索引</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../backend28/04.md">B04</a></td><td>B14</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="足">
+<td>J05</td><td><strong>三种距离的排序</strong><br>比较单位向量上的点积、余弦与欧氏距离</td><td><span class="grade">部分</span></td>
+<td><a href="../../rag-lab/03.md">R03</a></td><td>A3-3</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="缺" data-h="足">
+<td>J06</td><td><strong>长提示中的位置损失</strong><br>固定所有证据，只交换关键句在首中尾的位置</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>B11</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="足">
+<td>J07</td><td><strong>全量上下文的适用范围</strong><br>把知识规模、更新、权限和模型开销放在一起判断</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/11.md">B11</a></td><td>B25</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J08</td><td><strong>分层评测</strong><br>如何识别前五命中但回答没有支撑</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../backend28/17.md">B17</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J09</td><td><strong>能力上限</strong><br>哪类事实不能依靠知识库解决</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/01-RAG是什么.md">L01</a> <a href="../../learn/05-企业级取舍与边界.md">L05</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J10</td><td><strong>适用边界</strong><br>用装维流程与实际到场时间区分知识和交易状态</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/29-从会议咨询到故障交接.md">L29</a> <a href="../../backend28/12.md">B12</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J11</td><td><strong>向量存储的必要性</strong><br>比较单 ES 与独立向量副本的维护代价</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/05.md">B05</a> <a href="../../rag-lab/04.md">R04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J12</td><td><strong>近似搜索为什么快</strong><br>用精确近邻作金标，说明牺牲了什么</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/04.md">R04</a> <a href="../../backend28/05.md">B05</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J13</td><td><strong>文本如何映射到向量</strong><br>能否用二维例子解释相似度</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../backend28/04.md">B04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J14</td><td><strong>主流索引路线</strong><br>图导航和分桶各省去了哪些计算</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/04.md">R04</a> <a href="../../backend28/05.md">B05</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="足">
+<td>J15</td><td><strong>四类索引与压缩权衡</strong><br>补充 IVF_PQ 的存储与近似误差</td><td><span class="grade">部分</span></td>
+<td><a href="../../rag-lab/04.md">R04</a></td><td>A3-2</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J16</td><td><strong>图检索与倒排文件索引</strong><br>对照 ef 与 nprobe 的代价</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/04.md">R04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J17</td><td><strong>HNSW搜索宽度</strong><br>用同一查询集画命中率与 P95 曲线</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/04.md">R04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J18</td><td><strong>向量与关系型访问路径</strong><br>从相似性检索、过滤、事务与混合能力解释区别</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/05.md">B05</a> <a href="../../backend28/02.md">B02</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J19</td><td><strong>亿级向量架构</strong><br>先估向量、索引和副本内存，再定分片和重建窗口</td><td><span class="grade">部分</span></td>
+<td><a href="../../rag-lab/04.md">R04</a> <a href="../../rag-lab/17.md">R17</a></td><td>B7</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="缺" data-h="缺">
+<td>J20</td><td><strong>pgvector 的迁移边界</strong><br>如何用过滤选择性、写入压力和扩容成本决定迁移</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>—</td><td><span class="grade">缺口</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J21</td><td><strong>固定窗口的失效点</strong><br>找一条被边界切掉的限定条件</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../rag-lab/06.md">R06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J22</td><td><strong>重叠窗口的代价</strong><br>解释重复占位、写入成本与召回收益</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../rag-lab/06.md">R06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J23</td><td><strong>入库全流程</strong><br>说明清单与索引各自何时更新</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../learn/09-从文档到真实问答.md">L09</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J24</td><td><strong>解析与清洗分工</strong><br>为什么不能用正则删掉所有表头和脚注</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/05.md">R05</a> <a href="../../backend28/02.md">B02</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J25</td><td><strong>异构文件如何入库</strong><br>分别处理代码块、表格、扫描图，说明视觉语义边界</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/05.md">R05</a> <a href="../../learn/09-从文档到真实问答.md">L09</a> <a href="../../backend28/14.md">B14</a> <a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J26</td><td><strong>元数据的传递</strong><br>追一份引用的标题、页码、版本和授权来源</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../learn/09-从文档到真实问答.md">L09</a> <a href="../../backend28/16.md">B16</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J27</td><td><strong>片段质量与回答</strong><br>指出丢例外和引入相邻噪声的两种机制</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/06.md">R06</a> <a href="../../backend28/03.md">B03</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J28</td><td><strong>企业文档发布</strong><br>设计解析失败、重试、同版冲突和撤回验收</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../learn/17-从排队入库到多实例一致性.md">L17</a> <a href="../../learn/22-企业管理平台从登录到上线验收.md">L22</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J29</td><td><strong>错答排查顺序</strong><br>给出第一处异常和能排除后续层的证据</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/18.md">R18</a> <a href="../../learn/25-从七道错题优化召回与生成.md">L25</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J30</td><td><strong>召回瓶颈与精排</strong><br>目标不在窗口内时应先改什么</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/09.md">R09</a> <a href="../../backend28/08.md">B08</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J31</td><td><strong>检索组件的职责</strong><br>给切片、过滤、扩写、融合、精排各举一条失败</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../backend28/06.md">B06</a> <a href="../../backend28/07.md">B07</a> <a href="../../backend28/08.md">B08</a> <a href="../../backend28/09.md">B09</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J32</td><td><strong>异构分数融合</strong><br>同一路重复命中为什么不能加两次分</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/07.md">B07</a> <a href="../../rag-lab/08.md">R08</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J33</td><td><strong>改写与结构化查询</strong><br>区分 HyDE、扩写与 Self-Query 的元数据约束</td><td><span class="grade">部分</span></td>
+<td><a href="../../rag-lab/10.md">R10</a> <a href="../../backend28/09.md">B09</a> <a href="../../backend28/16.md">B16</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J34</td><td><strong>选型归因</strong><br>固定候选比较重排，再固定重排比较召回</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../rag-lab/09.md">R09</a> <a href="../../learn/11-拆开看召回排序和生成.md">L11</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J35</td><td><strong>证据压缩</strong><br>如何验收压缩没有丢否定、例外和来源</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/10.md">B10</a> <a href="../../backend28/11.md">B11</a></td><td>B24</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J36</td><td><strong>错题驱动优化</strong><br>为什么修好开发题后要重测独立盲题</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/25-从七道错题优化召回与生成.md">L25</a> <a href="../../learn/27-从盲测错题到长时间压测.md">L27</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J37</td><td><strong>图检索适配性</strong><br>为什么末跳材料可能完全不含机房名</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/13.md">B13</a> <a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J38</td><td><strong>建图后仍错答</strong><br>从歧义边、缺边和引用漏跳中选一个复现</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/13.md">B13</a> <a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J39</td><td><strong>图与文本的分工</strong><br>哪一类跨文档关系值得引入图</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/15.md">R15</a> <a href="../../backend28/13.md">B13</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J40</td><td><strong>实体、边与社群</strong><br>指出当前分组算法与多层聚类的区别</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J41</td><td><strong>局部与全局查找</strong><br>对比单台设备定责与跨场所概览</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a> <a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J42</td><td><strong>社群摘要的成本</strong><br>区分原句抽取和离线生成社群报告的增量更新成本</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J43</td><td><strong>图权限过滤</strong><br>回查每一跳的原文、版本和空间</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/16.md">B16</a> <a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J44</td><td><strong>引图决策</strong><br>固定生成器比较补齐来源收益与时延</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a> <a href="../../learn/35-为什么请求没发出去和引用不齐.md">L35</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J45</td><td><strong>新版入库后的旧读</strong><br>怎样区分时间点、会话重放、缓存和索引延迟</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/15.md">B15</a> <a href="../../learn/14-发布撤回与恢复演练.md">L14</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J46</td><td><strong>命中与覆盖</strong><br>一个问题需要两份资料，前五只有一份怎么算</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../rag-lab/16.md">R16</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J47</td><td><strong>增量发布与全量重建</strong><br>修改原文、切法、向量模型各要重做哪层</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../rag-lab/03.md">R03</a> <a href="../../learn/17-从排队入库到多实例一致性.md">L17</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J48</td><td><strong>换模型的索引代价</strong><br>维度相同是否能直接混写</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../backend28/04.md">B04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J49</td><td><strong>切法变更与旧数据</strong><br>重新对齐历史引用、片段 ID、评测锚点</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../rag-lab/06.md">R06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J50</td><td><strong>知识灰度与回滚</strong><br>发布演练已有，补新旧索引分流与多副本回切流程</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/14-发布撤回与恢复演练.md">L14</a> <a href="../../learn/19-如何做一次可复核的上线验收.md">L19</a> <a href="../../learn/23-模型提示词与智能体的发布和回退.md">L23</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J51</td><td><strong>分层评价目的</strong><br>将完整检索与不完整回答拆成两张成绩单</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../learn/24-从评测题集到发布门禁.md">L24</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="半">
+<td>J52</td><td><strong>指标精细口径</strong><br>亲算 nDCG、上下文精度和逐断言忠实度</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../rag-lab/16.md">R16</a></td><td>B4</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J53</td><td><strong>入库后搜不到</strong><br>从解析覆盖、可见性、生效边界和查询条件排查</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/05.md">R05</a> <a href="../../backend28/06.md">B06</a> <a href="../../learn/25-从七道错题优化召回与生成.md">L25</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J54</td><td><strong>候选存在却没进展示窗</strong><br>先看融合原始名次和重排输入窗口</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/09.md">R09</a> <a href="../../backend28/08.md">B08</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="半" data-h="足">
+<td>J55</td><td><strong>引错证据与输入排列</strong><br>追编号、预算、截断并交换证据位置</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/11.md">B11</a> <a href="../../backend28/12.md">B12</a></td><td>B11</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J56</td><td><strong>新旧条款同现</strong><br>用版本、撤回标记与有效期定位</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../backend28/15.md">B15</a> <a href="../../learn/14-发布撤回与恢复演练.md">L14</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J57</td><td><strong>只有最终分数怎么诊断</strong><br>补记录各路排名和合格证据，用正确材料单独测生成</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/16.md">R16</a> <a href="../../learn/11-拆开看召回排序和生成.md">L11</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="J" data-g="足" data-h="足">
+<td>J58</td><td><strong>跨文档是否需要图</strong><br>用同题对照验证收益，给出不应开启图的条件</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/13.md">B13</a> <a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="半" data-h="足">
+<td>A01</td><td><strong>RAG 与微调的能力边界</strong><br>用资费更新和输出规范举例</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/01-RAG是什么.md">L01</a> <a href="../../learn/05-企业级取舍与边界.md">L05</a></td><td>B8</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A02</td><td><strong>离线与在线流水线</strong><br>从原文发布串到核验结果</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/01.md">B01</a> <a href="../../backend28/02.md">B02</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A03</td><td><strong>切片参数取舍</strong><br>画出重叠窗，解释表格断行</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../rag-lab/06.md">R06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A04</td><td><strong>嵌入模型评估</strong><br>控制原文和索引变量，比较业务覆盖与成本</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../backend28/04.md">B04</a></td><td>B14</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A05</td><td><strong>向量召回以外的优化</strong><br>编号题和口语题各选一条路线</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/08.md">R08</a> <a href="../../rag-lab/09.md">R09</a> <a href="../../rag-lab/10.md">R10</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="缺" data-h="足">
+<td>A06</td><td><strong>长上下文的中部失效</strong><br>固定输入长度和证据位置以外的变量</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>B11</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A07</td><td><strong>图谱与向量互补</strong><br>用缺桥接材料的问题解释多跳</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/13.md">B13</a> <a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A08</td><td><strong>召回和回答分开评分</strong><br>必要来源、关键事实及拒答原因分别核对</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../backend28/17.md">B17</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A09</td><td><strong>多次检索与自适应</strong><br>什么信号触发补查，何时停止</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/13.md">R13</a> <a href="../../rag-lab/14.md">R14</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A10</td><td><strong>交付挑战</strong><br>讲一个超时、失效或版本切换案例</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/18-用控制台发现和定位故障.md">L18</a> <a href="../../learn/19-如何做一次可复核的上线验收.md">L19</a> <a href="../../backend28/18.md">B18</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="半" data-h="半">
+<td>A11</td><td><strong>搜索与问答的产品差异</strong><br>从返回对象、错答代价和指标比较</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/01-RAG是什么.md">L01</a> <a href="../../backend28/01.md">B01</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="A" data-g="缺" data-h="足">
+<td>A12</td><td><strong>开源框架取舍</strong><br>比较通用框架与自研证据链的开发调试成本</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>B20</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="半" data-h="半">
+<td>A13</td><td><strong>软时效排序</strong><br>先用有效期排除过期，再讨论何时按新鲜度加权</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/06.md">B06</a> <a href="../../backend28/15.md">B15</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="A" data-g="半" data-h="半">
+<td>A14</td><td><strong>增量更新的分布差异</strong><br>监测新旧资料排名和语义漂移，处理跨代分数不可比</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/04.md">B04</a> <a href="../../backend28/15.md">B15</a> <a href="../../rag-lab/03.md">R03</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A15</td><td><strong>噪声防护</strong><br>分清相关干扰和同权威冲突</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/09.md">R09</a> <a href="../../rag-lab/12.md">R12</a> <a href="../../backend28/12.md">B12</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A16</td><td><strong>BM25 的原理</strong><br>讲清罕见词、词频饱和与篇幅惩罚</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/07.md">R07</a> <a href="../../backend28/06.md">B06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A17</td><td><strong>意图识别</strong><br>用投诉转交和否定句解释规则代价</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/09.md">B09</a> <a href="../../rag-lab/10.md">R10</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A18</td><td><strong>检索优化与拆问</strong><br>设计多意图分支，同时限制补查预算</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/10.md">R10</a> <a href="../../backend28/09.md">B09</a> <a href="../../learn/15-多文档问答为什么会漏答.md">L15</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A19</td><td><strong>过滤和生成衔接</strong><br>解释合格证据为什么少于候选</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/01.md">B01</a> <a href="../../backend28/16.md">B16</a> <a href="../../backend28/12.md">B12</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="缺" data-h="缺">
+<td>A20</td><td><strong>函数调用与MCP</strong><br>工具调用机制和工具接入协议分别解决什么</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>—</td><td><span class="grade">缺口</span></td>
+</tr>
+<tr data-b="A" data-g="足" data-h="足">
+<td>A21</td><td><strong>并发端到端延迟</strong><br>分清客户端漏发、入口限流、模型并发与等待</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/18.md">B18</a> <a href="../../rag-lab/17.md">R17</a> <a href="../../learn/35-为什么请求没发出去和引用不齐.md">L35</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="A" data-g="半" data-h="半">
+<td>A22</td><td><strong>外部搜索的噪声约束</strong><br>迁移内部证据规则，还要补网页信任、时效与内容隔离</td><td><span class="grade">部分</span></td>
+<td><a href="../../rag-lab/14.md">R14</a> <a href="../../backend28/16.md">B16</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D01</td><td><strong>问答组件全景</strong><br>描述一次普通检索与一次补查</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/01.md">R01</a> <a href="../../backend28/01.md">B01</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D02</td><td><strong>使用外部材料的好处</strong><br>换版后怎样纠错和追溯</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/01-RAG是什么.md">L01</a> <a href="../../learn/14-发布撤回与恢复演练.md">L14</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D03</td><td><strong>应用范围</strong><br>客服、装维、网运各举一个例子</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/29-从会议咨询到故障交接.md">L29</a> <a href="../../learn/36-运营商坐席与装维协同实战.md">L36</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D04</td><td><strong>可接入资料类型</strong><br>区分文件、受控数据源与动态事实</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/02.md">B02</a> <a href="../../learn/09-从文档到真实问答.md">L09</a> <a href="../../learn/13-受控Agent跨空间查证.md">L13</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D05</td><td><strong>提示设计的作用</strong><br>说明证据编号和严格格式解决什么</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/11.md">B11</a> <a href="../../backend28/12.md">B12</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D06</td><td><strong>检索器的职责</strong><br>分辨词法和向量各擅长的查询</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/07.md">R07</a> <a href="../../rag-lab/08.md">R08</a> <a href="../../backend28/04.md">B04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D07</td><td><strong>检索结果与生成的衔接</strong><br>上下文不足、冲突或被截断时分别怎么办</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/11.md">B11</a> <a href="../../rag-lab/12.md">R12</a> <a href="../../learn/15-多文档问答为什么会漏答.md">L15</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D08</td><td><strong>向量存储服务</strong><br>如何加速相似查找与版本回查</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/05.md">B05</a> <a href="../../rag-lab/04.md">R04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D09</td><td><strong>评估全景</strong><br>用多来源案例计算召回与答案分数</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/07-RAG指标与优化方向.md">L07</a> <a href="../../rag-lab/16.md">R16</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="半" data-h="半">
+<td>D10</td><td><strong>模糊与信息不足</strong><br>主体省略、条件缺失和无法回答分别怎样处理</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/09.md">B09</a> <a href="../../backend28/10.md">B10</a> <a href="../../rag-lab/11.md">R11</a></td><td>—</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D11</td><td><strong>选择检索器</strong><br>先分语料与问题类型，再作同题对照</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/03.md">R03</a> <a href="../../rag-lab/08.md">R08</a> <a href="../../learn/30-怎么判断图谱值不值得开.md">L30</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D12</td><td><strong>混合检索</strong><br>名次融合如何避免分值量纲差异</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/07.md">B07</a> <a href="../../rag-lab/08.md">R08</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D13</td><td><strong>向量库的替代路径</strong><br>何时用现有搜索引擎或小规模精确扫描</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/05.md">B05</a> <a href="../../rag-lab/04.md">R04</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D14</td><td><strong>相关性与适用性</strong><br>权限和渠道先过滤，相关度再排序</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/06.md">B06</a> <a href="../../backend28/08.md">B08</a> <a href="../../backend28/16.md">B16</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D15</td><td><strong>长文与大语料</strong><br>分块、父子召回与近似索引各管哪层</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../rag-lab/04.md">R04</a> <a href="../../rag-lab/06.md">R06</a></td><td>B7</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D16</td><td><strong>效果与效率平衡</strong><br>核对新增命中、损失题、时延和成本</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/09.md">R09</a> <a href="../../rag-lab/17.md">R17</a> <a href="../../learn/25-从七道错题优化召回与生成.md">L25</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D17</td><td><strong>多轮上下文</strong><br>最近历史、摘要和当前证据有什么区别</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/10.md">B10</a> <a href="../../rag-lab/11.md">R11</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D18</td><td><strong>切法对照</strong><br>结合标题、语义与表格讲策略</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/03.md">B03</a> <a href="../../rag-lab/06.md">R06</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D19</td><td><strong>大小片段权衡</strong><br>片段过短和过长各举一例</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/06.md">R06</a> <a href="../../backend28/03.md">B03</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="缺" data-h="足">
+<td>D20</td><td><strong>Late-Chunking</strong><br>分清先编码后池化和父子块召回</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>B5</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D21</td><td><strong>检索材料与问题的匹配度</strong><br>用证据评估和纠错路径解释相关性</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/13.md">R13</a> <a href="../../backend28/01.md">B01</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="缺" data-h="缺">
+<td>D22</td><td><strong>来源与生成偏差</strong><br>对不同地区和措辞设计成对样本，分开查材料缺口和生成偏差</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>—</td><td><span class="grade">缺口</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D23</td><td><strong>动态知识维护</strong><br>如何处理新版本、缓存和索引进度</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/15.md">B15</a> <a href="../../learn/17-从排队入库到多实例一致性.md">L17</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="缺" data-h="缺">
+<td>D24</td><td><strong>CAG与实时检索</strong><br>比较预加载知识的模型缓存、Redis 结果缓存和证据压缩</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>—</td><td><span class="grade">缺口</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D25</td><td><strong>高级架构</strong><br>区分工程策略、训练方法和图检索</td><td><span class="grade">可作答</span></td>
+<td><a href="../../rag-lab/13.md">R13</a> <a href="../../rag-lab/14.md">R14</a> <a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D26</td><td><strong>延迟优化怎样守住质量</strong><br>除了快还要检查漏答、拒答和引用覆盖</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/25-从七道错题优化召回与生成.md">L25</a> <a href="../../learn/35-为什么请求没发出去和引用不齐.md">L35</a> <a href="../../backend28/18.md">B18</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D27</td><td><strong>常见局限</strong><br>列举一条修复带来退步的原始记录</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/05-企业级取舍与边界.md">L05</a> <a href="../../learn/27-从盲测错题到长时间压测.md">L27</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D28</td><td><strong>生产质量迭代</strong><br>对照盲题、质量监控、人工裁决和发布门槛</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/17.md">B17</a> <a href="../../learn/24-从评测题集到发布门禁.md">L24</a> <a href="../../learn/26-盲测语义裁判与生产稳定性.md">L26</a></td><td>B12</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D29</td><td><strong>降级与可靠性</strong><br>主模型失败、备用失败和恢复各如何验证</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/18-用控制台发现和定位故障.md">L18</a> <a href="../../backend28/18.md">B18</a> <a href="../../learn/26-盲测语义裁判与生产稳定性.md">L26</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D30</td><td><strong>面向场景设计</strong><br>从用户问题推导权限、输入、答案与验收</td><td><span class="grade">可作答</span></td>
+<td><a href="../../learn/29-从会议咨询到故障交接.md">L29</a> <a href="../../learn/36-运营商坐席与装维协同实战.md">L36</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="缺" data-h="半">
+<td>D31</td><td><strong>生成模型微调实施</strong><br>需要有证据的训练样本、拒答负例、训练方法和独立评测</td><td><span class="grade">缺口</span></td>
+<td>—</td><td>B8</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D32</td><td><strong>过期或无关数据</strong><br>隔离失效条款并处理答案缓存与回查</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/06.md">B06</a> <a href="../../backend28/15.md">B15</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="半" data-h="半">
+<td>D33</td><td><strong>相关性和多样性</strong><br>去重和社群轮取已有，补通用候选集互补性目标</td><td><span class="grade">部分</span></td>
+<td><a href="../../learn/28-从扫描件到可追溯的图谱问答.md">L28</a> <a href="../../backend28/07.md">B07</a></td><td>B24</td><td><span class="grade">部分</span></td>
+</tr>
+<tr data-b="D" data-g="足" data-h="足">
+<td>D34</td><td><strong>生成忠实度</strong><br>逐句校验单位、引用，再审语义支撑</td><td><span class="grade">可作答</span></td>
+<td><a href="../../backend28/12.md">B12</a> <a href="../../backend28/17.md">B17</a></td><td>—</td><td><span class="grade">可作答</span></td>
+</tr>
+<tr data-b="D" data-g="半" data-h="半">
+<td>D35</td><td><strong>隐私保护</strong><br>账号隔离已有，补外发最小化、存储保护与删除验证</td><td><span class="grade">部分</span></td>
+<td><a href="../../backend28/16.md">B16</a> <a href="../../learn/21-用户组织角色与多租户隔离.md">L21</a></td><td>B6</td><td><span class="grade">部分</span></td>
+</tr>
+</tbody>
+</table>
+<small>序号按审查时页面顺序。J 包含小标题题、列表题和末尾排查题。A 对应原 Q 编号。D 按正文问句小标题编号。覆盖判断和参考教材边界见审查报告。打开在线原题需要联网。</small>
+</main>
+<script>
+const rows = Array.from(document.querySelectorAll('tbody tr'))
+const form = document.querySelector('form')
+const field = id => document.getElementById(id).value
+function refresh() {
+  const count = {足:0,半:0,缺:0}
+  const selected = field('grade')
+  const term = field('q').trim().toLowerCase()
+  for(const row of rows){
+    const result = row.dataset[field('mode')]
+    const matches = selected === 'todo' ? result !== '足' : !selected || result === selected
+    row.hidden = !matches || (field('bank') && row.dataset.b !== field('bank')) || !row.textContent.toLowerCase().includes(term)
+    if (!row.hidden) count[result]++
+  }
+  const total = count.足 + count.半 + count.缺
+  document.querySelector('output').textContent = (field('mode')==='g'?'项目教程':'加入参考教材')+'　'+total+' 项　可作答 '+count.足+'　部分 '+count.半+'　缺口 '+count.缺
+}
+form.addEventListener('input',refresh)
+form.addEventListener('submit',e=>e.preventDefault())
+form.addEventListener('reset',()=>setTimeout(refresh,0))
+refresh()
+</script>
+</html>
