@@ -53,6 +53,15 @@ public class MilvusStore {
         db.execute("create unique index if not exists vector_active on vector_release(active) where active");
     }
 
+    boolean behind() {
+        return Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from vector_release where active and epoch<>?)", Boolean.class, epoch.current()));
+    }
+
+    List<Map<String, Object>> activeReleases() {
+        return db.queryForList("select epoch,total,created from vector_release where active");
+    }
+
     private JsonNode call(String path, String collection, Map<String,?> args) {
         Map<String,Object> body = new LinkedHashMap<>(args);
         body.put("collectionName",collection);

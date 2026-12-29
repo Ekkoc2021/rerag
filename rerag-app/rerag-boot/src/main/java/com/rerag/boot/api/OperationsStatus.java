@@ -13,18 +13,21 @@ import org.springframework.web.bind.annotation.*;
 public class OperationsStatus {
     private final JdbcTemplate db;
     private final QualityPulse pulse;
+    private final Optional<MilvusStore> vectors;
     private final SharedAnswerCache cache;
     private final String deployment;
     private final BigDecimal inputPrice;
     private final BigDecimal outputPrice;
 
     public OperationsStatus(JdbcTemplate db,SharedAnswerCache cache,QualityPulse pulse,
+            Optional<MilvusStore> vectors,
             @Value("${rerag.deployment}") String deployment,
             @Value("${rerag.chat-input-price-per-million:-1}") BigDecimal input,
             @Value("${rerag.chat-output-price-per-million:-1}") BigDecimal output) {
         this.db=db;
         this.pulse=pulse;
         this.cache=cache;
+        this.vectors = vectors;
         this.deployment=deployment;
         inputPrice=input;
         outputPrice=output;
@@ -41,7 +44,8 @@ public class OperationsStatus {
         signal("JOB_FAILURE",db.queryForObject("select exists(select 1 from ingestion_job where state='FAILED')",Boolean.class));
         signal("HTTP_ERROR",db.queryForObject("select count(*)>=3 from lab_audit where created>now()-interval '5 minutes' and status>=500",Boolean.class));
         signal("MODEL_ERROR",db.queryForObject("select count(*)>=3 from chat_usage where created>now()-interval '5 minutes' and not ok",Boolean.class));
-        signal("VECTOR_BEHIND",db.queryForObject("select exists(select 1 from vector_release where active and epoch<>?)",Boolean.class,cache.current()));
+        // Only the optional projection owns vector_release. An ES-only lab must still sample quality.
+        signal("VECTOR_BEHIND", vectors.map(MilvusStore::behind).orElse(false));
         signal("QUALITY_DRIFT",pulse.sample().alert());
     }
 
@@ -84,7 +88,7 @@ public class OperationsStatus {
         out.put("usage",usage);
         out.put("jobs",db.queryForList("select state,count(*) as total from ingestion_job group by state order by state"));
         out.put("alerts",db.queryForList("select category,opened,last_seen from operation_alert where resolved is null order by category"));
-        out.put("vectors",db.queryForList("select epoch,total,created from vector_release where active"));
+        out.put("vectors", vectors.map(MilvusStore::activeReleases).orElseGet(List::of));
         out.put("policies",db.queryForList("""
              select mode,count(*) as runs,round(avg(elapsed_ms)) as ms from lab_run
              where created>now()-interval '24 hours' group by mode order by runs desc limit 15

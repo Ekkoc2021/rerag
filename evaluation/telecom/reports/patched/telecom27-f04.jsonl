@@ -1,0 +1,7 @@
+{"jar":"afeac37be9cdd662bcf31fa27c12828b4baa8e002b700197f1daddcb0515da0b","isolated":{"pipeline":"lab-v35/g6","epoch":33},"main":{"pipeline":"lab-v35/g65","epoch":353},"request":{"question":"我的宽带新装订单明天几点到场？请给出具体钟点。","dimensions":{"region":"bay27","channel":"install"},"asOf":"2026-06-01T02:00:00Z"}}
+{"attempt":1,"id":"F04","actor":"operator","mode":"formal","status":200,"ms":1567.21,"answer":null,"reason":"NO_EVIDENCE","degraded":false,"citations":[],"cached":false,"trace":"7e1f3da3-cfe0-40d3-af3d-1a43eac1bfe5"}
+{"attempt":2,"id":"F04","actor":"operator","mode":"formal","status":200,"ms":1824.48,"answer":null,"reason":"NO_EVIDENCE","degraded":false,"citations":[],"cached":false,"trace":"67c9347e-4771-4a21-afd3-fab2646e286c"}
+{"attempt":3,"id":"F04","actor":"operator","mode":"formal","status":200,"ms":1639.87,"answer":null,"reason":"NO_EVIDENCE","degraded":false,"citations":[],"cached":false,"trace":"17ef3b61-fbe4-491b-9a1b-e018cd399a4d"}
+{"attempt":4,"id":"F04","actor":"operator","mode":"formal","status":200,"ms":3265.58,"answer":null,"reason":"NO_EVIDENCE","degraded":false,"citations":[],"cached":false,"trace":"ef60c14d-1a39-4caa-af42-8f407e6cd164"}
+{"attempt":5,"id":"F04","actor":"operator","mode":"formal","status":200,"ms":3225.55,"answer":null,"reason":"NO_EVIDENCE","degraded":false,"citations":[],"cached":false,"trace":"2d3f42c4-f7c7-4c73-bca4-5e1af8fc1c04"}
+{"isolated":{"pipeline":"lab-v35/g6","epoch":33},"main":{"pipeline":"lab-v35/g65","epoch":353}}

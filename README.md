@@ -4,7 +4,9 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[35 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[36 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+
+**第 27 阶段**　[运营商坐席与装维协同实战](docs/learn/36-运营商坐席与装维协同实战.md) · [30 题离线面试练习](evaluation/telecom/reports/index.html) · [职责与连续追问](docs/telecom/03-个人职责与面试演练.md)。合成业务资料在小主机隔离副本实测。无 Milvus 时的状态接口由 500 恢复到 200。正式问答两轮通过 30/30、29/30，另保留机房补录中间状态的失败。
 
 **第 26 阶段**　[从 14 次漏发排查到逐跳引用](docs/learn/35-为什么请求没发出去和引用不齐.md) · [离线点选每个到达时段](evaluation/meeting/reports/s26/index.html) · [复算和重跑](evaluation/meeting/README.md)。小主机 lab-v35 两轮受控高峰和一轮正式问答各通过 54/54。普通智能体两轮引用齐全均为 24/24，语义联合通过分别为 30/30、29/30。全局图的尾延迟和裁判分歧仍需跟踪。
 

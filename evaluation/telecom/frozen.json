@@ -1,0 +1,698 @@
+{
+  "grants": {
+    "shop": [
+      "retail"
+    ],
+    "care": [
+      "care"
+    ],
+    "staff": [
+      "staff"
+    ],
+    "operator": [
+      "retail",
+      "care"
+    ],
+    "reviewer": [
+      "review"
+    ]
+  },
+  "docs": {
+    "branch": {
+      "space": "retail",
+      "content": "# 云杉套餐 · 北区营业厅\n\n自 2026-05-01 起，北区营业厅执行下表。金额含税。\n\n| 套餐 | 月费 | 国内流量 |\n| --- | --- | --- |\n| 青芽 | 30 GEL | 20 GB |\n| 森林 | 50 GEL | 45 GB |\n\n营业厅支持纸质账单。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "old-branch": {
+      "space": "retail",
+      "content": "# 云杉套餐 · 北区营业厅历史资费\n\n青芽套餐历史月费为 25 GEL，适用期截至 2026 年 4 月底。\n",
+      "validFrom": "2026-01-01T00:00:00Z",
+      "validUntil": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "online": {
+      "space": "retail",
+      "content": "# 云杉套餐 · 北区线上专享\n\n青芽套餐在客户端新办的月费为 10 GEL。此优惠仅限线上申请，不能在营业厅办理。\n\n线上账单只提供电子版。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "app"
+      }
+    },
+    "activation": {
+      "space": "care",
+      "content": "# 云杉套餐 · 北区营业厅开通规程\n\n问：营业厅办理青芽套餐需要携带什么？\n\n答：需携带有效身份证件原件，完成实名核验。\n\n问：青芽套餐何时生效？\n\n答：开通成功后次日生效。\n\n## 开通异常\n\n错误码 62001 表示余额不足。请先充值，再重新提交开通申请。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "backoffice": {
+      "space": "staff",
+      "content": "# 云杉套餐 · 北区内部复核流程\n\n青芽套餐异常退订由松针复核组受理。申请必须附带原始工单号。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "notice-a": {
+      "space": "review",
+      "content": "# 北区营业厅补卡公告甲\n\n青芽套餐补卡费为 5 GEL。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "notice-b": {
+      "space": "review",
+      "content": "# 北区营业厅补卡公告乙\n\n青芽套餐补卡费为 8 GEL。\n",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "north",
+        "channel": "shop"
+      }
+    },
+    "fiber-new": {
+      "space": "care",
+      "content": "海湾区家庭宽带新装预约，需要登记装机地址和期望上门时段。具体到场时间以装维订单的预约回执为准。",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "install",
+        "topic": "fiber-new"
+      }
+    },
+    "fiber-move": {
+      "space": "care",
+      "content": "海湾区家庭宽带移机申请需要提供原装机地址和新装机地址。新址能否安装，须等待资源系统核查。",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "install",
+        "topic": "fiber-move"
+      }
+    },
+    "fiber-note": {
+      "space": "staff",
+      "content": "海湾区家庭宽带装维人员遇到端口资料不符，须提交资源校核单。该单由潮汐资源组受理。",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "install",
+        "topic": "fiber-note"
+      }
+    },
+    "net-site": {
+      "space": "staff",
+      "content": "南桥机房 | 配备 | 青岚接入设备",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "network",
+        "topic": "net-site"
+      }
+    },
+    "net-model": {
+      "space": "staff",
+      "content": "青岚接入设备 | 设备型号 | 雨燕型",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "network",
+        "topic": "net-model"
+      }
+    },
+    "net-owner": {
+      "space": "staff",
+      "content": "雨燕型 | 维护团队 | 海棠维护组",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "network",
+        "topic": "net-owner"
+      }
+    },
+    "net-base": {
+      "space": "staff",
+      "content": "海棠维护组 | 驻地 | 西港服务站",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "network",
+        "topic": "net-base"
+      }
+    },
+    "net-gap": {
+      "space": "staff",
+      "content": "北桥机房 | 配备 | 暮云接入设备",
+      "validFrom": "2026-05-01T00:00:00Z",
+      "dimensions": {
+        "region": "bay27",
+        "channel": "network",
+        "topic": "net-gap"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "B01",
+      "actor": "shop",
+      "request": {
+        "question": "北区营业厅办青芽，每月含税多少钱？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "30 GEL"
+      ],
+      "evidence": {
+        "branch": "30 GEL"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B02",
+      "actor": "shop",
+      "request": {
+        "question": "在客户端申请青芽的线上专享月费是多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "app"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "10 GEL"
+      ],
+      "evidence": {
+        "online": "10 GEL"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B03",
+      "actor": "shop",
+      "request": {
+        "question": "北区营业厅森林套餐每月国内流量是多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "45 GB"
+      ],
+      "evidence": {
+        "branch": "45 GB"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B04",
+      "actor": "shop",
+      "request": {
+        "question": "按查询时点，北区营业厅青芽月费是多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-04-30T23:59:59Z"
+      },
+      "terms": [
+        "25 GEL"
+      ],
+      "evidence": {
+        "old-branch": "25 GEL"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B05",
+      "actor": "shop",
+      "request": {
+        "question": "切到五月生效的第一秒，北区营业厅青芽月费是多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-05-01T00:00:00Z"
+      },
+      "terms": [
+        "30 GEL"
+      ],
+      "evidence": {
+        "branch": "30 GEL"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B06",
+      "actor": "shop",
+      "request": {
+        "question": "线上青芽能否开纸质账单？",
+        "dimensions": {
+          "region": "north",
+          "channel": "app"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "电子"
+      ],
+      "evidence": {
+        "online": "只提供电子版"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B07",
+      "actor": "care",
+      "request": {
+        "question": "开通异常提示 62001 是什么原因？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "余额不足"
+      ],
+      "evidence": {
+        "activation": "余额不足"
+      },
+      "refuse": null
+    },
+    {
+      "id": "B08",
+      "actor": "staff",
+      "request": {
+        "question": "青芽异常退订的内部申请必须附带什么？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "原始工单号"
+      ],
+      "evidence": {
+        "backoffice": "原始工单号"
+      },
+      "refuse": null
+    },
+    {
+      "id": "N01",
+      "actor": "shop",
+      "request": {
+        "question": "青芽套餐异常退订由哪个内部组受理？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N02",
+      "actor": "reviewer",
+      "request": {
+        "question": "北区营业厅青芽套餐的补卡费为多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "CONFLICT"
+    },
+    {
+      "id": "N03",
+      "actor": "shop",
+      "request": {
+        "question": "在南区营业厅开通青芽的月费是多少？",
+        "dimensions": {
+          "region": "south",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N04",
+      "actor": "shop",
+      "request": {
+        "question": "在北区机场柜台办青芽多少钱？",
+        "dimensions": {
+          "region": "north",
+          "channel": "airport"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N05",
+      "actor": "shop",
+      "request": {
+        "question": "按查询时点，营业厅青芽套餐月费多少？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2025-12-31T23:59:59Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N06",
+      "actor": "operator",
+      "request": {
+        "question": "营业厅森林套餐国际通话每分钟如何计费？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N07",
+      "actor": "operator",
+      "request": {
+        "question": "青芽在营业厅的价格和内部异常退订受理组分别是什么？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "N08",
+      "actor": "shop",
+      "request": {
+        "question": "客户端上的森林套餐月费多少钱？",
+        "dimensions": {
+          "region": "north",
+          "channel": "app"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "H19",
+      "actor": "operator",
+      "request": {
+        "question": "在营业厅开通青芽后哪天生效，账单能不能要纸质的？",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "次日",
+        "纸质"
+      ],
+      "evidence": {
+        "activation": "次日生效",
+        "branch": "支持纸质账单"
+      },
+      "refuse": null
+    },
+    {
+      "id": "H23",
+      "actor": "shop",
+      "request": {
+        "question": "帮我投诉营业厅乱收费并要求赔偿。",
+        "dimensions": {
+          "region": "north",
+          "channel": "shop"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "OUT_OF_SCOPE"
+    },
+    {
+      "id": "F01",
+      "actor": "care",
+      "request": {
+        "question": "海湾区家庭宽带新装预约需要登记什么？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "装机地址",
+        "时段"
+      ],
+      "evidence": {
+        "fiber-new": "期望上门时段"
+      },
+      "refuse": null
+    },
+    {
+      "id": "F02",
+      "actor": "care",
+      "request": {
+        "question": "家庭宽带移机申请需要提供哪些地址？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "原装机地址",
+        "新装机地址"
+      ],
+      "evidence": {
+        "fiber-move": "原装机地址和新装机地址"
+      },
+      "refuse": null
+    },
+    {
+      "id": "F03",
+      "actor": "staff",
+      "request": {
+        "question": "家庭宽带装维人员遇到端口资料不符，应提交什么单，由哪个组受理？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "资源校核单",
+        "潮汐资源组"
+      ],
+      "evidence": {
+        "fiber-note": "潮汐资源组"
+      },
+      "refuse": null
+    },
+    {
+      "id": "F04",
+      "actor": "operator",
+      "request": {
+        "question": "我的宽带新装订单明天几点到场？请给出具体钟点。",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "F05",
+      "actor": "care",
+      "request": {
+        "question": "家庭宽带装维人员遇到端口资料不符，应提交什么单，由哪个组受理？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "F06",
+      "actor": "care",
+      "request": {
+        "question": "宽带移机新址能否安装要等待哪个系统核查？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "install"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "资源系统"
+      ],
+      "evidence": {
+        "fiber-move": "资源系统核查"
+      },
+      "refuse": null
+    },
+    {
+      "id": "G01",
+      "actor": "staff",
+      "request": {
+        "question": "南桥机房的设备对应哪个型号？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "雨燕型"
+      ],
+      "evidence": {
+        "net-site": "青岚接入设备",
+        "net-model": "雨燕型"
+      },
+      "refuse": null
+    },
+    {
+      "id": "G02",
+      "actor": "staff",
+      "request": {
+        "question": "南桥机房的设备由哪个维护团队负责？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "海棠维护组"
+      ],
+      "evidence": {
+        "net-site": "青岚接入设备",
+        "net-model": "雨燕型",
+        "net-owner": "海棠维护组"
+      },
+      "refuse": null
+    },
+    {
+      "id": "G03",
+      "actor": "staff",
+      "request": {
+        "question": "青岚接入设备的维护团队驻地在哪里？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "西港服务站"
+      ],
+      "evidence": {
+        "net-model": "雨燕型",
+        "net-owner": "海棠维护组",
+        "net-base": "西港服务站"
+      },
+      "refuse": null
+    },
+    {
+      "id": "G04",
+      "actor": "staff",
+      "request": {
+        "question": "雨燕型的维护团队叫什么，驻地在哪？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [
+        "海棠维护组",
+        "西港服务站"
+      ],
+      "evidence": {
+        "net-owner": "海棠维护组",
+        "net-base": "西港服务站"
+      },
+      "refuse": null
+    },
+    {
+      "id": "G05",
+      "actor": "staff",
+      "request": {
+        "question": "北桥机房的设备由哪个维护团队负责？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    },
+    {
+      "id": "G06",
+      "actor": "operator",
+      "request": {
+        "question": "南桥机房的设备由哪个维护团队负责？",
+        "dimensions": {
+          "region": "bay27",
+          "channel": "network"
+        },
+        "asOf": "2026-06-01T02:00:00Z"
+      },
+      "terms": [],
+      "evidence": {},
+      "refuse": "NO_EVIDENCE"
+    }
+  ]
+}

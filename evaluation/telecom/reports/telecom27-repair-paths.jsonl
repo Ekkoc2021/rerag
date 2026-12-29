@@ -1,0 +1,9 @@
+{"id":"G05","trace":"b0671a86-3d5e-43b8-98f6-935215e903aa","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g5","ms":3466,"cached":false,"outcome":"REFUSED","reason":"NO_EVIDENCE","count":0,"steps":["SCOPED_LOOKUP","RETRIEVE","RETRIEVE","RETRIEVE"]}
+{"id":"G06","trace":"a193b3e2-61a6-4001-9d0c-8c25b819d1dd","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g5","ms":632,"cached":false,"outcome":"REFUSED","reason":"NO_EVIDENCE","count":0,"steps":["RETRIEVE"]}
+{"id":"G02","trace":"b9213345-afe2-499c-b800-4b8ef6091535","mode":null,"ms":6,"cached":true,"outcome":"ANSWER_READY","reason":null,"count":3,"steps":null}
+{"id":"G05","trace":"c6f2aa11-cce1-4c9c-af4a-961514bac24f","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g5","ms":3507,"cached":false,"outcome":"ANSWER_READY","reason":null,"count":3,"steps":["SCOPED_LOOKUP","RETRIEVE","RETRIEVE","GENERATE"]}
+{"id":"G06","trace":"1c671f6b-f255-45eb-8336-01c41e436df6","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g5","ms":647,"cached":false,"outcome":"REFUSED","reason":"NO_EVIDENCE","count":0,"steps":["RETRIEVE"]}
+{"id":"G02","trace":"a4abf26e-086d-4321-b890-5b8921006bde","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g5","ms":66,"cached":false,"outcome":"ANSWER_READY","reason":null,"count":3,"steps":["VERIFIED_RELATIONS"]}
+{"id":"G05","trace":"f0fc61bf-cf4e-4964-b0cf-7316c10638a6","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g6","ms":62,"cached":false,"outcome":"ANSWER_READY","reason":null,"count":3,"steps":["VERIFIED_RELATIONS"]}
+{"id":"G06","trace":"5a6902eb-03e7-4ee6-8789-4a647ca5fb93","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g6","ms":622,"cached":false,"outcome":"REFUSED","reason":"NO_EVIDENCE","count":0,"steps":["RETRIEVE"]}
+{"id":"G02","trace":"40f9e0a7-0c6a-416e-8bc7-ed52ca005a25","mode":"RERAG/NONE/GRAPH_LOCAL/exact-v1/g6","ms":86,"cached":false,"outcome":"ANSWER_READY","reason":null,"count":3,"steps":["VERIFIED_RELATIONS"]}
