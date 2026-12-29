@@ -20,6 +20,29 @@ assert.equal(admin.status,200);
 assert.ok((await admin.text()).includes('id="app"'));
 assert.equal((await read(boot+'/api/v1/admin/activity')).status,401);
 assert.equal((await read(base+'/api/v1/admin/activity',{'X-Rerag-UI':'course'})).status,404);
+// The launcher only redirects tools. It must never pass the automatic learner login to them.
+const desktop = 'http://127.0.0.1:18181';
+const redirect = async path => {
+ const response = await fetch(base+path,{redirect:'manual',signal:AbortSignal.timeout(5000)});
+ assert.equal(response.status,302);
+ return response.headers.get('location');
+};
+const entry = '/admin/index.html';
+const location = await redirect(entry);
+assert.ok([desktop+entry,boot+entry].includes(location));
+const target = new URL(location).origin;
+for (const path of ['/lab.html','/console.html','/iam.html']) assert.equal(await redirect(path),target+path);
+if (target === desktop) {
+ assert.ok((await (await read(location)).text()).includes('id="app"'));
+ for (const path of ['/lab.html','/console.html','/iam.html','/mark.svg','/iam.js','/iam.css'])
+   assert.equal((await read(desktop+path)).status,200);
+ const activity=desktop+'/api/v1/admin/activity';
+ assert.equal((await read(activity,{'X-Rerag-UI':'course'})).status,401);
+ assert.equal((await read(activity,{Origin:base})).status,403);
+ const back=await fetch(desktop+'/',{redirect:'manual'});
+ assert.equal(back.headers.get('location'),base+'/');
+}
+console.log('Admin UI OK ·', target);
 const docs='/api/v1/knowledge-bases/course/documents';
 assert.equal((await read(boot+docs)).status,401);
 assert.equal((await read(base+docs)).status,403);

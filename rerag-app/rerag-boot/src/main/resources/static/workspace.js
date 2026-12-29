@@ -1,9 +1,15 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
-// The learner proxy never forwards admin credentials. Use the separate, direct SSH endpoint.
-if(local)$('adminLink').href='http://127.0.0.1:18080/admin/index.html';
 const paths = {
+ star:'M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z',
+ spark:'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM18 2v6m-3-3h6',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ people:'M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm4-4a4 4 0 0 1 0 8m1 3q4 1 4 6',
+ shield:'M12 2 21 6v6q-1 7-9 10-8-3-9-10V6zM8 12l3 3 5-6',
+ help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1',
+ keys:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm2 4h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M6 12h.3m3.5 0h.3m3.5 0h.3m3.5 0h.3M8 15.5h8',
+ chat:'M6 19l-3 2V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3zM8 9h8M8 13h5',
  plus:'M12 5v14M5 12h14', close:'M6 6l12 12M18 6 6 18', more:'M4 12h.6M11.7 12h.6M19.4 12h.6',
  books:'M4 4h4v16H4zM11 4v16M14 5l4-1 3 15-4 1zM4 9h4', layers:'m12 3 10 5-10 5L2 8zM3 12l9 5 9-5M3 16l9 5 9-5',
  panel:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16M5.5 9h1',
@@ -53,6 +59,48 @@ function notify(message) {
  timer=setTimeout(()=>$('toast').hidden=true,3500);
 }
 
+// A static field of fine curves. Repaint only when the welcome area changes size.
+const ribbon = $('ribbon');
+function drawRibbon() {
+  const width = ribbon.clientWidth, height = ribbon.clientHeight;
+  if (!width || !height) return;
+  const scale = Math.min(devicePixelRatio, 2);
+  ribbon.width = Math.round(width * scale);
+  ribbon.height = Math.round(height * scale);
+  const ctx = ribbon.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(scale, scale);
+  const colors = ctx.createLinearGradient(0, 0, width, 0);
+  for (const [at, color] of [[0,'#6888ff'],[.18,'#7e95ff'],[.38,'#97bfff25'],[.62,'#a8c4ff22'],[.84,'#8499ff'],[1,'#ab83ff']]) {
+    colors.addColorStop(at, color);
+  }
+  ctx.strokeStyle = colors;
+  const curve = (u, v) => {
+    const arch = Math.sin(2 * Math.PI * (u * 1.21 - v * .26 + .22));
+    const wave = Math.sin(2 * Math.PI * (u * 1.87 + v * .12 - .18));
+    return height * (.49 + (v - .5) * .2 + arch * .16 + wave * .095);
+  };
+  const strokes = width<650?28:43;
+  for (let i = 0; i <= strokes; i++) {
+    const v = i / strokes;
+    ctx.beginPath();
+    for (let px = 0; px < width + 4; px += 3) ctx.lineTo(px, curve(px / width, v));
+    ctx.globalAlpha = .13 + .34 * Math.sin(v * Math.PI);
+    ctx.lineWidth = .84;
+    ctx.stroke();
+  }
+  // Stationary points along the outer edges, with repeatable positions after resize.
+  ctx.fillStyle = colors;
+  for (let i = 0; i < 190; i++) {
+    const u = (i * .618034) % 1;
+    const y = curve(u, (i * .47) % 1) + Math.sin(i * .76) * height * .18;
+    ctx.beginPath();
+    ctx.arc(u * width, y, i % 11 ? .85 : 2, 0, Math.PI * 2);
+    ctx.globalAlpha = i % 3 ? .36 : .65;
+    ctx.fill();
+  }
+}
+new ResizeObserver(drawRibbon).observe(ribbon);
 const titles = {
  ch00:'学习指引与验收标准', ch01:'项目概述与阶段目标', ch02:'RAG 基础概念', ch03:'整体架构设计',
  ch04:'基础 RAG 设计', ch05:'基础 RAG · Java 实战', ch07:'混合检索与优化设计',ch08:'检索优化 · Java 实战',
@@ -88,14 +136,31 @@ function keepIds() {
  try {localStorage.setItem(historyKey,JSON.stringify(ids))} catch {}
 }
 const media=matchMedia('(max-width:900px)');
-const hideMenu=()=>document.body.classList.remove('mobile');
+function menuState(){
+ const open=media.matches?document.body.classList.contains('mobile'):!document.body.classList.contains('collapsed');
+ $('nav').setAttribute('aria-expanded',String(open));
+ document.querySelector('main').inert = media.matches && open;
+}
+function hideMenu(){
+ const wasOpen=document.body.classList.contains('mobile');
+ document.body.classList.remove('mobile');
+ menuState();
+ if(wasOpen)$('nav').focus();
+}
 $('shade').onclick=$('closeNav').onclick=hideMenu;
-$('nav').onclick=()=>document.body.classList.toggle(media.matches?'mobile':'collapsed');
+$('nav').onclick=()=>{
+ document.body.classList.toggle(media.matches?'mobile':'collapsed');
+ menuState();
+ if (media.matches)$('closeNav').focus();
+};
 media.onchange=hideMenu;
+menuState();
 const box=$('drawer'),details=$('details');
 function openPanel(title,...nodes) {
  hideMenu();$('dialogTitle').textContent=title;details.replaceChildren(...nodes);
- if(!box.open)box.showModal();box.scrollTop=0;
+ if(!box.open)box.showModal();
+ else $('close').focus();
+ box.scrollTop=0;
 }
 $('close').onclick=()=>box.close();
 box.onclick=e=>{if(e.target===box&&e.clientX<box.getBoundingClientRect().left)box.close()};
@@ -133,7 +198,7 @@ async function connect() {
    const r=await api('knowledge-bases/course/documents');
    docs=r.documents.sort((a,b)=>a.documentId.localeCompare(b.documentId));
    $('count').textContent=docs.length;
-   $('subtitle').textContent=docs.length?'基于 '+docs.length+' 篇 RAG 课程文档，为你解答并标注原文出处':'课程知识库暂时没有已发布的文档';
+   $('subtitle').textContent=docs.length?'从 '+docs.length+' 篇课程文档中查找答案，附上原文出处':'课程知识库暂时没有已发布的文档';
    const initial=!online;
    if(initial&&!local){
      signedIn=true;
@@ -141,7 +206,7 @@ async function connect() {
      $('role').textContent=actor;
      $('account').textContent='课程用户';
    }
-   online=true;status('online','服务在线');renderHistory();
+   online=true;$('health').title='点击重新连接';status('online','服务在线');renderHistory();
    if(initial)restoreTitles();
    return true;
  }catch(e){
@@ -165,7 +230,7 @@ function profile(){
  form.append(node('p','text','请使用有 course 查阅权限的账号。不要填写模型 API Key 或小主机密码。'),field('账号',username),field('访问令牌',pwd),msg,login);
  form.onsubmit=async e=>{
    e.preventDefault();login.disabled=true;actor=username.value.trim();token=pwd.value.trim();pwd.value='';
-   try{if(await connect())box.close()}
+   try{if(await connect()){box.close();$('q').focus()}}
    catch(err){token='';msg.hidden=false;msg.textContent=err.message}
    finally{login.disabled=false}
  };
@@ -250,12 +315,40 @@ $('search').onclick=()=>{
 function docName(c){
  const id=c.chunkId.split(':')[0];return titles[id]||id;
 }
-function showSource(c,i,back){
+function sourceLocation(c) {
+ const match=c.sourceAnchor?.match(/#L(\d+)(?:-L?(\d+))?$/);
+ if(!match)return '';
+ return '第 '+match[1]+(match[2]&&match[2]!==match[1]?'–'+match[2]:'')+' 行';
+}
+// Render only emphasis and inline code. Never insert model or document text as HTML.
+function formatted(target,value) {
+ for(const piece of value.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)){
+  if(/^\*\*[^*]+\*\*$/.test(piece))target.append(node('strong','',piece.slice(2,-2)));
+  else if(/^`[^`]+`$/.test(piece))target.append(node('code','',piece.slice(1,-1)));
+  else target.append(piece);
+ }
+}
+function showSource(c,i,back,all=[]){
  const id=c.chunkId.split(':')[0];
- const anchor=c.sourceAnchor||'';
- openPanel('引用原文 '+(i+1),node('h3','',docName(c)),node('p','text',id+' · v'+c.documentVersion),
-    node('div','evidence',c.text),node('p','text',anchor.replaceAll('/',' / ')),
-    ...(back?[btn('返回排名',back,'secondary')]:[]));
+ const anchor=(c.sourceAnchor||'').replace(/#L\d+(?:-L?\d+)?$/,'').replaceAll('/',' / ');
+ const label=[id,'v'+c.documentVersion,sourceLocation(c)].filter(Boolean).join(' · ');
+ const evidence=node('div','evidence');
+ formatted(evidence,c.text);
+ const actions=node('div','source-actions');
+ if(back)actions.append(btn('返回排名',back,'secondary'));
+ if(all.length>1){
+   const prev=btn('上一条',()=>showSource(all[i-1],i-1,null,all),'secondary');
+   const next=btn('下一条',()=>showSource(all[i+1],i+1,null,all),'secondary');
+   prev.disabled=i===0;next.disabled=i===all.length-1;
+   actions.append(prev,next);
+ }
+ const copy=btn('复制原文',async()=>{
+   try{await navigator.clipboard.writeText(c.text);copy.textContent='已复制'}
+   catch{copy.textContent='请手动复制'}
+ },'secondary','copy');
+ actions.append(copy);
+ openPanel('引用原文 '+(i+1)+(all.length>1?' / '+all.length:''),node('h3','',docName(c)),node('p','text',label),
+   evidence,node('p','text',anchor),actions);
 }
 async function trace(id){
  const pending=node('div','waiting','读取本次追踪…');openPanel('回答详情',pending);
@@ -279,14 +372,19 @@ function assistant(r){
  const text=node('div','answer');
  for(const s of answer.split(/(\[\d+\])/)){
     const k=Number(s.match(/^\[(\d+)\]$/)?.[1])-1;
-    if(citations[k])text.append(btn(String(k+1),()=>showSource(citations[k],k),'marker','','查看引用 '+(k+1)));
-    else text.append(s);
+    if(citations[k])text.append(btn(String(k+1),()=>showSource(citations[k],k,null,citations),'marker','','查看引用 '+(k+1)));
+    else formatted(text,s);
  }
  wrap.append(text);
  if(citations.length){
-   const sources=node('div','sources');
+   const sources=node('div','sources');sources.append(node('small','','参考来源 · '+citations.length));
    citations.forEach((c,i)=>{
-    const n=btn(docName(c),()=>showSource(c,i));n.prepend(node('span','',i+1));sources.append(n);
+    const n=btn('',()=>showSource(c,i,null,citations));
+    const heading=node('span','row');
+    heading.append(node('b','',i+1),node('strong','',docName(c)),icon('right'));
+    const preview=c.text.replace(/[*#`]/g,'').replace(/\s+/g,' ').trim();
+    n.append(heading,node('small','',[sourceLocation(c),preview].filter(Boolean).join(' · ')));
+    sources.append(n);
    });
    wrap.append(sources);
  }else if(r.outcome==='ANSWER_READY')wrap.append(node('small','','历史消息仅保留答复文字，引用原文请重新提问。'));
@@ -330,7 +428,10 @@ async function restoreTitles(){
 function renderHistory(){
  const filter=$('filter').value.trim().toLowerCase();
  $('history').replaceChildren();
- if(!online||!ids.length){$('history').append(node('p','empty',online?'还没有对话记录':'登录后查看最近对话'));return}
+ if(!online||!ids.length){
+   const empty=node('p','empty',online?'暂无对话记录':local?'连接后查看最近对话':'登录后查看最近对话');
+   empty.prepend(icon('chat'));$('history').append(empty);return;
+ }
  let shown=0;
  ids.forEach((id,i)=>{
    const title=memory.get(id)?.title||'历史对话 '+(ids.length-i);
@@ -343,7 +444,7 @@ function renderHistory(){
      if(id===current)newChat();else renderHistory();
      notify('已从本机侧栏移除，服务端记录仍保留。');
    },'plain','close','从本机侧栏移除');
-   holder.append(btn(title,()=>resume(id),'','',title),remove);$('history').append(holder);
+   holder.append(icon('chat'),btn(title,()=>resume(id),'','',title),remove);$('history').append(holder);
  });
  if(!shown)$('history').append(node('p','empty','没有找到对话'));
 }
@@ -351,6 +452,13 @@ $('find').onclick=()=>{
  const f=$('filter');f.hidden=!f.hidden;f.value='';if(!f.hidden)f.focus();renderHistory();
 };
 $('filter').oninput=renderHistory;
+$('guide').onclick=()=>openPanel('使用帮助',
+ node('h3','','从一个具体问题开始'),
+ node('p','text','试试输入术语，或从课程知识库选择章节。点击推荐问题可先编辑，再发送。'),
+ node('h3','','核对每一条引用'),
+ node('p','text','点击回答里的数字或来源名称查看原文。需要比较搜索结果时，打开检索测试。'),
+ node('h3','','快捷键'),info('发送问题','Enter'),info('换行','Shift + Enter'),info('新建对话','Alt + N'),
+ info('搜索最近对话','Ctrl / ⌘ + K'),info('回到输入框','/'),info('关闭侧栏或面板','Esc'));
 function scrollEnd(){ $('scroll').scrollTop=$('scroll').scrollHeight }
 function view(id){
  current=id;$('page').classList.toggle('welcome',!id);hideMenu();
@@ -368,6 +476,18 @@ $('new').onclick=newChat;
 document.addEventListener('keydown',e=>{
  if(e.altKey&&e.code==='KeyN'&&!box.open){e.preventDefault();newChat()}
  if(e.key==='Escape')hideMenu();
+ if(box.open || e.isComposing) return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+   e.preventDefault();
+   document.body.classList.remove('collapsed');
+   if(media.matches)document.body.classList.add('mobile');
+   menuState();
+   if($('filter').hidden)$('find').click();
+   $('filter').select();
+ }
+ if(e.key==='/' && !e.target.closest('textarea,input,select')){
+   e.preventDefault();hideMenu();$('q').focus();
+ }
 });
 async function resume(id){
  if(busy||!ready())return;
@@ -385,9 +505,9 @@ async function resume(id){
  }catch(e){notify(e.message)}
 }
 const ideas=[
- ['概念解析','idea','按基础篇，HyDE 用什么内容做向量检索？'],
- ['策略对比','compare','高级架构篇里，Self-RAG 与 CRAG 的评估时机有何不同？'],
- ['代码实践','code','第一阶段 Java 示例将评估报告写入哪个目录？'],
+ ['概念解析','idea','HyDE 为什么要先生成一段假设性答案？'],
+ ['策略对比','compare','Self-RAG 和 CRAG 的评估时机有什么不同？'],
+ ['代码实践','code','如何用 Java 实现一个基础的 RAG 问答流程？'],
  ['检索原理','search','基础篇中，哪种检索方式擅长匹配专有名词？'],
  ['评估指标','activity','如何衡量正确来源的排名？'],
  ['实战配置','code','Stage 4 配置中限制循环次数的 YAML 字段和值是什么？'],
@@ -461,4 +581,4 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
 $('composer').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
 cards();renderHistory();
 if(local)connect().catch(e=>notify(e.message));
-else {status('','请登录');$('account').textContent='课程学习者';profile()}
+else {status('signin','登录');$('account').textContent='登录工作台';$('role').textContent='课程用户';$('health').title='登录课程知识库'}

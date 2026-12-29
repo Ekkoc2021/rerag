@@ -2,9 +2,13 @@
 
 Vue 3、TypeScript、Vite。管理端与 Java 后端一起发布，使用独立于学习者代理的用户身份。[使用教程](../docs/learn/22-企业管理平台从登录到上线验收.md) · [验收记录](../evaluation/lab/ADMIN.md)
 
-## 运行发布版
+## 从工作台打开管理平台
 
-双击仓库根目录 [start-rerag.cmd](../start-rerag.cmd)，在浏览器打开 [管理平台](http://127.0.0.1:18080/admin/index.html)。当前租户的访问令牌仅在内存中使用。直接转发 18080 也能访问，勿重复占用端口。
+双击仓库根目录的 [start-rerag.cmd](../start-rerag.cmd)，从工作台左侧打开[管理平台](http://127.0.0.1:18180/admin/index.html)。用当前租户的账号和访问令牌登录，令牌仅在页面内存中使用。按 Ctrl / ⌘ + K 查找可用功能，用方向键选择，按 Enter 跳转。
+
+- **本机构建**　首次使用请在仓库根目录运行 `npm.cmd --prefix rerag-admin ci` 和 `npm.cmd --prefix rerag-admin run build`，再启动工作台。启动器在 18181 提供 [dist 预览](http://127.0.0.1:18181/admin/index.html)，源码更新后重新构建并刷新。首次构建前已经打开工作台时，需要先重启启动器。
+- **小主机发布版**　缺少构建产物、Vite 不可用或 18181 被占用时，工作台会打开 [18080 上的版本](http://127.0.0.1:18080/admin/index.html)。已有手工转发时可以直接使用该地址，请避免重复占用端口。
+- **数据范围**　两个版本都连接同一套试点 API，写操作对试点生效。本地预览只绑定回环地址，管理端独立登录，不能使用自动学习者身份。关闭启动器会同时关闭预览和 SSH 通道。
 
 ## 会议服务与运维
 
@@ -45,7 +49,13 @@ node scripts/check-ui.mjs
 ./deploy/lab/check-admin-ui.ps1
 ```
 
-第二个命令在 Windows 上使用受信的 SSH 主机指纹，默认只读。需要安装 Chrome，默认路径见 [live.mjs](tests/live.mjs)，可用 RERAG_CHROME 覆盖。本机需先建立受信的 18080 转发。不要在端口来源不明时使用验收账号。命令用管道将五个试点身份传给 Node，勿将输出原始凭据的 SSH 子命令单独执行。
+验证本地成品时，在启动器提示 18181 已就绪后，执行 `./deploy/lab/check-admin-ui.ps1 -Desktop`。默认只读，额外检查手机知识库、前后台往返、趋势切换、空间筛选、快捷导航和示例填入。启动器回退到发布版时，这条命令会停止并提示重新构建。
+
+需要验证检索结果时执行 `./deploy/lab/check-admin-ui.ps1 -Desktop -RankExample`。它会使用管理台里的 HyDE 问题做一次四路检索，调用真实检索服务并保存一条 RANK 实验记录，不请求生成回答。
+
+避免连续快速运行多轮。试点的 [LabAccess](../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java) 对每个账号按自然分钟限流 120 次，并限制并发。若出现 HTTP 429，先停止重复操作，等到下一个分钟窗口再运行一次，持续出现时检查服务负载。
+
+后台回归脚本在 Windows 上使用受信的 SSH 主机指纹，默认只读。需要安装 Chrome，默认路径见 [live.mjs](tests/live.mjs)，可用 RERAG_CHROME 覆盖。本机需先建立受信的 18080 转发。不要在端口来源不明时使用验收账号。命令用管道将五个试点身份传给 Node，勿将输出原始凭据的 SSH 子命令单独执行。
 
 `-Suite all` 会写数据、消费模型额度、更新目录并同步向量。可以单独选择 qa、publishing、approval、directory、vectors。单独的 extended 补测链路诊断、PDF、新版本、撤回冲突和向量同步。只对专用试点使用，执行前确认其他管理员没有同时修改目录。测试文档会撤回，保留审计、任务记录、审批记录、归档会话、反馈和停用的浏览器探针用户。
 

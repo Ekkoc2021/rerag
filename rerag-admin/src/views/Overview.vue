@@ -19,6 +19,7 @@ import { number, pages, permissions, spaceName, time, visiblePages } from '../do
 import type { Activity as Bucket, Platform, Job, Doc, Submission, Feedback, Log } from '../model'
 import Progress from '../components/Progress.vue'
 import Status from '../components/Status.vue'
+import SpaceBreakdown from '../components/SpaceBreakdown.vue'
 import Traffic from '../components/Traffic.vue'
 const session = user.value!
 const allowed = visiblePages(session)
@@ -32,7 +33,7 @@ const audit = ref<Log[]>([])
 const docs = ref<{ id: string; count: number; chunks: number }[]>([])
 const total = computed(() => docs.value.reduce((n, s) => n + s.count, 0))
 const shortcuts = allowed.filter((p) => !['overview', 'profile'].includes(p))
-const latest = computed(() => [...docs.value].sort((a, b) => b.chunks - a.chunks))
+const latest = computed(() => [...docs.value].sort((a, b) => b.count - a.count || a.id.localeCompare(b.id)))
 const allChunks = computed(() => docs.value.reduce((n, s) => n + s.chunks, 0))
 const failures = ref<string[]>([])
 function load() {
@@ -103,7 +104,12 @@ const cards = computed(() => {
       icon: Files,
     })
     if (!p)
-      stats.push({ name: '知识片段', value: number(allChunks.value), sub: '文档最新版本', icon: Layers })
+      stats.push({
+        name: '知识片段',
+        value: docs.value.length === session.access.spaces.length ? number(allChunks.value) : '—',
+        sub: '文档最新版本',
+        icon: Layers,
+      })
   }
   if (!p)
     stats.push({
@@ -116,108 +122,101 @@ const cards = computed(() => {
 })
 </script>
 <template>
-  <Progress v-bind="{ busy, error }" @retry="load" />
+  <Progress v-if="!busy" v-bind="{ busy, error }" @retry="load" />
   <div v-if="failures.length" class="warning">以下数据未能读取，请刷新重试 · {{ failures.join('、') }}</div>
-  <div class="metrics">
-    <article v-for="item in cards" :key="item.name">
-      <div class="spread">
-        <span>{{ item.name }}</span
-        ><i><component :is="item.icon" /></i>
-      </div>
-      <strong>{{ item.value }}</strong
-      ><small>{{ item.sub }}</small>
-    </article>
+  <div class="loading-grid" v-if="busy" role="status" aria-label="加载概览">
+    <article v-for="n in 4" :key="n" class="skeleton"></article>
   </div>
-  <div class="dashboard">
-    <section v-if="platform" class="panel">
-      <div class="panel-title">
-        <h2>问答趋势</h2>
-        <small>过去 24 小时 · 每小时</small>
-      </div>
-      <Traffic v-if="activity.length" :buckets="activity" />
-      <div class="empty" v-else>暂无趋势数据</div>
-    </section>
-    <section v-if="!platform" class="panel">
-      <h2>常用功能</h2>
-      <div class="shortcut-list">
-        <a v-for="p in shortcuts" :key="p" :href="'#' + p">{{ pages[p] }}<ArrowUpRight /></a>
-        <a href="#profile">我的权限<ArrowUpRight /></a>
-      </div>
-      <div class="hint">
-        <Lightbulb />当前账号 · {{ session.actor }}
-        <div class="tags">
-          <span v-for="id in session.access.permissions" :key="id" class="chip">{{ permissions[id] }}</span>
+  <template v-else>
+    <div class="metrics">
+      <article v-for="item in cards" :key="item.name">
+        <i><component :is="item.icon" /></i>
+        <div>
+          <span>{{ item.name }}</span>
+          <strong>{{ item.value }}</strong>
+          <small>{{ item.sub }}</small>
         </div>
-      </div>
-    </section>
-    <section v-if="allowed.includes('documents')" class="panel">
-      <div class="panel-title">
-        <h2>知识空间</h2>
-        <a href="#documents" class="link">文档目录<ChevronRight /></a>
-      </div>
-      <div class="sub"><Database />{{ number(allChunks) }} 个片段 · 按最新版本统计</div>
-      <div class="bars">
-        <div v-for="s in latest" :key="s.id">
-          <div class="spread">
-            <span>{{ spaceName(s.id) }}</span
-            ><small>{{ s.count }} 篇 · {{ number(s.chunks) }} 片段</small>
+      </article>
+    </div>
+    <div class="dashboard overview-charts">
+      <section v-if="platform" class="panel trend-panel">
+        <div class="panel-title">
+          <h2>问答趋势</h2>
+          <small>近 24 小时 · 按小时统计</small>
+        </div>
+        <Traffic v-if="activity.length" :buckets="activity" />
+        <div class="empty" v-else>暂无趋势数据</div>
+      </section>
+      <section v-if="!platform" class="panel">
+        <h2>常用功能</h2>
+        <div class="shortcut-list">
+          <a v-for="p in shortcuts" :key="p" :href="'#' + p">{{ pages[p] }}<ArrowUpRight /></a>
+          <a href="#profile">我的权限<ArrowUpRight /></a>
+        </div>
+        <div class="hint">
+          <Lightbulb />当前账号 · {{ session.actor }}
+          <div class="tags">
+            <span v-for="id in session.access.permissions" :key="id" class="chip">{{
+              permissions[id]
+            }}</span>
           </div>
-          <progress :value="s.chunks" :max="latest[0]?.chunks || 1"></progress>
         </div>
-      </div>
-    </section>
-    <section v-else class="panel">
-      <h2>账号信息</h2>
-      <p>{{ session.tenant }} · {{ session.actor }}</p>
-      <p class="hint">
-        已授予 {{ session.access.permissions.map((r) => permissions[r]).join('、') || '暂未配置业务权限' }}
-      </p>
-      <a class="link" href="#profile">查看范围<ChevronRight /></a>
-    </section>
-  </div>
-  <div class="dashboard" v-if="allowed.includes('jobs') || allowed.includes('feedback') || platform">
-    <section v-if="allowed.includes('jobs')" class="panel">
-      <div class="panel-title">
-        <h2>最近入库</h2>
-        <a href="#jobs" class="link">全部任务<ChevronRight /></a>
-      </div>
-      <div v-for="job in jobs.slice(0, 5)" :key="job.id" class="list-line">
-        <strong><BookOpen />{{ job.doc }}</strong
-        ><small>{{ spaceName(job.space) }} · {{ time(job.updated) }}</small
-        ><Status :value="job.state" />
-      </div>
-      <p v-if="!jobs.length" class="hint">暂无任务</p>
-    </section>
-    <section class="panel">
-      <h2>待关注</h2>
-      <a v-if="platform" class="list-line" href="#operations"
-        ><span><Activity />活动告警</span><b>{{ platform.alerts.length }} <ChevronRight /></b
-      ></a>
-      <a v-if="platform" class="list-line" href="#operations"
-        ><span><Database />向量版本</span
-        ><b>{{ platform.vectors[0]?.epoch === platform.epoch ? '已同步' : '待同步' }} <ChevronRight /></b
-      ></a>
-      <a v-if="allowed.includes('feedback')" class="list-line" href="#feedback"
-        ><span><MessagesSquare />待处理反馈</span
-        ><b>{{ feedback.filter((f) => !f.handler).length }} <ChevronRight /></b
-      ></a>
-      <p v-if="allowed.includes('feedback')" class="hint">反馈取可见范围内的前 100 条</p>
-    </section>
-  </div>
-  <section v-if="submissions.length" class="panel">
-    <h2>最近稿件</h2>
-    <div v-for="s in submissions.slice(0, 5)" :key="s.id" class="list-line">
-      <b>{{ s.doc }}</b
-      ><small>{{ s.author }} · {{ time(s.updated) }}</small
-      ><Status :value="s.state" />
+      </section>
+      <SpaceBreakdown v-if="allowed.includes('documents')" :spaces="latest" />
+      <section v-else class="panel">
+        <h2>账号信息</h2>
+        <p>{{ session.tenant }} · {{ session.actor }}</p>
+        <p class="hint">
+          已授予
+          {{ session.access.permissions.map((r) => permissions[r]).join('、') || '暂未配置业务权限' }}
+        </p>
+        <a class="link" href="#profile">查看范围<ChevronRight /></a>
+      </section>
     </div>
-  </section>
-  <section v-if="audit.length" class="panel">
-    <h2>最近请求</h2>
-    <div v-for="log in audit.slice(0, 5)" :key="log.id" class="list-line">
-      <b>{{ log.actor }}</b
-      ><span>{{ log.operation }}</span
-      ><small>{{ log.status }} · {{ time(log.created) }}</small>
+    <div class="dashboard" v-if="allowed.includes('jobs') || allowed.includes('feedback') || platform">
+      <section v-if="allowed.includes('jobs')" class="panel">
+        <div class="panel-title">
+          <h2>最近入库</h2>
+          <a href="#jobs" class="link">全部任务<ChevronRight /></a>
+        </div>
+        <div v-for="job in jobs.slice(0, 5)" :key="job.id" class="list-line job-row">
+          <strong :title="job.doc"><BookOpen />{{ job.doc }}</strong
+          ><small>{{ spaceName(job.space) }} · {{ time(job.updated) }}</small
+          ><Status :value="job.state" />
+        </div>
+        <p v-if="!jobs.length" class="hint">暂无任务</p>
+      </section>
+      <section class="panel attention">
+        <h2>待关注</h2>
+        <a v-if="platform" class="list-line" href="#operations"
+          ><span><Activity />活动告警</span><b>{{ platform.alerts.length }} <ChevronRight /></b
+        ></a>
+        <a v-if="platform" class="list-line" href="#operations"
+          ><span><Database />向量版本</span
+          ><b>{{ platform.vectors[0]?.epoch === platform.epoch ? '已同步' : '待同步' }} <ChevronRight /></b
+        ></a>
+        <a v-if="allowed.includes('feedback')" class="list-line" href="#feedback"
+          ><span><MessagesSquare />待处理反馈</span
+          ><b>{{ feedback.filter((f) => !f.handler).length }} <ChevronRight /></b
+        ></a>
+        <p v-if="allowed.includes('feedback')" class="hint">反馈取可见范围内的前 100 条</p>
+      </section>
     </div>
-  </section>
+    <section v-if="submissions.length" class="panel">
+      <h2>最近稿件</h2>
+      <div v-for="s in submissions.slice(0, 5)" :key="s.id" class="list-line">
+        <b>{{ s.doc }}</b
+        ><small>{{ s.author }} · {{ time(s.updated) }}</small
+        ><Status :value="s.state" />
+      </div>
+    </section>
+    <section v-if="audit.length" class="panel">
+      <h2>最近请求</h2>
+      <div v-for="log in audit.slice(0, 5)" :key="log.id" class="list-line">
+        <b>{{ log.actor }}</b
+        ><span>{{ log.operation }}</span
+        ><small>{{ log.status }} · {{ time(log.created) }}</small>
+      </div>
+    </section>
+  </template>
 </template>

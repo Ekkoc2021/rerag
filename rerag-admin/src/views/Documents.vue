@@ -10,7 +10,10 @@ import { canWithdraw, spaceName, time, number } from '../domain'
 import type { Doc, Version } from '../model'
 const session = user.value!
 const { spaces, publicationSpaces } = session.access
-const space = ref([...spaces].sort()[0])
+const requestedSpace = new URLSearchParams(location.hash.split('?')[1]).get('space')
+const space = ref(
+  requestedSpace && spaces.includes(requestedSpace) ? requestedSpace : [...spaces].sort()[0],
+)
 const { busy, run, request, error } = useTask()
 const rows = ref<Doc[]>([])
 const versions = ref<Version[]>([])

@@ -29,6 +29,7 @@ function accepts(method, path) {
         || /^\/api\/v1\/traces\/[a-zA-Z0-9_-]{1,100}$/.test(path));
 }
 
+let adminPreview;
 let ssh;
 let bearer;
 let stopping = false;
@@ -53,8 +54,9 @@ const server = http.createServer(async (req, res) => {
             if (name === 'index.html') data = data.replace('content="manual"', 'content="local"');
             return finish(200,data,type);
         }
-        if (req.method === 'GET' && ['/console.html','/lab.html','/iam.html'].includes(path)) {
-            res.writeHead(302, {Location:remote + path});
+        if (req.method === 'GET' && ['/admin/index.html','/console.html','/lab.html','/iam.html'].includes(path)) {
+            const admin = adminPreview ? 'http://127.0.0.1:18181' : remote;
+            res.writeHead(302, {Location:admin + path});
             return res.end();
         }
         if (!accepts(req.method,path)) return finish(404);
@@ -98,6 +100,8 @@ function stop(code, message) {
     stopping = true;
     if (message) console.error(message);
     bearer = undefined;
+    adminPreview?.httpServer.close();
+    adminPreview?.httpServer.closeAllConnections();
     server.closeAllConnections();
     server.close();
     if (ssh) { ssh.stdin.end(); ssh.kill(); }
@@ -163,6 +167,16 @@ async function run() {
             });
             if (!probe.ok || !Array.isArray((await probe.json()).documents)) throw Error('not ready');
             await Promise.all([...paths.values()].map(([name])=>readFile(new URL(name,assets))));
+            if (existsSync(new URL('../rerag-admin/dist/index.html',import.meta.url))) {
+                try {
+                    const {previewAdmin} = await import('../rerag-admin/preview.mjs');
+                    adminPreview = await previewAdmin({assets, workspace:base, upstream:remote});
+                    console.log('本地管理平台 http://127.0.0.1:18181/admin/index.html （连接真实试点）');
+                } catch {
+                    console.warn('本地管理预览不可用，请检查前端依赖和 18181 端口。将使用小主机版本。');
+                }
+            }
+            if (stopping) return adminPreview?.httpServer.close();
             server.listen(port,host,()=>{
                 console.log('ReRAG 已就绪 '+base+'/   关闭此终端或按 Ctrl+C 可停止。');
                 openWorkspace();

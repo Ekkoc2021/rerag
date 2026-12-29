@@ -20,6 +20,9 @@ import {
   UserRound,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  CornerDownLeft,
   Search,
   RefreshCw,
   ChevronRight,
@@ -88,6 +91,9 @@ const page = computed<Page>(() => {
   return allowed.value.includes(key) ? key : 'overview'
 })
 const sidebar = ref(false)
+const compact = ref(false)
+const refreshing = ref(false)
+const selected = ref(0)
 const searching = ref(false)
 const query = ref('')
 const refreshKey = ref(0)
@@ -96,13 +102,22 @@ const results = computed(() =>
     (k) => pages[k].includes(query.value.trim()) || k.includes(query.value.trim().toLowerCase()),
   ),
 )
+watch(query, () => (selected.value = 0))
+function stepResult(change: number) {
+  const count = results.value.length
+  if (!count) return
+  selected.value = (selected.value + change + count) % count
+  document.getElementById('jump-' + results.value[selected.value])?.scrollIntoView({ block: 'nearest' })
+}
 function openSearch() {
+  sidebar.value = false
+  selected.value = 0
   query.value = ''
   searching.value = true
 }
 function firstResult() {
-  if (results.value[0]) {
-    location.hash = results.value[0]
+  if (results.value[selected.value]) {
+    location.hash = results.value[selected.value]
     searching.value = false
   }
 }
@@ -114,8 +129,14 @@ function navigate() {
   if (user.value) void verifySession()
 }
 async function refresh() {
-  await verifySession()
-  if (user.value && !offline.value) refreshKey.value++
+  if (refreshing.value) return
+  refreshing.value = true
+  try {
+    await verifySession()
+    if (user.value && !offline.value) refreshKey.value++
+  } finally {
+    refreshing.value = false
+  }
 }
 function keys(event: KeyboardEvent) {
   if (
@@ -166,11 +187,11 @@ watch(
 </script>
 <template>
   <Login v-if="!user" />
-  <div v-else class="shell" :class="{ expanded: sidebar }">
+  <div v-else class="shell" :class="{ expanded: sidebar, compact }">
     <button v-if="sidebar" aria-label="关闭导航" class="shade" @click="sidebar = false"></button>
-    <aside>
+    <aside id="primary-menu" aria-label="平台导航">
       <a href="#overview" class="brand"
-        ><img :src="'../mark.svg'" width="32" alt="" />ReRAG <span>管理平台</span></a
+        ><img :src="'../mark.svg'" width="32" alt="" /><b>ReRAG</b> <span>管理平台</span></a
       >
       <nav @click="sidebar = false">
         <div v-for="group in nav" :key="group.title">
@@ -179,12 +200,15 @@ watch(
             v-for="item in group.items"
             :key="item"
             :href="'#' + item"
+            :title="pages[item]"
             :aria-current="item === page ? 'page' : undefined"
-            ><component :is="icons[item]" />{{ pages[item] }}</a
+            ><component :is="icons[item]" /><span>{{ pages[item] }}</span></a
           >
         </div>
       </nav>
-      <a class="return" href="../"><MessagesSquare />问答工作台<ArrowUpRight /></a>
+      <a class="return" title="问答工作台" href="../"
+        ><MessagesSquare /><span>问答工作台</span><ArrowUpRight
+      /></a>
       <div class="account">
         <a href="#profile" @click="sidebar = false" title="我的权限"
           ><span class="avatar">{{ user.actor[0].toUpperCase() }}</span>
@@ -198,7 +222,24 @@ watch(
     </aside>
     <main>
       <header class="topbar">
-        <button class="icon mobile" aria-label="展开导航" @click="sidebar = true"><Menu /></button>
+        <button
+          class="icon desktop"
+          :aria-label="compact ? '展开侧栏' : '收起侧栏'"
+          aria-controls="primary-menu"
+          :aria-expanded="!compact"
+          @click="compact = !compact"
+        >
+          <PanelLeftOpen v-if="compact" /><PanelLeftClose v-else />
+        </button>
+        <button
+          class="icon mobile"
+          aria-label="展开导航"
+          aria-controls="primary-menu"
+          :aria-expanded="sidebar"
+          @click="sidebar = true"
+        >
+          <Menu />
+        </button>
         <div class="crumb">
           <Building2 />{{ user.tenant }} <ChevronRight /><strong>{{ pages[page] }}</strong>
         </div>
@@ -206,14 +247,19 @@ watch(
           <Search /><span>查找功能</span><kbd>Ctrl K</kbd>
         </button>
         <button class="icon" aria-label="刷新页面数据" title="刷新页面数据" @click="refresh">
-          <RefreshCw />
+          <RefreshCw :class="{ spin: refreshing }" />
         </button>
         <a class="avatar mobile" href="#profile">{{ user.actor[0].toUpperCase() }}</a>
       </header>
       <div class="content">
         <div class="page-title">
           <h1>{{ pages[page] }}</h1>
-          <span class="tenant"><span class="dot"></span>{{ user.tenant }}</span>
+          <div class="page-actions" v-if="page === 'overview'">
+            <a v-if="allowed.includes('documents')" href="#documents"><Files />知识文档</a>
+            <a v-if="allowed.includes('studio')" class="launch" href="#studio"
+              ><MessagesSquare />发起问答</a
+            >
+          </div>
         </div>
         <div class="warning" role="alert" v-if="offline">暂时无法验证身份，请检查连接后刷新。</div>
         <div class="view" :key="route + '-' + refreshKey">
@@ -243,16 +289,34 @@ watch(
     <Modal v-if="searching" title="查找功能" @close="searching = false">
       <input
         v-model="query"
+        aria-label="查找功能"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="jump-list"
+        :aria-activedescendant="results.length ? 'jump-' + results[selected] : undefined"
+        @keydown.down.prevent="stepResult(1)"
+        @keydown.up.prevent="stepResult(-1)"
         type="search"
         placeholder="输入页面名称"
         autofocus
-        @keydown.enter="firstResult"
+        @keydown.enter="!$event.isComposing && firstResult()"
       />
-      <a v-for="item in results" :key="item" class="list-line" :href="'#' + item" @click="searching = false"
-        ><strong><component :is="icons[item]" />{{ pages[item] }}</strong
-        ><ChevronRight
-      /></a>
-      <p v-if="!results.length">没有符合条件的功能</p>
+      <div class="jump-list" role="listbox" id="jump-list" aria-label="匹配的页面">
+        <a
+          v-for="(item, index) in results"
+          :key="item"
+          :id="'jump-' + item"
+          role="option"
+          :aria-selected="selected === index"
+          class="list-line"
+          :href="'#' + item"
+          @click="searching = false"
+          ><strong><component :is="icons[item]" />{{ pages[item] }}</strong
+          ><CornerDownLeft v-if="selected === index" /><ChevronRight v-else
+        /></a>
+      </div>
+      <p v-if="!results.length" class="empty">没有符合条件的功能</p>
+      <small class="key-guide">↑ ↓ 选择　 Enter 打开　 Esc 关闭</small>
     </Modal>
     <div class="toast" role="status" v-if="notice" :class="{ failed: notice.error }">
       <TriangleAlert v-if="notice.error" /><Check v-else />{{ notice.text

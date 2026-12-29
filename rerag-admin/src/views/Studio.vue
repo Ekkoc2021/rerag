@@ -15,6 +15,19 @@ const modes = { answers: '正式问答', rank: '四路检索', experiment: '策�
 type Mode = keyof typeof modes
 const mode = ref<Mode>('answers')
 const question = ref('')
+const editor = ref<HTMLTextAreaElement>()
+const examples: Record<string, string> = {
+  course: '按基础篇，HyDE 用什么内容做向量检索？',
+  retail: '北区营业厅办青芽，每月含税多少钱？',
+  care: '在营业厅开通青芽后哪天生效，账单能不能要纸质的？',
+}
+const suggestions = computed(
+  () => user.value?.access.spaces.filter((id) => Object.hasOwn(examples, id)) ?? [],
+)
+function useExample(id: string) {
+  question.value = examples[id]
+  editor.value?.focus()
+}
 const dims = ref('')
 const asOf = ref('')
 const strategy = ref<Retrieval['strategy']>('RERAG')
@@ -144,7 +157,8 @@ function feedback(positive: boolean) {
         >
         <label
           >问题<textarea
-            rows="5"
+            ref="editor"
+            rows="3"
             required
             maxlength="2000"
             v-model="question"
@@ -190,8 +204,11 @@ function feedback(positive: boolean) {
           >
           <label v-else class="check"><input v-model="generate" type="checkbox" />生成答案</label></template
         >
-        <label>业务维度 JSON<input v-model="dims" placeholder='{"region":"north"}' /></label>
-        <label>资料生效时间<input type="datetime-local" v-model="asOf" /></label>
+        <details class="scope-fields" :open="Boolean(dims || asOf)">
+          <summary>业务维度与生效时间</summary>
+          <label>业务维度 JSON<input v-model="dims" placeholder='{"region":"north"}' /></label>
+          <label>资料生效时间<input type="datetime-local" v-model="asOf" /></label>
+        </details>
         <button class="primary full">
           <Play />{{
             busy ? '执行中…' : mode === 'answers' ? (thread ? '继续提问' : '发起问答') : '运行测试'
@@ -227,7 +244,15 @@ function feedback(positive: boolean) {
         v-if="!busy && !report && !answer && (mode !== 'answers' || !messages.length)"
         class="empty hero-empty"
       >
-        <ArrowUpRight /><b>等待运行</b><span>正式问答支持追问。检索与实验结果可在“会话与实验”中复查。</span>
+        <img :src="'../mark.svg'" width="76" alt="" />
+        <b>{{ question.trim() ? '准备就绪' : '从一个问题开始' }}</b>
+        <span>选择运行模式，输入问题后查看回答与检索依据。</span>
+        <div class="sample-list" v-if="!question.trim()">
+          <button type="button" v-for="id in suggestions" :key="id" @click="useExample(id)">
+            <span>{{ examples[id] }}</span
+            ><ArrowUpRight />
+          </button>
+        </div>
       </div>
       <article v-if="answer">
         <div class="tags">
@@ -312,3 +337,53 @@ function feedback(positive: boolean) {
     </dl>
   </Modal>
 </template>
+<style scoped>
+.studio-form fieldset {
+  gap: 14px;
+}
+.studio-form h2 {
+  margin-bottom: 0;
+}
+.scope-fields {
+  padding: 3px 0 12px;
+}
+.scope-fields label + label {
+  margin-top: 12px;
+}
+.sample-list button svg {
+  background: none;
+  padding: 0;
+}
+
+.hero-empty {
+  min-height: 410px;
+  background: radial-gradient(ellipse closest-side, #edf3ffbb, transparent);
+}
+.hero-empty img {
+  margin-bottom: 8px;
+  filter: drop-shadow(0 6px 6px #465fe529);
+}
+.sample-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.sample-list button {
+  white-space: normal;
+  text-align: left;
+  justify-content: space-between;
+  font-weight: 400;
+  color: #415376;
+  border-color: var(--line);
+  font-size: 13px;
+}
+.sample-list button:hover {
+  color: var(--brand);
+  border-color: #afbbfa;
+}
+.sample-list svg {
+  width: 16px;
+  height: 16px;
+  color: var(--brand);
+}
+</style>

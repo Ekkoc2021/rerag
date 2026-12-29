@@ -1,28 +1,29 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
-<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./mark.svg"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>ReRAG · 平台运行中心</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;color:#172e38;background:#f1f5f5}
-nav{background:#112f37;color:#eefdff}nav>div,main{max-width:1176px;margin:auto;padding:0 28px}
-nav>div,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav>div{height:70px}nav b{font:700 24px system-ui;letter-spacing:-.8px}
-nav a{color:#bcf4e6;margin-left:auto;text-decoration:none}main{margin:32px auto 70px}
+*{box-sizing:border-box}body{margin:0;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif;color:#1d2943;background:#f5f7fc}
+nav{background:#fff;color:#182343;border-bottom:1px solid #e4e9f3}nav>div,main{max-width:1176px;margin:auto;padding:0 28px}
+nav>div,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav>div{min-height:70px;padding-block:12px}nav b{display:flex;align-items:center;gap:9px}nav b{font:700 24px system-ui;letter-spacing:-.8px}
+nav a{color:#50617d;text-decoration:none;font-size:14px}nav a:hover{color:#415ce6}nav a:first-of-type{margin-left:auto}main{margin:32px auto 70px}
 h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:17px;margin:0 0 15px}
-small,.sub{color:#526c74;font-size:13px}label{display:flex;flex-direction:column;font-size:13px;gap:5px;flex:1;min-width:115px}
-button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #bccdce;border-radius:6px;padding:9px 12px;min-width:0}
-button{background:#086c60;color:white;border:none;cursor:pointer;white-space:nowrap}
-button:hover{background:#10554f}button:disabled{opacity:.5;cursor:wait}.alt{background:#e7f2ef;color:#10554f}
-.panel,.tile{background:white;border:1px solid #dbe5e4;border-radius:11px;padding:20px;min-width:0}
+small,.sub{color:#586987;font-size:13px}label{display:flex;flex-direction:column;font-size:13px;gap:5px;flex:1;min-width:115px}
+button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #d4dcec;border-radius:9px;padding:9px 12px;min-width:0}
+button{background:linear-gradient(115deg,#4875fc,#5549eb);color:white;border:none;cursor:pointer;white-space:nowrap}
+button:hover{background:#374fda}button:disabled{opacity:.5;cursor:wait}.alt{background:#edf1ff;color:#415ce6}
+.panel,.tile{background:white;border:1px solid #e4e9f3;box-shadow:0 3px 10px #23376205;border-radius:16px;padding:20px;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.two{grid-template-columns:1.2fr 1fr}
-.tile strong{display:block;font:600 30px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#056a5d}
-.panel{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:10px 9px;border-bottom:1px solid #e8efef;white-space:nowrap}th{font-weight:500;color:#546972;background:#f7fafa}
-progress{accent-color:#087966}textarea{width:100%;margin:12px 0;resize:vertical}.end{align-items:end}#state{margin:13px 0;color:#185e52}
+.tile strong{display:block;font:600 30px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#385adb}
+.panel{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:10px 9px;border-bottom:1px solid #e8efef;white-space:nowrap}th{font-weight:500;color:#54647d;background:#f5f7fc}
+progress{accent-color:#4f6eff}textarea{width:100%;margin:12px 0;resize:vertical}.end{align-items:end}#state{margin:13px 0;color:#536881}
 #state.bad{color:#9f4214}#tenant{margin-left:auto;font:13px monospace}#logout{margin-left:4px}
-@media(max-width:780px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}nav>div,main{padding:0 14px}nav>div{font-size:12px;gap:8px}.panel,.tile{padding:14px}.tile strong{font-size:23px}}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #6986fa;outline-offset:2px}
+@media(max-width:780px){nav span{display:none}nav b{width:100%;font-size:20px}nav a:first-of-type{margin-left:0}nav a{font-size:12px}input,select{width:100%}.end label{flex-basis:100%!important}.row{gap:9px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}nav>div,main{padding:0 14px}nav>div{font-size:12px;gap:8px}.panel,.tile{padding:14px}.tile strong{font-size:23px}}
 </style></head>
-<body><nav><div><b>ReRAG</b><span>平台运行中心</span><a href="./admin/index.html">管理平台</a><a href="./">知识问答</a><a href="./lab.html">知识运营与审批 ↗</a><a href="./iam.html">组织与权限 ↗</a></div></nav>
+<body><nav><div><b><img src="./mark.svg" width="34" alt="">ReRAG</b><span>平台运行中心</span><a href="./admin/index.html">管理平台</a><a href="./">知识问答</a><a href="./lab.html">知识运营与审批 ↗</a><a href="./iam.html">组织与权限 ↗</a></div></nav>
 <main>
 <div class="row"><h1>运行概览</h1><span id="tenant">尚未连接</span></div>
 <p class="sub">问答与模型用量统计最近 24 小时。缓存命中计数来自当前服务实例。</p>

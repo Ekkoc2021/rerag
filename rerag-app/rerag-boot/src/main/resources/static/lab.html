@@ -1,20 +1,47 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<link rel="icon" href="data:,">
+<link rel="icon" href="./mark.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>ReRAG · 知识运营</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#193142;font:15px/1.65 system-ui,sans-serif}
-main{max-width:1080px;margin:auto;padding:32px 20px}header,section{background:white;border:1px solid #d6dee4;border-radius:12px;margin:14px auto;padding:22px}
-h1,h2{font-weight:650;margin:0 0 12px}h2{font-size:18px}input,textarea,select,button{border:1px solid #bac9d3;border-radius:6px;padding:10px;font:inherit;max-width:100%;margin:4px}
-textarea{width:98%;display:block}button{background:#144b61;color:white;cursor:pointer;border-color:transparent}
-button:hover{background:#086d75}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30em;overflow:auto;padding:12px;background:#edf4f6;border-radius:6px}
-small{color:#466579}#status{font-weight:600}label{display:inline-block}#output{min-height:120px}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fc;color:#1d2943;font:14px/1.65 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+nav{background:white;border-bottom:1px solid #e4e9f3}
+nav>div,main{max-width:1120px;margin:auto;padding:0 24px}
+nav>div,nav b,header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav>div{min-height:70px;padding-block:12px}
+nav b{font:700 24px system-ui;gap:9px;color:#182343;letter-spacing:-.8px;margin-right:auto}
+nav a{color:#50617d;text-decoration:none}
+nav a:hover{color:#415ce6}
+main{padding-block:30px 60px}
+header,section{background:white;border:1px solid #e4e9f3;box-shadow:0 3px 10px #23376205;border-radius:16px;margin:18px auto;padding:22px}
+header{align-items:end;gap:12px}
+header label{flex:1;min-width:150px}
+header label input{width:100%}
+header br{display:none}
+header small{width:100%}
+h1,h2{font-weight:650;margin:0 0 14px}
+h2{font-size:17px}
+input,textarea,select,button{border:1px solid #d8deea;border-radius:9px;padding:8px 12px;font:inherit;max-width:100%;margin:5px 6px 5px 0;background:white;color:inherit}
+:focus-visible{outline:2px solid #6986fa;outline-offset:2px}
+textarea{width:100%;display:block;resize:vertical}
+button{color:#3d55c4;cursor:pointer;border-color:#dee5f7}
+button:hover{background:#f5f8ff}
+#ask,#submit,#approve{background:linear-gradient(115deg,#4875fc,#5549eb);color:white;border-color:transparent}
+#reject{color:#bd3545}
+button:disabled{opacity:.55}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30em;overflow:auto;padding:15px;background:#f4f7fc;border-radius:10px}
+small{color:#586987;font-size:13px}
+#status{font-weight:600}
+label{display:inline-block;max-width:100%}
+#output{min-height:120px}
+@media(max-width:650px){nav b{width:100%}nav>div,main{padding-inline:14px}nav a{font-size:13px}header,section{padding:16px}header label{flex-basis:100%}}
 </style>
+<nav><div><b><img src="./mark.svg" alt="" width="34">ReRAG</b><a href="./">知识问答</a><a href="./admin/index.html">管理平台</a><a href="./console.html">运行控制台</a><a href="./iam.html">组织与权限</a></div></nav>
 <main>
-<h1>ReRAG · 知识运营</h1><a href="./">← 知识问答</a>　<a href="./admin/index.html">管理平台</a>　<a href="./console.html">平台监控与入库任务 →</a>
+<h1>知识运营</h1>
 <header><label>账号 <input id="actor" autocomplete="off" value="learner"></label>
 <label>访问令牌 <input id="key" type="password" autocomplete="off"></label>
 <button id="clear">退出并清空</button><br><small>仅限 SSH 转发的实验环境。令牌只在本页使用。切换账号前请先退出。</small></header>

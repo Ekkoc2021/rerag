@@ -3,7 +3,9 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-const root = 'http://127.0.0.1:18080/admin/index.html'
+const root = process.argv.includes('--desktop')
+  ? 'http://127.0.0.1:18181/admin/index.html'
+  : 'http://127.0.0.1:18080/admin/index.html'
 const chrome =
   process.env.RERAG_CHROME || String.raw`D:\ProgramFile\other\Google\Chrome\Application\chrome.exe`
 const users = Object.fromEntries(
@@ -57,7 +59,41 @@ async function go(page, key) {
   await page.waitForLoadState('networkidle')
   assert.equal(await page.locator('[role=alert]').count(), 0)
 }
+async function workspace() {
+  step = 'course workspace and admin handoff'
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' })
+  page.setDefaultTimeout(12000)
+  page.on('pageerror', (err) => errors.push('workspace ' + err.name))
+  await page.goto('http://127.0.0.1:18180/')
+  await page.locator('#health.online').waitFor()
+  await page.locator('.card').first().click()
+  assert.match(await page.locator('#q').inputValue(), /HyDE/)
+  await page.keyboard.press('Alt+n')
+  assert.equal(await page.locator('#q').inputValue(), '')
+  await page.keyboard.press('Control+k')
+  assert.ok(await page.locator('#filter').evaluate((el) => el === document.activeElement))
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.locator('#nav').click()
+  await page.locator('#library').click()
+  await page.locator('#details input').fill('ch03')
+  await page.locator('#details .item').click()
+  await page.locator('#details .primary').click()
+  assert.match(await page.locator('#q').inputValue(), /ch03/)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.locator('#nav').click()
+  const popup = page.waitForEvent('popup')
+  await page.locator('#adminLink').click()
+  const admin = await popup
+  await admin.waitForURL(root)
+  await admin.locator('input[type=password]').waitFor()
+  await admin.getByText('返回问答工作台').click()
+  await admin.locator('#health.online').waitFor()
+  await page.context().close()
+  checks.push('workspace shortcuts, mobile library and admin round trip')
+}
+
 async function smoke() {
+  if (process.argv.includes('--desktop')) await workspace()
   const roles = {
     curator: [
       'overview',
@@ -149,6 +185,41 @@ async function smoke() {
             await page.screenshot({ path: '.m2/admin-comparison.png', animations: 'disabled' })
           }
         }
+        if (key === 'overview' && actor === 'curator' && process.argv.includes('--desktop')) {
+          await button(page, '收起侧栏').click()
+          await button(page, '展开侧栏').click()
+          await button(page, '片段').click()
+          assert.equal(await page.locator('.ring small').innerText(), '片段总数')
+          await button(page, '服务错误').click()
+          await page.locator('.chart.errors').waitFor()
+          const link = page.locator('.legend a').first()
+          const space = new URL(await link.getAttribute('href'), root).hash.split('=')[1]
+          await link.click()
+          await page.locator('.tools select[aria-label=知识空间]').waitFor()
+          assert.equal(
+            await page.locator('.tools select[aria-label=知识空间]').inputValue(),
+            decodeURIComponent(space),
+          )
+          await page.keyboard.press('Control+k')
+          await page.locator('dialog input').fill('studio')
+          await page.keyboard.press('Enter')
+          await page.locator('.studio-form').waitFor()
+          step = 'select an authorized studio example'
+          await page.getByLabel('运行模式').selectOption('rank')
+          await page.locator('.sample-list button').filter({ hasText: 'HyDE' }).click()
+          assert.match(await page.locator('.studio-form textarea').inputValue(), /HyDE/)
+          // The rank endpoint stores a lab experiment even without generating an answer.
+          if (process.argv.includes('--rank-example')) {
+            await button(page, '运行测试').click()
+            await page
+              .locator('h3')
+              .filter({ hasText: /重排结果 · [1-9]/ })
+              .waitFor({ timeout: 35000 })
+            checks.push('studio example and four-way retrieval')
+          }
+          await go(page, 'overview')
+          checks.push('chart, space filter and keyboard navigation')
+        }
         if (key === 'documents') {
           const first = page.locator('tbody tr').first()
           await button(first, '版本详情').click()
@@ -157,6 +228,16 @@ async function smoke() {
         }
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 })
+          assert.ok(
+            await page.locator('.topbar').evaluate((bar) => {
+              const bounds = bar.getBoundingClientRect()
+              return Array.from(bar.children).every((el) => {
+                const box = el.getBoundingClientRect()
+                return !box.width || (box.top >= bounds.top && box.bottom <= bounds.bottom)
+              })
+            }),
+            'header overlap ' + key,
+          )
           assert.ok(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             'horizontal overflow ' + key,
