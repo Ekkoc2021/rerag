@@ -1,8 +1,10 @@
 # 第 29 阶段 · 从业务问题到 RAG 后端答辩
 
-[打开离线题库](index.html) · [实验卡](experiments.md) · [系统设计](design.md) · [限时答辩稿](defense.md) · [原始覆盖审查](../reviews/rag-2026/README.md) · [18 节源码课](../backend28/README.md)
+[打开离线题库](index.html) · [实验卡](experiments.md) · [系统设计](design.md) · [三轮连续追问彩排](drill.md) · [限时答辩稿](defense.md) · [原始覆盖审查](../reviews/rag-2026/README.md) · [18 节源码课](../backend28/README.md)
 
 先说出“这条结论谁有权看，由哪个系统负责，证据不足怎么办”。能说清后，再选算法。这里的三个业务场景使用合成资料，测试来自小主机或仓库历史留档。团队按产品、架构负责人、RAG 后端、业务接口、前端、测试各一人，运维共享来演练。人数为建议。个人范围按 RAG 后端准备，涉及业务审批、生产订单、网络操作和实际流量的部分请按自己真实经历回答。
+
+[115 个公开考点对应题号](../field/coverage.md) · [第 30–36 阶段小主机实测](../field/README.md) · [三张失败工单与一小时答辩](../field/36.md)
 
 ## 一条请求怎么分流
 
@@ -47,6 +49,6 @@ J -->|否| L[补查一次或明确拒答和转交]
 
 在仓库根目录执行 `python -B -X utf8 evaluation/interview29/build.py --check`，验证编号连续、追问数量、链接和离线页一致性，并用第 27 阶段规则复算[这次实测](../../evaluation/interview29/reports/replay29.jsonl)。修改六篇题库后去掉 `--check` 重建。离线打开 index.html 可以搜题号、抽一组、展开追问，再一键收起。
 
-[采集器](../../evaluation/interview29/replay.py)与第 27 阶段 lab.py、frozen.json 同目录运行，依赖已配置的隔离试点和本机授权。保留原始输出，每次复跑另存。九题全部符合预期，包含三次正确拒答。无缓存命中，中位数 2680.67 ms。未抽 F04，未重建 G05 发布窗口，历史门禁仍然 HOLD。不要将九题抽查与不同题集的中位数相减宣称提速。
+[采集器](../../evaluation/interview29/replay.py)与[试点客户端 lab.py](../../evaluation/meeting/lab.py)、[frozen.json](../../evaluation/telecom/frozen.json) 同目录运行，依赖已配置的隔离试点和本机授权。保留原始输出，每次复跑另存。九题全部符合预期，包含三次正确拒答。无缓存命中，中位数 2680.67 ms。未抽 F04，未重建 G05 发布窗口，历史门禁仍然 HOLD。不要将九题抽查与不同题集的中位数相减宣称提速。
 
 学习安排可分四轮。第一轮只做三条业务线，第二轮每天一章并亲自打开五个断点，第三轮用 20 张实验卡预测失败并写判据，第四轮限时抽两道设计题再做十分钟答辩。用[原题型自查表](../reviews/rag-2026/questions.html)回头挑陌生题，避免只记住自己的练习顺序。

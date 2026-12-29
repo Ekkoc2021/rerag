@@ -25,7 +25,8 @@ def replay():
         check(not r["cached"] and score(r, tasks[r["id"]], documents()), r["id"])
         seen.add(r["id"])
     check(
-        len(rows) == 11 and seen == {"B01", "B02", "B04", "B05", "B06", "N01", "N02", "N07", "H19"},
+        len(rows) == 11
+        and seen == {"B01", "B02", "B04", "B05", "B06", "N01", "N02", "N07", "H19"},
         "sample",
     )
     print(rows[0], len(seen), "passed", median(x["ms"] for x in rows[1:-1]), "ms")
@@ -38,6 +39,16 @@ def inline(raw):
 def build():
     cards = []
     codes = []
+    mapping = (COURSE.parent / "field/coverage.md").read_text("utf8")
+    related = re.findall(
+        r"^\|([JAD]\d\d)\|([^|]+)\|\[(Q\d{3})\]", mapping, re.MULTILINE
+    )
+    expected = [
+        f"{source}{i:02}"
+        for source, count in (("J", 58), ("A", 22), ("D", 35))
+        for i in range(1, count + 1)
+    ]
+    check([n for n, _, _ in related] == expected, "115 topic references")
     for n in range(1, 7):
         chapter = (COURSE / f"{n}.md").read_text("utf8")
         for group in chapter.split("\n## ")[1:]:
@@ -50,7 +61,13 @@ def build():
             for item in items:
                 title, *lines = item.strip().split("\n\n")
                 codes.append(title.split("　")[0])
-                data.append(f"<details><summary>{escape(title)}</summary>")
+                code = codes[-1]
+                data.append(f'<details id="{code}"><summary>{escape(title)}</summary>')
+                refs = [n + " " + t for n, t, q in related if q == code]
+                if refs:
+                    data.append(
+                        "<small>关联考点　" + escape("　·　".join(refs)) + "</small>"
+                    )
                 for line in lines:
                     if line.startswith("**"):
                         _, ask, answer = line.split("**")
@@ -69,12 +86,15 @@ def build():
             == list(range(1, total + 1)),
             prefix,
         )
+    check(all(q in codes for _, _, q in related), "topic code")
     check(
-        len(cards) == 30 and sum(x.count("<details>") for x in cards) == 420, "prompts"
+        len(cards) == 30 and sum(x.count("<details") for x in cards) == 420, "prompts"
     )
     for key, count, page in (("E", 20, "experiments"), ("S", 10, "design")):
         numbers = re.findall(
-            r"^## " + key + r"(\d+)", (COURSE / (page + ".md")).read_text("utf8"), re.MULTILINE
+            r"^## " + key + r"(\d+)",
+            (COURSE / (page + ".md")).read_text("utf8"),
+            re.MULTILINE,
         )
         check(list(map(int, numbers)) == list(range(1, count + 1)), page)
     for file in COURSE.glob("*.md"):

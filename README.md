@@ -6,6 +6,8 @@
 
 **第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[37 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
 
+**第 30–36 阶段**　[运营商 RAG 优化实验与验收](docs/field/README.md) · [115 个公开考点对应表](docs/field/coverage.md) · [留出评测、三道错题与一小时答辩](docs/field/36.md)。小主机上运行隔离实验。预选方案的前三证据全齐从 15/24 到 21/24，未达到 23/24 门槛。
+
 **第 29 阶段**　[三条业务线的后端面试课](docs/interview29/README.md) · [离线自测](docs/interview29/index.html) · [系统设计](docs/interview29/design.md) · [项目答辩](docs/interview29/defense.md)。
 
 **第 28 阶段**　[运营商 RAG 后端源码课](docs/backend28/README.md) · [离线看图与面试自测](docs/backend28/reader.html) · [18 份 Java 练习](docs/backend28/OperatorLab.java) · [小主机实测和失败复盘](evaluation/source28/README.md)。沿客服与营业厅、宽带装维、网运协同三条线读源码、打断点、独立编码。

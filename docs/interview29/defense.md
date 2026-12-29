@@ -1,6 +1,6 @@
 # 项目答辩稿 · 从一张价目表讲到一条责任链
 
-[回到目录](README.md) · [原始运营商题集](../../evaluation/telecom/frozen.json) · [核对上一轮证据](../../evaluation/telecom/README.md)
+[回到目录](README.md) · [三轮连续追问](drill.md) · [新题评估及失败复盘](../field/36.md) · [原始运营商题集](../../evaluation/telecom/frozen.json) · [核对上一轮证据](../../evaluation/telecom/README.md)
 
 以下以 RAG 后端负责人的视角演练。只有自己实际做过、能展示的环节才用第一人称。运营商业务材料是合成的，服务和模型请求有小主机实测。团队建议由产品、技术负责人、RAG 后端、集成后端、前端、测试各一人，业务专家和运维按需参与。它是分工建议，实际团队人数和履历需要本人确认。
 

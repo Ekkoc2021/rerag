@@ -4,6 +4,7 @@ set -euo pipefail
 case "${1:-}" in
   30) file=search.py ;;
   33) file=learn.py ;;
+  36) file=unseal.py ;;
   *) exit 2 ;;
 esac
 sha256sum -c model.sha256 >&2

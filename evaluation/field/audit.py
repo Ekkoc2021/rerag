@@ -261,7 +261,94 @@ def review35():
     )
 
 
+def gate(cells):
+    """Locked before scoring the 24-question holdout. Only the primary arm counts."""
+    return (
+        len(cells[1, 1]) + len(cells[0, 1]) >= 23
+        and bool(cells[0, 1])
+        and not cells[1, 0]
+    )
+
+
+def review36():
+    import hashlib
+    import random
+    from collections import Counter, defaultdict
+
+    from extract import jobs, render
+
+    header, *data = rows("stage36")
+    corpus = read("unseen")
+    gold = read("unseen.labels")
+    for f, digest in header["sha"].items():
+        check(
+            hashlib.sha256((ROOT / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            == digest,
+            f,
+        )
+    universe = [f"{d['id']}-{i}" for d in corpus["docs"] for i in (1, 2, 3)]
+    check(len(data) == 24 and header["ids"] == universe, "scope")
+    diff = defaultdict(list)
+    cells = defaultdict(list)
+    for item, x in zip(corpus["queries"], data, strict=True):
+        key = x["key"]
+        check(key == item["key"] and x["q"] == item["q"], "question")
+        check(
+            all(
+                len(top) == 5 and set(top) <= set(universe)
+                for top in x["ranks"].values()
+            ),
+            "top5",
+        )
+        check(set(x["ranks"]["mmr"]) <= set(x["pool"]), "selection")
+        truth = set(gold[key])
+        old = truth <= set(x["ranks"]["hybrid"][:3])
+        new = truth <= set(x["ranks"]["mmr"][:3])
+        diff[gold[key][0].split("-")[0]].append(int(new) - int(old))
+        cells[int(old), int(new)].append(key)
+    summarize(data, gold)
+    check(len(diff) == 6 and all(len(v) == 4 for v in diff.values()), "group")
+    rng = random.Random(3600)
+    means = [mean(v) for v in diff.values()]
+    boot = sorted(mean(rng.choices(means, k=6)) for _ in range(10000))
+    print(
+        "old/new",
+        dict(cells),
+        "page deltas",
+        dict(diff),
+        "paired",
+        round(mean(means), 4),
+        "interval",
+        boot[249],
+        boot[9749],
+        "retrieval gate",
+        "PASS" if gate(cells) else "HOLD",
+    )
+    summary = defaultdict(Counter)
+    schedule = jobs(corpus, data) + jobs(corpus, data, ("hardHead",))
+    answers = rows("answers36") + rows("explore36")
+    for task, x in zip(schedule, answers, strict=True):
+        check(all(x[k] == task[k] for k in ("ids", "key", "arm")), "order")
+        result, lines = render(x["text"], x["ids"], corpus)
+        check(lines == x["lines"] and result == x["result"], "render")
+        truth = set(gold[x["key"]])
+        correct = result == "ANSWER" and set(json.loads(x["text"])) == truth
+        s = summary[x["arm"]]
+        s[result] += 1
+        s["exact"] += correct
+        s["wrongAnswer"] += result == "ANSWER" and not correct
+        s["tokens"] += x["usage"]["total_tokens"]
+        s["missedDespiteRecall"] += not correct and truth <= set(x["ids"])
+    for k, v in summary.items():
+        print(k, v)
+    for arm in summary:
+        times = sorted(x["ms"] for x in answers if x["arm"] == arm)
+        print(arm, median(times), times[22])
+    return gate(cells)
+
+
 STAGES = {
+    "36": review36,
     "35": review35,
     "34": review34,
     "33": review33,
@@ -270,5 +357,7 @@ STAGES = {
     "31": review31,
 }
 if __name__ == "__main__":
-    for stage in sys.argv[1:] or STAGES:
+    if sys.argv[1:] == ["--gate"]:
+        sys.exit(0 if review36() else 1)
+    for stage in sys.argv[1:] or sorted(STAGES):
         STAGES[stage]()
