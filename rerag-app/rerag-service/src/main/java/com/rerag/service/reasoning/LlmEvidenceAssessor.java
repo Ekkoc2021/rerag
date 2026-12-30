@@ -49,7 +49,18 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
 
     @Override
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence, RequestScope scope) {
-        Assessment assessment = assess(subQuestion, evidence);
+        Assessment assessment;
+        try {
+            assessment = assess(subQuestion, evidence);
+        } catch (LlmResponseException invalid) {
+            if (evidence.isEmpty()) throw invalid; // preserve ordinary gap/replan semantics on a miss
+            // A schema failure is not a business refusal. Retry once, with the same snapshot
+            // and no rejected output. Transport errors and a second violation still propagate.
+            assessment = decide(subQuestion, evidence, """
+                    仅输出一个完整的合法判定对象。禁止编造编号或重复原搜索词。
+                    无法提出新检索条件且证据不充分时，返回 UNANSWERABLE 并写非空 reason。
+                    """);
+        }
         if (scope.courseOnly() && assessment instanceof Assessment.Sufficient sufficient) {
             // ReflectNode still checks every hit against this sub-question, authority and scope.
             return new Assessment.Sufficient(CourseReferences.includeDefinitions(
@@ -60,10 +71,14 @@ public final class LlmEvidenceAssessor implements EvidenceAssessor {
 
     @Override
     public Assessment assess(SubQuestion subQuestion, List<EvidenceHit> evidence) {
+        return decide(subQuestion, evidence, "");
+    }
+
+    private Assessment decide(SubQuestion subQuestion, List<EvidenceHit> evidence, String correction) {
         List<EvidenceHit> supplied = List.copyOf(evidence);
         Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);
         AssessmentResponse response = request(AssessorPrompts.user(subQuestion, byNumber)
-                + (graph == null ? "" : graph.context(byNumber)));
+                + (graph == null ? "" : graph.context(byNumber)) + correction);
         String verdict = requireText(response.verdict(), "verdict").toUpperCase(Locale.ROOT);
         return switch (verdict) {
             case "SUFFICIENT" -> sufficient(response.evidenceIds(), byNumber);

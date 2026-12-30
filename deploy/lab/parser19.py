@@ -6,8 +6,9 @@ import json
 import time
 from pathlib import Path
 
-from app.main import PDFRequest, pdf
 from fastapi import HTTPException
+
+from app.main import PDFRequest, pdf
 
 for file in sorted(Path("/fixtures").glob("*")):
     binary = file.read_bytes()

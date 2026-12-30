@@ -1,5 +1,6 @@
 // Mutating smoke tests. Only the isolated, loopback-forwarded ReRAG pilot is supported.
 import assert from 'node:assert/strict'
+import { readLive } from '../../rerag-app/rerag-boot/src/main/resources/static/live.js'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as pause } from 'node:timers/promises'
 const server = 'http://127.0.0.1:18080/api/v1/'
@@ -31,12 +32,22 @@ async function send(users, actor, path, method = 'GET', body, retry = true) {
 
 async function outcome(page, part, action, expected = 200) {
   const wait = page.waitForResponse(
-    (r) => new URL(r.url()).pathname.endsWith('/' + part) && r.request().method() !== 'GET',
+    (r) =>
+      (new URL(r.url()).pathname.endsWith('/' + part) ||
+        (part === 'answers' && r.url().endsWith('/answers/stream'))) &&
+      r.request().method() !== 'GET',
     { timeout: 150000 },
   )
   await action()
   const response = await wait
   assert.equal(response.status(), expected, 'unexpected response for ' + part + ' ' + response.status())
+  if (part === 'answers' && response.url().endsWith('/answers/stream')) {
+    const result = await readLive(
+      new Response(await response.body(), { headers: response.headers() }),
+      () => {},
+    )
+    return result.answer
+  }
   return expected === 204 ? undefined : response.json()
 }
 async function confirmation(page, action) {
@@ -91,10 +102,13 @@ async function qa({ open, go, button, checks, target }) {
   const reviewer = await open('curator')
   await go(reviewer, 'feedback')
   target('resolve only this feedback')
+  // Resolving moves the row behind pending feedback, often onto another page.
+  await reviewer.getByRole('searchbox', { name: '搜索问题、意见或轨迹编号' }).fill(result.traceId)
   await button(row(reviewer, marker), '处理反馈').click()
   await dialog(reviewer).locator('textarea').fill('管理平台联调已核对轨迹')
   await outcome(reviewer, 'admin/feedback/' + result.traceId, () => button(reviewer, '标记已处理').click())
   await button(row(reviewer, marker), '查看详情').waitFor()
+  assert.equal(await row(reviewer, marker).getByText('已处理', { exact: true }).count(), 1)
   checks.push('feedback submitted and resolved')
   await learner.close()
   await reviewer.close()

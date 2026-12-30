@@ -1,16 +1,35 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { Database, RefreshCw, CircleCheck, TriangleAlert } from '@lucide/vue'
-import { notify, useTask } from '../api'
+import { modes } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
+import { notify, useTask, liveEnabled } from '../api'
 import { number, time } from '../domain'
 import type { Platform } from '../model'
 import Progress from '../components/Progress.vue'
 import Status from '../components/Status.vue'
 const { busy, error, request, run } = useTask()
+interface ModeUsage {
+  mode: string
+  total: number
+  answered: number
+  thinking: number
+  input: number
+  output: number
+  reasoning: number
+  first_ms: number | null
+  elapsed_ms: number
+  speed: number | null
+  cancelled: number
+  uncertain: number
+  errors: number
+  fallback: number
+}
+const usage = ref<ModeUsage[]>([])
 const data = ref<Platform>()
 const vector = computed(() => data.value?.vectors[0])
 async function load() {
   data.value = await request<Platform>('platform/status')
+  if (liveEnabled.value) usage.value = await request<ModeUsage[]>('answers/metrics')
 }
 const refresh = () => run(load)
 onMounted(refresh)
@@ -25,6 +44,29 @@ function synchronize() {
 </script>
 <template>
   <Progress v-bind="{ busy, error }" @retry="refresh" />
+  <section v-if="liveEnabled" class="panel">
+    <div class="panel-title">
+      <h2>流式问答 · 近 24 小时</h2>
+      <button :disabled="busy" @click="refresh"><RefreshCw />刷新统计</button>
+    </div>
+    <div class="stream-usage" v-if="usage.length">
+      <article v-for="row in usage" :key="row.mode">
+        <strong>{{ modes[row.mode as keyof typeof modes] }}</strong>
+        <span>{{ row.answered }} / {{ row.total }} 次应答</span>
+        <b>{{ row.first_ms === null ? '—' : (row.first_ms / 1000).toFixed(2) + ' s' }}</b>
+        <small>首字 P95 · 总耗时 P95 {{ (row.elapsed_ms / 1000).toFixed(2) }} s</small>
+        <small>{{ row.speed ?? '—' }} token/s · 实际思考 {{ row.thinking }} 次</small>
+        <small>输入 {{ number(row.input) }} · 输出 {{ number(row.output) }}</small>
+        <small>其中推理 {{ number(row.reasoning) }} token</small>
+        <small>取消 {{ row.cancelled }} · 异常 {{ row.errors }} · 备用 {{ row.fallback }}</small>
+        <small v-if="row.uncertain">用量回执缺失或早期未标记 {{ row.uncertain }} 次</small>
+      </article>
+    </div>
+    <p v-else class="hint">暂无记录。在问答工作台提问后刷新即可查看。</p>
+    <p class="hint">
+      仅统计本租户。首字指首段已核验正文。用量来自本次检索决策与生成回执，推理已包含在输出中，未折算费用。
+    </p>
+  </section>
   <template v-if="data">
     <section class="panel">
       <div class="panel-title">
@@ -142,3 +184,36 @@ function synchronize() {
     </div>
   </template>
 </template>
+
+<style scoped>
+.stream-usage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.stream-usage article {
+  border: 1px solid #dfe6ff;
+  border-radius: 15px;
+  padding: 16px 18px;
+  color: #293c73;
+  background: linear-gradient(125deg, #f5f8ff, #f8f6ff);
+  font-variant-numeric: tabular-nums;
+}
+.stream-usage span {
+  float: right;
+  color: #546ab9;
+  font-size: 12px;
+}
+.stream-usage b {
+  display: block;
+  font-size: 26px;
+  margin-top: 7px;
+  letter-spacing: -0.6px;
+}
+.stream-usage small {
+  display: block;
+  margin: 3px 0;
+  color: #58658a;
+}
+</style>

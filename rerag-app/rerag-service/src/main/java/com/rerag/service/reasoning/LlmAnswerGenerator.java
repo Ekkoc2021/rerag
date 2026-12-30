@@ -116,10 +116,14 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             return first;
         }
         String system = AnswerPrompts.course();
+        if (CourseQuantities.priority(question)) {
+            system += "\n只写最优先做的动作。引用原文的“先…”表达，不添加序号、量词或后续步骤。";
+        }
         if ((question.contains("上限") || question.contains("限制")) && CourseReferences.hasPairedCalls(supplied)) {
             system += AnswerPrompts.implementationLimits();
         }
-        AnswerDraft first = assemble(request(user, system, courseConverter), byNumber);
+        AnswerDraft first = CourseQuantities.order(question,
+                assemble(request(user, system, courseConverter), byNumber));
         if (first instanceof AnswerDraft.Answered answer
                 && answer.text().codePointCount(0, answer.text().length()) <= MAX_ANSWER_LENGTH) {
             var verification = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied, true);
@@ -128,7 +132,7 @@ public final class LlmAnswerGenerator implements AnswerGenerator {
             if (formatted.isPresent()) return formatted.get(); // VerifyNode checks the rendered claim again.
             // Reuse the same evidence. Never send the rejected draft or internal error to the model.
             String hint = AnswerPrompts.retryHint(verification.violation().orElseThrow());
-            return assemble(request(user, system + hint, courseConverter), byNumber);
+            return CourseQuantities.order(question, assemble(request(user, system + hint, courseConverter), byNumber));
         }
         return first;
     }

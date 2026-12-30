@@ -8,7 +8,7 @@ import sys
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Barrier
 from urllib.error import HTTPError, URLError
@@ -110,7 +110,7 @@ class Lab:
                 data = json.load(response)
                 row["http"] = response.status
                 row["steps"] = response.headers.get("X-Rerag-Steps", "")
-            docs = sorted(set(c["chunkId"].split(":")[0] for c in data["citations"]))
+            docs = sorted({c["chunkId"].split(":")[0] for c in data["citations"]})
             answer = (data.get("answer") or "").lower()
             # Accept trailing zeros, never count 50 inside 500.
             found = all(re.search(r"(?<![\d.])" + re.escape(t) + r"0*(?![\d.])", answer)
@@ -142,9 +142,9 @@ class Lab:
         return row
 
     def measure(self, mode, width, n):
-        group = dict(mode=mode, concurrency=width, n=n, startUtc=datetime.now(timezone.utc).isoformat(),
-                     agent=AGENT, timeoutSec=TIMEOUT, profile=self.profile,
-                     path="gateway-tls" if self.url.startswith("https") else "canary")
+        group = {"mode": mode, "concurrency": width, "n": n, "startUtc": datetime.now(timezone.utc).isoformat(),
+                     "agent": AGENT, "timeoutSec": TIMEOUT, "profile": self.profile,
+                     "path": "gateway-tls" if self.url.startswith("https") else "canary"}
         emit(group)
         self.offset += n + 1
         ready = Barrier(width + 1)

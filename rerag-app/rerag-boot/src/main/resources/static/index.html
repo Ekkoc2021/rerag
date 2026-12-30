@@ -8,7 +8,7 @@
 <title>ReRAG · 知识问答</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./workspace.css">
-<script src="./workspace.js" defer></script>
+<script type="module" src="./workspace.js"></script>
 </head>
 <body>
 <div class="layout">
@@ -59,10 +59,17 @@
       <form id="composer">
         <textarea id="q" aria-label="输入问题" rows="2" maxlength="2000" placeholder="有什么问题想问我？" required></textarea>
         <div class="actions">
-          <button type="button" id="scope" class="pill" data-icon="books">课程知识库<span data-icon="down"></span></button>
+          <button type="button" id="scope" aria-label="课程知识库" title="课程知识库" class="pill" data-icon="books">课程知识库<span data-icon="down"></span></button>
           <label id="mode" data-icon="spark">
             <span id="model">ReRAG</span><span data-icon="down"></span>
             <select aria-label="问答策略" id="strategy"></select>
+          </label>
+          <label id="thinking" hidden title="选择最终答案的推理强度">
+            <span data-icon="idea"></span><span id="depthName">快速回答</span><span data-icon="down"></span>
+            <select id="depth" aria-label="思考模式">
+              <option value="FAST">快速回答</option><option value="DEEP">深度思考</option>
+              <option value="MAX">加强思考</option>
+            </select>
           </label>
           <div class="spacer"></div>
           <small class="key-hint">Enter 发送</small><small id="limit" hidden></small>

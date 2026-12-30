@@ -66,6 +66,10 @@ public final class LlmQueryPlanner implements QueryPlanner {
     @Override
     public List<SubQuestion> plan(String question, RequestScope scope,
                                   List<EvidenceQuery.Request> supplementalCriteria) {
+        if (supplementalCriteria.isEmpty()) {
+            var compound = CompoundPlan.split(question, scope, RetrievalDefaults.DEFAULT_LIMIT);
+            if (!compound.isEmpty()) return compound;
+        }
         boolean routed = !documents.isEmpty() && scope.courseOnly();
         if (routed && supplementalCriteria.isEmpty()) {
             var direct = router.direct(question, scope);
@@ -110,6 +114,12 @@ public final class LlmQueryPlanner implements QueryPlanner {
             if (document != null && supplementalCriteria.isEmpty() && response.subQuestions().size() == 1) {
                 text = question;
                 searchQuestion = question;
+            }
+            // Rank design decisions above generic component overviews for comparisons.
+            if (routed && document != null && supplementalCriteria.isEmpty() && response.subQuestions().size() > 1
+                    && (text + searchQuestion).matches("(?s).*(设计|架构).*")
+                    && !IMPLEMENTATION.matcher(text).find() && searchQuestion.length() < 480) {
+                searchQuestion += " 设计决策 方案";
             }
             // Cross-source plans often need the explanatory text next to the example or code.
             int limit = document == null ? RetrievalDefaults.DEFAULT_LIMIT

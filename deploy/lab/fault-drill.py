@@ -4,10 +4,9 @@ import re
 import subprocess
 import sys
 import time
-from pathlib import Path
 from urllib.request import Request
 
-from stability import Lab, PRIVATE, CANARY, emit
+from stability import CANARY, PRIVATE, Lab
 
 
 def command(*args):

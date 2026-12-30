@@ -140,7 +140,9 @@ export async function agents({
     const form = learner.locator('.studio-form')
     await field(form, '智能体', 'select').selectOption(v1)
     await form.locator('textarea').fill(body.question)
-    const observed = learner.waitForResponse((r) => r.url().endsWith('/answers'), { timeout: 150000 })
+    const observed = learner.waitForResponse((r) => /\/answers(?:\/stream)?$/.test(r.url()), {
+      timeout: 150000,
+    })
     const answer = await outcome(learner, 'answers', () => button(learner, '发起问答').click())
     const reply = await observed
     room = reply.request().postDataJSON().conversationId

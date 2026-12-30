@@ -6,6 +6,8 @@ import static com.alibaba.cloud.ai.graph.action.AsyncEdgeAction.edge_async;
 import static com.alibaba.cloud.ai.graph.action.AsyncNodeAction.node_async;
 
 import com.alibaba.cloud.ai.graph.CompileConfig;
+import com.alibaba.cloud.ai.graph.action.NodeAction;
+import java.util.function.Consumer;
 import com.alibaba.cloud.ai.graph.CompiledGraph;
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.RunnableConfig;
@@ -72,6 +74,18 @@ public final class ReasoningGraph {
 
     ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever,
                    AnswerGenerator answerGenerator, boolean parallelPair) {
+        this(planner, assessor, retriever, answerGenerator, parallelPair, ignored -> {});
+    }
+
+    private static NodeAction report(Consumer<String> observer, String stage, NodeAction action) {
+        return state -> {
+            observer.accept(stage);
+            return action.apply(state);
+        };
+    }
+
+    ReasoningGraph(QueryPlanner planner, EvidenceAssessor assessor, EvidenceRetriever retriever,
+                   AnswerGenerator answerGenerator, boolean parallelPair, Consumer<String> progress) {
         Objects.requireNonNull(planner, "planner");
         Objects.requireNonNull(assessor, "assessor");
         this.retriever = Objects.requireNonNull(retriever, "retriever");
@@ -84,13 +98,13 @@ public final class ReasoningGraph {
                     .saverConfig(SaverConfig.builder().build())
                     .build();
             this.compiled = new StateGraph("rerag-reasoning", ReasoningStateKeys::strategies)
-                    .addNode(ANALYZE, node_async(new AnalyzeNode()))
-                    .addNode(PLAN, node_async(new PlanNode(planner)))
-                    .addNode(RETRIEVE, node_async(new RetrieveNode(retriever)))
-                    .addNode(REFLECT, node_async(new ReflectNode(assessor, parallelPair)))
-                    .addNode(GENERATE, node_async(new GenerateNode(answerGenerator)))
-                    .addNode(VERIFY, node_async(new VerifyNode()))
-                    .addNode(FINALIZE, node_async(new FinalizeNode()))
+                    .addNode(ANALYZE, node_async(report(progress, ANALYZE, new AnalyzeNode())))
+                    .addNode(PLAN, node_async(report(progress, PLAN, new PlanNode(planner))))
+                    .addNode(RETRIEVE, node_async(report(progress, RETRIEVE, new RetrieveNode(retriever))))
+                    .addNode(REFLECT, node_async(report(progress, REFLECT, new ReflectNode(assessor, parallelPair))))
+                    .addNode(GENERATE, node_async(report(progress, GENERATE, new GenerateNode(answerGenerator))))
+                    .addNode(VERIFY, node_async(report(progress, VERIFY, new VerifyNode())))
+                    .addNode(FINALIZE, node_async(report(progress, FINALIZE, new FinalizeNode())))
                     .addEdge(START, ANALYZE)
                     .addConditionalEdges(ANALYZE,
                             edge_async(state -> state.value(ReasoningStateKeys.ESCALATED, false)
@@ -141,7 +155,7 @@ public final class ReasoningGraph {
                 eligible.stream().map(EvidenceNumbering::key).toList(), verification(result));
     }
 
-    private static String verification(ReasoningResult result) {
+    public static String verification(ReasoningResult result) {
         if (result.refusalReason() != RefusalReason.VERIFICATION_FAILED) return "NONE";
         String detail = Objects.toString(result.refusalDetail(), "");
         if (detail.startsWith("technical literal")) return "TECHNICAL_LITERAL";

@@ -46,11 +46,11 @@ public final class AccessRoutes {
                  "POST improvement/search", "POST improvement/labels", "POST improvement/versions", "GET improvement/export",
                  "POST improvement/rollout" -> session.administrator() && canRead;
             case "GET admin/conversations" -> canRead;
-            case "POST answers", "POST conversations", "POST lab/feedback", "GET lab/runs",
+            case "POST answers/stream", "POST answers/cancel", "POST answers", "POST conversations", "POST lab/feedback", "GET lab/runs",
                  "POST lab/rank", "POST lab/experiment", "POST lab/diagnose" -> canRead;
             case "POST lab/submissions" -> sandbox && access.has(SUBMIT);
             case "GET lab/submissions" -> sandbox && access.has(REVIEW);
-            case "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
+            case "GET answers/metrics", "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
             case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
             default -> {
                 if (route.matches("POST meeting/trials/(A|B|C|D|VERIFIED|RANK_ONLY|RETRY|GLOBAL|ROUTED)")) {

@@ -4,7 +4,7 @@ import re
 import sys
 import textwrap
 from pathlib import Path
-from urllib.request import build_opener, ProxyHandler, Request
+from urllib.request import ProxyHandler, Request, build_opener
 
 # These are synthetic controls, never added to a release set.
 QUESTION = "青芽套餐每月含税多少钱？"
@@ -24,13 +24,13 @@ def run(source, panels=0):
     key = Path("/etc/rerag/demo/lab.embedding.key").read_text().strip()
 
     def grade_once(answer, evidence):
-        data = dict(question=QUESTION, reference="30 GEL。", facts=["30 GEL"], citations=[evidence],
-                    candidate=re.sub(r"\[e[0-9]+]", " ", answer).strip())
-        body = dict(model="qwen-plus", temperature=0, max_tokens=160, enable_thinking=False,
-                    response_format={"type":"json_object"},
-                    messages=[dict(role="system", content=system),
-                              dict(role="user", content=json.dumps(data, ensure_ascii=False,
-                                                                   separators=(",", ":")))])
+        data = {"question": QUESTION, "reference": "30 GEL。", "facts": ["30 GEL"], "citations": [evidence],
+                    "candidate": re.sub(r"\[e[0-9]+]", " ", answer).strip()}
+        body = {"model": "qwen-plus", "temperature": 0, "max_tokens": 160, "enable_thinking": False,
+                    "response_format": {"type":"json_object"},
+                    "messages": [{"role": "system", "content": system},
+                              {"role": "user", "content": json.dumps(data, ensure_ascii=False,
+                                                                   separators=(",", ":"))}]}
         req = Request("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
                       json.dumps(body).encode(),
                       headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
@@ -40,12 +40,12 @@ def run(source, panels=0):
         if (result["model"] != body["model"] or set(grade) != {"correctness","grounding","completeness"}
                 or not all(type(v) is int and 0 <= v <= 2 for v in grade.values())):
             raise ValueError("Invalid reply")
-        return dict(grade=grade, passed=min(grade.values()) == 2,
-                    tokens=result["usage"]["total_tokens"], model=result["model"])
+        return {"grade": grade, "passed": min(grade.values()) == 2,
+                    "tokens": result["usage"]["total_tokens"], "model": result["model"]}
 
     for panel in range(1, max(1, panels) + 1):
         for code, expected, answer, evidence in CASES:
-            result = dict(case=code, expected=expected)
+            result = {"case": code, "expected": expected}
             first = grade_once(answer, evidence)
             if panels:
                 votes = [first, grade_once(answer, evidence)]

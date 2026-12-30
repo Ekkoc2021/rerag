@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-from urllib.request import Request, ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 from uuid import UUID
 
 

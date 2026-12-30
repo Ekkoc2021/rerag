@@ -2,6 +2,7 @@ import { ref, shallowRef, onScopeDispose } from 'vue'
 import { accessKey, type Session } from './domain'
 
 export const user = shallowRef<Session>()
+export const liveEnabled = ref(false)
 export const improvementEnabled = ref(false)
 export const loginMessage = ref('')
 export const notice = shallowRef<{ text: string; error: boolean }>()
@@ -17,6 +18,7 @@ export interface Options {
   body?: unknown
   headers?: Record<string, string>
   signal?: AbortSignal
+  stream?: (response: Response) => Promise<unknown>
 }
 
 const messages: Record<number, string> = {
@@ -83,6 +85,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     const data = await response.json().catch(() => null)
     throw new ApiError(response.status, typeof data?.code === 'string' ? data.code : undefined)
   }
+  if (options.stream) return (await options.stream(response)) as T
+  if (path === 'iam/me') liveEnabled.value = response.headers.get('X-Rerag-Live') === '38'
   if (path === 'iam/me') improvementEnabled.value = response.headers.get('X-Rerag-Feedback') === '37'
   if (response.status === 204) return undefined as T
   if (response.headers.get('Content-Type')?.includes('application/x-ndjson'))
@@ -141,7 +145,8 @@ export function useTask() {
     }
   }
   function request<T>(path: string, options: Options = {}) {
-    return api<T>(path, { ...options, signal: scope.signal })
+    const signal = options.signal ? AbortSignal.any([scope.signal, options.signal]) : scope.signal
+    return api<T>(path, { ...options, signal })
   }
   return { request, busy, error, run }
 }

@@ -23,6 +23,12 @@ public final class ExperimentPolicy {
     private boolean serving;
     private boolean skipSearch;
     private Expansion selectedExpansion;
+    private java.util.function.Consumer<String> progress = ignored -> {};
+
+    public void progress(java.util.function.Consumer<String> observer) {
+        progress = java.util.Objects.requireNonNull(observer);
+    }
+
     private Strategy effective;
     private final Map<EvidenceQuery, List<EvidenceHit>> memory = new HashMap<>();
 
@@ -92,7 +98,7 @@ public final class ExperimentPolicy {
         // Only the stateless model adapter supports simultaneous assessments. Retrieval, which
         // mutates this request's budget and decision log, always finishes before reflection.
         return new ReasoningGraph(selected, checked, this::retrieve, verified,
-                assessor instanceof LlmEvidenceAssessor).run(request);
+                assessor instanceof LlmEvidenceAssessor, progress).run(request);
     }
 
     public boolean dynamicFusion() { return effective == Strategy.ADVANCED; }

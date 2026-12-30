@@ -10,6 +10,20 @@ import java.util.regex.Pattern;
 
 /** Narrow course shorthand. Unsupported text stays visible to the ordinary numeric verifier. */
 final class CourseQuantities {
+    static boolean priority(String question) {
+        return question.matches("(?s).*(?:第一步|优先|先做|先优化).*")
+                && !question.matches("(?s).*(?:分别|然后|接着|之后|哪些|排序步骤|几步|多少|列出).*");
+    }
+
+    // Rephrase a leading ordinal, never quantities such as 一个月 or 一万元.
+    static AnswerDraft order(String question, AnswerDraft draft) {
+        if (!(draft instanceof AnswerDraft.Answered answer) || !priority(question)
+                || answer.citedEvidence().stream().noneMatch(hit -> hit.text().contains("先"))) return draft;
+        String text = answer.text().replaceFirst(
+                "^(?:第一步|第一个(?:步骤|优化方向|优化项|动作|环节))(?:是|应该|应当)?[，、：:]?\\s*", "首先");
+        return new AnswerDraft.Answered(text, answer.citedEvidence());
+    }
+
     private static final Pattern WINDOW = Pattern.compile(
             "(?<![.\\w+,-])(\\d{1,8})\\h*字符\\h*/\\h*(\\d{1,8})\\h*重叠(?=$|[\\s,;。|])");
     private static final Pattern PAIR_QUESTION = Pattern.compile(

@@ -31,7 +31,7 @@ def prepare():
 
 
 def timestamp():
-    return datetime.now(tz=timezone.utc).isoformat()  # noqa: UP017 - the lab host runs Python 3.10
+    return datetime.now(tz=timezone.utc).isoformat()
 
 
 def emit(**fields):

@@ -24,6 +24,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public final class LabAccess extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private EnterpriseIdentity oidc;
+    @org.springframework.beans.factory.annotation.Value("${rerag.live.enabled:false}")
+    private boolean live;
     private final TenantDirectory directory;
     private final JdbcTemplate db;
     private final Map<String,Window> windows = new ConcurrentHashMap<>();
@@ -49,7 +51,7 @@ public final class LabAccess extends OncePerRequestFilter {
     }
 
     private static final Set<String> PUBLIC_ASSETS = Set.of(
-            "/", "/index.html", "/mark.svg", "/workspace.js", "/workspace.css",
+            "/", "/index.html", "/mark.svg", "/workspace.js", "/live.js", "/workspace.css",
             "/lab.html", "/console.html", "/iam.html", "/iam.js", "/iam.css");
 
     // Vite fingerprints the public application bundle. Do not expose arbitrary paths or source maps.
@@ -96,6 +98,7 @@ public final class LabAccess extends OncePerRequestFilter {
         }
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("X-Rerag-Feedback", "37");
+        if (live) res.setHeader("X-Rerag-Live", "38");
         directory.bind(req, session);
         long started = System.nanoTime();
         boolean permit = false;
@@ -107,7 +110,7 @@ public final class LabAccess extends OncePerRequestFilter {
             long minute = Instant.now().getEpochSecond()/60;
             var w = windows.compute(actor, (key, prev) ->
                     new Window(minute,prev == null || prev.minute != minute ? 1 : prev.used+1));
-            if (w.used > 120 || !(permit = capacity.tryAcquire())) {
+            if (w.used > 120 || (!path.equals("/api/v1/answers/cancel") && !(permit = capacity.tryAcquire()))) {
                 res.setStatus(429);
                 return;
             }

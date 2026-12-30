@@ -4,7 +4,7 @@ import sys
 import time
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import Request, ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 from uuid import UUID
 
 
@@ -39,7 +39,7 @@ def check(template):
     for gate in call("")["gates"]:
         if gate["dataset"] == run["dataset"] and gate["agent"] == run["candidate"].split("@")[0]:
             raise RuntimeError("Use a dedicated test fixture outside release gates")
-    change = dict(previous=prior["revision"], template=template, minutes=1440)
+    change = {"previous": prior["revision"], "template": template, "minutes": 1440}
     init = call("/monitor", change)["watch"]
     conflict = 0
     try:
@@ -54,17 +54,17 @@ def check(template):
             raise RuntimeError("Expected an independent run")
         case = call("/runs/" + copy)["results"][0]["example"]
         path = "/runs/" + copy + "/reviews/" + case
-        call(path, dict(previous=0, verdict="ISSUE", note="自动化演练，临时挂起新巡检副本，验证争议告警。"))
+        call(path, {"previous": 0, "verdict": "ISSUE", "note": "自动化演练，临时挂起新巡检副本，验证争议告警。"})
         try:
             wait_for("ALERT")
         finally:
-            call(path, dict(previous=1, verdict="CONFIRMED",
-                            note="自动化演练结束，移除模拟争议，不作为人工质量标注。"), 18082)
+            call(path, {"previous": 1, "verdict": "CONFIRMED",
+                            "note": "自动化演练结束，移除模拟争议，不作为人工质量标注。"}, 18082)
         wait_for("PASS")
     finally:
-        final = call("/monitor", dict(previous=init["revision"], template=None, minutes=1440))
+        final = call("/monitor", {"previous": init["revision"], "template": None, "minutes": 1440})
         events = [e for e in final["history"] if e["revision"] >= init["revision"]][::-1]
-        print(json.dumps(dict(duplicate=conflict, history=events, final=final["watch"]["state"]), indent=2))
+        print(json.dumps({"duplicate": conflict, "history": events, "final": final["watch"]["state"]}, indent=2))
     if [e["state"] for e in events] != ["ARMED","RUNNING","PASS","ALERT","PASS","OFF"]:
         raise RuntimeError("Unexpected monitor transitions")
 

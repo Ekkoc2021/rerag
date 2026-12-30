@@ -28,6 +28,7 @@ public class ModelControl {
     public interface Observer {
         void invoked(String model, Integer input, Integer output);
         default void fallback() {}
+        default LiveTurn generation() { return null; }
     }
 
     @Bean
@@ -85,6 +86,11 @@ public class ModelControl {
                         circuit.finish(ticket,true);
                         return response;
                     } catch (RuntimeException primaryFailure) {
+                        LiveTurn live = observer == null ? null : observer.generation();
+                        if (live != null && live.stopped()) {
+                            circuit.finish(ticket,true);
+                            live.check();
+                        }
                         circuit.finish(ticket,false);
                         if ((!external && fallback.isBlank()) || Thread.currentThread().isInterrupted()) throw primaryFailure;
                     }
@@ -105,7 +111,11 @@ public class ModelControl {
             long start=System.nanoTime();
             ChatResponse result=null;
             try {
-                result=external ? secondary.answer(prompt) : delegate.call(prompt);
+                LiveTurn live = observer == null ? null : observer.generation();
+                if (live != null) live.check();
+                if (external) result = secondary.answer(prompt);
+                else if (!backup && live != null) result = live.provider.call(prompt, live);
+                else result = delegate.call(prompt);
                 if (result == null) throw new IllegalStateException("Missing model response");
                 return result;
             } catch (RuntimeException failure) {

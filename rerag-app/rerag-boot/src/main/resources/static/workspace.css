@@ -257,3 +257,38 @@ input,select{display:block;width:100%;background:white;padding:10px 12px;border:
 .feedback-alert:empty{display:none}
 .feedback-alert{color:#b34042}
 .feedback-sheet .primary{justify-self:end}
+
+/* Response intensity and verified stream */
+#thinking:not([hidden]){display:inline-flex;position:relative;align-items:center;gap:6px;border:1px solid #e5e9f6;border-radius:11px;padding:6px 10px;color:#475471;font-size:13px;white-space:nowrap;transition:background .2s}
+#thinking span{display:flex;align-items:center}
+#thinking svg{width:16px;height:16px}
+#thinking span:last-of-type svg{width:12px}
+#thinking.deep,#thinking:hover{background:linear-gradient(115deg,#eef3ff,#f5efff);color:#6043cf;border-color:#cbc1fa}
+#thinking:focus-within{outline:2px solid #7184ed;outline-offset:2px}
+#thinking select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.live-pending{padding:18px 20px;border-radius:18px;border:1px solid #dfdefa;background:linear-gradient(118deg,#f6f8ff,#fcfaff);margin:24px 0}
+.live-head,.live-steps,.live-summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.live-head{font-size:14px;color:#443aa3}
+.live-head>.ico{color:#7154db;animation:breathe 1.5s ease-in-out infinite}
+.live-clock,.live-summary{font-size:12px;color:#687595;font-variant-numeric:tabular-nums}
+.live-head .secondary{margin-left:auto;font-size:12px;padding:6px 10px}
+.live-steps:not(:empty),.live-summary{margin-top:12px}
+.live-steps span{padding:4px 8px;border-radius:7px;font-size:12px;color:#5363a8;background:#ebeefd}
+.live-summary:before{content:"";width:6px;height:6px;border-radius:50%;background:#35a687;box-shadow:0 0 0 3px #e1f7f0}
+.live-pending .answer:empty{display:none}
+.live-pending .answer{white-space:pre-wrap;overflow-wrap:anywhere}
+@keyframes breathe{50%{opacity:.45;transform:scale(.8)}}
+@media(max-width:760px){
+ .actions:has(#thinking:not([hidden])){flex-wrap:wrap;gap:6px}
+ #thinking:not([hidden]){font-size:12px;gap:4px;padding:6px}
+ #thinking span:first-child,.actions:has(#thinking:not([hidden])) .key-hint{display:none}
+ .live-pending{padding:12px}
+ .live-head{gap:6px;font-size:13px}
+}
+@media(max-width:480px){
+ .actions:has(#thinking:not([hidden])) #scope{font-size:0;gap:0}
+ .actions:has(#thinking:not([hidden])) #scope span{display:none}
+ .actions:has(#thinking:not([hidden])) #mode{max-width:104px}
+ #model{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(prefers-reduced-motion:reduce){.live-head>.ico{animation:none}}

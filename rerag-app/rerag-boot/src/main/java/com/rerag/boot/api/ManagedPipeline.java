@@ -31,7 +31,6 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @Profile("lab")
 public final class ManagedPipeline {
-    private final ReasoningGraph baseline;
     private final FeedbackSnapshot snapshots;
     private final com.rerag.boot.quality.FeedbackRollout rollout;
     private final String modelName;
@@ -68,7 +67,7 @@ public final class ManagedPipeline {
     private final String outline;
     private static final String PIN = ManagedPipeline.class.getName() + ".selection";
 
-    ManagedPipeline(ReasoningGraph baseline, ElasticsearchProperties config,
+    ManagedPipeline(ElasticsearchProperties config,
             EmbeddingProvider embedding, ObjectProvider<Reranker> reranker, JdbcTemplate db, ObjectMapper json,
             ObjectProvider<MilvusStore> milvus, GraphRetrieval graph, AgentRegistry agents, ModelControl.Clients clients,
             FeedbackSnapshot snapshots, com.rerag.boot.quality.FeedbackRollout rollout,
@@ -80,7 +79,6 @@ public final class ManagedPipeline {
         this.agents = agents;
         this.clients = clients;
         this.outline = outline;
-        this.baseline = baseline;
         this.index = new ElasticsearchEvidenceIndex(config, embedding, reranker.getIfAvailable());
         this.db = db;
         this.json = json;
@@ -142,15 +140,20 @@ public final class ManagedPipeline {
 
     String agentRef() {
         Binding binding = selection().binding();
-        return binding == null ? "" : binding.ref();
+        return (binding == null ? "" : binding.ref()) + liveVariant();
+    }
+
+    private static String liveVariant() {
+        var live = LiveTurn.current();
+        return live == null ? "" : "/live38/" + live.mode;
     }
 
     String variant() {
         var choice = selection();
-        return choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v38.2/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
-                + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref());
+                + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
     }
 
     private static final class Attempt implements ModelControl.Observer {
@@ -163,7 +166,10 @@ public final class ManagedPipeline {
             if (delegate != null) delegate.invoked(model,input,output);
         }
 
-        @Override public void fallback() { fallback = true; }
+        @Override public void fallback() {
+            fallback = true;
+            if (delegate != null) delegate.fallback();
+        }
 
         ReasoningResult finish(ReasoningResult r) {
             if (!fallback) return r;
@@ -194,19 +200,28 @@ public final class ManagedPipeline {
             return record(traceId, actor, start, proof.inspection().result(),
                     List.of(new Decision(EXACT, "", proof.path().size(), false, "EXACT")));
         }
-        var attempt = new Attempt(null);
+        var live = LiveTurn.current();
+        var attempt = new Attempt(live == null ? null : new ModelControl.Observer() {
+            @Override public void invoked(String name, Integer in, Integer out) { live.usage(in, out); }
+            @Override public void fallback() { live.fallback(); }
+        });
         var model = clients.measured(attempt);
         var planner = new LlmQueryPlanner(model,outline);
         var guidance = choice.backend().graph() ? new GraphGuidance() : null;
         var assessor = new LlmEvidenceAssessor(model, guidance);
-        var generator = generator(choice.binding(), model, guidance);
-        if (choice.binding() == null && choice.strategy() == Strategy.RERAG && choice.expansion() == Expansion.NONE
-                && choice.backend() == Backend.ELASTICSEARCH) {
-            return attempt.finish(baseline.withModels(planner,assessor,generator,capture()::record).run(request));
-        }
+        var author = live == null ? model : clients.measured(new ModelControl.Observer() {
+            @Override public void invoked(String name, Integer in, Integer out) { live.usage(in, out); }
+            @Override public LiveTurn generation() { return live; }
+            @Override public void fallback() { attempt.fallback(); }
+        });
+        var generator = generator(choice.binding(), author, guidance);
+        java.util.function.Consumer<String> progress = live == null ? ignored -> {} : live::stage;
+        // Keep definition lookup and paired assessment consistent with evaluated agents.
         var policy = policy(choice, model, guidance);
         policy.observe(capture()::record);
+        policy.progress(progress);
         var result = attempt.finish(policy.answer(request, planner, assessor, generator));
+        if (live != null) live.verification(ReasoningGraph.verification(result));
         return record(traceId, actor, start, result, policy.decisions());
     }
 
@@ -218,7 +233,7 @@ public final class ManagedPipeline {
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",
                 UUID.fromString(traceId),actor,variant(),(System.nanoTime()-start)/1_000_000,json.writeValueAsString(record));
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
-                && a.getResponse() != null) {
+                && a.getResponse() != null && !a.getResponse().isCommitted()) {
             a.getResponse().setHeader("X-Rerag-Steps", String.join(",",
                     decisions.stream().map(Decision::action).toList()));
         }

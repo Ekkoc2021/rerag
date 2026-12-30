@@ -3,6 +3,7 @@
  * Keep the lab bearer on the server side and never listen on the LAN.
  */
 import http from 'node:http';
+import {pipeline} from 'node:stream/promises';
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
@@ -14,17 +15,19 @@ const host = '127.0.0.1';
 const port = 18180;
 const base = 'http://' + host + ':' + port;
 const remote = 'http://127.0.0.1:18080';
-const feedback = process.argv.includes('--feedback');
-const upstreamPort = feedback ? 18087 : 18080;
+const live = process.argv.includes('--live');
+const feedback = live || process.argv.includes('--feedback');
+const upstreamPort = live ? 18088 : feedback ? 18087 : 18080;
 const pin = '.m2/rerag-lab-known-hosts';
 const target = process.env.RERAG_LAB_HOST || 'ekko@192.168.1.8';
 const paths = new Map([
     ['/', ['index.html','text/html']], ['/index.html',['index.html','text/html']],
     ['/workspace.css',['workspace.css','text/css']], ['/workspace.js',['workspace.js','text/javascript']],
+    ['/live.js',['live.js','text/javascript']],
     ['/mark.svg',['mark.svg','image/svg+xml']]
 ]);
 function accepts(method, path) {
-    if (method === 'POST') return ['/api/v1/answers', '/api/v1/conversations',
+    if (method === 'POST') return ['/api/v1/answers/stream','/api/v1/answers/cancel','/api/v1/answers', '/api/v1/conversations',
         '/api/v1/lab/feedback','/api/v1/lab/rank'].includes(path);
     return method === 'GET' && (path === '/api/v1/knowledge-bases/course/documents'
         || /^\/api\/v1\/conversations\/[a-zA-Z0-9_-]{1,100}\/messages$/.test(path)
@@ -55,7 +58,8 @@ const server = http.createServer(async (req, res) => {
             let data = await readFile(new URL(name,assets),'utf8');
             if (name === 'index.html') {
                 data = data.replace('content="manual"', 'content="local"');
-                if (feedback) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview>');
+                if (live) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview>');
+                else if (feedback) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview>');
             }
             return finish(200,data,type);
         }
@@ -83,15 +87,27 @@ const server = http.createServer(async (req, res) => {
         }
         const headers = {'X-User-Id':'learner', 'Authorization':'Bearer '+bearer,
                          'Content-Type':'application/json'};
-        if (path === '/api/v1/answers') {
+        const streaming = path === '/api/v1/answers/stream';
+        if (streaming) {
+            headers.Accept = 'text/event-stream';
+            headers['X-Rerag-Mode'] = req.headers['x-rerag-mode'] || 'FAST';
+        }
+        if (streaming || path === '/api/v1/answers') {
             if (req.headers['x-rerag-rollout'] === 'feedback') headers['X-Rerag-Rollout']='feedback';
             for (const key of ['x-rerag-strategy','x-rerag-expansion','x-rerag-backend']) {
                 if (/^[A-Z_]{1,24}$/.test(req.headers[key] || '')) headers[key] = req.headers[key];
             }
         }
+        const client = new AbortController();
+        res.once('close', () => { if (!res.writableFinished) client.abort(); });
         const upstream = await fetch(remote+path, {
-            method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(150000)
+            method:req.method,headers,body,redirect:'error',signal:AbortSignal.any([client.signal,AbortSignal.timeout(155000)])
         });
+        if (upstream.headers.get('X-Rerag-Live') === '38') res.setHeader('X-Rerag-Live','38');
+        if (streaming && upstream.ok && upstream.headers.get('content-type')?.startsWith('text/event-stream')) {
+            res.writeHead(200, {'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no'});
+            return await pipeline(upstream.body, res);
+        }
         const steps = upstream.headers.get('x-rerag-steps');
         if (steps) res.setHeader('X-Rerag-Steps',steps);
         return finish(upstream.status,await upstream.text(),'application/json');
@@ -130,7 +146,7 @@ async function run() {
             .catch(()=>null);
         const home = old?.ok ? await old.text() : '';
         if(home.includes('name="rerag-access" content="local"')) {
-            if (feedback !== home.includes('data-feedback-preview')) {
+            if (live !== home.includes('data-live-preview') || feedback !== home.includes('data-feedback-preview')) {
                 console.error('请先关闭正在运行的工作台，再切换试点版本。');
                 process.exitCode = 1;
                 return;

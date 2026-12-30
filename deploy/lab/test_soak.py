@@ -13,10 +13,10 @@ summarize = runpy.run_path(str(Path(__file__).with_name("soak-report.py")))["sum
 class SoakTest(unittest.TestCase):
     def setUp(self):
         self.samples = [
-            dict(type="start", startUtc="2026-12-28T00:00:00+00:00", periodSec=30, concurrency=1, batches=2, minutes=1),
-            dict(type="sample", batch=0, lane=0, ms=37, ok=True, fresh=True, asOf="a", http=200, case="A"),
-            dict(type="skipped", batch=1),
-            dict(type="end", elapsedSec=60, endUtc="2026-12-28T00:01:00+00:00"),
+            {"type": "start", "startUtc": "2026-12-28T00:00:00+00:00", "periodSec": 30, "concurrency": 1, "batches": 2, "minutes": 1},
+            {"type": "sample", "batch": 0, "lane": 0, "ms": 37, "ok": True, "fresh": True, "asOf": "a", "http": 200, "case": "A"},
+            {"type": "skipped", "batch": 1},
+            {"type": "end", "elapsedSec": 60, "endUtc": "2026-12-28T00:01:00+00:00"},
         ]
 
     def test_accounting(self):
@@ -53,7 +53,7 @@ jvm_memory_used_bytes{area="heap",id="Tenured Gen"} 2097152
 
     def test_even_mix_and_unique_keys(self):
         lab = Mock()
-        lab.sample.return_value = dict(startMs=0)
+        lab.sample.return_value = {"startMs": 0}
         rows = [soak.sample(lab, batch, lane, 0) for batch in range(8) for lane in range(4)]
         self.assertEqual([0, 1, 2, 3], [r["lane"] for r in rows if r["fresh"]])
         self.assertEqual(32, len({c.args[0] for c in lab.sample.call_args_list}))

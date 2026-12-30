@@ -1,12 +1,14 @@
 # ReRAG 源码阅读入口
 
-**打开问答首页**　双击 [start-rerag.cmd](start-rerag.cmd) → 按提示登录小主机 → 打开 [ReRAG 工作台](http://127.0.0.1:18180/)。已有本机工作台时可以直接点链接。常见问题、管理入口和停止方法见[前端使用说明](docs/learn/20-启动和使用问答工作台.md)。
+**第 38 阶段流式试点**　双击 [start-live.cmd](start-live.cmd)，连接小主机 18088。选择快速回答、深度思考或加强思考。在[管理端工作台](http://127.0.0.1:18181/admin/index.html#studio)查看生成回执，在运行监控查看用量。切换启动器前请先关闭已启动的工作台。[教程](docs/learn/39-流式问答与深度思考.md) · [阶段对照和失败记录](evaluation/lab/reports/s38/README.md)。
+
+**原版问答首页**　双击 [start-rerag.cmd](start-rerag.cmd) → 按提示登录小主机 → 打开 [ReRAG 工作台](http://127.0.0.1:18180/)。已有本机工作台时可以直接点链接。常见问题、管理入口和停止方法见[前端使用说明](docs/learn/20-启动和使用问答工作台.md)。
 
 **进入管理平台**　从工作台侧栏打开[管理平台](http://127.0.0.1:18180/admin/index.html)。已[构建管理端](rerag-admin/README.md)的开发机优先预览本地界面，其他情况打开小主机发布版。两者均连接真实试点，需使用租户账号和访问令牌。
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[38 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[39 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
 
 **第 37 阶段**　[从一次点踩到灰度回滚](docs/learn/38-从一次点踩到灰度回滚.md) · [8 题对比、训练数据与失败案例](evaluation/feedback37/README.md)。双击 [start-feedback.cmd](start-feedback.cmd) 使用第 37 阶段独立试点，在[反馈处理](http://127.0.0.1:18180/admin/index.html#feedback)完成证据标注、样本导出、对照评测、灰度与回滚。启动前请先关闭普通工作台。
 

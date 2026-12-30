@@ -1,5 +1,6 @@
 """Offline audit of a soak.py stream, including omitted slots and partial monitoring."""
 import argparse
+import itertools
 import json
 import math
 from collections import Counter
@@ -44,12 +45,12 @@ def resources(frames, start, end):
     apps = {}
     for port, samples in readings.items():
         app = {"samples": len(samples),
-               "uptimeDrops": sum(a["uptime"] > b["uptime"] for a, b in zip(samples, samples[1:]))}
+               "uptimeDrops": sum(a["uptime"] > b["uptime"] for a, b in itertools.pairwise(samples))}
         for key in ("uptime", "heapMiB", "cpu", "threads", "active"):
             values = [s[key] for s in samples]
-            app[key] = dict(first=values[0], last=values[-1], min=min(values), max=max(values))
+            app[key] = {"first": values[0], "last": values[-1], "min": min(values), "max": max(values)}
         apps[port] = app
-    return dict(unavailable=unavailable, apps=apps)
+    return {"unavailable": unavailable, "apps": apps}
 
 
 def summarize(stream, extra=()):
@@ -69,7 +70,7 @@ def summarize(stream, extra=()):
         raise ValueError("Duplicated or missing slots")
     fresh = [r for r in rows if r["fresh"]]
     repeated = [r for r in rows if not r["fresh"]]
-    if len(set(r["asOf"] for r in fresh)) != len(fresh):
+    if len({r["asOf"] for r in fresh}) != len(fresh):
         raise ValueError("Duplicate fresh instant")
     windows = []
     for start in range(0, count * period, 300):
@@ -96,8 +97,8 @@ def render(path, rows, summary):
     # Only include numeric observations and known case codes, no trace IDs or server strings.
     points = [[r["startMs"], r["ms"], r.get("cached") is True, r["fresh"], r["ok"], r["case"]]
               for r in rows if r.get("type") == "sample"]
-    data = json.dumps(dict(points=points, minutes=summary["plan"]["minutes"],
-                           skipped=summary["skipped"]), separators=(",", ":"), allow_nan=False)
+    data = json.dumps({"points": points, "minutes": summary["plan"]["minutes"],
+                           "skipped": summary["skipped"]}, separators=(",", ":"), allow_nan=False)
     template = Path(__file__).with_name("soak-view.html").read_text(encoding="utf-8")
     path.write_text(template.replace("/*DATA*/null", data.replace("<", "\\u003c")), encoding="utf-8")
 

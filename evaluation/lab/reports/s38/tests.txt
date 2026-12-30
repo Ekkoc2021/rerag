@@ -1,0 +1,38 @@
+# Maven clean verify, JDK 21 / phase 38
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in com.rerag.service.reasoning.CompoundPlanTest
+[INFO] Tests run: 1239, Failures: 0, Errors: 0, Skipped: 74
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in com.rerag.boot.api.LiveTurnTest
+[INFO] Tests run: 261, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+# Separate IT profile run on isolated PostgreSQL / Elasticsearch
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.27 s -- in com.rerag.service.persistence.JdbcConversationStorePostgresTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.654 s -- in com.rerag.service.persistence.JdbcDocumentCatalogPostgresTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.916 s -- in com.rerag.service.persistence.JdbcDocumentVersionStorePostgresTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.068 s -- in com.rerag.service.persistence.JdbcTraceStorePostgresTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.245 s -- in com.rerag.service.retrieval.es.ElasticsearchEvidenceIndexContractTest
+[INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+# Admin Node tests
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 362.1582
+# parser
+79 passed, 1 warning in 1.59s
+# scripts
+Ran 22 tests in 0.067s
+OK
+# meeting
+Ran 13 tests in 0.057s
+OK
+# field
+Ran 7 tests in 0.251s
+OK
+# telecom
+Ran 10 tests in 0.137s
+OK

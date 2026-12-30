@@ -1,0 +1,44 @@
+deploy/lab/calibrate-judge.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/calibrate-judge.py:27:16: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/calibrate-judge.py:29:16: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/calibrate-judge.py:31:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/calibrate-judge.py:32:31: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/calibrate-judge.py:43:16: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/calibrate-judge.py:48:22: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/check-monitor.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/check-monitor.py:42:14: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/check-monitor.py:57:20: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/check-monitor.py:61:24: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/check-monitor.py:65:34: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/check-monitor.py:67:26: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/export-quality.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/fault-drill.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/fault-drill.py:7:21: F401 [*] `pathlib.Path` imported but unused
+deploy/lab/fault-drill.py:10:45: F401 [*] `stability.emit` imported but unused
+deploy/lab/parser19.py:3:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/pressure-report.py:31:19: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak-report.py:47:73: RUF007 Prefer `itertools.pairwise()` over `zip()` when iterating over successive pairs
+deploy/lab/soak-report.py:50:24: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak-report.py:52:12: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak-report.py:72:12: C401 Unnecessary generator (rewrite as a set comprehension)
+deploy/lab/soak-report.py:99:23: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/soak.py:32:16: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:37:16: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:58:10: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:65:14: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:75:22: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:83:22: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/soak.py:90:10: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/stability.py:2:1: I001 [*] Import block is un-sorted or un-formatted
+deploy/lab/stability.py:113:27: C401 Unnecessary generator (rewrite as a set comprehension)
+deploy/lab/stability.py:145:17: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/test_soak.py:16:13: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/test_soak.py:17:13: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/test_soak.py:18:13: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/test_soak.py:19:13: C408 Unnecessary `dict()` call (rewrite as a literal)
+deploy/lab/test_soak.py:56:35: C408 Unnecessary `dict()` call (rewrite as a literal)
+scripts/ann18.py:22:55: RUF100 [*] Unused `noqa` directive (unused: `UP017`)
+scripts/teach18.py:34:55: RUF100 [*] Unused `noqa` directive (unused: `UP017`)
+Found 42 errors.
+[*] 11 fixable with `--fix` (31 unsafe fixes available with `--fix --unsafe-fixes`).

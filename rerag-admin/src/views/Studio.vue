@@ -1,13 +1,33 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { Play, ThumbsUp, ThumbsDown, Plus, ArrowUpRight } from '@lucide/vue'
-import { notify, useTask, user, improvementEnabled } from '../api'
+import { ref, computed, onMounted, onScopeDispose, watch } from 'vue'
+import { Play, ThumbsUp, ThumbsDown, Plus, ArrowUpRight, Sparkles, Square, RotateCcw } from '@lucide/vue'
+import { notify, useTask, user, improvementEnabled, liveEnabled, api } from '../api'
 import { dimensions, spaceName, time } from '../domain'
 import type { Answer, Experiment, Entry, Trace } from '../model'
 import Modal from '../components/Modal.vue'
 import Progress from '../components/Progress.vue'
 import { strategies, expansions, answerHeaders, type Published, type Retrieval } from '../agents'
 import { reasons } from '../feedback'
+import {
+  readLive,
+  stageLabel,
+  modes as intensity,
+  summary,
+  type Stats,
+  type Mode as Depth,
+} from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
+const depth = ref<Depth>('FAST')
+const stage = ref('')
+const elapsed = ref(0)
+const partial = ref('')
+const liveStats = ref<Stats>()
+let streamId = ''
+let abort: AbortController | undefined
+function stop() {
+  if (streamId) void api('answers/cancel', { body: { id: streamId } }).catch(() => {})
+  abort?.abort()
+}
+onScopeDispose(stop)
 const reason = ref(''),
   suggestion = ref(''),
   reuse = ref(false)
@@ -63,6 +83,7 @@ const body = computed(() => ({
 }))
 function clear() {
   answer.value = undefined
+  liveStats.value = undefined
   report.value = undefined
   note.value = ''
   lastTrace.value = ''
@@ -111,12 +132,13 @@ async function ask() {
           expansion: expansion.value,
           backend: backend.value,
         })
-  const signature = JSON.stringify([input, headers, thread.value])
+  const signature = JSON.stringify([input, headers, thread.value, depth.value])
   if (retryKey.value?.signature !== signature) retryKey.value = { signature, id: crypto.randomUUID() }
-  const response = await request<Answer>('answers', {
-    headers,
-    body: { ...input, conversationId: thread.value, requestId: retryKey.value.id },
-  })
+  const payload = { ...input, conversationId: thread.value, requestId: retryKey.value.id }
+  const response = liveEnabled.value
+    ? await streamAnswer(headers, payload)
+    : await request<Answer>('answers', { headers, body: payload })
+  if (!response) return
   reason.value = ''
   suggestion.value = ''
   reuse.value = false
@@ -126,6 +148,36 @@ async function ask() {
   lastTrace.value = response.traceId || ''
   retryKey.value = undefined
   await restore()
+}
+async function streamAnswer(headers: Record<string, string>, payload: object) {
+  const guard = new AbortController()
+  abort = guard
+  stage.value = '正在连接'
+  partial.value = ''
+  elapsed.value = 0
+  try {
+    const result = await request<{ answer: Answer; stats: Stats }>('answers/stream', {
+      headers: { ...headers, Accept: 'text/event-stream', 'X-Rerag-Mode': depth.value },
+      body: payload,
+      signal: guard.signal,
+      stream: (response) =>
+        readLive<Answer>(response, (name, data) => {
+          if (name === 'open') streamId = data.id
+          if (name === 'stage') stage.value = stageLabel[data.stage]
+          if (name === 'delta') partial.value += data.text
+          if (name === 'ping' || name === 'stage') elapsed.value = data.ms
+        }),
+    })
+    liveStats.value = result.stats
+    return result.answer
+  } catch (e) {
+    if (!guard.signal.aborted) throw e
+    notify('已停止显示，已提交的回答可从历史会话查看')
+  } finally {
+    streamId = ''
+    stage.value = ''
+    abort = undefined
+  }
 }
 const execute = () =>
   run(async () => {
@@ -225,6 +277,27 @@ function feedback(positive: boolean) {
           >
           <label v-else class="check"><input v-model="generate" type="checkbox" />生成答案</label></template
         >
+        <div v-if="liveEnabled && mode === 'answers'" class="depth-box">
+          <span><Sparkles />回答模式</span>
+          <div class="depth-switch" role="group" aria-label="思考模式">
+            <button
+              v-for="(label, value) in intensity"
+              :key="value"
+              type="button"
+              :aria-pressed="depth === value"
+              @click="depth = value"
+            >
+              {{ label }}
+            </button>
+          </div>
+          <small>{{
+            depth === 'FAST'
+              ? '核验引用后即时呈现'
+              : '增强生成推理 · 单次生成上限 ' +
+                (depth === 'DEEP' ? '4096' : '8192') +
+                ' token，受模型配置限制'
+          }}</small>
+        </div>
         <details class="scope-fields" :open="Boolean(dims || asOf)">
           <summary>业务维度与生效时间</summary>
           <label>业务维度 JSON<input v-model="dims" placeholder='{"region":"north"}' /></label>
@@ -243,7 +316,15 @@ function feedback(positive: boolean) {
         <h2>{{ modes[mode] }}</h2>
         <button v-if="mode === 'answers'" @click="newThread" :disabled="busy"><Plus />新会话</button>
       </div>
-      <Progress v-bind="{ busy, error }" action="关闭提示" @retry="error = ''" />
+      <div class="stream-progress" v-if="stage">
+        <div>
+          <Sparkles /><strong role="status">{{ stage }}</strong>
+          <small>{{ (elapsed / 1000).toFixed(1) }} s</small>
+          <button @click="stop"><Square />停止生成</button>
+        </div>
+        <p v-if="partial" class="prose">{{ partial }}</p>
+      </div>
+      <Progress v-bind="{ busy: busy && !stage, error }" action="关闭提示" @retry="error = ''" />
       <details v-if="mode === 'answers' && messages.length" :open="!answer">
         <summary>当前会话 · {{ messages.length }} 条消息</summary>
         <div class="messages">
@@ -285,6 +366,17 @@ function feedback(positive: boolean) {
           <button v-if="lastTrace" :disabled="busy" class="link" @click="viewTrace(lastTrace)">
             查看轨迹
           </button>
+        </div>
+        <div v-if="liveStats" class="receipt">
+          <div>
+            <strong>{{ summary(liveStats) }}</strong>
+            <small
+              >输入 {{ liveStats.inputTokens }} · 推理 {{ liveStats.reasoningTokens }} token ·
+              {{ liveStats.providerChunks }} 个模型分片 · 总计
+              {{ (liveStats.elapsedMs / 1000).toFixed(2) }} s</small
+            >
+          </div>
+          <button :disabled="busy || !question.trim()" @click="execute"><RotateCcw />重新生成</button>
         </div>
         <p class="prose">
           {{ answer.answer || answer.refusalDetail || answer.refusalReason || '当前证据不足' }}
@@ -426,5 +518,95 @@ function feedback(positive: boolean) {
   width: 16px;
   height: 16px;
   color: var(--brand);
+}
+</style>
+
+<style scoped>
+.depth-box {
+  display: grid;
+  gap: 8px;
+}
+.depth-box > span,
+.stream-progress > div,
+.receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.depth-box > span {
+  font-weight: 600;
+  color: #445371;
+}
+.depth-box svg,
+.stream-progress > div > svg {
+  color: #6655d2;
+}
+.depth-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  background: #eef1fa;
+  border-radius: 12px;
+}
+.depth-switch button {
+  min-width: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 6px 1px;
+  font-size: 12px;
+  color: #5d6885;
+  border-radius: 9px;
+}
+.depth-switch button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 2px 6px #4356991a;
+  border-color: #e3e6fb;
+  color: #493cc0;
+}
+.depth-box small,
+.receipt small {
+  display: block;
+  color: #68758b;
+  font-size: 12px;
+}
+.receipt,
+.stream-progress {
+  border: 1px solid #e0e4fc;
+  background: linear-gradient(115deg, #f2f6ff, #f9f7ff);
+  color: #414bad;
+  padding: 14px;
+  border-radius: 13px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.receipt,
+.stream-progress > div {
+  flex-wrap: wrap;
+}
+.receipt button,
+.stream-progress button {
+  margin-left: auto;
+  font-size: 12px;
+  background: #fff;
+}
+.stream-progress::after {
+  content: '';
+  display: block;
+  margin-top: 12px;
+  height: 3px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e6e6fb, #7162e0, #e6e6fb);
+  background-size: 200%;
+  animation: flow 2.4s infinite linear;
+}
+@keyframes flow {
+  to {
+    background-position: 200%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stream-progress::after {
+    animation: none;
+  }
 }
 </style>

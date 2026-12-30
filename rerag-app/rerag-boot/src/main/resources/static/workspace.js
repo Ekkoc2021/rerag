@@ -1,4 +1,4 @@
-'use strict';
+import {readLive, modes, summary, stageLabel} from './live.js';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
 const paths = {
@@ -169,7 +169,13 @@ box.onclick=e=>{if(e.target===box&&e.clientX<box.getBoundingClientRect().left)bo
 function status(state,text) {
  $('health').className='status '+state;$('health').lastElementChild.textContent=text;
 }
-async function api(path,body,options=false,signal=null) {
+let streaming=false;
+$('depth').onchange=()=>{
+ const mode=$('depth').value;
+ $('depthName').textContent=modes[mode];
+ $('thinking').classList.toggle('deep',mode!=='FAST');
+};
+async function api(path,body,options=false,signal=null,live=null) {
  const headers={'Content-Type':'application/json','X-Rerag-UI':'course'};
  if(!local){headers.Authorization='Bearer '+token;headers['X-User-Id']=actor}
  if(options && $('strategy').value==='FEEDBACK')headers['X-Rerag-Rollout']='feedback';
@@ -177,6 +183,10 @@ async function api(path,body,options=false,signal=null) {
    headers['X-Rerag-Strategy']=$('strategy').value;
    headers['X-Rerag-Expansion']=expansion;
    headers['X-Rerag-Backend']=engine;
+ }
+ if(live){
+   headers.Accept='text/event-stream';
+   headers['X-Rerag-Mode']=live.mode;
  }
  let response;
  try {
@@ -191,6 +201,14 @@ async function api(path,body,options=false,signal=null) {
      if(signedIn&&!local)endSession();
      token='';online=false;status('failed',local?'登录已失效':'请登录')}
    throw Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status);
+ }
+ if(path==='knowledge-bases/course/documents'){
+   streaming=response.headers.get('X-Rerag-Live')==='38';
+   $('thinking').hidden=!streaming;
+ }
+ if(live){
+   const result=await readLive(response,live.event);
+   return {...result.answer,live:result.stats};
  }
  return response.json();
 }
@@ -446,6 +464,7 @@ function assistant(r){
     else formatted(text,s);
  }
  wrap.append(text);
+ if(r.live)wrap.append(node('div','live-summary',summary(r.live)));
  if(citations.length){
    const sources=node('div','sources');sources.append(node('small','','参考来源 · '+citations.length));
    citations.forEach((c,i)=>{
@@ -467,6 +486,7 @@ function assistant(r){
    addRatings(tools,r.traceId);
    tools.append(btn('回答详情',()=>trace(r.traceId),'plain','activity'));
  }
+ if(streaming && r.question)tools.append(btn('重新生成',()=>ask(r.question),'plain','rotate'));
  wrap.append(tools);
  return wrap;
 }
@@ -601,18 +621,37 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
  if(busy||!ready())return;
  if(!question){$('q').focus();return}
  busy=true;historyGeneration++;
+ $('depth').disabled=true;
  $('send').disabled=$('strategy').disabled=$('settings').disabled=$('new').disabled=true;
  const previous=current;
  $('q').value='';$('q').oninput();
  retryNode?.remove();
- const row=node('div','user',question),pending=node('div','waiting','正在查找资料并核对引用…');
- const controller=new AbortController(),began=Date.now(),progress=node('span','','正在查找资料并核对引用…');
- const cancel=btn('停止等待',()=>controller.abort(),'secondary','close');
- pending.replaceChildren(progress,cancel);
- const tick=setInterval(()=>{
-   const elapsed=Math.floor((Date.now()-began)/1000);
-   if(elapsed>=5)progress.textContent='仍在等待服务返回 · '+elapsed+' 秒';
- },1000);
+ const row=node('div','user',question),pending=node('article','live-pending');
+ const controller=new AbortController(),began=Date.now(),progress=node('strong','','正在准备回答');
+ const clock=node('span','live-clock'),steps=node('div','live-steps'),partial=node('div','answer');
+ progress.setAttribute('role','status');
+ let streamId='',stage='';
+ const cancel=btn(streaming?'停止生成':'停止等待',()=>{
+    if(streamId)void api('answers/cancel',{id:streamId}).catch(()=>{});
+    controller.abort();
+ },'secondary','close');
+ const header=node('div','live-head');
+ header.append(icon('spark'),progress,clock,cancel);
+ pending.append(header,steps,partial);
+ const tick=setInterval(()=>{clock.textContent=((Date.now()-began)/1000).toFixed(1)+' s'},200);
+ const live=streaming?{mode:$('depth').value,event:(type,data)=>{
+   if(type==='open')streamId=data.id;
+   if(type==='stage'&&stage!==data.stage){
+     stage=data.stage;
+     progress.textContent=stageLabel[stage];
+     if(['retrieve','reflect','thinking','verify'].includes(stage)){
+       steps.append(node('span','',stageLabel[stage]));
+       if(steps.children.length>4)steps.firstChild.remove();
+     }
+   }
+   if(type==='delta')partial.append(document.createTextNode(data.text));
+   scrollEnd();
+ }}:null;
  log.querySelectorAll('.warning').forEach(n=>n.remove());
  $('page').classList.remove('welcome');log.append(row,pending);scrollEnd();
  try{
@@ -621,22 +660,23 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
       view(chat.conversationId);
       memory.set(current,{title:question.slice(0,45),entries:[]});
     }
-    const r=await api('answers',{question,conversationId:current,requestId,dimensions:{}},true,controller.signal);
+    const r=await api(live?'answers/stream':'answers',{question,conversationId:current,requestId,dimensions:{}},true,controller.signal,live);
+    r.question=question;
     memory.get(current).entries.push({question},r);
     ids=[current,...ids.filter(id=>id!==current)].slice(0,24);keepIds();renderHistory();
     pending.replaceWith(assistant(r));scrollEnd();
  }catch(err){
     pending.remove();row.remove();
-    const warning=node('div','warning',err.message+' ');
+    const warning=node('div','warning',controller.signal.aborted?'已停止显示。提交完成的回答可在会话中查看。 ':err.message+' ');
     const failedId=current;
     warning.append(btn('重试',()=>{
-      if(current===failedId&&!busy)ask(question,requestId,warning);
+      if(current===failedId&&!busy)ask(question,live&&live.mode!==$('depth').value?crypto.randomUUID():requestId,warning);
     },'secondary','rotate'));
     log.append(warning);scrollEnd();
     if(!$('q').value)fill(question);
     if(!previous&&!current)$('viewTitle').textContent='未连接';
  }finally{
-    clearInterval(tick);busy=false;
+    clearInterval(tick);busy=false;$('depth').disabled=false;
     $('send').disabled=$('strategy').disabled=$('settings').disabled=$('new').disabled=false;
  }
 }

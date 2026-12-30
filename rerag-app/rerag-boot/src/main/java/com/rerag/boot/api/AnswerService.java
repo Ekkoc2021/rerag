@@ -230,6 +230,7 @@ public final class AnswerService {
         }
         ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
         AnswerResponse response = responseMapper.toResponse(result, traceId);
+        LiveTurn.beforeCommit();
         if (cacheKey.isPresent() && cacheable(result)) {
             answerCache.put(cacheKey.get(), toCachedAnswer(response), cacheProperties.ttl());
         }
@@ -383,6 +384,7 @@ public final class AnswerService {
                 tokenEstimator.estimate(assistantContent), requestHash);
         AppendTurnResult appended;
         try {
+            LiveTurn.beforeCommit();
             appended = contextProvider.appendTurn(new TurnRecord(
                     conversation.conversationId(), identity, conversation.version(),
                     List.of(userDraft, assistantDraft), scope.dimensions(), clock.instant()));

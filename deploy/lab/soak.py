@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from urllib.request import Request
 
-from stability import Lab, PRIVATE, RETAIL, emit
+from stability import PRIVATE, RETAIL, Lab, emit
 
 PERIOD = 5
 WIDTH = 4
@@ -29,12 +29,12 @@ def resources(client, port):
                 raise ValueError(prefix)
             return sum(values)
 
-        return dict(port=port, uptime=metric("process_uptime_seconds "),
-                    cpu=metric("process_cpu_usage "), threads=metric("jvm_threads_live_threads "),
-                    active=metric("hikaricp_connections_active{"),
-                    heapMiB=round(metric('jvm_memory_used_bytes{area="heap"') / 1048576, 2))
+        return {"port": port, "uptime": metric("process_uptime_seconds "),
+                    "cpu": metric("process_cpu_usage "), "threads": metric("jvm_threads_live_threads "),
+                    "active": metric("hikaricp_connections_active{"),
+                    "heapMiB": round(metric('jvm_memory_used_bytes{area="heap"') / 1048576, 2)}
     except (OSError, ValueError, IndexError) as error:
-        return dict(port=port, failure=type(error).__name__)
+        return {"port": port, "failure": type(error).__name__}
 
 
 def sample(lab, batch, lane, origin):
@@ -55,15 +55,15 @@ def run(minutes):
         raise SystemExit("Warm-up failed")
     batches = minutes * 60 // PERIOD
     origin = time.perf_counter()
-    emit(dict(type="start", startUtc=datetime.now(timezone.utc).isoformat(), minutes=minutes,
-              batches=batches, periodSec=PERIOD, concurrency=WIDTH, profile="retail", route="gateway-tls"))
+    emit({"type": "start", "startUtc": datetime.now(timezone.utc).isoformat(), "minutes": minutes,
+              "batches": batches, "periodSec": PERIOD, "concurrency": WIDTH, "profile": "retail", "route": "gateway-tls"})
 
     def wait_until(seconds):
         time.sleep(max(0, origin + seconds - time.perf_counter()))
 
     def snapshot():
-        emit(dict(type="resources", elapsedSec=round(time.perf_counter() - origin, 3),
-                  apps=[resources(lab.client, port) for port in PORTS]))
+        emit({"type": "resources", "elapsedSec": round(time.perf_counter() - origin, 3),
+                  "apps": [resources(lab.client, port) for port in PORTS]})
 
     failures = 0
     next_snapshot = 0
@@ -72,7 +72,7 @@ def run(minutes):
             due = batch * PERIOD
             wait_until(due)
             if time.perf_counter() - origin >= due + PERIOD:
-                emit(dict(type="skipped", batch=batch))
+                emit({"type": "skipped", "batch": batch})
                 continue
             tasks = [pool.submit(sample, lab, batch, lane, origin) for lane in range(WIDTH)]
             rows = [task.result() for task in tasks]
@@ -80,15 +80,15 @@ def run(minutes):
                 emit(row)
             failures = failures + 1 if any(not row["ok"] for row in rows) else 0
             if failures >= 3 or any(row["http"] == 429 for row in rows):
-                emit(dict(type="abort", batch=batch))
+                emit({"type": "abort", "batch": batch})
                 raise SystemExit("Safety stop")
             if due >= next_snapshot:
                 snapshot()
                 next_snapshot = due + 60
     wait_until(minutes * 60)
     snapshot()
-    emit(dict(type="end", endUtc=datetime.now(timezone.utc).isoformat(),
-              elapsedSec=round(time.perf_counter() - origin, 3)))
+    emit({"type": "end", "endUtc": datetime.now(timezone.utc).isoformat(),
+              "elapsedSec": round(time.perf_counter() - origin, 3)})
 
 
 if __name__ == "__main__":

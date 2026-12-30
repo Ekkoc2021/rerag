@@ -28,7 +28,7 @@ def groups():
             stats = summarize(header, rows)
             points = [[r["i"], r["case"], r["startMs"], r["ms"], r["http"], r.get("cached"),
                        r.get("degraded"), r.get("failure"), r.get("outcome")] for r in rows]
-            yield dict(file=filename, label=label, note=note, stats=stats, rows=points)
+            yield {"file": filename, "label": label, "note": note, "stats": stats, "rows": points}
 
 
 PAGE = """<!doctype html>

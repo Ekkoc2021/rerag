@@ -1,0 +1,134 @@
+{
+  "probes": [
+    {
+      "test": "sse",
+      "status": 406,
+      "contentType": null,
+      "head": 93,
+      "first": null,
+      "ms": 94,
+      "bodyReads": 0,
+      "steps": null,
+      "keys": []
+    },
+    {
+      "test": "normal",
+      "status": 200,
+      "contentType": "application/json",
+      "head": 1743,
+      "first": 1743,
+      "ms": 1744,
+      "bodyReads": 1,
+      "steps": null,
+      "keys": [
+        "outcome",
+        "answer",
+        "citations",
+        "refusalReason",
+        "refusalDetail",
+        "degraded",
+        "degradationReason",
+        "rounds",
+        "cached",
+        "traceId"
+      ],
+      "outcome": "ANSWER_READY",
+      "citations": 1,
+      "cached": false,
+      "rounds": 1,
+      "trace": "7c44ecf6-2158-43a8-9320-2cbc67d71de7"
+    },
+    {
+      "test": "options",
+      "status": 200,
+      "contentType": "application/json",
+      "head": 1938,
+      "first": 1939,
+      "ms": 1939,
+      "bodyReads": 1,
+      "steps": null,
+      "keys": [
+        "outcome",
+        "answer",
+        "citations",
+        "refusalReason",
+        "refusalDetail",
+        "degraded",
+        "degradationReason",
+        "rounds",
+        "cached",
+        "traceId"
+      ],
+      "outcome": "ANSWER_READY",
+      "citations": 1,
+      "cached": false,
+      "rounds": 1,
+      "trace": "813e8759-10e9-4bdf-bf20-427d532d6db8"
+    },
+    {
+      "test": "SELF_RAG",
+      "status": 200,
+      "contentType": "application/json",
+      "head": 2482,
+      "first": 2482,
+      "ms": 2482,
+      "bodyReads": 1,
+      "steps": "SEARCH_REQUIRED,RETRIEVE,GENERATE",
+      "keys": [
+        "outcome",
+        "answer",
+        "citations",
+        "refusalReason",
+        "refusalDetail",
+        "degraded",
+        "degradationReason",
+        "rounds",
+        "cached",
+        "traceId"
+      ],
+      "outcome": "ANSWER_READY",
+      "citations": 1,
+      "cached": false,
+      "rounds": 1,
+      "trace": "c9734063-745c-4575-9759-50bbebfdd57f"
+    }
+  ],
+  "exports": [
+    {
+      "format": "REGRESSION",
+      "status": 200,
+      "n": 8,
+      "identical": true
+    },
+    {
+      "format": "SFT",
+      "status": 200,
+      "n": 8,
+      "identical": true
+    },
+    {
+      "format": "DPO",
+      "status": 200,
+      "n": 2,
+      "identical": true
+    },
+    {
+      "format": "EMBEDDING",
+      "status": 200,
+      "n": 5,
+      "identical": true
+    },
+    {
+      "format": "RERANKER",
+      "status": 200,
+      "n": 10,
+      "identical": true
+    }
+  ],
+  "release": {
+    "revision": 6,
+    "percent": 0,
+    "approved": 8
+  },
+  "learnerExport": 403
+}

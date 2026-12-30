@@ -1,0 +1,89 @@
+[
+  {
+    "file": "mixed.pdf",
+    "status": 200,
+    "anchors": [
+      "p1-L1",
+      "p2-L1-L5@ocr-91"
+    ],
+    "fields": true,
+    "match": true
+  },
+  {
+    "file": "device.png",
+    "status": 200,
+    "anchors": [
+      "p1-L1-L4@ocr-93"
+    ],
+    "fields": true,
+    "match": true
+  },
+  {
+    "file": "device.jpg",
+    "status": 200,
+    "anchors": [
+      "p1-L1-L4@ocr-92"
+    ],
+    "fields": true,
+    "match": true
+  },
+  {
+    "file": "scan.pdf",
+    "status": 200,
+    "anchors": [
+      "p1-L1-L4@ocr-93"
+    ],
+    "fields": true,
+    "match": true
+  },
+  {
+    "file": "blank-last.pdf",
+    "status": 422,
+    "anchors": [],
+    "fields": false,
+    "match": true
+  },
+  {
+    "file": "blank.png",
+    "status": 422,
+    "anchors": [],
+    "fields": false,
+    "match": true
+  },
+  {
+    "file": "native.pdf",
+    "status": 200,
+    "anchors": [
+      "p1-L1"
+    ],
+    "fields": false,
+    "match": true
+  },
+  {
+    "actor": "reviewer",
+    "status": 200,
+    "paths": [
+      "graph19-r2-room",
+      "graph19-r2-model",
+      "graph19-r2-team",
+      "graph19-r2-depot"
+    ],
+    "internal": false
+  },
+  {
+    "actor": "learner",
+    "status": 200,
+    "paths": [],
+    "internal": false
+  },
+  {
+    "status": 200,
+    "answer": "ANSWER_READY",
+    "team": true,
+    "refs": [
+      "graph19-r2-room",
+      "graph19-r2-model",
+      "graph19-r2-team"
+    ]
+  }
+]

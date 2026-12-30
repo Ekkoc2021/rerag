@@ -9,7 +9,7 @@ if (-not $listener) {
 }
 if (@($listener).Count -ne 1) { throw 'Multiple listeners detected. No changes made.' }
 $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $($listener.OwningProcess)"
-if ($proc.Name -ne 'node.exe' -or $proc.CommandLine -notmatch '\s"?scripts[\\/]start-ui\.mjs"?( --open)?( --feedback)?$') {
+if ($proc.Name -ne 'node.exe' -or $proc.CommandLine -notmatch '\s"?scripts[\\/]start-ui\.mjs"?( --open)?( --feedback| --live)?$') {
     throw 'This port is not owned by the ReRAG launcher. No changes made.'
 }
 if (-not (Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 18180 -State Listen -OwningProcess $proc.ProcessId)) {
