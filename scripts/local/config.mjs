@@ -101,6 +101,9 @@ export function configure() {
       throw Error("请核对开发配置和试点模板，缺少 " + key);
     data = data.replaceAll(key, () => value);
   }
+  if (existsSync(join(privateDir, "lab.telecom.key"))) {
+    data = data.replace("rerag:\n", "rerag:\n  telecom:\n    url: http://" + host + ":15445\n");
+  }
   const profile = join(home, "application-lab.yaml");
   writeFileSync(
     profile,

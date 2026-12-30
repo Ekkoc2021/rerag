@@ -1,0 +1,61 @@
+// Opt-in browser test against a dedicated local JAR and the LAN lab. No credentials in reports.
+import { chromium } from 'playwright-core'
+import { readFileSync, openSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { setTimeout as sleep } from 'node:timers/promises'
+import assert from 'node:assert/strict'
+import { findJava, available, root } from '../../scripts/academy/runtime.mjs'
+import { join } from 'node:path'
+const base='http://127.0.0.1:18096'
+assert(await available(18096))
+const jar=join(root,'rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar')
+const log=openSync(join(root,'.m2/local/browser-test.log'),'w')
+const server=spawn(findJava(),['-Xmx640m','-jar',jar,'--server.address=127.0.0.1','--server.port=18096'],{cwd:root,windowsHide:true,stdio:['ignore',log,log]})
+const token=(actor)=>readFileSync(join(root,'.m2/local/lab.users'),'utf8').match(new RegExp('^'+actor+'=([a-f0-9]{64})$','m'))[1]
+let browser
+try{
+ for(let i=0;i<75;i++){
+  assert.equal(server.exitCode,null)
+  const reply=await fetch(base+'/actuator/health',{signal:AbortSignal.timeout(3000)}).catch(()=>null)
+  if(reply?.ok)break
+  await sleep(1000)
+ }
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'D:/ProgramFile/other/Google/Chrome/Application/chrome.exe',headless:true})
+ const page=await browser.newPage({viewport:{width:1440,height:900}})
+ page.setDefaultTimeout(22000)
+ const problems=[]
+ page.on('pageerror',e=>problems.push(e.name))
+ page.on('response',r=>{if(r.url().includes('/telecom/'))console.log(r.status(),new URL(r.url()).pathname)})
+ await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort())
+ await page.goto(base+'/')
+ await page.locator('#profile').click()
+ await page.locator('form input[type=password]').fill(token('learner'))
+ await page.getByRole('button',{name:'登录',exact:true}).last().click()
+ await page.locator('#health.online').waitFor()
+ await page.locator('#telecom').click()
+ for(const scene of ['SHOP','FIELD','NETWORK']){
+   await page.locator('[data-scene="'+scene+'"]').click()
+   await page.locator('.tel-desk>.primary').click()
+   await page.locator('.tel-results article').first().waitFor()
+   assert.equal(await page.locator('.tel-results article').count(),3)
+ }
+ await page.setViewportSize({width:390,height:840})
+ assert(await page.locator('#drawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ await page.setViewportSize({width:1440,height:900})
+ await page.goto(base+'/admin/index.html')
+ await page.getByPlaceholder('输入账号').fill('curator')
+ await page.getByPlaceholder('输入访问令牌').fill(token('curator'))
+ await page.getByRole('button',{name:'登录',exact:true}).click()
+ await page.getByRole('button',{name:'退出登录'}).waitFor()
+ await page.goto(base+'/admin/index.html#telecom')
+ await page.locator('.tel .query button').click()
+ await page.locator('.rank').first().waitFor()
+ assert((await page.locator('.rank').count())>=4)
+ await page.setViewportSize({width:390,height:840})
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ assert.deepEqual(problems,[])
+ console.log('PASS learner 3 scenes / curator ranking / 390px')
+} finally {
+ await browser?.close()
+ server.kill()
+}

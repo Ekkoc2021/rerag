@@ -1,0 +1,75 @@
+package com.rerag.boot.telecom;
+
+import com.rerag.boot.iam.TenantDirectory;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
+import static com.rerag.boot.telecom.OperatorIndex.*;
+import static com.rerag.boot.iam.Permission.*;
+
+/** Dedicated learning corpus with the existing tenant, session, quota and audit filters. */
+@RestController
+@Profile("lab")
+@ConditionalOnProperty(name="rerag.telecom.url")
+@RequestMapping("/api/v1/telecom")
+public final class TelecomController {
+    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question) {}
+    public record Report(String version, String model, List<Ranking> rankings, long ms) {}
+    private final TenantDirectory directory;
+    private final TelecomEncoder encoder;
+    private final List<Page> pages;
+    private final String version;
+    private volatile OperatorIndex index;
+
+    public TelecomController(TenantDirectory directory, ObjectMapper json,
+            @Value("${rerag.telecom.url}") String endpoint, @Value("${lab.telecom.key}") String key)
+            throws java.io.IOException {
+        this.directory = directory;
+        this.encoder = new TelecomEncoder(json, endpoint, key);
+        byte[] data = new ClassPathResource("telecom/pages.json").getContentAsByteArray();
+        this.pages = List.of(json.readValue(data, Page[].class));
+        version = java.util.UUID.nameUUIDFromBytes(data).toString();
+    }
+
+    // Publish an entire immutable release or nothing. A failed cold start can be retried.
+    private synchronized OperatorIndex prepare() {
+        if (index == null) index = new OperatorIndex(pages, encoder);
+        return index;
+    }
+
+    @PostMapping("/search")
+    public Report search(@RequestHeader("X-User-Id") String actor, @Valid @RequestBody Question input) {
+        return run(actor, input, false);
+    }
+
+    @PostMapping("/compare")
+    public Report compare(@RequestHeader("X-User-Id") String actor, @Valid @RequestBody Question input) {
+        return run(actor, input, true);
+    }
+
+    private Report run(String actor, Question input, boolean compare) {
+        var access = directory.current(actor).access();
+        if (!access.has(READ) || !access.spaces().contains("course") || compare && !access.has(OPERATE))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        long start = System.nanoTime();
+        OperatorIndex current = index == null ? prepare() : index;
+        var query = encoder.encode(List.of(List.of(input.question().strip())));
+        if (!current.model.equals(query.model())) throw new TelecomEncoder.Unavailable();
+        var methods = compare ? List.of(Method.values()) : List.of(Method.MMR);
+        var results = methods.stream().map(method -> current.rank(input.scene(), input.question(),
+                query.vectors().getFirst().getFirst(), method, 3)).toList();
+        return new Report(version, current.model, results, (System.nanoTime() - start)/1_000_000);
+    }
+
+    @ExceptionHandler(TelecomEncoder.Unavailable.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    void unavailable() {}
+}

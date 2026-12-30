@@ -35,7 +35,7 @@ const paths = new Map([
     ['/mark.svg',['mark.svg','image/svg+xml']]
 ]);
 function accepts(method, path) {
-    if (method === 'POST') return ['/api/v1/answers/stream','/api/v1/answers/cancel','/api/v1/answers', '/api/v1/conversations',
+    if (method === 'POST') return ['/api/v1/telecom/search','/api/v1/answers/stream','/api/v1/answers/cancel','/api/v1/answers', '/api/v1/conversations',
         '/api/v1/lab/feedback','/api/v1/lab/rank'].includes(path);
     return method === 'GET' && (path === '/api/v1/knowledge-bases/course/documents'
         || /^\/api\/v1\/conversations\/[a-zA-Z0-9_-]{1,100}\/messages$/.test(path)
@@ -117,6 +117,7 @@ const server = http.createServer(async (req, res) => {
         const upstream = await fetch(remote+path, {
             method:req.method,headers,body,redirect:'error',signal:AbortSignal.any([client.signal,AbortSignal.timeout(155000)])
         });
+        if (upstream.headers.get('X-Rerag-Telecom') === '1') res.setHeader('X-Rerag-Telecom','1');
         if (upstream.headers.get('X-Rerag-Live') === '38') res.setHeader('X-Rerag-Live','38');
         if (streaming && upstream.ok && upstream.headers.get('content-type')?.startsWith('text/event-stream')) {
             res.writeHead(200, {'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no'});

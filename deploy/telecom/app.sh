@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Temporary validation server. Reuse the lab's secret mounts without copying them out.
+set -euo pipefail
+cd "$(dirname "$0")"
+sha256sum -c app.sha256
+sudo -n bash -s -- "$PWD" <<'SH'
+set -euo pipefail
+jar="$1/rerag-boot-0.1.0-SNAPSHOT.jar"
+cd /opt/rerag-demo
+name=rerag-telecom-check
+if docker inspect "$name" >/dev/null 2>&1; then
+  test "$(docker inspect -f '{{index .Config.Labels "rerag.phase"}}' "$name")" = telecom
+  docker stop -t 25 "$name" >/dev/null
+  docker rm "$name" >/dev/null
+fi
+chmod 444 "$jar"
+docker compose --env-file images.env -p rerag-demo -f compose.demo.yaml run -d --no-deps --name "$name" \
+  --label rerag.phase=telecom -p 127.0.0.1:18095:8080 \
+  -e RERAG_TELECOM_URL=http://rerag-telecom-encoder:8085 \
+  -v /opt/rerag-local/lab.telecom.key:/run/secrets/lab.telecom.key:ro \
+  -v "$jar:/srv/app.jar:ro" app java -Xmx320m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC \
+  -jar /srv/app.jar --spring.config.additional-location=file:/config/
+SH
+for i in {1..60}; do
+  if curl -fs --max-time 2 http://127.0.0.1:18095/actuator/health; then echo; exit 0; fi
+  sleep 1
+done
+exit 1

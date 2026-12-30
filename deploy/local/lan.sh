@@ -10,6 +10,10 @@ dir=/opt/rerag-local
 file=$dir/nginx.conf
 image=$(sudo -n docker inspect -f '{{.Image}}' rerag-edge-gateway-1)
 sudo -n test -d "$dir"
+telecom=""
+if sudo -n test -s "$dir/lab.telecom.key"; then
+    telecom="server { listen $host:15445; proxy_pass 127.0.0.1:15445; }"
+fi
 config=$(cat <<EOF
 worker_processes 1;
 pid /tmp/nginx.pid;
@@ -24,6 +28,7 @@ stream {
     server { listen $host:15442; proxy_pass 127.0.0.1:15442; }
     server { listen $host:15443; proxy_pass 127.0.0.1:15443; }
     server { listen $host:15444; proxy_pass 127.0.0.1:19201; }
+    $telecom
 }
 EOF
 )
@@ -49,4 +54,4 @@ else
     sudo -n docker run -d --name "$name" --label rerag.desktop=1 --restart unless-stopped \
         "${options[@]}" -v "$file:/etc/nginx/nginx.conf:ro" "$image" -g 'daemon off;'
 fi
-echo "Allowed workstation $client on $host ports 15441-15444"
+echo "Allowed workstation $client on $host development services"

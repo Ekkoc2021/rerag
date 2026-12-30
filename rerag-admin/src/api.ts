@@ -2,6 +2,7 @@ import { ref, shallowRef, onScopeDispose } from 'vue'
 import { accessKey, type Session } from './domain'
 
 export const user = shallowRef<Session>()
+export const telecomEnabled = ref(false)
 export const liveEnabled = ref(false)
 export const reconciliationEnabled = ref(false)
 export const receiptsEnabled = ref(false)
@@ -93,6 +94,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   if (path === 'iam/me')
     reconciliationEnabled.value = response.headers.get('X-Rerag-Reconciliation') === '40'
   if (path === 'iam/me') receiptsEnabled.value = response.headers.get('X-Rerag-Receipts') === '39'
+  if (path === 'iam/me') telecomEnabled.value = response.headers.get('X-Rerag-Telecom') === '1'
   if (path === 'iam/me') liveEnabled.value = response.headers.get('X-Rerag-Live') === '38'
   if (path === 'iam/me') improvementEnabled.value = response.headers.get('X-Rerag-Feedback') === '37'
   if (response.status === 204) return undefined as T

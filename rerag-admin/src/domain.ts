@@ -40,6 +40,7 @@ export const pages = {
   documents: '知识文档',
   graph: '知识图谱',
   meeting: '会议服务与运维',
+  telecom: '运营商策略对照',
   jobs: '入库任务',
   submissions: '我的投稿',
   reviews: '内容审批',
@@ -65,6 +66,7 @@ export function visiblePages(session: Session): Page[] {
   const read = has('READ') && scope.length > 0
   const items: Page[] = ['overview']
   if (read) items.push('documents', 'graph')
+  if (read && scope.includes('course') && has('OPERATE')) items.push('telecom')
   if (has('PUBLISH')) items.push('jobs')
   if (scope.includes('sandbox') && has('SUBMIT')) items.push('submissions')
   if (scope.includes('sandbox') && has('REVIEW')) items.push('reviews')

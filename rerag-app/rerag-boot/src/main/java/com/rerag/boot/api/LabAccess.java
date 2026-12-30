@@ -30,6 +30,8 @@ public final class LabAccess extends OncePerRequestFilter {
     private String bootstrapFile = "/run/secrets/lab.users";
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private LiveQuota quota;
+    @org.springframework.beans.factory.annotation.Value("${rerag.telecom.url:}")
+    private String telecomUrl = "";
     private final TenantDirectory directory;
     private final JdbcTemplate db;
     private final Map<String,Window> windows = new ConcurrentHashMap<>();
@@ -145,6 +147,8 @@ public final class LabAccess extends OncePerRequestFilter {
             res.setHeader("X-Rerag-Receipts", "39");
             res.setHeader("X-Rerag-Reconciliation", "40");
         }
+        if (!telecomUrl.isBlank() && session.access().spaces().contains("course"))
+            res.setHeader("X-Rerag-Telecom", "1");
         directory.bind(req, session);
         long started = System.nanoTime();
         Semaphore slots = path.equals("/api/v1/answers/stream") ? streams : capacity;

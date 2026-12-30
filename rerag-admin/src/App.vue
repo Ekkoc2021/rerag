@@ -34,11 +34,12 @@ import {
   CalendarDays,
 } from '@lucide/vue'
 import { pages, visiblePages, type Page } from './domain'
-import { user, notice, logout, offline, verifySession } from './api'
+import { telecomEnabled, user, notice, logout, offline, verifySession } from './api'
 import Login from './views/Login.vue'
 import Overview from './views/Overview.vue'
 import Modal from './components/Modal.vue'
 const Graph = defineAsyncComponent(() => import('./views/Graph.vue'))
+const Telecom = defineAsyncComponent(() => import('./views/Telecom.vue'))
 const Meeting = defineAsyncComponent(() => import('./views/Meeting.vue'))
 const Documents = defineAsyncComponent(() => import('./views/Documents.vue'))
 const Workflow = defineAsyncComponent(() => import('./views/Workflow.vue'))
@@ -57,6 +58,7 @@ const icons: Record<Page, Component> = {
   documents: Files,
   graph: Waypoints,
   meeting: CalendarDays,
+  telecom: Network,
   jobs: Layers,
   submissions: Send,
   reviews: ClipboardCheck,
@@ -75,11 +77,16 @@ const icons: Record<Page, Component> = {
 const groups: { title: string; items: Page[] }[] = [
   { title: '', items: ['overview'] },
   { title: '知识管理', items: ['documents', 'graph', 'jobs', 'submissions', 'reviews'] },
-  { title: '问答运营', items: ['meeting', 'studio', 'history', 'feedback', 'governance', 'quality'] },
+  {
+    title: '问答运营',
+    items: ['meeting', 'telecom', 'studio', 'history', 'feedback', 'governance', 'quality'],
+  },
   { title: '组织管理', items: ['users', 'departments', 'roles'] },
   { title: '平台治理', items: ['operations', 'audit'] },
 ]
-const allowed = computed(() => (user.value ? visiblePages(user.value) : []))
+const allowed = computed(() =>
+  user.value ? visiblePages(user.value).filter((k) => k !== 'telecom' || telecomEnabled.value) : [],
+)
 const nav = computed(() =>
   groups
     .map((g) => ({ ...g, items: g.items.filter((k) => allowed.value.includes(k)) }))
@@ -266,6 +273,7 @@ watch(
           <Overview v-if="page === 'overview'" />
           <Documents v-else-if="page === 'documents'" />
           <Graph v-else-if="page === 'graph'" />
+          <Telecom v-else-if="page === 'telecom'" />
           <Meeting v-else-if="page === 'meeting'" />
           <Workflow
             v-else-if="page === 'jobs' || page === 'reviews' || page === 'submissions'"

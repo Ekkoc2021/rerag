@@ -211,6 +211,7 @@ async function api(path,body,options=false,signal=null,live=null) {
  }
  const response=await send();
  if(path==='knowledge-bases/course/documents'){
+   $('telecom').hidden=response.headers.get('X-Rerag-Telecom')!=='1';
    streaming=response.headers.get('X-Rerag-Live')==='38';
    $('thinking').hidden=!streaming;
  }
@@ -689,3 +690,41 @@ $('composer').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
 cards();renderHistory();
 if(local)connect().catch(e=>notify(e.message));
 else {status('signin','登录');$('account').textContent='登录工作台';$('role').textContent='课程用户';$('health').title='登录课程知识库'}
+// The telecom demo shares this page's authenticated session. Never expose its token to a second origin.
+$('telecom').onclick=()=>{
+ if(!online)return profile();
+ const scenes=[['SHOP','营业厅','银杏卡营业厅续费月租多少？'],['FIELD','宽带装维','星河宽带移机需要什么材料？'],['NETWORK','网络运维','青石汇聚环主路由抖动报谁，多久销障？']];
+ const root=node('section','tel-desk'),tabs=node('div','tel-tabs'),input=node('textarea'),result=node('div','tel-results');
+ const intro=node('p','text','查阅合成业务手册，核对适用对象和原文依据。请勿输入真实客户信息。');
+ let scene,request;
+ input.maxLength=320; input.rows=3; input.setAttribute('aria-label','业务问题');
+ result.setAttribute('aria-live','polite');
+ const submit=btn('查找依据',search,'primary','search');
+ function choose(id,q){
+   request?.abort();scene=id;input.value=q;result.replaceChildren();submit.disabled=false;
+   for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.scene===id));
+ }
+ for(const [id,label,q] of scenes){
+   const tab=btn(label,()=>choose(id,q));tab.dataset.scene=id;tabs.append(tab);
+ }
+ choose(scenes[0][0],scenes[0][2]);
+ async function search(){
+   const question=input.value.trim();
+   if(!question)return input.focus();
+   const pending=request=new AbortController();
+   result.replaceChildren(node('p','text','正在查找适用条款…'));submit.disabled=true;
+   try{
+     const data=await api('telecom/search',{scene,question},false,pending.signal);
+     if(pending.signal.aborted)return;
+     const best=data.rankings[0];
+     result.replaceChildren(node('small','',best.method+' · '+data.ms+' ms · 手册 '+data.version.slice(0,8)));
+     for(const hit of best.hits){
+       const item=node('article');
+       item.append(node('small','',hit.id+'  /  '+hit.title),node('p','',hit.quote));result.append(item);
+     }
+   }catch(error){if(!pending.signal.aborted)result.replaceChildren(node('p','warning',error.message))}
+   finally{if(!pending.signal.aborted)submit.disabled=false}
+ }
+ root.append(intro,tabs,input,submit,result);
+ box.addEventListener('close',()=>request?.abort(),{once:true});openPanel('运营商业务台',root);
+};
