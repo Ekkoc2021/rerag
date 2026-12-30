@@ -1,0 +1,23 @@
+# Java 21 / Maven clean verify
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1239, Failures: 0, Errors: 0, Skipped: 74
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s -- in com.rerag.boot.api.LiveReliabilityTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in com.rerag.boot.api.LiveTurnTest
+[INFO] Tests run: 268, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+# Separate JUnit run on pilot host against dedicated PostgreSQL / Elasticsearch
+IT39 discovered=74 successful=74 failed=0 aborted=0 skipped=0
+# Node client tests
+✔ 流在可信正文前中断，带原编号只恢复一次 (720.8256ms)
+✔ 已显示正文、非幂等、已停止及业务错误不会触发自动重放 (7.831ms)
+✔ 恢复等待期间停止不会再发一次请求 (366.6839ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1474.3862
+# Parser tests
+79 passed, 1 warning in 1.88s

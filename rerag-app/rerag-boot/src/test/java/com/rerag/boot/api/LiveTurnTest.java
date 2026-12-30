@@ -28,7 +28,7 @@ class LiveTurnTest {
             if (mode == LiveTurn.Mode.FAST) assertThat(body).doesNotContainKey("reasoning_effort");
             else assertThat(body.get("reasoning_effort")).isEqualTo(mode == LiveTurn.Mode.MAX ? "max" : "high");
             assertThat(body.get("max_tokens")).isEqualTo(switch (mode) {
-                case FAST -> 2048; case DEEP -> 4096; case MAX -> 8192;
+                case FAST -> 2048; case DEEP -> 2560; case MAX -> 3072;
             });
         }
     }

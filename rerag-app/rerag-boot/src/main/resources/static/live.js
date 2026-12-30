@@ -1,5 +1,6 @@
 // Both interfaces use this POST/SSE protocol. Only the server-verified "delta" is displayable.
 export const stageLabel = {
+  queued:'等待空闲席位', backup:'切换备用模型', reduce:'预算保护 · 快速收尾', recovering:'连接中断，正在恢复',
   context:'整理对话上下文', analyze:'分析问题', plan:'规划检索', retrieve:'检索授权资料',
   reflect:'核对证据范围', generate:'准备生成', thinking:'深度思考中', draft:'组织回答',
   repair:'按原证据修正表述', verify:'逐条校验引用', finalize:'完成核验', publish:'呈现已核验答案'
@@ -9,16 +10,40 @@ export const modes = { FAST:'快速回答', DEEP:'深度思考', MAX:'加强思�
 
 export function summary(stats) {
   const parts = [modes[stats.mode]]
+  if (stats.recovered) parts.push('已恢复连接')
   if (stats.fallback) parts.push('备用模型')
   else if (stats.thought) parts.push('已思考')
   else if (!stats.providerChunks) parts.push('未调用流式生成')
   else if (stats.mode !== 'FAST') parts.push('本次无推理用量')
+  if (stats.queueMs >= 250) parts.push('排队 ' + (stats.queueMs / 1000).toFixed(1) + ' s')
+  if (stats.reduced) parts.push('已降低推理开销')
   if (stats.repair) parts.push('已快速复核')
   if (stats.missingReceipt) parts.push('用量回执不全')
   if (stats.firstDeltaMs >= 0) parts.push('首字 ' + (stats.firstDeltaMs / 1000).toFixed(2) + ' s')
   if (stats.tokensPerSecond) parts.push(stats.tokensPerSecond + ' token/s')
-  if (stats.outputTokens) parts.push('输出 ' + stats.outputTokens + ' token')
+  if (stats.outputTokens) parts.push((stats.missingReceipt ? '已记录输出 ' : '输出 ') + stats.outputTokens + ' token')
   return parts.join(' · ')
+}
+
+// Only a broken transport can be replayed. The caller closes over a frozen request and
+// credentials. A semantic fault, deliberate cancellation or delivered text must never retry.
+export async function recoverLive(body, signal, issue, onEvent) {
+  let visible = false
+  const event = (name, data) => {
+    if (name === 'delta') visible = true
+    onEvent(name, data)
+  }
+  try {
+    return await issue(event)
+  } catch (e) {
+    const broken = e?.transport || [502,503,504].includes(e?.status)
+    if (!broken || visible || signal?.aborted || !body?.conversationId || !body?.requestId) throw e
+    onEvent('stage',{stage:'recovering',ms:0})
+    await new Promise(resolve => setTimeout(resolve, 350))
+    signal?.throwIfAborted()
+    const result = await issue(event)
+    return {...result, stats:{...result.stats, recovered:true}}
+  }
 }
 
 export async function readLive(response, onEvent) {
@@ -32,9 +57,13 @@ export async function readLive(response, onEvent) {
   const invalid = () => Error('回答流不完整，请重试')
   try {
     for (;;) {
-      const {value, done} = await reader.read()
+      const {value, done} = await reader.read().catch(error => {
+        if (error.name === 'AbortError') throw error
+        throw Object.assign(invalid(),{transport:true})
+      })
       if (done) {
-        if (!final || buffer) throw invalid()
+        if (!final) throw Object.assign(invalid(),{transport:true})
+        if (buffer) throw invalid()
         return final
       }
       buffer += value
@@ -50,7 +79,7 @@ export async function readLive(response, onEvent) {
         if (final) throw invalid()
         if (name === 'fault') {
           throw Error(({400:'请核对输入和检索选项',403:'当前身份没有权限',404:'会话已失效',
-            409:'请求编号与原问题不一致，请重新提问'})[data.status] || '本次生成未完成，请重试')
+            429:'排队超时，请稍后重试',409:'请求编号与原问题不一致，请重新提问'})[data.status] || '本次生成未完成，请重试')
         }
         if (name === 'open' && !opened && data.id) opened = true
         else if (!opened) throw invalid()

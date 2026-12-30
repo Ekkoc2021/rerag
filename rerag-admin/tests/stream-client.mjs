@@ -8,9 +8,15 @@ const users = Object.fromEntries(
     .split(/\r?\n/)
     .map((l) => l.split('=')),
 )
-export async function api(path, actor, body, headers = {}) {
+const pilotPort = Number(process.env.RERAG_STREAM_PORT || 18080)
+export async function api(path, actor, body, headers = {}, port = pilotPort) {
+  assert.ok([18080, 19089, 19090, 19091].includes(port))
   assert.ok(users[actor])
-  return fetch('http://127.0.0.1:18080/api/v1/' + path, {
+  if (process.env.RERAG_STREAM_ON_HOST === '1') {
+    assert.ok(port >= 19089)
+    port -= 1000
+  }
+  return fetch('http://127.0.0.1:' + port + '/api/v1/' + path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -23,8 +29,14 @@ export async function api(path, actor, body, headers = {}) {
     redirect: 'error',
   })
 }
-export const live = (mode, body, actor = 'learner') =>
-  api('answers/stream', actor, body, {
-    Accept: 'text/event-stream',
-    'X-Rerag-Mode': mode,
-  })
+export const live = (mode, body, actor = 'learner', port = pilotPort) =>
+  api(
+    'answers/stream',
+    actor,
+    body,
+    {
+      Accept: 'text/event-stream',
+      'X-Rerag-Mode': mode,
+    },
+    port,
+  )

@@ -3,6 +3,7 @@ import { accessKey, type Session } from './domain'
 
 export const user = shallowRef<Session>()
 export const liveEnabled = ref(false)
+export const receiptsEnabled = ref(false)
 export const improvementEnabled = ref(false)
 export const loginMessage = ref('')
 export const notice = shallowRef<{ text: string; error: boolean }>()
@@ -77,7 +78,9 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     })
   } catch (e) {
     if (scope.signal.aborted || options.signal?.aborted) throw e
-    throw Error('连接失败或超时，请检查 SSH 和服务状态。写操作请先刷新确认结果')
+    throw Object.assign(Error('连接失败或超时，请检查 SSH 和服务状态。写操作请先刷新确认结果'), {
+      transport: !!options.stream,
+    })
   }
   if (scope.signal.aborted) throw new DOMException('取消', 'AbortError')
   if (!response.ok) {
@@ -86,6 +89,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     throw new ApiError(response.status, typeof data?.code === 'string' ? data.code : undefined)
   }
   if (options.stream) return (await options.stream(response)) as T
+  if (path === 'iam/me') receiptsEnabled.value = response.headers.get('X-Rerag-Receipts') === '39'
   if (path === 'iam/me') liveEnabled.value = response.headers.get('X-Rerag-Live') === '38'
   if (path === 'iam/me') improvementEnabled.value = response.headers.get('X-Rerag-Feedback') === '37'
   if (response.status === 204) return undefined as T

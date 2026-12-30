@@ -10,12 +10,26 @@ import { strategies, expansions, answerHeaders, type Published, type Retrieval }
 import { reasons } from '../feedback'
 import {
   readLive,
+  recoverLive,
   stageLabel,
   modes as intensity,
   summary,
   type Stats,
   type Mode as Depth,
 } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
+const attemptLabels: Record<string, string> = {
+  OK: '已完成',
+  LENGTH: '长度触顶',
+  DEADLINE: '时间触顶',
+  HEADERS_TIMEOUT: '连接等待超时',
+  IDLE: '分片停滞',
+  PROTOCOL: '响应格式异常',
+  PROVIDER: '服务异常',
+  INTERRUPTED: '分片中断',
+  MISSING_USAGE: '未返回用量',
+  TRANSPORT: '连接异常',
+  UNAVAILABLE: '备用不可用',
+}
 const depth = ref<Depth>('FAST')
 const stage = ref('')
 const elapsed = ref(0)
@@ -156,18 +170,25 @@ async function streamAnswer(headers: Record<string, string>, payload: object) {
   partial.value = ''
   elapsed.value = 0
   try {
-    const result = await request<{ answer: Answer; stats: Stats }>('answers/stream', {
-      headers: { ...headers, Accept: 'text/event-stream', 'X-Rerag-Mode': depth.value },
-      body: payload,
-      signal: guard.signal,
-      stream: (response) =>
-        readLive<Answer>(response, (name, data) => {
-          if (name === 'open') streamId = data.id
-          if (name === 'stage') stage.value = stageLabel[data.stage]
-          if (name === 'delta') partial.value += data.text
-          if (name === 'ping' || name === 'stage') elapsed.value = data.ms
+    const selected = depth.value
+    const result = await recoverLive<Answer>(
+      payload,
+      guard.signal,
+      (event) =>
+        request<{ answer: Answer; stats: Stats }>('answers/stream', {
+          headers: { ...headers, Accept: 'text/event-stream', 'X-Rerag-Mode': selected },
+          body: payload,
+          signal: guard.signal,
+          stream: (response) => readLive<Answer>(response, event),
         }),
-    })
+      (name, data) => {
+        if (data.stage === 'recovering') streamId = ''
+        if (name === 'open') streamId = data.id
+        if (name === 'stage') stage.value = stageLabel[data.stage]
+        if (name === 'delta') partial.value += data.text
+        if (name === 'ping' || name === 'stage') elapsed.value = data.ms
+      },
+    )
     liveStats.value = result.stats
     return result.answer
   } catch (e) {
@@ -294,7 +315,7 @@ function feedback(positive: boolean) {
             depth === 'FAST'
               ? '核验引用后即时呈现'
               : '增强生成推理 · 单次生成上限 ' +
-                (depth === 'DEEP' ? '4096' : '8192') +
+                (depth === 'DEEP' ? '2560' : '3072') +
                 ' token，受模型配置限制'
           }}</small>
         </div>
@@ -371,13 +392,30 @@ function feedback(positive: boolean) {
           <div>
             <strong>{{ summary(liveStats) }}</strong>
             <small
-              >输入 {{ liveStats.inputTokens }} · 推理 {{ liveStats.reasoningTokens }} token ·
-              {{ liveStats.providerChunks }} 个模型分片 · 总计
+              >已记录输入 {{ liveStats.inputTokens }} · 推理
+              {{
+                liveStats.missingReceipt && !liveStats.reasoningTokens
+                  ? '待核对'
+                  : liveStats.reasoningTokens + ' token'
+              }}
+              · {{ liveStats.providerChunks }} 个模型分片 · 总计
               {{ (liveStats.elapsedMs / 1000).toFixed(2) }} s</small
             >
           </div>
           <button :disabled="busy || !question.trim()" @click="execute"><RotateCcw />重新生成</button>
         </div>
+        <details v-if="liveStats?.attempts?.length" class="attempts">
+          <summary>生成明细 · {{ liveStats.attempts.length }} 次调用</summary>
+          <div v-for="(attempt, index) in liveStats.attempts" :key="index">
+            <b>{{ attempt.route === 'BACKUP' ? '备用模型' : intensity[attempt.route as Depth] }}</b>
+            <span
+              >{{ attemptLabels[attempt.result] ?? '调用失败' }} ·
+              {{ (attempt.ms / 1000).toFixed(2) }} s</span
+            >
+            <span>输入 {{ attempt.input ?? '—' }} · 输出 {{ attempt.output ?? '—' }}</span>
+            <strong v-if="!attempt.complete">回执不全</strong>
+          </div>
+        </details>
         <p class="prose">
           {{ answer.answer || answer.refusalDetail || answer.refusalReason || '当前证据不足' }}
         </p>
@@ -519,6 +557,25 @@ function feedback(positive: boolean) {
   height: 16px;
   color: var(--brand);
 }
+.attempts {
+  font-size: 12px;
+  color: #485e89;
+  margin: 8px 0 14px;
+}
+.attempts summary {
+  cursor: pointer;
+  color: #3454ba;
+}
+.attempts div {
+  display: flex;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f8;
+}
+.attempts strong {
+  color: #975010;
+}
 </style>
 
 <style scoped>
@@ -608,5 +665,24 @@ function feedback(positive: boolean) {
   .stream-progress::after {
     animation: none;
   }
+}
+.attempts {
+  font-size: 12px;
+  color: #485e89;
+  margin: 8px 0 14px;
+}
+.attempts summary {
+  cursor: pointer;
+  color: #3454ba;
+}
+.attempts div {
+  display: flex;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f8;
+}
+.attempts strong {
+  color: #975010;
 }
 </style>

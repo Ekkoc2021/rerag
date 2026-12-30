@@ -22,6 +22,9 @@ import tools.jackson.databind.ObjectMapper;
 @Profile("lab")
 @ConditionalOnProperty(name="rerag.live.enabled", havingValue="true")
 public final class LiveAnswerController {
+    private final LiveLeases leases;
+    private final LiveReceipts receipts;
+    private final Semaphore workers = new Semaphore(6, true);
     private final ConcurrentMap<UUID, LiveTurn> active = new ConcurrentHashMap<>();
     private final AnswerService service;
     private final ManagedPipeline pipeline;
@@ -31,7 +34,10 @@ public final class LiveAnswerController {
     private final TenantDirectory directory;
 
     public LiveAnswerController(AnswerService service, ManagedPipeline pipeline, StreamingChat provider,
-                                ObjectMapper json, JdbcTemplate db, TenantDirectory directory) {
+                                ObjectMapper json, JdbcTemplate db, TenantDirectory directory,
+                                LiveLeases leases, LiveReceipts receipts) {
+        this.leases = leases;
+        this.receipts = receipts;
         this.service = service;
         this.pipeline = pipeline;
         this.provider = provider;
@@ -46,6 +52,8 @@ public final class LiveAnswerController {
                     output int not null, reasoning int not null, speed double precision not null)
                 """);
         db.execute("alter table live_turn_usage add column if not exists missing_receipt boolean");
+        db.execute("alter table live_turn_usage add column if not exists queue_ms bigint");
+        db.execute("alter table live_turn_usage add column if not exists reduced boolean");
         db.execute("create index if not exists live_usage_recent on live_turn_usage(tenant,created)");
     }
 
@@ -61,12 +69,30 @@ public final class LiveAnswerController {
         res.setContentType("text/event-stream;charset=UTF-8");
         res.setHeader("Cache-Control","no-store, no-transform");
         res.setHeader("X-Accel-Buffering","no");
+        res.setHeader("X-Rerag-Node", leases.node);
+        String operation = LiveLeases.operation(body);
+        while (!leases.acquire(turn, tenant, operation)) {
+            // On reconnect, the previous JVM may still be winding down or its lease may
+            // have to expire. Never run two paid generations for the same active request.
+            if (turn.millis() > 7000) {
+                res.setHeader("Retry-After","2");
+                res.setStatus(503);
+                return;
+            }
+            try { Thread.sleep(200); }
+            catch (InterruptedException stop) {
+                Thread.currentThread().interrupt();
+                res.setStatus(503);
+                return;
+            }
+        }
+        turn.register(tenant, leases, receipts);
         active.put(turn.id, turn);
         String outcome = "ERROR";
         try (turn) {
             try {
                 turn.start();
-                AnswerResponse response = service.answer(actor, body);
+                AnswerResponse response = admittedAnswer(actor, body, turn);
                 pipeline.snapshot(response);
                 turn.release(response);
                 outcome = response.outcome();
@@ -78,7 +104,29 @@ public final class LiveAnswerController {
             }
         } finally {
             active.remove(turn.id);
-            record(tenant, outcome, turn.stats());
+            try { leases.release(turn.id); }
+            finally { record(tenant, outcome, turn.stats()); }
+        }
+    }
+
+    private AnswerResponse admittedAnswer(String actor, AnswerRequest body, LiveTurn turn) {
+        try {
+            if (!workers.tryAcquire(0, TimeUnit.MILLISECONDS)) {
+                turn.stage("queued");
+                do {
+                    turn.check();
+                    if (turn.millis() > 10000) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+                } while (!workers.tryAcquire(200, TimeUnit.MILLISECONDS));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new CancellationException("Shutdown");
+        }
+        try {
+            turn.admitted();
+            return service.answer(actor, body);
+        } finally {
+            workers.release();
         }
     }
 
@@ -95,22 +143,40 @@ public final class LiveAnswerController {
 
     @PostMapping("/cancel")
     public ResponseEntity<Void> cancel(@RequestHeader("X-User-Id") String actor, @RequestBody Cancel request) {
-        LiveTurn turn = request.id() == null ? null : active.get(request.id());
-        if (turn == null || !turn.actor.equals(actor)) return ResponseEntity.notFound().build();
-        return ResponseEntity.status(turn.cancel() ? 204 : 409).build();
+        if (request.id() == null) return ResponseEntity.notFound().build();
+        int status = leases.cancel(request.id(), directory.current(actor).tenant(), actor);
+        LiveTurn turn = active.get(request.id());
+        if (status == 204 && turn != null) turn.cancel();
+        return ResponseEntity.status(status).build();
     }
 
     private void record(String tenant, String outcome, LiveTurn.Stats stats) {
         try {
             db.update("""
                     insert into live_turn_usage(tenant,mode,outcome,thought,fallback,first_ms,elapsed_ms,
-                        input,output,reasoning,speed,missing_receipt) values(?,?,?,?,?,?,?,?,?,?,?,?)
+                        input,output,reasoning,speed,missing_receipt,queue_ms,reduced) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """, tenant, stats.mode().name(), outcome, stats.thought(), stats.fallback(),
                     stats.firstDeltaMs(), stats.elapsedMs(), stats.inputTokens(), stats.outputTokens(),
-                    stats.reasoningTokens(), stats.tokensPerSecond(), stats.missingReceipt());
+                    stats.reasoningTokens(), stats.tokensPerSecond(), stats.missingReceipt(), stats.queueMs(), stats.reduced());
         } catch (RuntimeException failure) {
             System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,"Live usage unavailable");
         }
+    }
+
+    @GetMapping("/receipts")
+    public List<Map<String,Object>> receipts(@RequestHeader("X-User-Id") String actor) {
+        return db.queryForList("""
+                select node,mode, count(*) as attempts, count(*) filter(where complete) as complete,
+                  count(*) filter(where result='PENDING' and created>=now()-interval '1 minute') as pending,
+                  count(*) filter(where result='PENDING' and created<now()-interval '1 minute') as orphan,
+                  count(*) filter(where result='LENGTH') as capped,
+                  count(*) filter(where result in ('DEADLINE','IDLE','HEADERS_TIMEOUT')) as timed_out,
+                  count(*) filter(where route='BACKUP') as backups,
+                  count(*) filter(where result<>'PENDING' and not complete) as missing,
+                  percentile_disc(0.95) within group(order by ms) as p95
+                from live_generation where tenant=? and created>=now()-interval '24 hours'
+                group by node,mode order by node,case mode when 'FAST' then 1 when 'DEEP' then 2 else 3 end
+                """, directory.current(actor).tenant());
     }
 
     @GetMapping("/metrics")
@@ -122,6 +188,8 @@ public final class LiveAnswerController {
                   count(*) filter(where outcome='CANCELLED') as cancelled,
                   count(*) filter(where fallback) as fallback,
                   count(*) filter(where missing_receipt is distinct from false) as uncertain,
+                  count(*) filter(where reduced) as reductions,
+                  percentile_disc(0.95) within group(order by queue_ms) as queue_ms,
                   percentile_disc(0.95) within group(order by first_ms) filter(where first_ms>=0) as first_ms,
                   percentile_disc(0.95) within group(order by elapsed_ms) as elapsed_ms,
                   round(avg(speed) filter(where speed>0)::numeric,1) as speed,

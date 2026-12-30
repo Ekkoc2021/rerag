@@ -52,7 +52,7 @@ public final class SecondaryChat {
 
     public Reply grade(String system, String data) {
         return send(List.of(Map.of("role","system","content",system), Map.of("role","user","content",data)),
-                160, true);
+                160, true, 15000);
     }
 
     static boolean trusted(ChatResponse response) {
@@ -60,6 +60,10 @@ public final class SecondaryChat {
     }
 
     ChatResponse answer(Prompt prompt) {
+        return answer(prompt, 15000);
+    }
+
+    ChatResponse answer(Prompt prompt, long timeoutMs) {
         if (!enabled()) throw new IllegalStateException("Secondary disabled");
         var messages = prompt.getInstructions().stream().map(m -> {
             var role = m.getMessageType().name().toLowerCase(Locale.ROOT);
@@ -78,13 +82,13 @@ public final class SecondaryChat {
             return Map.of("role",role,"content",text);
         }).toList();
         Integer limit = prompt.getOptions() == null ? null : prompt.getOptions().getMaxTokens();
-        var reply = send(messages, limit == null ? 2048 : Math.min(limit,2048), false);
+        var reply = send(messages, limit == null ? 2048 : Math.min(limit,2048), false, timeoutMs);
         var meta = ChatResponseMetadata.builder().model(model).keyValue("rerag.receipt", RECEIPT)
                 .usage(new DefaultUsage(reply.input(),reply.output())).build();
         return new ChatResponse(List.of(new Generation(new AssistantMessage(reply.text()))), meta);
     }
 
-    private Reply send(List<Map<String,String>> messages, int limit, boolean scoring) {
+    private Reply send(List<Map<String,String>> messages, int limit, boolean scoring, long timeoutMs) {
         var permits = scoring ? judge : backup;
         if (!available() || !permits.tryAcquire()) throw new IllegalStateException("Secondary unavailable");
         try {
@@ -95,7 +99,7 @@ public final class SecondaryChat {
             body.put("max_tokens",limit);
             body.put("enable_thinking",false);
             if (scoring) body.put("response_format", Map.of("type","json_object"));
-            var request = HttpRequest.newBuilder(ENDPOINT).timeout(Duration.ofSeconds(15))
+            var request = HttpRequest.newBuilder(ENDPOINT).timeout(Duration.ofMillis(timeoutMs))
                     .header("Content-Type","application/json").header("Authorization","Bearer " + key)
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             var response = http.send(request,HttpResponse.BodyHandlers.ofString());

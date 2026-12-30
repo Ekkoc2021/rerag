@@ -3,6 +3,8 @@ package com.rerag.boot.api;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
@@ -25,6 +27,12 @@ final class LiveTurn implements AutoCloseable {
     private int input, output, reasoning, pieces, generationOutput;
     private boolean fallback, thought, committed, stopped, closed, repair, missingReceipt;
     private int generations;
+    private LiveLeases leases;
+    private LiveReceipts receipts;
+    private String tenant;
+    private long queueMs;
+    private boolean reduced;
+    private final List<LiveReceipts.Entry> attempts = new ArrayList<>();
     private String stage = "";
     private String verification = "NONE";
     private Thread heartbeat;
@@ -50,8 +58,20 @@ final class LiveTurn implements AutoCloseable {
         if (turn != null) turn.commit();
     }
 
+    void register(String tenant, LiveLeases leases, LiveReceipts receipts) {
+        this.tenant = tenant;
+        this.leases = leases;
+        this.receipts = receipts;
+    }
+
+    synchronized void admitted() {
+        check();
+        queueMs = millis();
+    }
+
     synchronized void commit() {
         check();
+        if (!committed && leases != null) leases.commit(id);
         committed = true;
     }
 
@@ -90,13 +110,21 @@ final class LiveTurn implements AutoCloseable {
         heartbeat = Thread.startVirtualThread(() -> {
             try {
                 while (true) {
-                    Thread.sleep(1500);
-                    event("ping", Map.of("ms", millis()));
+                    Thread.sleep(750);
+                    pulse();
                 }
-            } catch (InterruptedException | CancellationException done) {
-                // Shutting down or peer disconnected.
+            } catch (InterruptedException done) {
+                // Stream closed.
+            } catch (RuntimeException lost) {
+                cancel(); // Peer cancellation, disconnected client or failed lease renewal.
             }
         });
+    }
+
+    private synchronized void pulse() {
+        if (closed || stopped || committed) return;
+        if (leases != null) leases.renew(id);
+        event("ping", Map.of("ms", millis()));
     }
 
     synchronized void stage(String next) {
@@ -107,11 +135,43 @@ final class LiveTurn implements AutoCloseable {
     }
 
     synchronized void usage(Integer in, Integer out) {
+        if (in == null || out == null || in < 1 || out < 1) missingUsage();
         if (in != null) input += in;
         if (out != null) output += out;
     }
 
-    synchronized void fallback() { fallback = true; }
+    synchronized void fallback() {
+        check();
+        fallback = true;
+        stage("backup");
+    }
+
+    synchronized void reduce() {
+        reduced = true;
+        stage("reduce");
+    }
+
+    synchronized boolean reduced() { return reduced; }
+
+    long available() { return 27000 - (millis() - queueMs); }
+
+    synchronized UUID beginAttempt(String route) {
+        check();
+        UUID key = UUID.randomUUID();
+        if (receipts != null) receipts.open(key, id, tenant, leases.node, mode, route);
+        return key;
+    }
+
+    synchronized void finishAttempt(UUID key, LiveReceipts.Entry entry) {
+        attempts.add(entry);
+        if (!entry.complete()) missingUsage();
+        if (entry.input() != null) input += entry.input();
+        if (entry.output() != null) {
+            output += entry.output();
+            receipt(entry.output(), entry.reasoning() == null ? 0 : entry.reasoning(), entry.ms());
+        }
+        if (receipts != null) receipts.close(key, entry);
+    }
     synchronized void missingUsage() { missingReceipt = true; }
 
     // LlmAnswerGenerator requests a second draft only after its deterministic checks fail.
@@ -142,12 +202,14 @@ final class LiveTurn implements AutoCloseable {
 
     record Stats(Mode mode, boolean thought, boolean fallback, long modelFirstMs, long firstDeltaMs,
                  long elapsedMs, int inputTokens, int outputTokens, int reasoningTokens,
-                 int providerChunks, double tokensPerSecond, String verification, boolean repair, boolean missingReceipt) {}
+                 int providerChunks, double tokensPerSecond, String verification, boolean repair, boolean missingReceipt,
+                 long queueMs, boolean reduced, List<LiveReceipts.Entry> attempts) {}
 
     synchronized Stats stats() {
         double speed = generationMs == 0 ? 0 : Math.round(10000.0 * generationOutput / generationMs) / 10.0;
         return new Stats(mode, thought, fallback, modelFirst, firstDelta, millis(), input, output,
-                reasoning, pieces, speed, verification, repair, missingReceipt);
+                reasoning, pieces, speed, verification, repair, missingReceipt,
+                queueMs, reduced, List.copyOf(attempts));
     }
 
     void release(AnswerResponse response) {

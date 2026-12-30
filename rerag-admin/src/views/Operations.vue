@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { Database, RefreshCw, CircleCheck, TriangleAlert } from '@lucide/vue'
 import { modes } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
-import { notify, useTask, liveEnabled } from '../api'
+import { notify, useTask, liveEnabled, receiptsEnabled } from '../api'
 import { number, time } from '../domain'
 import type { Platform } from '../model'
 import Progress from '../components/Progress.vue'
@@ -19,16 +19,33 @@ interface ModeUsage {
   first_ms: number | null
   elapsed_ms: number
   speed: number | null
+  queue_ms?: number | null
+  reductions?: number
   cancelled: number
   uncertain: number
   errors: number
   fallback: number
 }
+interface GenerationMetrics {
+  node: string
+  mode: keyof typeof modes
+  attempts: number
+  complete: number
+  missing: number
+  pending: number
+  orphan: number
+  capped: number
+  timed_out: number
+  backups: number
+  p95: number | null
+}
+const receipts = ref<GenerationMetrics[]>([])
 const usage = ref<ModeUsage[]>([])
 const data = ref<Platform>()
 const vector = computed(() => data.value?.vectors[0])
 async function load() {
   data.value = await request<Platform>('platform/status')
+  if (receiptsEnabled.value) receipts.value = await request<GenerationMetrics[]>('answers/receipts')
   if (liveEnabled.value) usage.value = await request<ModeUsage[]>('answers/metrics')
 }
 const refresh = () => run(load)
@@ -58,6 +75,9 @@ function synchronize() {
         <small>{{ row.speed ?? '—' }} token/s · 实际思考 {{ row.thinking }} 次</small>
         <small>输入 {{ number(row.input) }} · 输出 {{ number(row.output) }}</small>
         <small>其中推理 {{ number(row.reasoning) }} token</small>
+        <small v-if="row.queue_ms != null"
+          >等待 P95 {{ row.queue_ms }} ms · 预算收尾 {{ row.reductions }} 次</small
+        >
         <small>取消 {{ row.cancelled }} · 异常 {{ row.errors }} · 备用 {{ row.fallback }}</small>
         <small v-if="row.uncertain">用量回执缺失或早期未标记 {{ row.uncertain }} 次</small>
       </article>
@@ -65,6 +85,40 @@ function synchronize() {
     <p v-else class="hint">暂无记录。在问答工作台提问后刷新即可查看。</p>
     <p class="hint">
       仅统计本租户。首字指首段已核验正文。用量来自本次检索决策与生成回执，推理已包含在输出中，未折算费用。
+    </p>
+  </section>
+  <section class="panel" v-if="receiptsEnabled">
+    <div class="panel-title">
+      <h2>生成回执 · 近 24 小时</h2>
+      <span class="hint">按实例与请求模式</span>
+    </div>
+    <div class="ledger" v-if="receipts.length">
+      <article v-for="r in receipts" :key="r.node + r.mode">
+        <div class="ledger-title">
+          <strong>{{ modes[r.mode] }}</strong>
+          <span>实例 {{ r.node.toUpperCase() }}</span>
+        </div>
+        <div class="ledger-rate">
+          <b>{{ ((100 * r.complete) / r.attempts).toFixed(1) }}%</b>
+          <small>{{ number(r.complete) }} / {{ number(r.attempts) }} 次完整</small>
+        </div>
+        <meter
+          :value="r.complete"
+          :max="r.attempts"
+          :aria-label="r.node + ' ' + modes[r.mode] + ' 回执完整率'"
+        />
+        <p>
+          生成 P95 {{ r.p95 == null ? '—' : (r.p95 / 1000).toFixed(2) + ' s' }} · 长度触顶 {{ r.capped }}
+        </p>
+        <p>超时 {{ r.timed_out }} · 备用 {{ r.backups }} · 等待回执 {{ r.pending }}</p>
+        <p :class="{ 'needs-review': r.orphan || r.missing }">
+          回执不全 {{ r.missing }} · 超过一分钟未结 {{ r.orphan }}
+        </p>
+      </article>
+    </div>
+    <p v-else class="hint">暂无生成调用。命中缓存和直接拒答不会增加调用次数。</p>
+    <p class="hint">
+      一次提问可能重试或切换模型。这里按生成调用计数，包含修正和备用，不含规划、评估。未结和缺失用量请对照供应商账单核查。
     </p>
   </section>
   <template v-if="data">
@@ -215,5 +269,66 @@ function synchronize() {
   display: block;
   margin: 3px 0;
   color: #58658a;
+}
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(244px, 29%)), 1fr));
+  gap: 12px;
+}
+.ledger article {
+  min-width: 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #e1e8f5;
+  background: linear-gradient(145deg, #f6f9ff, #fff 70%);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ledger-title,
+.ledger-rate {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ledger-title {
+  justify-content: space-between;
+}
+.ledger-title span {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #e9efff;
+  color: #3755b0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.ledger-rate b {
+  font-size: 25px;
+  letter-spacing: -0.8px;
+}
+.ledger-rate {
+  margin-top: 12px;
+}
+.ledger meter {
+  width: 100%;
+  height: 10px;
+  margin: 5px 0 10px;
+}
+.ledger meter::-webkit-meter-bar {
+  border: 0;
+  background: #e7edf6;
+}
+.ledger meter::-webkit-meter-optimum-value {
+  background: #5376ed;
+}
+.ledger small,
+.ledger p {
+  color: #56698b;
+  margin: 5px 0;
+  font-size: 12px;
+}
+.ledger .needs-review {
+  color: #9b480e;
+  font-weight: 600;
 }
 </style>

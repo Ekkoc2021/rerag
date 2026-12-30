@@ -238,3 +238,77 @@ python -X utf8 -B scripts/analyze_diagnostics.py "evaluation/lab/reports/inspect
 启动前核对可用内存，避免同时启动集成测试栈。先构建管理端，执行 JDK 21 的 clean verify，再把可执行 JAR 以 s38.jar 命名放在试点目录，并在构建机生成格式为 SHA256 加两个空格加 s38.jar 的 s38.sha256。将清单和脚本与 JAR 放在同一目录。运行 bash live-preview.sh。脚本只替换带 live38 标签的同名容器。等待健康检查后双击 start-live.cmd。桌面版由 Node 代理流式转发，访问路径不经过边缘网关。若使用边缘网关，要在 app 和 replica 一起启用同版本流式服务并应用更新后的 gateway.conf。流式与取消路径按 X-User-Id 一致性哈希，其他请求继续走原路由。网关应透传稳定的身份头，身份和所有权仍由服务端校验。若实例失联、成员变更或身份头变化，不保证仍能找到原流。
 
 回退时关闭本机启动器，在小主机确认容器标签后停止 rerag-s38，改用 start-feedback.cmd 连接 18087。回退不删库、不清空历史会话和统计。主应用和第 37 阶段服务与本次试点共享数据，不要把主租户当作一次性验收库。
+## 第 39 阶段双实例试点
+
+[学习教程](../../docs/learn/40-流式问答稳定性与故障切换.md) · [数据与复算](../../evaluation/lab/reports/s39/README.md)。本部署在已有试点基础上增加两个 JVM 和一只独立网关，沿用受控的主租户和密钥挂载。仅监听小主机回环。与原 18088 应用并存，不直接替换原边缘网关。
+
+### 安装与健康检查
+
+1. 确认主应用依赖健康，`/opt/rerag-demo` 的 compose 配置和镜像就绪，Docker 网络 `rerag-demo_data` 可用。网关复用已安装的 `rerag-edge-gateway-1` 镜像，需支持上游 DNS 动态解析。核对剩余内存、可用端口和数据库连接上限。小主机资源有限，集成测试栈请分时启停。
+2. 在仓库根目录用 Node 22.13 以上版本和 Java 21 依次执行 `npm --prefix rerag-admin ci`、`npm --prefix rerag-admin run build`、`mvn -f rerag-app/pom.xml clean verify` 和 `node rerag-admin/tests/bundle.mjs`。不要在并发测试中途替换代码和配置。
+3. 把可执行 JAR 命名为 `s39.jar`，在构建机生成 `s39.sha256`，内容为小写 SHA-256、两个空格和 `s39.jar`。将二者及 [stream39.sh](stream39.sh)、[stream39.conf](stream39.conf)、[fault39.sh](fault39.sh)、[resources39.sh](resources39.sh) 通过已验证主机指纹的 SSH 连接传入试点运维账号的 `~/rerag39`。目录仅允许运维账号访问。
+4. 在小主机运行 `cd ~/rerag39 && bash stream39.sh all`。脚本校验 JAR，安装按摘要命名的只读版本，逐个启动 A、B，检查 Nginx 配置并启动独立网关。只替换带 `rerag.stage=stream39` 的同名容器。已有在线双实例升级时先执行 `bash stream39.sh a`，确认 A 健康后再执行 `bash stream39.sh b`。仅在改网关配置且允许短时中断时单独执行 `bash stream39.sh gateway`。
+5. 检查 `http://127.0.0.1:18089/actuator/health`、18090 和 18091 的同路径。三者应返回 200。核对两台工作实例内的 `/srv/app.jar` 摘要。Windows 上关闭旧启动器，双击 [start-cluster.cmd](../../start-cluster.cmd)。本机前台 18180、管理端 18181，本机 18080 经 SSH 转发至网关 18089。
+
+SQL 变更为增量建表和新增可空列。`live_rate` 是已认证身份的跨节点配额，`live_lease` 是活动租约，`live_generation` 逐次记录最终生成调用，`live_turn_usage` 保留按连接计数的老口径。运行监控展示近 24 小时，查询窗口不等于自动删除策略。生产接入前按实际审计制度设置归档、保留期限和最小权限。试点首启需要 DDL 权限，生产宜作为独立迁移步骤执行。两台应用的单实例内存上限分别为 740 MiB，JVM 堆上限 320 MiB。额外网关独立使用 64 MiB。默认开启本阶段功能，实例名由部署文件设为 a、b。
+
+### 复测顺序
+
+推荐在小主机运行 [run-stream39.sh](run-stream39.sh)，测试身份只送到主机内的非特权 Node 子进程，不通过终端导出。使用 Node 22.13 以上版本。在试点目录按仓库相对路径放入 deploy/lab 下的 run-stream39.sh 和 fault39.sh、rerag-admin/tests 下的相关测试脚本与 stream-client.mjs、rerag-app/rerag-boot/src/main/resources/static/live.js。身份读取依赖已有的受控试点权限。生成的测试数据使用新文件名。主机内运行的端到端耗时不含工作站和 SSH 转发时间。
+
+```bash
+cd ~/rerag39
+bash deploy/lab/run-stream39.sh stream-peer run1-peer.jsonl
+bash deploy/lab/run-stream39.sh stress-live run1-max.jsonl max
+bash deploy/lab/run-stream39.sh stress-live run1-burst.jsonl burst
+bash deploy/lab/run-stream39.sh stress-live run1-soak.jsonl soak 21
+```
+
+下表列出具体脚本用途。运行器参数依次为测试名称（去掉 .mjs）、本机输出文件名及其余参数。故障演练需要显式传入 --pilot-only。常规 CI 只跑离线测试和历史数据复算。
+
+| 测试 | 调用参数及注意点 |
+|---|---|
+| 突发 | `stress-live.mjs burst 新路径.jsonl`。12、24、32 同时发起。实际是否命中缓存看 cached |
+| 长尾 | `stress-live.mjs max 新路径.jsonl`。同一复杂题连续六次，正式调用模型 |
+| 持续压力 | `stress-live.mjs soak 新路径.jsonl 21`。并行在小主机运行 `bash ~/rerag39/resources39.sh 23 > 新路径.csv`。记录系统时区，资源按 epoch 对齐 |
+| 跨实例 | `stream-peer.mjs`。复用会话请求、跨节点取消和用量权限，输出 JSONL |
+| 限流 | `stream-quota.mjs`。用空闲的 reviewer 测试身份访问自身信息，交错打到两台实例。将占用该用户一分钟的测试额度 |
+| 超短预算 | 仅在没有其他业务流量的演练窗口执行 `bash stream39.sh limit` 临时把 B 预算改为 600 毫秒，再运行 `stream-budget.mjs`。**演练后无论是否成功都执行 `bash stream39.sh b` 恢复常规配置**。检查 B 健康和后续调用耗时 |
+| 进程退出 | 确认试点无他人使用，执行 `failover-live.mjs --pilot-only 新路径.jsonl`。由小主机本地控制脚本调用 `fault39.sh --pilot-only`。其中一台会被强制停止。脚本会尝试自动恢复，仍需人工核对两只容器健康和重新分流。如异常退出，核对容器标签后执行 `docker start rerag39-a rerag39-b`，等待就绪再试 |
+
+实时演练会产生成本及少量专用会话。历史评测脚本不要与吞吐测量同时跑。常规回退可通过停止本地预览、启动 [start-live.cmd](../../start-live.cmd) 重新连接 18088 实现。若需释放资源，确认标签后仅停止 `rerag39-gateway`、`rerag39-a`、`rerag39-b`，不要执行共享项目的 `compose down`。回退保留会话、账本与审计记录。
+
+#### 现场控制用例
+
+以下命令在小主机 `~/rerag39` 中分项执行。两次大批量请求之间等配额窗口刷新，故障脚本只用于独占的演练窗口，运行前确认两个实例都健康。`stream-live` 会新增测试对话，`failover-live` 会强制停止其中一个工作进程并尝试恢复。
+
+```bash
+bash deploy/lab/run-stream39.sh stream-live run1-contract.jsonl
+bash deploy/lab/run-stream39.sh stream-quota run1-quota.jsonl
+# 只在上文的超短预算演练期间调用，最后恢复 B 并核对其健康状态
+bash deploy/lab/run-stream39.sh stream-budget run1-budget.jsonl
+# 确保恢复完成再进行独立断机演练
+bash deploy/lab/run-stream39.sh failover-live run1-recover.jsonl --pilot-only
+```
+
+#### 在小主机内独立执行 74 个存储集成测试
+
+1. 使用上面的 Java 21 构建，显式把 Maven 本地仓库指向仓库根目录下的 `.m2/repository`。依赖版本跟随本次构建。PowerShell 在仓库根目录执行以下命令，先用 `javac -version` 核对版本。
+2. [打包程序](package39.py)从本地 Surefire 报告读取本次运行的类路径，只收集允许的依赖、类文件和测试资源。请勿用 `-O` 关闭 Python 的断言检查。XML、环境文件、日志和测试口令都不打入包。
+
+```powershell
+New-Item -ItemType Directory -Force .m2/reg39 | Out-Null
+$platform = '.m2/repository/org/junit/platform'
+$cp = @('launcher','engine','commons') | ForEach-Object {
+  "$platform/junit-platform-$_/6.1.3/junit-platform-$_-6.1.3.jar"
+}
+$cp += '.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar'
+javac -proc:none -cp ($cp -join ';') -d .m2/reg39 deploy/lab/Integration39.java
+if ($LASTEXITCODE) { throw 'Integration39 compile failed' }
+python -B deploy/lab/package39.py
+if ($LASTEXITCODE) { throw 'Bundle failed' }
+Get-FileHash .m2/reg39/it39.zip -Algorithm SHA256
+```
+
+3. 将 `it39.zip` 复制到小主机单独的新目录，限制为仅本用户访问。`sha256sum it39.zip` 比对无误后解压。确认已按本文前部启动隔离的 `rerag-it`，PostgreSQL 为 15432，Elasticsearch 为 19200。测试会写数据，禁止指向演示库或生产库。
+4. 在该目录用 Java 21 执行 `bash integration39.sh`。脚本从本机受控文件读取测试专用凭据，启动 [JUnit 测试入口](Integration39.java)。仅返回 `IT39` 摘要。发现数与成功数都应为 74，跳过和失败均为 0。测试清单随将来的代码变化需要同步核实。失败时在主机上查受限日志，禁止将含环境详情的日志或密码回传。结束后按原状态管理隔离测试栈，避免与压力测试争用内存。

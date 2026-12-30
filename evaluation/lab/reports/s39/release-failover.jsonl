@@ -1,0 +1,6 @@
+{"step":"stop_requested","ms":5881,"killed":"a"}
+{"step":"connection_lost","ms":6045,"published":0}
+{"step":"resumed","ms":30695,"nodes":["a","b"],"stages":["context","analyze","plan","retrieve","reflect","generate","recovering","context","analyze","plan","retrieve","reflect","generate","thinking","reduce","draft","verify","finalize","publish"],"recovered":true,"fromStopMs":24814,"outcome":"ANSWER_READY","citations":3,"receiptMissing":false}
+{"step":"deduplicated","ms":31760,"messages":2,"sameId":true,"replayChunks":0}
+{"step":"single_node","ms":35640,"nodes":["b","b","b","b","b","b","b","b"]}
+{"step":"back_in_rotation","ms":61141,"nodes":["b","a","b","b","b","b","b","b"]}

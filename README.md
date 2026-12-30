@@ -1,5 +1,7 @@
 # ReRAG 源码阅读入口
 
+**第 39 阶段双实例试点**　双击 [start-cluster.cmd](start-cluster.cmd)，桌面代理通过 SSH 连接小主机 18089。体验[问答](http://127.0.0.1:18180/)和[按实例核查生成用量](http://127.0.0.1:18181/admin/index.html#operations)。切换版本前先关闭当前启动器。查看[稳定性教程](docs/learn/40-流式问答稳定性与故障切换.md)和[并发、长尾及故障演练](evaluation/lab/reports/s39/README.md)。
+
 **第 38 阶段流式试点**　双击 [start-live.cmd](start-live.cmd)，连接小主机 18088。选择快速回答、深度思考或加强思考。在[管理端工作台](http://127.0.0.1:18181/admin/index.html#studio)查看生成回执，在运行监控查看用量。切换启动器前请先关闭已启动的工作台。[教程](docs/learn/39-流式问答与深度思考.md) · [阶段对照和失败记录](evaluation/lab/reports/s38/README.md)。
 
 **原版问答首页**　双击 [start-rerag.cmd](start-rerag.cmd) → 按提示登录小主机 → 打开 [ReRAG 工作台](http://127.0.0.1:18180/)。已有本机工作台时可以直接点链接。常见问题、管理入口和停止方法见[前端使用说明](docs/learn/20-启动和使用问答工作台.md)。

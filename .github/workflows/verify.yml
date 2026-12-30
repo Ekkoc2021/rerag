@@ -41,6 +41,14 @@ jobs:
           node --check scripts/start-ui.mjs
           node --check scripts/check-ui.mjs
           node --check rerag-app/rerag-boot/src/main/resources/static/workspace.js
+          node --check rerag-app/rerag-boot/src/main/resources/static/live.js
+          node --check rerag-admin/tests/stress-live.mjs
+          node --check rerag-admin/tests/failover-live.mjs
+          node --check rerag-admin/tests/stream-peer.mjs
+          node --check rerag-admin/tests/stream-budget.mjs
+          node --check rerag-admin/tests/stream-quota.mjs
+      - name: Recompute recorded streaming experiments without credentials
+        run: python -B evaluation/lab/reports/s39/verify.py
       - name: Java unit and HTTP contracts
         run: mvn -B -ntp -f rerag-app/pom.xml clean verify
       - name: Verify bundled management pages
@@ -54,5 +62,10 @@ jobs:
           docker compose -f deploy/lab/compose.demo.yaml config --quiet
           docker compose -f deploy/lab/compose.milvus.yaml config --quiet
           docker compose -f deploy/lab/compose.edge.yaml config --quiet
+          bash -n deploy/lab/stream39.sh
+          bash -n deploy/lab/resources39.sh
+          bash -n deploy/lab/run-stream39.sh
+          bash -n deploy/lab/integration39.sh
+          bash -n deploy/lab/fault39.sh
           bash -n deploy/lab/promote.sh
           bash -n deploy/lab/verify-backup.sh

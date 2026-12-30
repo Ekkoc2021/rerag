@@ -91,7 +91,9 @@ public class ModelControl {
                             circuit.finish(ticket,true);
                             live.check();
                         }
-                        circuit.finish(ticket,false);
+                        // A local output/time budget must not trip the shared provider circuit.
+                        circuit.finish(ticket,primaryFailure instanceof StreamingChat.BudgetExceeded);
+                        if (live != null && live.available() < 750) throw primaryFailure;
                         if ((!external && fallback.isBlank()) || Thread.currentThread().isInterrupted()) throw primaryFailure;
                     }
                 } else {
@@ -107,13 +109,34 @@ public class ModelControl {
             }
         }
 
+        private ChatResponse backup(Prompt prompt, LiveTurn turn, boolean external) {
+            long remaining = turn.available();
+            if (remaining < 750) throw new StreamingChat.BudgetExceeded();
+            long start = turn.millis();
+            var key = turn.beginAttempt("BACKUP");
+            ChatResponse reply = null;
+            try {
+                if (external) reply = secondary.answer(prompt, Math.min(7500, remaining));
+                else reply = delegate.call(prompt);
+                return reply;
+            } finally {
+                var usage = reply == null ? null : reply.getMetadata().getUsage();
+                Integer input = usage == null ? null : usage.getPromptTokens();
+                Integer output = usage == null ? null : usage.getCompletionTokens();
+                boolean complete = input != null && output != null && input > 0 && output > 0;
+                turn.finishAttempt(key, new LiveReceipts.Entry("BACKUP", reply == null ? "UNAVAILABLE" : "OK",
+                        turn.millis() - start, input, output, null, complete));
+            }
+        }
+
         private ChatResponse invoke(Prompt prompt, boolean backup, boolean external, Observer observer) {
             long start=System.nanoTime();
             ChatResponse result=null;
             try {
                 LiveTurn live = observer == null ? null : observer.generation();
                 if (live != null) live.check();
-                if (external) result = secondary.answer(prompt);
+                if (live != null && backup) result = backup(prompt, live, external);
+                else if (external) result = secondary.answer(prompt);
                 else if (!backup && live != null) result = live.provider.call(prompt, live);
                 else result = delegate.call(prompt);
                 if (result == null) throw new IllegalStateException("Missing model response");

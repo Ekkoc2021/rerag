@@ -150,7 +150,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v38.2/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v39.1/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -210,7 +210,8 @@ public final class ManagedPipeline {
         var guidance = choice.backend().graph() ? new GraphGuidance() : null;
         var assessor = new LlmEvidenceAssessor(model, guidance);
         var author = live == null ? model : clients.measured(new ModelControl.Observer() {
-            @Override public void invoked(String name, Integer in, Integer out) { live.usage(in, out); }
+            // Generation receipts are accounted at the attempt boundary, even on length limits.
+            @Override public void invoked(String name, Integer in, Integer out) {}
             @Override public LiveTurn generation() { return live; }
             @Override public void fallback() { attempt.fallback(); }
         });
@@ -220,7 +221,12 @@ public final class ManagedPipeline {
         var policy = policy(choice, model, guidance);
         policy.observe(capture()::record);
         policy.progress(progress);
-        var result = attempt.finish(policy.answer(request, planner, assessor, generator));
+        var computed = policy.answer(request, planner, assessor, generator);
+        var result = attempt.finish(computed);
+        if (live != null && live.reduced() && !result.degraded())
+            result = new ReasoningResult(computed.outcome(), computed.refusalReason(), computed.refusalDetail(),
+                    computed.rounds(), computed.subQuestions(), computed.assessments(), computed.citations(),
+                    computed.answer(), computed.answerDraft(), true, "THINKING_BUDGET");
         if (live != null) live.verification(ReasoningGraph.verification(result));
         return record(traceId, actor, start, result, policy.decisions());
     }

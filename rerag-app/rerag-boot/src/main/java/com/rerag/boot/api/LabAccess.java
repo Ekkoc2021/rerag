@@ -26,10 +26,15 @@ public final class LabAccess extends OncePerRequestFilter {
     private EnterpriseIdentity oidc;
     @org.springframework.beans.factory.annotation.Value("${rerag.live.enabled:false}")
     private boolean live;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private LiveQuota quota;
     private final TenantDirectory directory;
     private final JdbcTemplate db;
     private final Map<String,Window> windows = new ConcurrentHashMap<>();
     private final Semaphore capacity = new Semaphore(6);
+    // Connection slots are bounded separately from active generation slots. A busy stream
+    // must not prevent an operator from cancelling work or inspecting health.
+    private final Semaphore streams = new Semaphore(24);
     private record Window(long minute, int used) {}
 
     public LabAccess(TenantDirectory directory, JdbcTemplate db) {
@@ -70,6 +75,14 @@ public final class LabAccess extends OncePerRequestFilter {
         return matches(secrets, session.actor(), header);
     }
 
+    private int localLimit(String actor) {
+        long now = Instant.now().getEpochSecond();
+        long minute = now/60;
+        var window = windows.compute(actor, (key, prev) ->
+                new Window(minute,prev == null || prev.minute != minute ? 1 : prev.used+1));
+        return window.used > 120 ? (int)(60 - now%60) : 0;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
@@ -98,25 +111,29 @@ public final class LabAccess extends OncePerRequestFilter {
         }
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("X-Rerag-Feedback", "37");
-        if (live) res.setHeader("X-Rerag-Live", "38");
+        if (live) {
+            res.setHeader("X-Rerag-Live", "38");
+            res.setHeader("X-Rerag-Receipts", "39");
+        }
         directory.bind(req, session);
         long started = System.nanoTime();
+        Semaphore slots = path.equals("/api/v1/answers/stream") ? streams : capacity;
         boolean permit = false;
         try {
             if (!AccessRoutes.allowed(session, req.getMethod(), path)) {
                 res.setStatus(403);
                 return;
             }
-            long minute = Instant.now().getEpochSecond()/60;
-            var w = windows.compute(actor, (key, prev) ->
-                    new Window(minute,prev == null || prev.minute != minute ? 1 : prev.used+1));
-            if (w.used > 120 || (!path.equals("/api/v1/answers/cancel") && !(permit = capacity.tryAcquire()))) {
+            boolean control = path.equals("/api/v1/answers/cancel");
+            int retry = quota == null ? localLimit(actor) : quota.retryAfter(session.tenant(),actor,control);
+            if (retry > 0 || (!control && !(permit = slots.tryAcquire()))) {
+                res.setHeader("Retry-After", Integer.toString(Math.max(1,retry)));
                 res.setStatus(429);
                 return;
             }
             chain.doFilter(req,res);
         } finally {
-            if (permit) capacity.release();
+            if (permit) slots.release();
             db.update("insert into lab_audit(actor,operation,status,ms) values (?,?,?,?)",
                     actor,req.getMethod()+" "+path,res.getStatus(),(System.nanoTime()-started)/1_000_000);
         }

@@ -1,4 +1,4 @@
-import {readLive, modes, summary, stageLabel} from './live.js';
+import {readLive, recoverLive, modes, summary, stageLabel} from './live.js';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
 const paths = {
@@ -188,27 +188,31 @@ async function api(path,body,options=false,signal=null,live=null) {
    headers.Accept='text/event-stream';
    headers['X-Rerag-Mode']=live.mode;
  }
- let response;
- try {
-  response=await fetch('./api/v1/'+path,{method:body?'POST':'GET',headers,
-    cache:'no-store',redirect:'error',body:body&&JSON.stringify(body),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(155000)]):AbortSignal.timeout(155000)});
- } catch {
-  if(signal?.aborted) throw Error('已停止等待。服务端可能仍在处理本次请求。');
-  throw Error('连接中断或请求超时。请检查小主机和 SSH 转发。');
+ const send=async()=>{
+   let response;
+   try {
+    response=await fetch('./api/v1/'+path,{method:body?'POST':'GET',headers,
+      cache:'no-store',redirect:'error',body:body&&JSON.stringify(body),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(155000)]):AbortSignal.timeout(155000)});
+   } catch {
+    if(signal?.aborted) throw Error('已停止等待。服务端可能仍在处理本次请求。');
+    throw Object.assign(Error('连接中断或请求超时。请检查小主机和 SSH 转发。'),{transport:true});
+   }
+   if(!response.ok){
+     if(response.status===401){
+       if(signedIn&&!local)endSession();
+       token='';online=false;status('failed',local?'登录已失效':'请登录')}
+     throw Object.assign(Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status),{status:response.status});
+   }
+   return response;
+ };
+ if(live){
+   const result=await recoverLive(body,signal,async(event)=>readLive(await send(),event),live.event);
+   return {...result.answer,live:result.stats};
  }
- if(!response.ok){
-   if(response.status===401){
-     if(signedIn&&!local)endSession();
-     token='';online=false;status('failed',local?'登录已失效':'请登录')}
-   throw Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status);
- }
+ const response=await send();
  if(path==='knowledge-bases/course/documents'){
    streaming=response.headers.get('X-Rerag-Live')==='38';
    $('thinking').hidden=!streaming;
- }
- if(live){
-   const result=await readLive(response,live.event);
-   return {...result.answer,live:result.stats};
  }
  return response.json();
 }
@@ -643,6 +647,7 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
    if(type==='open')streamId=data.id;
    if(type==='stage'&&stage!==data.stage){
      stage=data.stage;
+     if(stage==='recovering')streamId='';
      progress.textContent=stageLabel[stage];
      if(['retrieve','reflect','thinking','verify'].includes(stage)){
        steps.append(node('span','',stageLabel[stage]));
