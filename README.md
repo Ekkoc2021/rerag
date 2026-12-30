@@ -1,6 +1,8 @@
 # ReRAG 源码阅读入口
 
-**初次使用建议从第 41 阶段开始。** 双击 [start.cmd](start.cmd) 打开[学习中心](http://127.0.0.1:18180/learn/)。如果已经启动旧版工作台，先关闭它。首次构建需要 Node 22.13+ 和 npm，在线模式还需 SSH，Java 实操使用 JDK 21。依赖安装后，断网可以执行命令 `.\start.cmd --offline`。
+**本机开发**　当前电脑在 IDEA 用 JDK 21 直接运行 [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java)，工作目录选仓库根目录。打开[问答前台](http://127.0.0.1:18080/)或[管理后台](http://127.0.0.1:18080/admin/index.html)。Java 直接连接小主机 192.168.1.8，无需隧道。[登录令牌和本机配置](deploy/local/README.md)。
+
+**学习中心**　已启动 IDEA 后端时，双击 [start-idea.cmd](start-idea.cmd) 加载[学习中心](http://127.0.0.1:18180/learn/)。需要脚本同时启动 Java 时，改用 [start.cmd](start.cmd)。首次构建需要 Node 22.13+ 和 npm。已安装依赖时可运行 `.\start.cmd --offline` 离线学习。没有本机开发环境标记时，start.cmd 的在线模式使用原来的 SSH 试点入口。
 
 [新手第一课](docs/learn/42-从第一天到独立调试RAG.md) · [60 天路线](http://127.0.0.1:18180/learn/#route) · [真实调试实验](http://127.0.0.1:18180/learn/#lab) · [验证记录与失败案例](evaluation/lab/reports/s41/README.md)。在线实验只查询课程库，业务案例来自合成题和历史试点。下面的阶段入口供复测旧版本使用。
 

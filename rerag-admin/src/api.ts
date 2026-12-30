@@ -79,7 +79,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     })
   } catch (e) {
     if (scope.signal.aborted || options.signal?.aborted) throw e
-    throw Object.assign(Error('连接失败或超时，请检查 SSH 和服务状态。写操作请先刷新确认结果'), {
+    throw Object.assign(Error('连接失败或超时，请检查网络和服务状态。写操作请先刷新确认结果'), {
       transport: !!options.stream,
     })
   }

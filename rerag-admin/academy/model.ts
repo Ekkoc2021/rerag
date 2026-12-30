@@ -4,6 +4,7 @@ export interface Status {
   java: boolean
   node: string
   offline: boolean
+  local: boolean
   count: number
   admin: boolean
   checked: string

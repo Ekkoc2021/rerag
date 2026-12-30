@@ -1,5 +1,5 @@
 /**
- * Single-user development launcher. The SSH login authorizes one course learner.
+ * Single-user development launcher. Desktop mode uses a local learner. Historical deployments use SSH.
  * Keep the lab bearer on the server side and never listen on the LAN.
  */
 import http from 'node:http';
@@ -16,6 +16,9 @@ const port = 18180;
 const base = 'http://' + host + ':' + port;
 const remote = 'http://127.0.0.1:18080';
 const learning = process.argv.includes('--learn');
+const local = learning && process.argv.includes('--local');
+const idea = local && process.argv.includes('--idea');
+let dev;
 const offline = learning && process.argv.includes('--offline');
 const resilient = learning || process.argv.includes('--ha');
 let academy;
@@ -65,6 +68,7 @@ const server = http.createServer(async (req, res) => {
             let data = await readFile(new URL(name,assets),'utf8');
             if (name === 'index.html') {
                 data = data.replace('content="manual"', 'content="local"');
+                if (local) data = data.replace('<head>','<head><meta name="rerag-backend" content="desktop">');
                 if (academy) data = data.replace('<nav>', '<nav><a href="/learn/" data-icon="books" id="academyLink">学习中心</a>');
                 if (resilient) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview data-ha-preview>');
                 else if (cluster) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview>');
@@ -131,6 +135,7 @@ function stop(code, message) {
     if (stopping) return;
     stopping = true;
     if (message) console.error(message);
+    dev?.close();
     bearer = undefined;
     adminPreview?.httpServer.close();
     adminPreview?.httpServer.closeAllConnections();
@@ -149,6 +154,34 @@ function openWorkspace(){
     }
 }
 
+async function launchDesktop(health) {
+    try {
+        const probe = await fetch(remote+'/api/v1/knowledge-bases/course/documents',{
+            headers:{Authorization:'Bearer '+bearer, 'X-User-Id':'learner'},
+            redirect:'error', signal:AbortSignal.timeout(12000)
+        });
+        const documents = probe.ok ? (await probe.json()).documents : null;
+        if (!Array.isArray(documents)) throw Error('not ready');
+        await Promise.all([...paths.values()].map(([name])=>readFile(new URL(name,assets))));
+        if (existsSync(new URL('../rerag-admin/dist/index.html',import.meta.url))) {
+            try {
+                const {previewAdmin} = await import('../rerag-admin/preview.mjs');
+                adminPreview = await previewAdmin({assets, workspace:base, upstream:remote});
+                console.log('本地管理平台 http://127.0.0.1:18181/admin/index.html ');
+            } catch {
+                console.warn('本地管理预览不可用，请检查前端依赖和 18181 端口。将使用 Java 内置管理页面。');
+            }
+        }
+        if (stopping) return adminPreview?.httpServer.close();
+        academy?.online(health,documents.length,!!adminPreview);
+        server.listen(port,host,()=>{
+            if (academy) console.log('学习中心 '+base+'/learn/');
+            console.log('ReRAG 已就绪 '+base+'/   关闭此终端或按 Ctrl+C 可停止。');
+            openWorkspace();
+        });
+    } catch { stop(1,'未能连接课程服务，请检查后端和 learner 账号。'); }
+}
+
 async function run() {
     // A second double-click should reuse the already authorized instance.
     if(process.argv.includes('--open')) {
@@ -157,6 +190,8 @@ async function run() {
         const home = old?.ok ? await old.text() : '';
         if (offline && home.includes('"offline":true')) return openWorkspace();
         if(home.includes('name="rerag-access" content="local"')) {
+            if (local !== home.includes('name="rerag-backend" content="desktop"')) return stop(1,'先关闭已有工作台再切换后端。');
+            if (local && process.argv.includes('--idea')) return stop(1,'请先关闭正在运行的本地启动器，再切换到 IDEA 模式。');
             if (learning && !home.includes('id="academyLink"')) return stop(1,'请先关闭旧版启动器，再打开学习中心。');
             if (resilient !== home.includes('data-ha-preview') || cluster !== home.includes('data-cluster-preview') || live !== home.includes('data-live-preview') || feedback !== home.includes('data-feedback-preview')) {
                 console.error('请先关闭正在运行的工作台，再切换试点版本。');
@@ -170,12 +205,23 @@ async function run() {
     if (learning) {
         try {
             const {prepare}=await import('./academy/server.mjs');
-            academy=await prepare(offline);
+            academy=await prepare(offline,local,idea);
         } catch(error) { console.error(error.message); process.exitCode=1; return; }
         if (offline) {
             server.listen(port,host,()=>{console.log('离线学习 '+base+'/learn/');openWorkspace();});
             return;
         }
+    }
+    if(local){
+        const {localBackend}=await import('./local/run.mjs');
+        dev=localBackend({idea,failed:message=>stop(1,message)});
+        try {
+            const ready=await dev.start();
+            if(stopping)return;
+            bearer=ready.token;
+            await launchDesktop(ready.health);
+        } catch(error) {stop(1,error.message)}
+        return;
     }
     if (!/^[\w.-]+@[\w.-]+$/.test(target) || target.startsWith('-')) {
         throw Error('invalid host');
@@ -212,31 +258,7 @@ async function run() {
         const health=buffer.split('RERAG_LEARNER=')[0];
         buffer = '';
         clearTimeout(timer);
-        try {
-            const probe = await fetch(remote+'/api/v1/knowledge-bases/course/documents',{
-                headers:{Authorization:'Bearer '+bearer, 'X-User-Id':'learner'},
-                redirect:'error', signal:AbortSignal.timeout(12000)
-            });
-            const documents = probe.ok ? (await probe.json()).documents : null;
-            if (!Array.isArray(documents)) throw Error('not ready');
-            await Promise.all([...paths.values()].map(([name])=>readFile(new URL(name,assets))));
-            if (existsSync(new URL('../rerag-admin/dist/index.html',import.meta.url))) {
-                try {
-                    const {previewAdmin} = await import('../rerag-admin/preview.mjs');
-                    adminPreview = await previewAdmin({assets, workspace:base, upstream:remote});
-                    console.log('本地管理平台 http://127.0.0.1:18181/admin/index.html （连接真实试点）');
-                } catch {
-                    console.warn('本地管理预览不可用，请检查前端依赖和 18181 端口。将使用小主机版本。');
-                }
-            }
-            if (stopping) return adminPreview?.httpServer.close();
-            academy?.online(health,documents.length,!!adminPreview);
-            server.listen(port,host,()=>{
-                if (academy) console.log('学习中心 '+base+'/learn/');
-                console.log('ReRAG 已就绪 '+base+'/   关闭此终端或按 Ctrl+C 可停止。');
-                openWorkspace();
-            });
-        } catch { stop(1,'未能连接课程服务，请检查小主机应用和 learner 账号。'); }
+        await launchDesktop(health);
     });
 }
 run().catch(()=>stop(1,'启动失败，请检查主机设置。'));

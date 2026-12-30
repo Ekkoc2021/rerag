@@ -10,4 +10,5 @@ dist/
 .vscode/
 .env
 /.m2/
+/config/application.properties
 /.playwright-mcp/

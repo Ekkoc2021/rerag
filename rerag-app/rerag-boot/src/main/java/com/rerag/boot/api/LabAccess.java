@@ -26,6 +26,8 @@ public final class LabAccess extends OncePerRequestFilter {
     private EnterpriseIdentity oidc;
     @org.springframework.beans.factory.annotation.Value("${rerag.live.enabled:false}")
     private boolean live;
+    @org.springframework.beans.factory.annotation.Value("${rerag.identity.bootstrap-file:/run/secrets/lab.users}")
+    private String bootstrapFile = "/run/secrets/lab.users";
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private LiveQuota quota;
     private final TenantDirectory directory;
@@ -69,7 +71,7 @@ public final class LabAccess extends OncePerRequestFilter {
         if (oidc != null) return oidc.matches(session.actor(), header);
         if (!session.bootstrap()) return directory.matchesLocal(session, header);
         Properties secrets = new Properties();
-        try (var stream = Files.newInputStream(Path.of("/run/secrets/lab.users"))) {
+        try (var stream = Files.newInputStream(Path.of(bootstrapFile))) {
             secrets.load(stream);
         }
         return matches(secrets, session.actor(), header);

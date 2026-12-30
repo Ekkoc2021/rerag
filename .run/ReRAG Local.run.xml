@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="ReRAG Local" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.rerag.boot.ReragApplication" />
+    <module name="rerag-boot" />
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=lab --spring.config.additional-location=file:./.m2/local/" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

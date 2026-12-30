@@ -6,7 +6,7 @@ import { library, diagrams } from "./library.mjs";
 import { statuses } from "./worksheets.mjs";
 
 const dist = join(root, "rerag-admin/academy/dist");
-export async function prepare(offline) {
+export async function prepare(offline, local = false, idea = false) {
   if (
     parseInt(process.versions.node) < 22 ||
     /^22\.(?:[0-9]|1[0-2])\./.test(process.versions.node)
@@ -19,7 +19,12 @@ export async function prepare(offline) {
     "·",
     java || "未找到 JDK 21，编码测试暂不可用，仍可阅读和实验",
   );
-  for (const port of offline ? [18180] : [18180, 18080, 18181]) {
+  const ports = offline
+    ? [18180]
+    : idea
+      ? [18180, 18181]
+      : [18180, 18080, 18181];
+  for (const port of ports) {
     const free = await available(port);
     console.log("127.0.0.1:" + port, free ? "可用" : "已占用");
     if (!free && port !== 18181)
@@ -33,12 +38,13 @@ export async function prepare(offline) {
     java: !!java,
     node: process.versions.node,
     offline,
+    local,
     services: [],
   };
   return {
     online(buffer, count, admin) {
       Object.assign(info, {
-        services: states(buffer),
+        services: local ? buffer : states(buffer),
         count,
         admin,
         checked: new Date().toISOString(),

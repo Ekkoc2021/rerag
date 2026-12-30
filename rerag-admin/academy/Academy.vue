@@ -94,7 +94,7 @@ async function probe() {
       ' 份文档 · ' +
       new Date().toLocaleTimeString()
   } catch {
-    health.value = '探测失败，请核对 SSH 通道、应用状态和限流情况。'
+    health.value = '探测失败，请核对网络、应用状态和限流情况。'
   } finally {
     checking.value = false
   }
@@ -128,7 +128,9 @@ onMounted(init)
       <div class="grow" />
       <a href="#books/search" aria-label="搜索课程" class="searchKey"><Search /><span>搜索课程</span></a>
       <a href="#health" class="state"
-        ><i :class="{ offline: !online }" />{{ online ? '小主机试点' : '离线学习' }}</a
+        ><i :class="{ offline: !online }" />{{
+          online ? (status?.local ? '本地单实例' : '小主机试点') : '离线学习'
+        }}</a
       >
     </header>
     <main>
@@ -214,7 +216,13 @@ onMounted(init)
         <template v-if="tab === 'health'">
           <h1>启动与环境</h1>
           <p>
-            本地仅监听 127.0.0.1。{{ online ? 'SSH 连接小主机的 18092 试点。' : '离线模式不连接小主机。' }}
+            本地仅监听 127.0.0.1。{{
+              online
+                ? status.local
+                  ? 'Java 在本机 18080 运行，通过局域网直连 192.168.1.8 的开发服务。'
+                  : 'SSH 连接小主机的 18092 试点。'
+                : '离线模式不连接小主机。'
+            }}
           </p>
           <section>
             <div class="row">
@@ -227,8 +235,8 @@ onMounted(init)
               学习中心 18180
             </p>
             <p v-if="online">
-              SSH 转发 18080 · {{ status.count }} 份课程文档 ·
-              {{ status.admin ? '管理端本地预览 18181' : '管理端使用远端版本' }}
+              {{ status.local ? '本地 Java 18080' : 'SSH 转发 18080' }} · {{ status.count }} 份课程文档 ·
+              {{ status.admin ? '管理端本地预览 18181' : '管理端使用 Java 内置页面' }}
             </p>
             <div v-if="online" class="actions">
               <button class="primary" :disabled="checking" @click="probe">
@@ -237,9 +245,14 @@ onMounted(init)
             </div>
           </section>
           <section v-if="online">
-            <h2>启动时的容器快照</h2>
+            <h2>{{ status.local ? '启动时的开发服务连通性' : '启动时的容器快照' }}</h2>
             <p>
-              {{ new Date(status.checked).toLocaleString() }} · 运行中仅表示进程存活，健康表示容器自检通过。
+              {{ new Date(status.checked).toLocaleString() }} ·
+              {{
+                status.local
+                  ? '可达表示服务已响应探测，业务权限以实际请求为准。'
+                  : '运行中仅表示进程存活，健康表示容器自检通过。'
+              }}
             </p>
             <div class="grid2">
               <div v-for="s in status.services" class="row item">
@@ -250,8 +263,8 @@ onMounted(init)
           <section>
             <h2>第一次启动</h2>
             <p>
-              双击仓库根目录的 start.cmd。首次使用需 Node 22.13+、npm 和
-              OpenSSH，在线模式按提示登录小主机。浏览器只使用课程账号。管理平台需要单独登录。
+              双击仓库根目录的 start.cmd。首次构建需要 Node 22.13+ 和 npm。 本机模式需要 JDK
+              21，历史试点模式需要 OpenSSH。管理平台需要单独登录。
             </p>
             <p>
               端口冲突时先在旧窗口按 Ctrl+C。断网可从 PowerShell 运行 .\start.cmd

@@ -195,7 +195,7 @@ async function api(path,body,options=false,signal=null,live=null) {
       cache:'no-store',redirect:'error',body:body&&JSON.stringify(body),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(155000)]):AbortSignal.timeout(155000)});
    } catch {
     if(signal?.aborted) throw Error('已停止等待。服务端可能仍在处理本次请求。');
-    throw Object.assign(Error('连接中断或请求超时。请检查小主机和 SSH 转发。'),{transport:true});
+    throw Object.assign(Error('连接中断或请求超时。请检查网络和后端服务。'),{transport:true});
    }
    if(!response.ok){
      if(response.status===401){
@@ -243,9 +243,9 @@ async function connect() {
 }
 function profile(){
  if(local||online){
-   const hint=node('p','text',local?'通过本机 SSH 通道使用课程学习者身份。关闭启动终端会断开连接。知识运营和运行控制台需要各自的角色令牌。':'课程令牌只在当前页面内存中使用，刷新或退出后需要重新登录。');
+   const hint=node('p','text',local?'工作台已使用课程学习者身份登录。关闭启动终端会断开连接。知识运营和运行控制台需要各自的角色令牌。':'课程令牌只在当前页面内存中使用，刷新或退出后需要重新登录。');
    const action=local?btn('重新连接',refresh,'secondary','rotate'):btn('退出登录',endSession,'secondary');
-   openPanel('当前身份',info('账号',actor),info('当前工作台','课程知识库'),info('连接方式',local?'本机 SSH 转发':'课程访问令牌'),hint,action);
+   openPanel('当前身份',info('账号',actor),info('当前工作台','课程知识库'),info('连接方式',local?'本机工作台':'课程访问令牌'),hint,action);
    return;
  }
  const username=node('input');username.value=actor;username.required=true;username.maxLength=64;username.autocomplete='off';

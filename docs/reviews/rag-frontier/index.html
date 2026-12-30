@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ReRAG · 前沿方案与项目证据</title>
+<style>
+:root{--ink:#162e33;--sub:#4e6364;--line:#d6dfde;--paper:#f4f6f3;--sea:#076758;--teal:#95eed0;font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}body{line-height:1.7;font-size:15px}
+button,input,select{font:inherit;color:inherit;min-height:42px;border:1px solid var(--line);border-radius:10px;background:white;padding:8px 14px}
+button,select,summary{cursor:pointer}a{color:var(--sea);text-underline-offset:4px;text-decoration-thickness:1px}
+button:hover,summary:hover{border-color:var(--sea);color:var(--sea)}:focus-visible{outline:3px solid #d87830;outline-offset:3px}
+.wrap{max-width:1248px;margin:auto;padding:0 36px}header{background:#102d32;color:white;padding:22px 0 36px}
+header a{color:var(--teal);font-size:14px}.brand,.row,.navigation,.status,.head,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.navigation,.head{justify-content:space-between}.navigation{border-bottom:1px solid #345054;padding-bottom:18px;margin-bottom:26px}
+.brand{color:var(--teal);font-weight:700;letter-spacing:.05em}.brand span{color:#bfd2d2;font:12px Consolas,monospace}
+h1{font-size:clamp(29px,3.6vw,46px);letter-spacing:-.035em;line-height:1.3;margin:4px 0 12px}
+header p{max-width:825px;color:#c8dddb;font-size:16px}.bar{height:9px;margin:26px 0 13px;display:flex;border-radius:4px;overflow:hidden;gap:3px}
+.bar span{background:var(--accent)}.s0{--accent:#59cea4;--fg:#035844;--bg:#dff4ea}.s1{--accent:#f1bc61;--fg:#875007;--bg:#fff2d8}
+.s2{--accent:#8db5fc;--fg:#284f8a;--bg:#e7f0ff}.s3{--accent:#a2aeb6;--fg:#4b5661;--bg:#eceff2}
+.status button{display:flex;gap:9px;align-items:center;justify-content:center;background:#193d41;color:#f0f8f7;border:1px solid #476165;flex:1}
+button[aria-pressed=true],.status button:hover{background:#f6fcfa;color:var(--ink);border-color:white}
+.status i{height:9px;width:9px;background:var(--accent,#cedbd5);border-radius:50%}.status b{font-size:21px;font-weight:600;line-height:1.1}
+main{padding:18px 0 46px}.fine{font-size:13px;color:var(--sub)}.note{margin:0 0 18px}.tools{display:flex;gap:10px;flex-wrap:wrap}.tools input{flex:1;min-width:200px}
+.head{margin:22px 0 14px}h2{font-size:19px}.head strong{color:var(--sea)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid article{background:white;border-radius:15px;border:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:13px;min-width:0}
+[hidden]{display:none!important}.meta{font-size:13px;color:var(--sub);display:flex;align-items:center;gap:10px}
+.meta b{font-family:Consolas,monospace;color:var(--sea);letter-spacing:.04em}
+.meta span{margin-left:auto;font-weight:600;color:var(--fg);background:var(--bg);padding:3px 11px;border-radius:20px}
+h3{margin:0;font-size:20px;line-height:1.4}article p{overflow-wrap:anywhere}.check{background:#f5f8f6;padding:11px 14px;font-size:14px;border-radius:7px;color:#354c4d}
+.check b{color:var(--sea);margin-right:10px}.src{margin-top:auto;padding-top:12px;border-top:1px solid #e0e7e6;display:grid;gap:7px}
+.links{gap:6px 13px;font-size:13px}.links span{color:var(--sub);font-size:12px}
+.links a{overflow-wrap:anywhere}.external a{color:#395887}
+#empty{padding:38px 0}footer{margin-top:27px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+details{font-size:14px;margin-top:18px;padding:12px 16px;background:#e6efeb;border-radius:10px}summary{font-weight:600;color:var(--sea)}details p{margin-top:7px}details p b{color:var(--sea)}
+@media(max-width:780px){.wrap{padding:0 18px}.grid{grid-template-columns:1fr}.status{gap:7px}.status button{flex:1 1 31%;font-size:13px;padding:8px;gap:5px}.status b{font-size:17px}
+header{padding:17px 0 22px}.navigation{margin-bottom:18px}.tools input{flex-basis:100%}.tools select{flex:1;min-width:0}.grid article{padding:17px}.head{gap:4px}.meta{gap:6px}.meta span{padding:3px 9px}}
+@media(max-width:430px){.status button{flex-basis:45%}.status button:first-child{flex-basis:100%}.brand span{font-size:11px}.navigation{gap:5px}}
+@media print{.tools,.status,.bar,footer{display:none}.grid{display:block}article{break-inside:avoid;margin:12px 0}header,header p,.brand,.brand span,header a{background:white;color:black}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap">
+<nav class="navigation"><div class="brand">ReRAG <span>RAG BACKEND / 2026.12.30</span></div><div class="row"><a href="README.md">完整报告与复算</a><a href="../../learn/RAG问题定位与优化手册.md">按故障排查</a></div></nav>
+<h1>前沿 RAG 方案，项目做到了哪一步？</h1>
+<p>从文档入库到发布验收，按能力查实现、实验和缺口。先查目标证据在哪里丢失，再选择能验证原因的实验。</p>
+<div class="bar" aria-hidden="true"><span class="s0" style="flex:20"></span><span class="s1" style="flex:11"></span><span class="s2" style="flex:8"></span><span class="s3" style="flex:9"></span></div>
+<div class="status" role="group" aria-label="筛选成熟度">
+<button aria-pressed="true" data-t="all">全部 <b>48</b></button>
+<button data-t="0" class="s0" aria-pressed="false"><i></i>已接入 <b>20</b></button>
+<button data-t="1" class="s1" aria-pressed="false"><i></i>部分实现 <b>11</b></button>
+<button data-t="2" class="s2" aria-pressed="false"><i></i>独立实验 <b>8</b></button>
+<button data-t="3" class="s3" aria-pressed="false"><i></i>未见接入 <b>9</b></button>
+</div></div></header>
+<main><div class="wrap">
+<p class="fine note">按此次选择的 8 个维度统计，各项权重不同。色条代表检查项分布。已接入包含按配置开启的能力，实际环境和验收范围见各项说明。</p>
+<div class="tools">
+<input type="search" id="query" aria-label="查找技术和场景" placeholder="搜索技术或场景，例如 HyDE、订单、拒答、图谱…">
+<select id="domain" aria-label="筛选技术环节"><option value="all">所有环节</option><option value="0">入库与表示</option><option value="1">检索与排序</option><option value="2">问题理解与路由</option><option value="3">图谱与多源</option><option value="4">生成与校验</option><option value="5">评测与反馈</option><option value="6">性能与可靠性</option><option value="7">安全与生产验证</option></select>
+<button id="reset">重置筛选</button></div>
+<details><summary>先看三条影响下一步决策的实测结果</summary>
+<p><b>泛化</b>　[36] 24 道合成留出题，标题融合与加 MMR 都是 21 道找齐前三所需证据，未达到预设的 23 道。困难负例查询头 24/24 来自揭晓后的探索。<a href="../../field/36.md">看三道错题</a></p>
+<p><b>运营商回归</b>　[27] 历史候选包正式题 29/30，资料变更场景 8/9。分别排查拒答原因漂移、文档与图谱的发布窗口。<a href="../../../evaluation/telecom/README.md">看回归证据</a></p>
+<p><b>尾延迟</b>　[40] 单机一小时完成 2,880 次有引用回答，平均计划 0.8 请求/秒。整体 P95 为 3.246 秒，DEEP 的 40 次 P95 为 18.519 秒。<a href="../../../evaluation/lab/reports/s40/README.md">看历史压测</a></p></details>
+<div class="head"><h2 id="heading">全部检查项</h2><span class="fine" aria-live="polite">当前显示 <strong id="total">48</strong> / 48 项</span></div>
+<section class="grid" aria-label="项目能力与证据">
+<article class="s0" data-g="0" data-t="0">
+<div class="meta"><b>01</b>入库与表示<span>已接入</span></div>
+<h3>文档解析与 OCR</h3><p>有自动 OCR、表格上下文继承及来源锚点。识别总分相同也可能读错设备名。</p>
+<p class="check"><b>建议验证</b>逐字段核对型号、金额、单位、跨页表头，另测错误派单。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-parser/app/ocr.py">OCR</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/TableContext.java">表格</a><a href="../../../docs/learn/28-从扫描件到可追溯的图谱问答.md">图谱</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2601.08620" target="_blank" rel="noopener noreferrer">ViDoRe v3 ↗</a></div></div>
+</article>
+<article class="s0" data-g="0" data-t="0">
+<div class="meta"><b>02</b>入库与表示<span>已接入</span></div>
+<h3>五种文本切分</h3><p>结构化、固定、递归、父子、语义切分均有实现。父子切分保留父文并用子区间编码。</p>
+<p class="check"><b>建议验证</b>同一原文比较必要条件是否被切断，同时记录索引膨胀和输入长度。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java">入库</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java">分块</a></div>
+</div>
+</article>
+<article class="s0" data-g="0" data-t="0">
+<div class="meta"><b>03</b>入库与表示<span>已接入</span></div>
+<h3>版本发布与撤回</h3><p>目录、文档版本、时点过滤和缓存代次都有入口。</p>
+<p class="check"><b>建议验证</b>用同一问题查变更前后两个时点，再撤回并检查旧缓存。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/learn/14-发布撤回与恢复演练.md">发布</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java">检索请求</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java">缓存</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.05253" target="_blank" rel="noopener noreferrer">EnterpriseRAG-Bench ↗</a></div></div>
+</article>
+<article class="s2" data-g="0" data-t="2">
+<div class="meta"><b>04</b>入库与表示<span>独立实验</span></div>
+<h3>上下文增强索引</h3><p>做过拼标题、模型补背景及向量与关键词对照。正式链有表格补充，未证实给所有片段普遍补背景。</p>
+<p class="check"><b>建议验证</b>先比较低成本标题方案，再查模型补充是否引入原文没有的条件。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/30.md">表示</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/TableContext.java">表格</a></div>
+<div class="links external"><span>外部对照</span><a href="https://www.anthropic.com/research/contextual-retrieval" target="_blank" rel="noopener noreferrer">Anthropic · Contextual Retrieval ↗</a></div></div>
+</article>
+<article class="s2" data-g="0" data-t="2">
+<div class="meta"><b>05</b>入库与表示<span>独立实验</span></div>
+<h3>Late Chunking 后池化</h3><p>短页实验先整体编码，再按字符区间聚合，超过 512 token 的页有实验限制。</p>
+<p class="check"><b>建议验证</b>在长页、跨段指代和权限分界上复测，不能混用不同可见范围的上下文。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/30.md">表示</a><a href="../../../docs/field/36.md">留出</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2409.04701" target="_blank" rel="noopener noreferrer">Late Chunking ↗</a></div></div>
+</article>
+<article class="s3" data-g="0" data-t="3">
+<div class="meta"><b>06</b>入库与表示<span>未见接入</span></div>
+<h3>RAPTOR 多层摘要树</h3><p>父子切块和图社群都有，但未找到递归聚类、逐层摘要及跨层检索链。</p>
+<p class="check"><b>建议验证</b>只有大量跨章节总览题时再做，与长上下文和图全局检索比较。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java">分块</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/graph/KnowledgeGraph.java">社群</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2401.18059" target="_blank" rel="noopener noreferrer">RAPTOR ↗</a></div></div>
+</article>
+<article class="s0" data-g="1" data-t="0">
+<div class="meta"><b>07</b>检索与排序<span>已接入</span></div>
+<h3>关键词与稠密向量混检</h3><p>ES 的 BM25 与 kNN 共用适用性过滤。Milvus 有可选路径，本机开发配置未启用。</p>
+<p class="check"><b>建议验证</b>分别测编号精确题和口语改写题，单列向量不可用时的结果。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java">检索请求</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ManagedPipeline.java">入口</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java">Milvus</a><a href="../../../scripts/local/config.mjs">本机配置</a></div>
+<div class="links external"><span>外部对照</span><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever" target="_blank" rel="noopener noreferrer">Elastic · RRF ↗</a></div></div>
+</article>
+<article class="s0" data-g="1" data-t="0">
+<div class="meta"><b>08</b>检索与排序<span>已接入</span></div>
+<h3>RRF 与动态加权</h3><p>有普通 RRF 和按编号等规则偏向关键词的加权路径。加权分支的常数写为 60。</p>
+<p class="check"><b>建议验证</b>确认实际策略，按业务类型记录融合前后目标排名，避免调了未生效的参数。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java">ES</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a></div>
+<div class="links external"><span>外部对照</span><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/rrf-retriever" target="_blank" rel="noopener noreferrer">Elastic · RRF ↗</a></div></div>
+</article>
+<article class="s0" data-g="1" data-t="0">
+<div class="meta"><b>09</b>检索与排序<span>已接入</span></div>
+<h3>模型精排与回退</h3><p>支持外部精排、候选窗口、返回值检查及故障回退。融合窗口外的证据不会被精排救回。</p>
+<p class="check"><b>建议验证</b>冻结候选，比较精排开关、窗口和模型，分开统计 OK 与 FALLBACK。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java">ES</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java">精排</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/StudyRun.java">试验台</a></div>
+</div>
+</article>
+<article class="s2" data-g="1" data-t="2">
+<div class="meta"><b>10</b>检索与排序<span>独立实验</span></div>
+<h3>MMR 多样性重排</h3><p>离线对照做过 MMR。正式路径有去重和轮流选取，未见通用 MMR 接入。</p>
+<p class="check"><b>建议验证</b>同题比较标题融合与标题融合加 MMR，重点看缺失事实和冗余。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/30.md">表示</a><a href="../../../docs/field/36.md">留出</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a></div>
+<div class="links external"><span>外部对照</span><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/retrievers/diversify-retriever" target="_blank" rel="noopener noreferrer">Elastic · MMR ↗</a></div></div>
+</article>
+<article class="s3" data-g="1" data-t="3">
+<div class="meta"><b>11</b>检索与排序<span>未见接入</span></div>
+<h3>学习型稀疏召回</h3><p>未找到 SPLADE 或 ELSER 类稀疏编码与索引分支。已有 BM25 是词法检索。</p>
+<p class="check"><b>建议验证</b>选有中文能力的模型，比较同义词、产品编码和索引成本。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java">检索请求</a></div>
+<div class="links external"><span>外部对照</span><a href="https://www.elastic.co/docs/solutions/search/vector/sparse-vector" target="_blank" rel="noopener noreferrer">Elastic · 稀疏向量 ↗</a></div></div>
+</article>
+<article class="s3" data-g="1" data-t="3">
+<div class="meta"><b>12</b>检索与排序<span>未见接入</span></div>
+<h3>ColBERT 多向量晚交互</h3><p>未见保留词级向量并在查询时做 MaxSim 匹配的检索器。后池化和外部精排不证明已实现这一机制。</p>
+<p class="check"><b>建议验证</b>先小范围重排相似政策，比较命中、存储和尾延迟。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java">ES</a><a href="../../../docs/field/30.md">表示</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2112.01488" target="_blank" rel="noopener noreferrer">ColBERTv2 ↗</a></div></div>
+</article>
+<article class="s0" data-g="2" data-t="0">
+<div class="meta"><b>13</b>问题理解与路由<span>已接入</span></div>
+<h3>会话记忆与追问改写</h3><p>有对话读取、摘要压缩、指代改写及回退。</p>
+<p class="check"><b>建议验证</b>使用“那次月呢”及主动切换套餐的成对问题，核对对象、时间、渠道有无串用。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java">问答</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/ContextManager.java">多轮</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/LlmQueryRewriter.java">改写</a></div>
+</div>
+</article>
+<article class="s0" data-g="2" data-t="0">
+<div class="meta"><b>14</b>问题理解与路由<span>已接入</span></div>
+<h3>分解与有界补查</h3><p>通用图按子问检索，存在可补缺口时重新规划，最多两轮检索。</p>
+<p class="check"><b>建议验证</b>比较第二轮新增有效证据数、漏答率和额外开销。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java">图编排</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/PlanNode.java">规划</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReflectNode.java">判定</a></div>
+<div class="links external"><span>外部对照</span><a href="https://learn.microsoft.com/en-us/azure/search/search-agentic-retrieval-how-to-pipeline" target="_blank" rel="noopener noreferrer">微软 · 检索规划与预算 ↗</a></div></div>
+</article>
+<article class="s0" data-g="2" data-t="0">
+<div class="meta"><b>15</b>问题理解与路由<span>已接入</span></div>
+<h3>多查询、HyDE 与改写</h3><p>支持 Multi-Query、HyDE、Rewrite 与 AUTO。查询变体参与检索，引用仍需真实片段。</p>
+<p class="check"><b>建议验证</b>用相同过滤条件只切换扩展方式，检查错误前提是否被放大。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a><a href="../../../evaluation/lab/reports/s41/README.md">课程实验</a></div>
+</div>
+</article>
+<article class="s1" data-g="2" data-t="1">
+<div class="meta"><b>16</b>问题理解与路由<span>部分实现</span></div>
+<h3>按问题动态分配检索预算</h3><p>ADAPTIVE 有直接查询、规划和智能体选择。未见以质量、耗时及成本联合学习的路由器。</p>
+<p class="check"><b>建议验证</b>先按题型对照固定路径与当前路由，再验证新路由在预算内能否少漏事实。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java">模型</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.31176" target="_blank" rel="noopener noreferrer">Retriever Portfolios ↗</a></div></div>
+</article>
+<article class="s1" data-g="2" data-t="1">
+<div class="meta"><b>17</b>问题理解与路由<span>部分实现</span></div>
+<h3>Self-RAG 反思</h3><p>用提示判断是否检索、候选是否相关，后续仍做证据评估。未见训练带反思标记的专用模型。</p>
+<p class="check"><b>建议验证</b>按业务需要测试误跳过和错误放行，保留不可答题。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a><a href="../../../docs/learn/16-把七种检索策略接进问答.md">策略说明</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2310.11511" target="_blank" rel="noopener noreferrer">Self-RAG ↗</a></div></div>
+</article>
+<article class="s1" data-g="2" data-t="1">
+<div class="meta"><b>18</b>问题理解与路由<span>部分实现</span></div>
+<h3>CRAG 纠错检索</h3><p>比较双路一致性并评估材料，弱证据触发受控改写。未见原论文的开放网络补证流程。</p>
+<p class="check"><b>建议验证</b>企业内优先比较第二授权来源和主动澄清，避免把内部问题直接交给外网。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a><a href="../../../docs/learn/16-把七种检索策略接进问答.md">策略说明</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2401.15884" target="_blank" rel="noopener noreferrer">CRAG ↗</a></div></div>
+</article>
+<article class="s0" data-g="3" data-t="0">
+<div class="meta"><b>19</b>图谱与多源<span>已接入</span></div>
+<h3>局部图多跳查证</h3><p>图谱投影、授权范围内路径、关系引文和特定事实精确查找可用。</p>
+<p class="check"><b>建议验证</b>补同名站点、迁移设备和缺失一条关系的反例，逐跳核对来源。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphProjection.java">图投影</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphRetrieval.java">图检索</a><a href="../../../docs/learn/28-从扫描件到可追溯的图谱问答.md">图谱</a></div>
+</div>
+</article>
+<article class="s0" data-g="3" data-t="0">
+<div class="meta"><b>20</b>图谱与多源<span>已接入</span></div>
+<h3>全局社群检索</h3><p>按社群选取可追溯的关系与原句，分组轮流分配证据预算。</p>
+<p class="check"><b>建议验证</b>在跨园区概览题上比较漏掉的社群、原文支撑和成本。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/graph/KnowledgeGraph.java">社群</a><a href="../../../docs/learn/30-怎么判断图谱值不值得开.md">图对照</a></div>
+</div>
+</article>
+<article class="s3" data-g="3" data-t="3">
+<div class="meta"><b>21</b>图谱与多源<span>未见接入</span></div>
+<h3>DRIFT 全局引导局部追查</h3><p>局部与全局后端可选，未发现基于社群线索迭代追问、汇总问题层次的 DRIFT 流程。</p>
+<p class="check"><b>建议验证</b>只有混合概览与细节的复杂问题明显失败时，才追加与局部、全局的三组对照。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/governance/AgentCatalog.java">后端选择</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphRetrieval.java">图检索</a></div>
+<div class="links external"><span>外部对照</span><a href="https://microsoft.github.io/graphrag/query/drift_search/" target="_blank" rel="noopener noreferrer">微软 · DRIFT ↗</a></div></div>
+</article>
+<article class="s1" data-g="3" data-t="1">
+<div class="meta"><b>22</b>图谱与多源<span>部分实现</span></div>
+<h3>Agentic 检索与工具选择</h3><p>智能体能在授权空间内查询并选择结束、HyDE 或改写。最多 6 次搜索和 2 次追加工具决策，未见通用业务工具规划。</p>
+<p class="check"><b>建议验证</b>测试重复调用、权限拒绝、超时和部分结果。已发起的调用还需独立超时。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java">策略</a><a href="../../../docs/learn/16-把七种检索策略接进问答.md">策略说明</a></div>
+<div class="links external"><span>外部对照</span><a href="https://learn.microsoft.com/en-us/azure/search/search-agentic-retrieval-how-to-pipeline" target="_blank" rel="noopener noreferrer">微软 · 检索规划与预算 ↗</a></div></div>
+</article>
+<article class="s2" data-g="3" data-t="2">
+<div class="meta"><b>23</b>图谱与多源<span>独立实验</span></div>
+<h3>制度、实时订单与统计联合作答</h3><p>已有 Wiki 和业务库同步、会议工单。运营商订单实验使用制度快照及临时 PostgreSQL 合成订单。</p>
+<p class="check"><b>建议验证</b>以只读沙箱接入带授权的订单查询，区分未排期、撤单、越权、超时和无记录。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/32.md">跨源</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/sync/BusinessDbSyncService.java">数据库同步</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/wiki/WikiSyncService.java">Wiki</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/meeting/WorkOrders.java">工单</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.05253" target="_blank" rel="noopener noreferrer">EnterpriseRAG-Bench ↗</a></div></div>
+</article>
+<article class="s2" data-g="3" data-t="2">
+<div class="meta"><b>24</b>图谱与多源<span>独立实验</span></div>
+<h3>拓扑图区域与连线取证</h3><p>在合成图实验里保留 OCR 框、连线、路径和失败区域。未见通用页图检索和区域引用正式交付。</p>
+<p class="check"><b>建议验证</b>相同文字换连线，验证责任组能否随图变化。仅在需要时评估 ColPali 类视觉检索。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/35.md">视觉</a><a href="../../../docs/learn/28-从扫描件到可追溯的图谱问答.md">图谱</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2407.01449" target="_blank" rel="noopener noreferrer">ColPali ↗</a><a href="https://arxiv.org/abs/2601.08620" target="_blank" rel="noopener noreferrer">ViDoRe v3 ↗</a></div></div>
+</article>
+<article class="s0" data-g="4" data-t="0">
+<div class="meta"><b>25</b>生成与校验<span>已接入</span></div>
+<h3>可答性与拒答分类</h3><p>反思阶段区分充分、缺口、不可答、冲突。终态可区分范围外、证据不足、模型拒绝和校验失败等 7 种原因。</p>
+<p class="check"><b>建议验证</b>分开评估业务决定与原因码，记录误拒和错误放行。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerEligibility.java">可答性</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/FinalizeNode.java">拒答</a><a href="../../../evaluation/telecom/README.md">业务回归</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2608.11584" target="_blank" rel="noopener noreferrer">EnterpriseRAG ↗</a></div></div>
+</article>
+<article class="s0" data-g="4" data-t="0">
+<div class="meta"><b>26</b>生成与校验<span>已接入</span></div>
+<h3>证据约束生成与引用核验</h3><p>生成器只接收合格证据。已有引用存在性、数字等核验，特定报价另有结构化规则。</p>
+<p class="check"><b>建议验证</b>交换金额、单位、适用渠道和引用，验证应当拒绝的反例。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/GenerateNode.java">生成</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java">校验</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/VenueComparison.java">业务规则</a></div>
+</div>
+</article>
+<article class="s1" data-g="4" data-t="1">
+<div class="meta"><b>27</b>生成与校验<span>部分实现</span></div>
+<h3>逐条主张的语义支撑</h3><p>已有规则核验和离线语义裁判。未证实每条自由文本主张都有独立、可审计的蕴含判断与缺项检查。</p>
+<p class="check"><b>建议验证</b>拆成对象、属性、值、条件、原句，对漏答和无依据新增分别计分。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java">校验</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java">裁判</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2408.08067" target="_blank" rel="noopener noreferrer">RAGChecker ↗</a></div></div>
+</article>
+<article class="s2" data-g="4" data-t="2">
+<div class="meta"><b>28</b>生成与校验<span>独立实验</span></div>
+<h3>证据压缩与位置敏感性</h3><p>对照过完整证据、抽取证据和位置变化。会话摘要与本次证据选择是两种任务。</p>
+<p class="check"><b>建议验证</b>真实长文保持事实不变，轮换证据位置，同时检查关键限定词保留率。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/31.md">压缩</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/ContextManager.java">多轮</a></div>
+</div>
+</article>
+<article class="s3" data-g="4" data-t="3">
+<div class="meta"><b>29</b>生成与校验<span>未见接入</span></div>
+<h3>训练式证据集合选择</h3><p>未见以最终回答收益训练证据选择器、再让生成器适配所选证据的实现。</p>
+<p class="check"><b>建议验证</b>先用必要事实覆盖和近似干扰项做低成本基线，确有增益再训练。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReflectNode.java">判定</a><a href="../../../docs/field/33.md">训练</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2602.03689" target="_blank" rel="noopener noreferrer">BAR-RAG ↗</a></div></div>
+</article>
+<article class="s0" data-g="4" data-t="0">
+<div class="meta"><b>30</b>生成与校验<span>已接入</span></div>
+<h3>校验后的流式正文</h3><p>服务端接收分片、先发送进度，整份答案通过后分段发正文。</p>
+<p class="check"><b>建议验证</b>单独核算首事件、首段可信正文、最终完成时间和中断后重复提交。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveTurn.java">流式</a><a href="../../../docs/learn/39-流式问答与深度思考.md">流式说明</a></div>
+</div>
+</article>
+<article class="s0" data-g="5" data-t="0">
+<div class="meta"><b>31</b>评测与反馈<span>已接入</span></div>
+<h3>可视化调试与消融</h3><p>课程实验室暴露两路排序、融合、精排、证据判定和引用。显示的是融合前十与额外入选行，限课程实验。</p>
+<p class="check"><b>建议验证</b>导出实际 limit 和降级状态，避免把未展示候选判成检索遗漏。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/StudyRun.java">试验台</a><a href="../../../evaluation/lab/reports/s41/README.md">课程实验</a></div>
+</div>
+</article>
+<article class="s0" data-g="5" data-t="0">
+<div class="meta"><b>32</b>评测与反馈<span>已接入</span></div>
+<h3>规则评测、语义裁判与发布门禁</h3><p>有评分、语义复核、门禁和质量巡检。业务验收仍需按场景设置条件。</p>
+<p class="check"><b>建议验证</b>把规则与裁判分歧交人工盲审，统计漏报、误报与需复核数量。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java">裁判</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityGate.java">门禁</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityMonitor.java">监控</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2408.08067" target="_blank" rel="noopener noreferrer">RAGChecker ↗</a></div></div>
+</article>
+<article class="s0" data-g="5" data-t="0">
+<div class="meta"><b>33</b>评测与反馈<span>已接入</span></div>
+<h3>反馈审核、导出、灰度与回退</h3><p>有反馈授权、复核、样本版本、策略对照和显式通道灰度。导出训练文件不会自动更新模型。</p>
+<p class="check"><b>建议验证</b>复测撤回授权、旧版本失效及回滚，单独验收下游副本清理。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/FeedbackSamples.java">反馈</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/FeedbackRollout.java">灰度</a><a href="../../../docs/learn/38-从一次点踩到灰度回滚.md">反馈说明</a></div>
+</div>
+</article>
+<article class="s2" data-g="5" data-t="2">
+<div class="meta"><b>34</b>评测与反馈<span>独立实验</span></div>
+<h3>困难负例与轻量学习排序</h3><p>独立训练过查询修正头与线性排序器。24/24 的查询头属于揭晓后探索，未见正式服务加载其权重。</p>
+<p class="check"><b>建议验证</b>冻结模型、预处理与回退条件，在全新文档族上与未训练基线盲比。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/33.md">训练</a><a href="../../../docs/field/36.md">留出</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2601.11888" target="_blank" rel="noopener noreferrer">Agentic-R ↗</a></div></div>
+</article>
+<article class="s3" data-g="5" data-t="3">
+<div class="meta"><b>35</b>评测与反馈<span>未见接入</span></div>
+<h3>用审核反馈训练并部署新模型</h3><p>有 SFT、DPO、向量和重排样本文件。未见用这些样本训练、独立验收、上线新权重的完整记录。</p>
+<p class="check"><b>建议验证</b>先核对授权和样本量，优先验证小型检索器，未优于现有路径则不发布。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../evaluation/feedback37/README.md">反馈实验</a><a href="../../../docs/learn/38-从一次点踩到灰度回滚.md">反馈说明</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2601.11888" target="_blank" rel="noopener noreferrer">Agentic-R ↗</a></div></div>
+</article>
+<article class="s3" data-g="5" data-t="3">
+<div class="meta"><b>36</b>评测与反馈<span>未见接入</span></div>
+<h3>自动归因及多目标参数搜索</h3><p>有人工消融、调试面板和规则辅助诊断。未见按失败归因自动提出新配置并联合筛选质量、时延、成本。</p>
+<p class="check"><b>建议验证</b>仅在开发集搜索，冻结候选后单独验证，保留性能不占优的失败组。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/StudyRun.java">试验台</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/FeedbackSamples.java">反馈</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2610.08452" target="_blank" rel="noopener noreferrer">Agentic AutoRAG ↗</a><a href="https://arxiv.org/abs/2608.03487" target="_blank" rel="noopener noreferrer">RAG-Stack ↗</a></div></div>
+</article>
+<article class="s0" data-g="6" data-t="0">
+<div class="meta"><b>37</b>性能与可靠性<span>已接入</span></div>
+<h3>共享答案缓存与失效</h3><p>Redis 共享答案，持久化知识代次，结合请求范围生成缓存键。</p>
+<p class="check"><b>建议验证</b>跨租户、撤权、换版本和 Redis 重启后复查，缓存命中与未命中分组计时。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java">缓存</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java">问答</a></div>
+</div>
+</article>
+<article class="s0" data-g="6" data-t="0">
+<div class="meta"><b>38</b>性能与可靠性<span>已接入</span></div>
+<h3>流量控制、熔断、降级及对账</h3><p>有模型控制、调用回执与用量对账。历史长测仍有 3 份生成回执缺失。</p>
+<p class="check"><b>建议验证</b>按尝试统计首次、重试、取消与未知用量，检验模型故障时的业务终态。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java">模型</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java">熔断</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/UsageReconciliation.java">用量</a><a href="../../../evaluation/lab/reports/s40/README.md">并发</a></div>
+</div>
+</article>
+<article class="s2" data-g="6" data-t="2">
+<div class="meta"><b>39</b>性能与可靠性<span>独立实验</span></div>
+<h3>向量索引容量与量化</h3><p>临时 pgvector 实验覆盖 HNSW、分区、过滤和量化。数据为 12,000 个 64 维合成向量。</p>
+<p class="check"><b>建议验证</b>用真实规模及维度对 ES 做过滤召回、更新、索引重建和内存对照。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/34.md">容量</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java">ES</a></div>
+</div>
+</article>
+<article class="s1" data-g="6" data-t="1">
+<div class="meta"><b>40</b>性能与可靠性<span>部分实现</span></div>
+<h3>负载与质量联合调度</h3><p>有模型模式、请求预算、并发控制和历史压测。未见按在线拥塞和质量目标联合调度的完整验证。</p>
+<p class="check"><b>建议验证</b>分别测高峰各模式的 P95、完整回答率、错误拒答和单位成功成本。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/learn/35-为什么请求没发出去和引用不齐.md">高峰</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java">模型</a><a href="../../../evaluation/lab/reports/s40/README.md">并发</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2608.03487" target="_blank" rel="noopener noreferrer">RAG-Stack ↗</a></div></div>
+</article>
+<article class="s3" data-g="6" data-t="3">
+<div class="meta"><b>41</b>性能与可靠性<span>未见接入</span></div>
+<h3>推理引擎 KV 复用</h3><p>应用级答案缓存可见。未见应用直接控制的跨片段 KV 复用，无法据此判断模型供应商内部行为。</p>
+<p class="check"><b>建议验证</b>使用托管模型时先看计费回执，只有可控推理引擎才评估这项优化。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java">缓存</a><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/UsageReconciliation.java">用量</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2405.16444" target="_blank" rel="noopener noreferrer">CacheBlend ↗</a></div></div>
+</article>
+<article class="s1" data-g="6" data-t="1">
+<div class="meta"><b>42</b>性能与可靠性<span>部分实现</span></div>
+<h3>多实例与故障域</h3><p>已有单机多容器切换和一小时实测。本机开发为单实例。缺独立主机和独立故障域的切换证据。</p>
+<p class="check"><b>建议验证</b>用独立节点演练入口和数据库失联，核对恢复耗时、已确认数据和重复写入。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../evaluation/lab/reports/s40/README.md">并发</a><a href="../../../docs/learn/41-加强思考与主备切换及用量对账.md">预案</a><a href="../../../scripts/local/config.mjs">本机配置</a></div>
+</div>
+</article>
+<article class="s0" data-g="7" data-t="0">
+<div class="meta"><b>43</b>安全与生产验证<span>已接入</span></div>
+<h3>身份、租户与检索边界</h3><p>有身份、角色、知识空间和会话归属检查，关键词与向量查询使用共同过滤条件。</p>
+<p class="check"><b>建议验证</b>对相同查询切换身份，再撤权重放，覆盖缓存、轨迹和图谱查询。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/iam/TenantDirectory.java">账号</a><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java">检索请求</a><a href="../../../docs/learn/21-用户组织角色与多租户隔离.md">身份实测</a></div>
+<div class="links external"><span>外部对照</span><a href="https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP · RAG 安全 ↗</a></div></div>
+</article>
+<article class="s1" data-g="7" data-t="1">
+<div class="meta"><b>44</b>安全与生产验证<span>部分实现</span></div>
+<h3>来源可信与不可信文本隔离</h3><p>有来源锚点、发布控制、提示词分隔与长度限制。尚缺覆盖入库到回答的统一污染防护验收。</p>
+<p class="check"><b>建议验证</b>用脱敏防御测试集核实来源、隔离、撤回和告警，权限必须由服务端决定。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/prompt/PromptText.java">防护</a><a href="../../../docs/learn/14-发布撤回与恢复演练.md">发布</a><a href="../../../docs/learn/38-从一次点踩到灰度回滚.md">反馈说明</a></div>
+<div class="links external"><span>外部对照</span><a href="https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP · RAG 安全 ↗</a><a href="https://genai.owasp.org/llmrisk/llm082025-vector-and-embedding-weaknesses/" target="_blank" rel="noopener noreferrer">OWASP · 向量与嵌入 ↗</a></div></div>
+</article>
+<article class="s1" data-g="7" data-t="1">
+<div class="meta"><b>45</b>安全与生产验证<span>部分实现</span></div>
+<h3>跨索引变更一致性</h3><p>文档与图谱分阶段更新。历史 G05 在已发布未建图时出现一次误拒，更新图后恢复。</p>
+<p class="check"><b>建议验证</b>覆盖新增、撤回、换版本、图更新失败，统计变更后可见时间和错误引用窗口。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphProjection.java">图投影</a><a href="../../../evaluation/telecom/README.md">业务回归</a><a href="../../../docs/learn/14-发布撤回与恢复演练.md">发布</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.05253" target="_blank" rel="noopener noreferrer">EnterpriseRAG-Bench ↗</a></div></div>
+</article>
+<article class="s1" data-g="7" data-t="1">
+<div class="meta"><b>46</b>安全与生产验证<span>部分实现</span></div>
+<h3>留出集与泛化评估</h3><p>有运营商合成题、独立资料留出和失败样本。题型、出题者及语料规模仍有限。</p>
+<p class="check"><b>建议验证</b>冻结新资料族，覆盖无答案、冲突、约束和干扰项，按文档与业务分层估计差异。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/36.md">留出</a><a href="../../../evaluation/telecom/README.md">业务回归</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.05253" target="_blank" rel="noopener noreferrer">EnterpriseRAG-Bench ↗</a><a href="https://arxiv.org/abs/2608.11584" target="_blank" rel="noopener noreferrer">EnterpriseRAG ↗</a></div></div>
+</article>
+<article class="s1" data-g="7" data-t="1">
+<div class="meta"><b>47</b>安全与生产验证<span>部分实现</span></div>
+<h3>评测可信度与重复采样</h3><p>有重复批次、配对分析和按页重采样。尚缺跨业务的人审校准与题目、检索路径、回答重采样的成本规划。</p>
+<p class="check"><b>建议验证</b>先扩大独立问题，再单独复测高分歧样本，报告每组分母和区间。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../docs/field/36.md">留出</a><a href="../../../docs/learn/35-为什么请求没发出去和引用不齐.md">高峰</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2610.05034" target="_blank" rel="noopener noreferrer">Agentic RAG Evaluation ↗</a></div></div>
+</article>
+<article class="s3" data-g="7" data-t="3">
+<div class="meta"><b>48</b>安全与生产验证<span>未见接入</span></div>
+<h3>运营商真实业务效果</h3><p>可复核的是合成运营商案例和试点记录。未见运营商真实工单上的客户结果、长期成本与业务验收。</p>
+<p class="check"><b>建议验证</b>获授权后用脱敏真实任务做影子评估，核对首次解决率、误派率、人工转接与合规。</p>
+<div class="src"><div class="links"><span>项目依据</span><a href="../../../evaluation/telecom/README.md">业务回归</a><a href="../../../docs/field/32.md">跨源</a></div>
+<div class="links external"><span>外部对照</span><a href="https://arxiv.org/abs/2605.05253" target="_blank" rel="noopener noreferrer">EnterpriseRAG-Bench ↗</a></div></div>
+</article>
+</section>
+<p id="empty" hidden>没有符合条件的检查项。可尝试换个关键词或重置筛选。</p>
+<footer class="fine"><span>本地离线审查 · c47e6fe 与本地配置 · 只在点击外部对照时访问外部网站</span><a href="#top">回到筛选 ↑</a></footer>
+</div></main>
+<script>
+const buttons = [...document.querySelectorAll('.status button')];
+const cards = [...document.querySelectorAll('article')];
+const query = document.querySelector('#query');
+const domain = document.querySelector('#domain');
+let current = 'all';
+function filter(){
+  const keywords = query.value.toLowerCase().trim().split(/\s+/);
+  let total = 0;
+  for (const row of cards) {
+    const matched = (current === 'all' || current === row.dataset.t)
+      && (domain.value === 'all' || domain.value === row.dataset.g)
+      && keywords.every(key => row.textContent.toLowerCase().includes(key));
+    row.hidden = !matched;
+    if (matched) total++;
+  }
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t === current)));
+  document.getElementById('total').textContent=total;
+  document.getElementById('heading').textContent=domain.value==='all'?'检查项与证据':domain.selectedOptions[0].text;
+  document.getElementById('empty').hidden=total>0;
+}
+buttons.forEach(b=>b.addEventListener('click',()=>{current=b.dataset.t;filter()}));
+query.addEventListener('input',filter);
+domain.addEventListener('change',filter);
+document.getElementById('reset').addEventListener('click',()=>{current='all';domain.value='all';query.value='';filter()});
+filter();
+</script></body></html>
