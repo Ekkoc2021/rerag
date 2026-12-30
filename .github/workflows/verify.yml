@@ -36,9 +36,12 @@ jobs:
           npm ci
           npm test
           npm run build
+          npm run academy:test
+          npm run academy:build
       - name: Workspace script syntax
         run: |
           node --check scripts/start-ui.mjs
+          node rerag-admin/academy/tests/offline.mjs
           node --check scripts/check-ui.mjs
           node --check rerag-app/rerag-boot/src/main/resources/static/workspace.js
           node --check rerag-app/rerag-boot/src/main/resources/static/live.js

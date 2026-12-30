@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "academy:build": "vue-tsc --noEmit && vite build academy --config vite.config.ts",
+    "academy:test": "node --experimental-strip-types --test academy/tests/*.test.mjs",
     "check": "vue-tsc --noEmit",
     "build": "npm run check && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",

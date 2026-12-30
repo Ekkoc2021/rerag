@@ -24,6 +24,8 @@ public class LabExperiments {
     private final EvidenceAssessor assessor;
     private final AnswerGenerator generator;
     private final ChatClient model;
+    private final ModelControl.Clients clients;
+    private final String outline;
     private final AnswerResponseMapper responses;
     private final JdbcTemplate db;
     private final ObjectMapper json;
@@ -31,7 +33,10 @@ public class LabExperiments {
     public LabExperiments(ReasoningGraph graph, AnswerRequestMapper mapper, UserGrantResolver users,
             ElasticsearchProperties config, EmbeddingProvider embeddings, ObjectProvider<Reranker> reranker,
             QueryPlanner planner, EvidenceAssessor assessor, AnswerGenerator generator,
-            ChatClient model, AnswerResponseMapper responses, JdbcTemplate db, ObjectMapper json) {
+            ChatClient model, AnswerResponseMapper responses, JdbcTemplate db, ObjectMapper json,
+            ModelControl.Clients clients, @org.springframework.beans.factory.annotation.Value("${rerag.course-outline:}") String outline) {
+        this.clients = clients;
+        this.outline = outline;
         this.graph = graph;
         this.mapper = mapper;
         this.users = users;
@@ -53,6 +58,20 @@ public class LabExperiments {
     private ReasoningRequest request(String user, AnswerRequest body) {
         return mapper.toReasoningRequest(body, users.resolve(user)
                 .orElseThrow(() -> new UserNotAuthorizedException("Unknown identity")));
+    }
+
+    @PostMapping("/study")
+    public StudyRun.Report study(@RequestHeader("X-User-Id") String user,
+                                 @RequestBody @Valid StudyRun.Options options) {
+        var start = System.nanoTime();
+        var req = request(user, new AnswerRequest(options.question(), Map.of(), null));
+        if (!req.scope().courseOnly()) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN);
+        var run = new StudyRun(options, index, start);
+        var result = run.execute(req, clients, outline);
+        var id = store(user, "STUDY41", start, Map.of("outcome", result.outcome(),
+                "citations", ids(result.citations()), "rounds", result.rounds()));
+        return run.report(responses.toResponse(result, id.toString()));
     }
 
     @PostMapping("/rank")

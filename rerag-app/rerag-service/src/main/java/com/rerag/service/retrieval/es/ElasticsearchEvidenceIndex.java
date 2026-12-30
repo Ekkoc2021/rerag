@@ -129,23 +129,48 @@ public final class ElasticsearchEvidenceIndex
 
     /** Apply the chosen fusion BEFORE invoking the production reranker. */
     public Rankings compare(EvidenceQuery query, boolean dynamic) {
+        return compare(query, dynamic, true, true, properties.rrfK(), null);
+    }
+
+    /** One request-local sheet, never reused by the shared index. Scores stay in their own scale. */
+    public static final class ScoreSheet {
+        private final Map<String, Double> lexical = new HashMap<>();
+        private final Map<String, Double> dense = new HashMap<>();
+
+        public Double score(EvidenceHit hit, boolean vector) {
+            return (vector ? dense : lexical).get(hit.chunkId() + "@" + hit.documentVersion());
+        }
+    }
+
+    public Rankings study(EvidenceQuery query, boolean vectors, boolean rerank, int k, ScoreSheet sheet) {
+        if (k < 1 || k > 200) throw new IllegalArgumentException("RRF constant");
+        return compare(query, false, vectors, rerank, k, Objects.requireNonNull(sheet));
+    }
+
+    private Rankings compare(EvidenceQuery query, boolean dynamic, boolean vectors, boolean rerank,
+                             int constant, ScoreSheet sheet) {
         ElasticsearchQueryBuilder.validateSearchable(query);
         if (query.grantedSpaces().isEmpty()) {
             return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
         }
         int k = query.request().limit();
         List<EvidenceHit> lexical = parseSearchHits(query,executeSearch(
-                ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())));
-        List<EvidenceHit> dense = properties.hybridEnabled() ? vectorHits(query) : null;
+                ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())),
+                sheet == null ? null : sheet.lexical);
+        List<EvidenceHit> dense = vectors && properties.hybridEnabled()
+                ? vectorHits(query, sheet == null ? null : sheet.dense) : null;
         List<EvidenceHit> fused = dense == null ? lexical
-                : RrfFusion.fuse(List.of(lexical, dense), properties.rrfK());
+                : RrfFusion.fuse(List.of(lexical, dense), constant);
         if (dynamic && dense != null) {
             fused = com.rerag.service.reasoning.ExperimentPolicy.weighted(
                     new Rankings(lexical, dense, fused, List.of(), true, "PENDING"), query.request().question());
         }
-        List<EvidenceHit> ranked = applyReranker(query, fused);
-        String status = reranker == null ? "DISABLED" : fused.isEmpty() ? "EMPTY"
+        List<EvidenceHit> ranked = rerank ? applyReranker(query, fused) : fused;
+        String status = !rerank ? "SKIPPED" : reranker == null ? "DISABLED" : fused.isEmpty() ? "EMPTY"
                 : ranked == fused ? "FALLBACK" : "OK";
+        // Preserve pre-cutoff positions for explaining a top-k result in the classroom.
+        if (sheet != null) return new Rankings(lexical, dense == null ? List.of() : dense,
+                fused, limit(ranked, k), dense != null, status);
         return new Rankings(limit(lexical, k), dense == null ? List.of() : limit(dense, k),
                 limit(fused, k), limit(ranked, k), dense != null, status);
     }
@@ -280,6 +305,10 @@ public final class ElasticsearchEvidenceIndex
      * vector dimension mismatches degrade log-free to BM25-only by returning {@code null}.
      */
     private List<EvidenceHit> vectorHits(EvidenceQuery query) {
+        return vectorHits(query, null);
+    }
+
+    private List<EvidenceHit> vectorHits(EvidenceQuery query, Map<String, Double> scores) {
         EmbeddingProvider provider = embeddingProvider;
         if (provider == null) {
             return null;
@@ -295,7 +324,7 @@ public final class ElasticsearchEvidenceIndex
         }
         ObjectNode knnRequest = ElasticsearchQueryBuilder.knnSearchRequest(query, vector,
                 properties.candidateLimit(), properties.numCandidates());
-        return parseSearchHits(query,executeSearch(knnRequest));
+        return parseSearchHits(query,executeSearch(knnRequest), scores);
     }
 
     private boolean isUsableQueryVector(float[] vector) {
@@ -732,6 +761,19 @@ public final class ElasticsearchEvidenceIndex
     }
 
     private List<EvidenceHit> parseSearchHits(EvidenceQuery query, JsonNode response) {
+        return parseSearchHits(query, response, null);
+    }
+
+    private List<EvidenceHit> parseSearchHits(EvidenceQuery query, JsonNode response, Map<String, Double> scores) {
+        if (scores != null) {
+            for (var row : response.path("hits").path("hits")) {
+                var source = row.path("_source");
+                if (row.path("_score").isNumber()) {
+                    scores.put(source.path("chunkId").asText(row.path("_id").asText()) + "@"
+                            + source.path("documentVersion").asLong(), row.path("_score").asDouble());
+                }
+            }
+        }
         var chunks = parseChunks(response);
         var anchors = TableContext.anchors(chunks);
         if (anchors.isEmpty()) return chunks.stream().map(IndexedChunk::hit).toList();

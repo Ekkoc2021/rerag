@@ -1,0 +1,165 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, mkdtempSync, writeFileSync, cpSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { days, phases } from '../plan.ts'
+import { assess, challenge } from '../quiz.ts'
+import { count, changes } from '../lab.ts'
+import { parse } from '../reader.ts'
+import { library, diagrams } from '../../../scripts/academy/library.mjs'
+import { exercise } from '../../../scripts/academy/worksheets.mjs'
+import { states, findJava, root } from '../../../scripts/academy/runtime.mjs'
+const l = library()
+test('60 unique lessons, each linked to a case, theory, source, project and oral exam', () => {
+  assert.equal(new Set(days.map((d) => d.title)).size, 60)
+  assert.equal(new Set(days.map((d) => d.phase)).size, phases.length)
+  for (const d of days) {
+    for (const key of ['theory', 'source', 'story']) assert(l.books.some((b) => b.id === key + d[key]))
+    assert(l.cases.some((c) => c.id === d.caseId))
+    assert(l.questions.some((q) => q.id === d.question))
+    assert(d.task.length >= 20 && d.check.length >= 12 && d.idea.length >= 24, d.title)
+  }
+  assert.equal(l.cases.length, 30)
+  assert.equal(l.cases.filter((c) => c.rank).length, 10)
+  assert(l.cases.every((c) => c.status === 200))
+})
+test('course diagrams and aligned source anchors point at non-empty lines', () => {
+  const figures = diagrams()
+  const anchors = l.books.flatMap((b) => b.anchors)
+  assert.equal(anchors.length, 86)
+  for (const a of anchors) {
+    const line = readFileSync(join(root, a.file), 'utf8').replaceAll('\r', '').split('\n')[a.at - 1]
+    assert(line?.trim(), a.label)
+    assert.equal(a.lines[a.at - a.from], line)
+  }
+  for (const b of l.books.filter((b) => b.kind === 'theory')) {
+    const diagrams = parse(b.body).filter((i) => i.diagram !== undefined)
+    assert.equal(diagrams.length, 2)
+    for (const d of diagrams)
+      assert(figures.get('/learn/fig' + b.num + d.diagram + '.svg')?.endsWith('</svg>'))
+  }
+})
+test('150 two-part questions and 30 transfer quizzes with actionable correction', () => {
+  assert.equal(l.questions.length, 150)
+  assert.equal(new Set(l.questions.map((q) => q.group)).size, 30)
+  for (const q of l.questions) {
+    assert(
+      q.answer &&
+        q.follow &&
+        q.reference &&
+        q.incident &&
+        l.books.some((b) => b.id === 'source' + q.source),
+    )
+    const c = challenge(q.group, q.id)
+    assert(c.choices.includes(c.correct) && c.reason && new Set(c.choices).size === 2)
+  }
+  assert.equal(assess([true, true, true], false), 1)
+  assert.equal(assess([true, false, true], true), 2)
+})
+test('incomplete model receipts never masquerade as a complete total', () => {
+  assert.deepEqual(
+    count({
+      usage: [
+        { input: 8, output: null },
+        { input: 3, output: 4 },
+      ],
+    }),
+    { input: 11, output: 4, total: 15, missing: 1 },
+  )
+  assert.deepEqual(changes({ question: 'Q', vectors: true }, { question: 'Q', vectors: false }), [
+    'vectors',
+  ])
+})
+test('snapshot distinguishes missing, running and healthy states', () => {
+  const snapshot = states('CHECK /rerag40-app-a running healthy\nCHECK /rerag40-edge-b running unknown')
+  assert.equal(snapshot[0].state, '健康')
+  assert.equal(snapshot[1].state, '待检查')
+  assert.equal(snapshot.find((s) => s.name === '网关 B').state, '运行中')
+})
+test('every starter has a TODO and a runnable independent solution', () => {
+  assert.throws(() => exercise('../README'))
+  const java = findJava()
+  assert(java, 'Set RERAG_JAVA_HOME to JDK 21')
+  const folder = mkdtempSync(join(tmpdir(), 'rerag-workbook-'))
+  const paths = []
+  for (const { id, starter, name, solution } of l.exercises) {
+    assert(starter.includes('throw new UnsupportedOperationException("TODO'))
+    assert(!solution.includes('UnsupportedOperationException'))
+    const path = join(folder, name)
+    writeFileSync(path, solution)
+    paths.push(path)
+    assert(solution.includes('PASS ' + id))
+  }
+  const javac = java.replace(/java(.exe)?$/, 'javac$1')
+  const compile = spawnSync(javac, ['-encoding', 'UTF-8', ...paths], {
+    cwd: folder,
+    encoding: 'utf8',
+    windowsHide: true,
+  })
+  assert.equal(compile.status, 0, compile.stderr)
+  for (const { name, id } of l.exercises) {
+    const r = spawnSync(java, ['-cp', folder, name.slice(0, -5)], { encoding: 'utf8', windowsHide: true })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(r.stdout.trim(), 'PASS ' + id)
+  }
+})
+test('redacted pilot data can independently reproduce RRF and citation subsets', () => {
+  const report = readFileSync(join(root, 'evaluation/lab/reports/s41/trials.jsonl'), 'utf8')
+  const trials = report
+    .trim()
+    .split('\n')
+    .map((s) => JSON.parse(s))
+  assert.equal(new Set(trials.map((t) => t.id)).size, 8)
+  assert(trials.some((t) => t.verification === 'CHINESE_QUANTITY'))
+  assert(trials.some((t) => t.reason === 'NO_EVIDENCE' && t.prompts === 0))
+  for (const t of trials) {
+    assert.equal(t.status, 200)
+    assert(t.citations.every((c) => t.eligible.includes(c)))
+    assert(t.stages.at(-1).atMs <= t.ms)
+    for (const s of t.queries)
+      for (const row of s.top) {
+        if (!s.vector) {
+          assert.equal(row.rrf, null)
+          continue
+        }
+        const score = [row.dense, row.lexical].reduce(
+          (sum, n) => (n ? sum + 1 / (n + t.options.constant) : sum),
+          0,
+        )
+        assert(Math.abs(score - row.rrf) < 1e-10)
+      }
+  }
+})
+
+test('personal practice fails on TODO, keeps existing work and invalidates stale PASS', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'rerag-exercise-'))
+  const cli = join(folder, 'scripts/academy/practice.mjs')
+  cpSync(join(root, 'scripts/academy'), join(folder, 'scripts/academy'), { recursive: true })
+  mkdirSync(join(folder, 'docs/backend28'), { recursive: true })
+  cpSync(join(root, 'docs/backend28/OperatorLab.java'), join(folder, 'docs/backend28/OperatorLab.java'))
+  const run = (action) =>
+    spawnSync(process.execPath, [cli, action, '07'], { encoding: 'utf8', cwd: folder, windowsHide: true })
+  assert.equal(run('init').status, 0)
+  assert.notEqual(run('test').status, 0)
+  const file = join(folder, '.m2/academy/Practice07.java')
+  const { solution } = exercise('07')
+  writeFileSync(file, solution)
+  assert.notEqual(run('init').status, 0)
+  assert.equal(readFileSync(file, 'utf8'), solution)
+  assert.equal(run('test').status, 0)
+  const state = () =>
+    spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        "import {statuses} from './scripts/academy/worksheets.mjs';console.log(statuses()['07'])",
+      ],
+      { encoding: 'utf8', cwd: folder, windowsHide: true },
+    ).stdout.trim()
+  assert.equal(state(), '已通过')
+  writeFileSync(file, solution + '\n')
+  assert.equal(state(), '待验证')
+})

@@ -1,0 +1,105 @@
+[
+  {
+    "options": {
+      "question": "混合检索为什么要融合关键词和向量两路结果？",
+      "topK": 3,
+      "constant": 60,
+      "vectors": true,
+      "rerank": true,
+      "expansion": "MULTI_QUERY"
+    },
+    "id": "221651f0-1590-4340-a561-d6ccd530ff8d",
+    "ms": 4790,
+    "queries": [
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 459,
+        "characters": 21
+      },
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 453,
+        "characters": 24
+      },
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 572,
+        "characters": 28
+      }
+    ],
+    "actions": [
+      "RETRIEVE",
+      "REWRITE_AND_RETRIEVE",
+      "REWRITE_AND_RETRIEVE",
+      "GENERATE"
+    ],
+    "verification": "NONE",
+    "outcome": "ANSWER_READY",
+    "citations": 2
+  },
+  {
+    "options": {
+      "question": "混合检索为什么要融合关键词和向量两路结果？",
+      "topK": 3,
+      "constant": 60,
+      "vectors": true,
+      "rerank": true,
+      "expansion": "HYDE"
+    },
+    "id": "f69c7339-aabc-4252-9651-0975e444c85d",
+    "ms": 4406,
+    "queries": [
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 479,
+        "characters": 21
+      },
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 411,
+        "characters": 80
+      }
+    ],
+    "actions": [
+      "RETRIEVE",
+      "REWRITE_AND_RETRIEVE",
+      "GENERATE"
+    ],
+    "verification": "NONE",
+    "outcome": "ANSWER_READY",
+    "citations": 2
+  },
+  {
+    "options": {
+      "question": "混合检索为什么要融合关键词和向量两路结果？",
+      "topK": 3,
+      "constant": 60,
+      "vectors": true,
+      "rerank": true,
+      "expansion": "AUTO"
+    },
+    "id": "3c553637-4762-457b-9d2c-9af641e6bbb8",
+    "ms": 3184,
+    "queries": [
+      {
+        "vector": true,
+        "rerank": "OK",
+        "ms": 405,
+        "characters": 21
+      }
+    ],
+    "actions": [
+      "INTENT_FACT",
+      "RETRIEVE",
+      "GENERATE"
+    ],
+    "verification": "NONE",
+    "outcome": "ANSWER_READY",
+    "citations": 2
+  }
+]

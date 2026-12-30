@@ -1,0 +1,65 @@
+{
+  "ms": 19547,
+  "options": {
+    "question": "HyDE 为什么要先生成一段假设性答案？",
+    "expansion": "NONE",
+    "topK": 5,
+    "constant": 60,
+    "vectors": true,
+    "rerank": true
+  },
+  "stages": [
+    {
+      "name": "analyze",
+      "atMs": 217
+    },
+    {
+      "name": "plan",
+      "atMs": 232
+    },
+    {
+      "name": "retrieve",
+      "atMs": 17064
+    },
+    {
+      "name": "reflect",
+      "atMs": 18192
+    },
+    {
+      "name": "generate",
+      "atMs": 18811
+    },
+    {
+      "name": "verify",
+      "atMs": 19430
+    },
+    {
+      "name": "finalize",
+      "atMs": 19460
+    }
+  ],
+  "usage": [
+    {
+      "stage": "plan",
+      "model": "deepseek-flash",
+      "input": 1263,
+      "output": 54
+    },
+    {
+      "stage": "reflect",
+      "model": "deepseek-flash",
+      "input": 2199,
+      "output": 108
+    },
+    {
+      "stage": "generate",
+      "model": "deepseek-flash",
+      "input": 1414,
+      "output": 59
+    }
+  ],
+  "verification": "NONE",
+  "id": "8632c114-ca58-41c1-8bc3-438b8369099d",
+  "outcome": "ANSWER_READY",
+  "citations": 2
+}

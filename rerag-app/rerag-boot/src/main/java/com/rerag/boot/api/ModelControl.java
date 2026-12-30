@@ -20,13 +20,17 @@ public class ModelControl {
         public ChatClient measured(Observer observer) {
             return ChatClient.builder(new ChatModel() {
                 @Override public ChatOptions getOptions() { return shared.getOptions(); }
-                @Override public ChatResponse call(Prompt prompt) { return shared.call(prompt, observer); }
+                @Override public ChatResponse call(Prompt prompt) {
+                    observer.beforeCall(prompt);
+                    return shared.call(prompt, observer);
+                }
             }).build();
         }
     }
 
     public interface Observer {
         void invoked(String model, Integer input, Integer output);
+        default void beforeCall(Prompt prompt) {}
         default void fallback() {}
         // Evidence assessments run on worker threads with no servlet request attributes.
         default LiveTurn accounting() { return null; }

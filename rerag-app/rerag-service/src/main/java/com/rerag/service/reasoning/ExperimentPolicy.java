@@ -46,6 +46,17 @@ public final class ExperimentPolicy {
 
     public ReasoningResult answer(ReasoningRequest request, QueryPlanner planner,
                                   EvidenceAssessor assessor, AnswerGenerator generator) {
+        return build(request, planner, assessor, generator).run(request);
+    }
+
+    /** A single execution, with the very same decisions and scoped evidence as answer(). */
+    public ReasoningGraph.Inspection inspect(ReasoningRequest request, QueryPlanner planner,
+                                             EvidenceAssessor assessor, AnswerGenerator generator) {
+        return build(request, planner, assessor, generator).inspect(request);
+    }
+
+    private ReasoningGraph build(ReasoningRequest request, QueryPlanner planner,
+                                 EvidenceAssessor assessor, AnswerGenerator generator) {
         serving = true;
         if (expansion == Expansion.AUTO) {
             String intent = choose("识别提问意图。专名或编号查找 LOOKUP，比较 COMPARE，描述含糊 AMBIGUOUS，排查故障 DIAGNOSE，其余 FACT。",
@@ -98,7 +109,7 @@ public final class ExperimentPolicy {
         // Only the stateless model adapter supports simultaneous assessments. Retrieval, which
         // mutates this request's budget and decision log, always finishes before reflection.
         return new ReasoningGraph(selected, checked, this::retrieve, verified,
-                assessor instanceof LlmEvidenceAssessor, progress).run(request);
+                assessor instanceof LlmEvidenceAssessor, progress);
     }
 
     public boolean dynamicFusion() { return effective == Strategy.ADVANCED; }

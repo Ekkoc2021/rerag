@@ -1,5 +1,9 @@
 # ReRAG 源码阅读入口
 
+**初次使用建议从第 41 阶段开始。** 双击 [start.cmd](start.cmd) 打开[学习中心](http://127.0.0.1:18180/learn/)。如果已经启动旧版工作台，先关闭它。首次构建需要 Node 22.13+ 和 npm，在线模式还需 SSH，Java 实操使用 JDK 21。依赖安装后，断网可以执行命令 `.\start.cmd --offline`。
+
+[新手第一课](docs/learn/42-从第一天到独立调试RAG.md) · [60 天路线](http://127.0.0.1:18180/learn/#route) · [真实调试实验](http://127.0.0.1:18180/learn/#lab) · [验证记录与失败案例](evaluation/lab/reports/s41/README.md)。在线实验只查询课程库，业务案例来自合成题和历史试点。下面的阶段入口供复测旧版本使用。
+
 **第 40 阶段高可用试点**　[启动问答和管理平台](start-ha.cmd)经 SSH 访问小主机 18092，使用独立的主备数据库快照。切换版本前先关闭已有桌面启动器。可在[运行监控](http://127.0.0.1:18181/admin/index.html#operations)核查流式用量，阅读[加强思考与主备切换及用量对账](docs/learn/41-加强思考与主备切换及用量对账.md)、[复测手册](deploy/lab/ha40/README.md)和[一小时压力与真实故障记录](evaluation/lab/reports/s40/README.md)。同一物理机上的容器冗余不能覆盖整机断电。
 
 **第 39 阶段双实例试点**　双击 [start-cluster.cmd](start-cluster.cmd)，桌面代理通过 SSH 连接小主机 18089。体验[问答](http://127.0.0.1:18180/)和[按实例核查生成用量](http://127.0.0.1:18181/admin/index.html#operations)。切换版本前先关闭当前启动器。查看[稳定性教程](docs/learn/40-流式问答稳定性与故障切换.md)和[并发、长尾及故障演练](evaluation/lab/reports/s39/README.md)。
@@ -12,7 +16,7 @@
 
 用户问「A 套餐在营业厅办理多少钱？」时，线上价格不能作为营业厅报价的依据。ReRAG 的设计是补查当前生效的营业厅资费，找到后给出金额和来源，仍无依据则拒答。
 
-**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[39 篇项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
+**第一次学习**　先看[第十八阶段 · 18 个专题](docs/rag-lab/README.md)。[项目教程](docs/learn/README.md)讲工程演进，[面试案例](docs/rag-lab/STAR.md)区分试点实测和情景推演。[本轮实验记录](evaluation/lab/TEACHING.md)保留逐题对照和局限。
 
 **第 37 阶段**　[从一次点踩到灰度回滚](docs/learn/38-从一次点踩到灰度回滚.md) · [8 题对比、训练数据与失败案例](evaluation/feedback37/README.md)。双击 [start-feedback.cmd](start-feedback.cmd) 使用第 37 阶段独立试点，在[反馈处理](http://127.0.0.1:18180/admin/index.html#feedback)完成证据标注、样本导出、对照评测、灰度与回滚。启动前请先关闭普通工作台。
 

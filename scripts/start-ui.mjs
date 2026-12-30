@@ -15,7 +15,10 @@ const host = '127.0.0.1';
 const port = 18180;
 const base = 'http://' + host + ':' + port;
 const remote = 'http://127.0.0.1:18080';
-const resilient = process.argv.includes('--ha');
+const learning = process.argv.includes('--learn');
+const offline = learning && process.argv.includes('--offline');
+const resilient = learning || process.argv.includes('--ha');
+let academy;
 const cluster = resilient || process.argv.includes('--cluster');
 const live = cluster || process.argv.includes('--live');
 const feedback = live || process.argv.includes('--feedback');
@@ -55,11 +58,14 @@ const server = http.createServer(async (req, res) => {
     }
     const path = req.url;
     try {
+        if (academy && req.method === 'GET' && path.startsWith('/learn/')) return await academy.get(path,finish,res);
+        if (offline && path !== '/mark.svg') return finish(404);
         if (req.method === 'GET' && paths.has(path)) {
             const [name,type] = paths.get(path);
             let data = await readFile(new URL(name,assets),'utf8');
             if (name === 'index.html') {
                 data = data.replace('content="manual"', 'content="local"');
+                if (academy) data = data.replace('<nav>', '<nav><a href="/learn/" data-icon="books" id="academyLink">学习中心</a>');
                 if (resilient) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview data-ha-preview>');
                 else if (cluster) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview>');
                 else if (live) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview>');
@@ -72,7 +78,7 @@ const server = http.createServer(async (req, res) => {
             res.writeHead(302, {Location:admin + path});
             return res.end();
         }
-        if (!accepts(req.method,path)) return finish(404);
+        if (!(academy && req.method==='POST' && path==='/api/v1/lab/study') && !accepts(req.method,path)) return finish(404);
         if (req.headers['x-rerag-ui'] !== 'course' ||
             (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
             (req.method === 'POST' && req.headers.origin !== base)) return finish(403);
@@ -139,23 +145,35 @@ server.on('error', () => stop(1, '本地 18180 端口已占用，请检查已启
 
 function openWorkspace(){
     if (process.argv.includes('--open') && process.platform === 'win32') {
-        spawn('explorer.exe',[base+'/'],{windowsHide:true,stdio:'ignore'}).unref();
+        spawn('explorer.exe',[base+(learning?'/learn/':'/')],{windowsHide:true,stdio:'ignore'}).unref();
     }
 }
 
 async function run() {
     // A second double-click should reuse the already authorized instance.
     if(process.argv.includes('--open')) {
-        const old = await fetch(base+'/',{signal:AbortSignal.timeout(1500),redirect:'error'})
+        const old = await fetch(base+(offline?'/learn/status':'/'),{signal:AbortSignal.timeout(1500),redirect:'error'})
             .catch(()=>null);
         const home = old?.ok ? await old.text() : '';
+        if (offline && home.includes('"offline":true')) return openWorkspace();
         if(home.includes('name="rerag-access" content="local"')) {
+            if (learning && !home.includes('id="academyLink"')) return stop(1,'请先关闭旧版启动器，再打开学习中心。');
             if (resilient !== home.includes('data-ha-preview') || cluster !== home.includes('data-cluster-preview') || live !== home.includes('data-live-preview') || feedback !== home.includes('data-feedback-preview')) {
                 console.error('请先关闭正在运行的工作台，再切换试点版本。');
                 process.exitCode = 1;
                 return;
             }
             openWorkspace();
+            return;
+        }
+    }
+    if (learning) {
+        try {
+            const {prepare}=await import('./academy/server.mjs');
+            academy=await prepare(offline);
+        } catch(error) { console.error(error.message); process.exitCode=1; return; }
+        if (offline) {
+            server.listen(port,host,()=>{console.log('离线学习 '+base+'/learn/');openWorkspace();});
             return;
         }
     }
@@ -170,7 +188,8 @@ async function run() {
     }
     console.log('正在连接 ReRAG 小主机。如有提示，请输入 SSH 登录密码。');
     // This command deliberately emits a single learner credential to the private pipe.
-    const command = "sudo -n awk -F= '$1 == \"learner\" {print \"RERAG_LEARNER=\" $2;exit}' /etc/rerag/demo/lab.users && exec cat >/dev/null";
+    const checks = learning ? (await import('./academy/runtime.mjs')).inspection + '; ' : '';
+    const command = checks + "sudo -n awk -F= '$1 == \"learner\" {print \"RERAG_LEARNER=\" $2;exit}' /etc/rerag/demo/lab.users && exec cat >/dev/null";
     ssh = spawn('ssh', [...flags, target, command], {
         cwd:root,windowsHide:true,stdio:['pipe','pipe','inherit']
     });
@@ -190,6 +209,7 @@ async function run() {
         const line = buffer.match(/(?:^|\n)RERAG_LEARNER=([a-f0-9]{64})\r?\n/);
         if (!line) return;
         bearer = line[1];
+        const health=buffer.split('RERAG_LEARNER=')[0];
         buffer = '';
         clearTimeout(timer);
         try {
@@ -197,7 +217,8 @@ async function run() {
                 headers:{Authorization:'Bearer '+bearer, 'X-User-Id':'learner'},
                 redirect:'error', signal:AbortSignal.timeout(12000)
             });
-            if (!probe.ok || !Array.isArray((await probe.json()).documents)) throw Error('not ready');
+            const documents = probe.ok ? (await probe.json()).documents : null;
+            if (!Array.isArray(documents)) throw Error('not ready');
             await Promise.all([...paths.values()].map(([name])=>readFile(new URL(name,assets))));
             if (existsSync(new URL('../rerag-admin/dist/index.html',import.meta.url))) {
                 try {
@@ -209,7 +230,9 @@ async function run() {
                 }
             }
             if (stopping) return adminPreview?.httpServer.close();
+            academy?.online(health,documents.length,!!adminPreview);
             server.listen(port,host,()=>{
+                if (academy) console.log('学习中心 '+base+'/learn/');
                 console.log('ReRAG 已就绪 '+base+'/   关闭此终端或按 Ctrl+C 可停止。');
                 openWorkspace();
             });
