@@ -299,3 +299,4 @@ input,select{display:block;width:100%;background:white;padding:10px 12px;border:
 .tel-desk>.primary{justify-content:center;padding:12px}
 .tel-results article{border:1px solid #deE6ee;padding:14px 16px;border-radius:12px;background:white}
 .tel-results small{font-size:12px;color:#496385;overflow-wrap:anywhere}.tel-results article p{line-height:1.7;margin:6px 0 0;font-weight:500;white-space:pre-line}
+.tel-desk select{padding:11px 12px;border-radius:10px;border:1px solid #cfdaea;background:#fff;color:#24446c;font:inherit;max-width:100%}

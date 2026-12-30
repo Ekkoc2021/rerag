@@ -21,12 +21,13 @@ import static com.rerag.boot.iam.Permission.*;
 @ConditionalOnProperty(name="rerag.telecom.url")
 @RequestMapping("/api/v1/telecom")
 public final class TelecomController {
-    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question) {}
-    public record Report(String version, String model, List<Ranking> rankings, long ms) {}
+    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question, Method method) {}
+    public record Report(String version, String model, String ranker, List<Ranking> rankings, long ms) {}
     private final TenantDirectory directory;
     private final TelecomEncoder encoder;
     private final List<Page> pages;
     private final String version;
+    private final PairwiseRanker ranker;
     private volatile OperatorIndex index;
 
     public TelecomController(TenantDirectory directory, ObjectMapper json,
@@ -35,13 +36,16 @@ public final class TelecomController {
         this.directory = directory;
         this.encoder = new TelecomEncoder(json, endpoint, key);
         byte[] data = new ClassPathResource("telecom/pages.json").getContentAsByteArray();
+        var weights = new ClassPathResource("telecom/ranker.json").getContentAsByteArray();
+        this.ranker = json.readValue(weights, PairwiseRanker.class);
+        ranker.validate(data);
         this.pages = List.of(json.readValue(data, Page[].class));
         version = java.util.UUID.nameUUIDFromBytes(data).toString();
     }
 
     // Publish an entire immutable release or nothing. A failed cold start can be retried.
     private synchronized OperatorIndex prepare() {
-        if (index == null) index = new OperatorIndex(pages, encoder);
+        if (index == null) index = new OperatorIndex(pages, encoder, ranker);
         return index;
     }
 
@@ -63,10 +67,10 @@ public final class TelecomController {
         OperatorIndex current = index == null ? prepare() : index;
         var query = encoder.encode(List.of(List.of(input.question().strip())));
         if (!current.model.equals(query.model())) throw new TelecomEncoder.Unavailable();
-        var methods = compare ? List.of(Method.values()) : List.of(Method.MMR);
+        var methods = compare ? List.of(Method.values()) : List.of(Objects.requireNonNullElse(input.method(), Method.MMR));
         var results = methods.stream().map(method -> current.rank(input.scene(), input.question(),
                 query.vectors().getFirst().getFirst(), method, 3)).toList();
-        return new Report(version, current.model, results, (System.nanoTime() - start)/1_000_000);
+        return new Report(version, current.model, ranker.version(), results, (System.nanoTime() - start)/1_000_000);
     }
 
     @ExceptionHandler(TelecomEncoder.Unavailable.class)

@@ -28,6 +28,10 @@ def call(body, route="compare", actor="curator"):
 
 
 def cases(name):
+    if name == "frozen":
+        for case in json.loads(Path("frozen.json").read_text("utf8")):
+            yield dict(key=case["key"], question=case["q"], scene=case["scene"], gold=case["gold"])
+        return
     book = json.loads(Path(name + ".json").read_text("utf8"))
     labels = json.loads(Path(name + ".labels.json").read_text("utf8"))
     for q in book["queries"]:

@@ -7,7 +7,7 @@ import static com.rerag.boot.telecom.TelecomEncoder.Unavailable;
 /** Versioned, bounded in-memory exact search over the public synthetic handbook. No customer data. */
 final class OperatorIndex {
     enum Scene { SHOP, FIELD, NETWORK }
-    enum Method { RAW, CONTEXT, LATE, MMR }
+    enum Method { RAW, CONTEXT, LATE, MMR, RANDOM, HARD }
     record Page(String id, String title, Scene scene, List<String> body, List<String> context) {}
     record Hit(String id, String title, String quote, double score) {}
     record Ranking(Method method, List<Hit> hits) {}
@@ -17,8 +17,10 @@ final class OperatorIndex {
     private static final Pattern TOKENS = Pattern.compile("[a-z0-9]+|[\\p{IsHan}]");
     private final List<Row> rows;
     final String model;
+    final PairwiseRanker ranker;
 
-    OperatorIndex(List<Page> pages, TelecomEncoder encoder) {
+    OperatorIndex(List<Page> pages, TelecomEncoder encoder, PairwiseRanker ranker) {
+        this.ranker = ranker;
         var built = new ArrayList<Row>();
         Set<String> ids = new HashSet<>();
         String version = null;
@@ -47,6 +49,7 @@ final class OperatorIndex {
         }
         rows = List.copyOf(built);
         model = Objects.requireNonNull(version);
+        if (!model.equals(ranker.model())) throw new Unavailable();
     }
 
     private static String enriched(Page page, int i) {
@@ -79,10 +82,12 @@ final class OperatorIndex {
             var vector = switch (method) {
                 case RAW -> row.raw();
                 case CONTEXT -> row.enhanced();
-                case LATE, MMR -> row.late();
+                case LATE, MMR, RANDOM, HARD -> row.late();
             };
             String lexical = method == Method.RAW ? row.text() : row.context();
-            double score = .55 * dot(query, vector) + .45 * coverage(terms, lexical);
+            double score = method == Method.HARD || method == Method.RANDOM
+                    ? ranker.score(method, terms, query, row)
+                    : .55 * dot(query, vector) + .45 * coverage(terms, lexical);
             candidates.add(new Candidate(row, score, vector));
         }
         var chosen = pick(candidates, limit, method == Method.MMR ? .82 : 1);

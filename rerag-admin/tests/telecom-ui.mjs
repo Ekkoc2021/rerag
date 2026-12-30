@@ -35,9 +35,11 @@ try{
  await page.locator('#telecom').click()
  for(const scene of ['SHOP','FIELD','NETWORK']){
    await page.locator('[data-scene="'+scene+'"]').click()
+   await page.selectOption('.tel-desk select','HARD')
    await page.locator('.tel-desk>.primary').click()
    await page.locator('.tel-results article').first().waitFor()
    assert.equal(await page.locator('.tel-results article').count(),3)
+   assert.match(await page.locator('.tel-results').innerText(),/HARD/)
  }
  await page.setViewportSize({width:390,height:840})
  assert(await page.locator('#drawer').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
@@ -50,7 +52,7 @@ try{
  await page.goto(base+'/admin/index.html#telecom')
  await page.locator('.tel .query button').click()
  await page.locator('.rank').first().waitFor()
- assert((await page.locator('.rank').count())>=4)
+ assert((await page.locator('.rank').count())>=6)
  await page.setViewportSize({width:390,height:840})
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  assert.deepEqual(problems,[])

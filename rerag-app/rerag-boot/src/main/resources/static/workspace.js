@@ -699,6 +699,13 @@ $('telecom').onclick=()=>{
  let scene,request;
  input.maxLength=320; input.rows=3; input.setAttribute('aria-label','业务问题');
  result.setAttribute('aria-live','polite');
+ const method=node('select');
+ method.setAttribute('aria-label','排序策略');
+ for(const [value,label] of [['MMR','多样性重排 · 基线'],['HARD','困难负例 · 实验'],['RANDOM','随机负例 · 实验']]){
+   const option=node('option','',label);option.value=value;method.append(option);
+ }
+ const reset=()=>{request?.abort();submit.disabled=false;result.replaceChildren()};
+ method.onchange=reset;input.oninput=reset;
  const submit=btn('查找依据',search,'primary','search');
  function choose(id,q){
    request?.abort();scene=id;input.value=q;result.replaceChildren();submit.disabled=false;
@@ -714,7 +721,7 @@ $('telecom').onclick=()=>{
    const pending=request=new AbortController();
    result.replaceChildren(node('p','text','正在查找适用条款…'));submit.disabled=true;
    try{
-     const data=await api('telecom/search',{scene,question},false,pending.signal);
+     const data=await api('telecom/search',{scene,question,method:method.value},false,pending.signal);
      if(pending.signal.aborted)return;
      const best=data.rankings[0];
      result.replaceChildren(node('small','',best.method+' · '+data.ms+' ms · 手册 '+data.version.slice(0,8)));
@@ -725,6 +732,6 @@ $('telecom').onclick=()=>{
    }catch(error){if(!pending.signal.aborted)result.replaceChildren(node('p','warning',error.message))}
    finally{if(!pending.signal.aborted)submit.disabled=false}
  }
- root.append(intro,tabs,input,submit,result);
+ root.append(intro,tabs,input,method,submit,result);
  box.addEventListener('close',()=>request?.abort(),{once:true});openPanel('运营商业务台',root);
 };

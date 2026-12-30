@@ -1,0 +1,208 @@
+{
+  "pairs": [
+    {
+      "query": "T113",
+      "positive": "B2-2",
+      "hard": "B1-2",
+      "random": "B1-1"
+    },
+    {
+      "query": "T116",
+      "positive": "C1-1",
+      "hard": "C1-3",
+      "random": "C2-1"
+    },
+    {
+      "query": "T102",
+      "positive": "A1-3",
+      "hard": "A2-3",
+      "random": "A1-2"
+    },
+    {
+      "query": "T119",
+      "positive": "C1-1",
+      "hard": "C1-3",
+      "random": "C2-3"
+    },
+    {
+      "query": "T119",
+      "positive": "C1-2",
+      "hard": "C1-3",
+      "random": "C2-2"
+    },
+    {
+      "query": "T105",
+      "positive": "A2-2",
+      "hard": "A1-2",
+      "random": "A1-1"
+    },
+    {
+      "query": "T122",
+      "positive": "C2-3",
+      "hard": "C1-3",
+      "random": "C2-1"
+    },
+    {
+      "query": "T108",
+      "positive": "B1-1",
+      "hard": "B1-3",
+      "random": "B2-3"
+    },
+    {
+      "query": "T111",
+      "positive": "B1-1",
+      "hard": "B2-1",
+      "random": "B2-3"
+    },
+    {
+      "query": "T111",
+      "positive": "B1-3",
+      "hard": "B2-1",
+      "random": "B1-2"
+    },
+    {
+      "query": "T114",
+      "positive": "B2-3",
+      "hard": "B2-1",
+      "random": "B2-2"
+    },
+    {
+      "query": "T100",
+      "positive": "A1-1",
+      "hard": "A1-3",
+      "random": "A2-2"
+    },
+    {
+      "query": "T117",
+      "positive": "C1-2",
+      "hard": "C1-1",
+      "random": "C2-3"
+    },
+    {
+      "query": "T103",
+      "positive": "A1-1",
+      "hard": "A2-2",
+      "random": "A2-2"
+    },
+    {
+      "query": "T103",
+      "positive": "A1-2",
+      "hard": "A2-2",
+      "random": "A2-3"
+    },
+    {
+      "query": "T120",
+      "positive": "C2-1",
+      "hard": "C2-3",
+      "random": "C2-2"
+    },
+    {
+      "query": "T106",
+      "positive": "A2-3",
+      "hard": "A2-1",
+      "random": "A1-2"
+    },
+    {
+      "query": "T123",
+      "positive": "C2-2",
+      "hard": "C2-1",
+      "random": "C1-1"
+    },
+    {
+      "query": "T123",
+      "positive": "C2-3",
+      "hard": "C2-1",
+      "random": "C1-1"
+    },
+    {
+      "query": "T109",
+      "positive": "B1-2",
+      "hard": "B1-3",
+      "random": "B1-1"
+    },
+    {
+      "query": "T112",
+      "positive": "B2-1",
+      "hard": "B2-3",
+      "random": "B2-2"
+    },
+    {
+      "query": "T115",
+      "positive": "B2-1",
+      "hard": "B1-1",
+      "random": "B1-2"
+    },
+    {
+      "query": "T115",
+      "positive": "B2-2",
+      "hard": "B1-1",
+      "random": "B1-1"
+    },
+    {
+      "query": "T101",
+      "positive": "A1-2",
+      "hard": "A2-2",
+      "random": "A1-3"
+    },
+    {
+      "query": "T118",
+      "positive": "C1-3",
+      "hard": "C1-1",
+      "random": "C2-3"
+    },
+    {
+      "query": "T104",
+      "positive": "A2-1",
+      "hard": "A1-1",
+      "random": "A2-2"
+    },
+    {
+      "query": "T121",
+      "positive": "C2-2",
+      "hard": "C2-1",
+      "random": "C1-2"
+    },
+    {
+      "query": "T107",
+      "positive": "A2-1",
+      "hard": "A2-2",
+      "random": "A2-2"
+    },
+    {
+      "query": "T107",
+      "positive": "A2-3",
+      "hard": "A2-2",
+      "random": "A1-3"
+    },
+    {
+      "query": "T110",
+      "positive": "B1-3",
+      "hard": "B1-1",
+      "random": "B2-3"
+    }
+  ],
+  "loss": {
+    "random": [
+      0.693147180559945,
+      0.50524932647579,
+      0.42373671326599144,
+      0.3812230015597737,
+      0.3560785289864352,
+      0.33995025477723567,
+      0.3290305343954904,
+      0.3213540828526227,
+      0.3158083919990239
+    ],
+    "hard": [
+      0.693147180559945,
+      0.6619443894530616,
+      0.6393580528014755,
+      0.6224624875002782,
+      0.6094797023213661,
+      0.5992921084658751,
+      0.5911681162388568,
+      0.5846091596865245,
+      0.5792628547960276
+    ]
+  }
+}

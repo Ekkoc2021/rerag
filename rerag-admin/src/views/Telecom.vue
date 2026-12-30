@@ -8,12 +8,20 @@ const scenes = [
   { id: 'NETWORK', label: '网络运维', example: '青石汇聚环主路由抖动报谁，多久销障？' },
 ]
 type Hit = { id: string; title: string; quote: string; score: number }
-type Report = { version: string; model: string; ms: number; rankings: { method: string; hits: Hit[] }[] }
+type Report = {
+  version: string
+  model: string
+  ranker: string
+  ms: number
+  rankings: { method: string; hits: Hit[] }[]
+}
 const names: Record<string, string> = {
   RAW: '原文检索',
   CONTEXT: '背景增强',
   LATE: '整页后池化',
   MMR: '多样性重排',
+  RANDOM: '随机负例排序',
+  HARD: '困难负例排序',
 }
 const scene = ref(scenes[0]!)
 const question = ref(scene.value.example)
@@ -83,7 +91,7 @@ async function compare() {
     <template v-if="report">
       <div class="meta">
         <BookOpen :size="16" />手册 {{ report.version.slice(0, 8) }} · 模型 {{ report.model.slice(0, 8) }} ·
-        {{ report.ms }} ms · 分数仅用于当前策略内对照
+        {{ report.ranker }} · {{ report.ms }} ms · 分数仅用于当前策略内对照
       </div>
       <div class="results">
         <section v-for="arm in report.rankings" :key="arm.method" class="rank">
