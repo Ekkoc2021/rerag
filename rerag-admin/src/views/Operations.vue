@@ -2,7 +2,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { Database, RefreshCw, CircleCheck, TriangleAlert } from '@lucide/vue'
 import { modes } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
-import { notify, useTask, liveEnabled, receiptsEnabled } from '../api'
+import UsageLedger from '../components/UsageLedger.vue'
+import { notify, useTask, liveEnabled, receiptsEnabled, reconciliationEnabled } from '../api'
 import { number, time } from '../domain'
 import type { Platform } from '../model'
 import Progress from '../components/Progress.vue'
@@ -87,6 +88,7 @@ function synchronize() {
       仅统计本租户。首字指首段已核验正文。用量来自本次检索决策与生成回执，推理已包含在输出中，未折算费用。
     </p>
   </section>
+  <UsageLedger v-if="reconciliationEnabled" />
   <section class="panel" v-if="receiptsEnabled">
     <div class="panel-title">
       <h2>生成回执 · 近 24 小时</h2>

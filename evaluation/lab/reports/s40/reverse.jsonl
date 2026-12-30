@@ -1,0 +1,7 @@
+{"step":"before","ms":6041,"initial":{"a":8,"b":12},"db":"ha40_a|streaming|sync|0"}
+{"step":"edge_down","ms":8594,"survivor":{"a":0,"b":20},"gateway":"b","chunks":42}
+{"step":"edge_up","ms":10001,"restored":{"a":6,"b":14}}
+{"step":"db_down","ms":10350,"active":"KILLED b"}
+{"step":"read_recovered","ms":12718,"observations":[[345,503,"2"],[2695,200,null]],"readable":true}
+{"step":"durable","ms":18646,"sameId":true,"replayChunks":0,"messages":4,"newAnswer":true,"fromKill":8623}
+{"step":"rebuilt","ms":19003,"status":"ha40_b|streaming|sync|0"}

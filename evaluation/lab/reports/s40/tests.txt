@@ -1,0 +1,31 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1239, Failures: 0, Errors: 0, Skipped: 74
+[INFO] Tests run: 274, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1459.8291
+
+# Stage 40 local checks (offline)
+Admin bundle entries checked: 34
+Identical application classes and resources between deployed package and clean verify: 620
+Chrome component replay, widths 1280 & 390: passed cancellation, confirmation, separate currencies, width
+Ruff and script syntax: passed
+Report tests: 13 passed
+Parser tests: 79 passed, one existing Starlette httpx deprecation warning
+
+# Dedicated rerag-it PostgreSQL / Elasticsearch test run on the host after the soak
+# Reused Integration39 runner for the 74 skipped service tests
+IT39 discovered=74 successful=74 failed=0 aborted=0 skipped=0
+HA40_APPS_RESTORED
+
+# Chrome desktop smoke against the restored release via SSH/18092
+Admin UI OK · http://127.0.0.1:18181
+UI OK · authenticated documents: 14
+Desktop MAX, review received, answer verified 加强思考 · 已思考 · 首字 11.17 s · 131 token/s · 输出 951 token
+Admin login loaded; page errors 0

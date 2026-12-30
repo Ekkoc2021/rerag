@@ -131,7 +131,12 @@ final class LiveTurn implements AutoCloseable {
         check();
         if (stage.equals(next)) return;
         stage = next;
-        event("stage", Map.of("stage", next, "ms", millis()));
+        // Older clients reject unknown stage names. Detail may refine reflect, never publish.
+        if (next.startsWith("audit")) {
+            event("stage", Map.of("stage", "reflect", "detail", next, "ms", millis()));
+        } else {
+            event("stage", Map.of("stage", next, "ms", millis()));
+        }
     }
 
     synchronized void usage(Integer in, Integer out) {
@@ -160,6 +165,15 @@ final class LiveTurn implements AutoCloseable {
         UUID key = UUID.randomUUID();
         if (receipts != null) receipts.open(key, id, tenant, leases.node, mode, route);
         return key;
+    }
+
+    void identify(UUID key, String model, String responseId) {
+        if (receipts != null) receipts.identify(key, model, responseId);
+    }
+
+    // Planning and assessment are already counted via Observer.invoked. Persist only, never add twice.
+    void finishAuxiliary(UUID key, LiveReceipts.Entry entry) {
+        if (receipts != null) receipts.close(key, entry);
     }
 
     synchronized void finishAttempt(UUID key, LiveReceipts.Entry entry) {

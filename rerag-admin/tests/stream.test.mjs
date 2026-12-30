@@ -136,3 +136,17 @@ test('恢复等待期间停止不会再发一次请求', async () => {
   )
   assert.equal(calls, 1)
 })
+
+test('复核细节仅细化已有阶段，不能绕过正式的发布事件', async () => {
+  const seen = []
+  await readLive(
+    frames(open, ['stage', { stage: 'reflect', detail: 'audit' }], publish, delta, final),
+    (event, data) => {
+      if (event === 'stage') seen.push(data.stage)
+    },
+  )
+  assert.deepEqual(seen, ['audit', 'publish'])
+  await assert.rejects(
+    readLive(frames(open, ['stage', { stage: 'reflect', detail: 'publish' }], delta, final), () => {}),
+  )
+})

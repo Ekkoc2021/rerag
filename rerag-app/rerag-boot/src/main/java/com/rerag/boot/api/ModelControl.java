@@ -28,6 +28,8 @@ public class ModelControl {
     public interface Observer {
         void invoked(String model, Integer input, Integer output);
         default void fallback() {}
+        // Evidence assessments run on worker threads with no servlet request attributes.
+        default LiveTurn accounting() { return null; }
         default LiveTurn generation() { return null; }
     }
 
@@ -124,6 +126,7 @@ public class ModelControl {
                 Integer input = usage == null ? null : usage.getPromptTokens();
                 Integer output = usage == null ? null : usage.getCompletionTokens();
                 boolean complete = input != null && output != null && input > 0 && output > 0;
+                if (reply != null) turn.identify(key, reply.getMetadata().getModel(), reply.getMetadata().getId());
                 turn.finishAttempt(key, new LiveReceipts.Entry("BACKUP", reply == null ? "UNAVAILABLE" : "OK",
                         turn.millis() - start, input, output, null, complete));
             }
@@ -132,8 +135,11 @@ public class ModelControl {
         private ChatResponse invoke(Prompt prompt, boolean backup, boolean external, Observer observer) {
             long start=System.nanoTime();
             ChatResponse result=null;
+            LiveTurn live = observer == null ? null : observer.generation();
+            LiveTurn auxiliary = observer == null ? null : observer.accounting();
+            String route = backup ? "AUX_BACKUP" : "AUX";
+            var key = auxiliary == null ? null : auxiliary.beginAttempt(route);
             try {
-                LiveTurn live = observer == null ? null : observer.generation();
                 if (live != null) live.check();
                 if (live != null && backup) result = backup(prompt, live, external);
                 else if (external) result = secondary.answer(prompt);
@@ -153,6 +159,14 @@ public class ModelControl {
                             ? (external ? secondary.model() : backup ? fallback : "primary") : meta.getModel();
                     if (observer != null) observer.invoked(name, usage == null ? null : usage.getPromptTokens(),
                             usage == null ? null : usage.getCompletionTokens());
+                    if (auxiliary != null) {
+                        Integer in = usage == null ? null : usage.getPromptTokens();
+                        Integer out = usage == null ? null : usage.getCompletionTokens();
+                        if (meta != null) auxiliary.identify(key, name, meta.getId());
+                        auxiliary.finishAuxiliary(key, new LiveReceipts.Entry(route,
+                                result == null ? "UNAVAILABLE" : "OK", (System.nanoTime()-start)/1_000_000,
+                                in, out, null, in != null && in > 0 && out != null && out > 0));
+                    }
                     meters.counter("rerag.chat.calls","backend",backup?"fallback":"primary","outcome",
                             result==null?"error":"ok").increment();
                     db.update("insert into chat_usage(model,fallback,ok,ms,input,output) values(?,?,?,?,?,?)",

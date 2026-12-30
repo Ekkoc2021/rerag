@@ -15,10 +15,11 @@ const host = '127.0.0.1';
 const port = 18180;
 const base = 'http://' + host + ':' + port;
 const remote = 'http://127.0.0.1:18080';
-const cluster = process.argv.includes('--cluster');
+const resilient = process.argv.includes('--ha');
+const cluster = resilient || process.argv.includes('--cluster');
 const live = cluster || process.argv.includes('--live');
 const feedback = live || process.argv.includes('--feedback');
-const upstreamPort = cluster ? 18089 : live ? 18088 : feedback ? 18087 : 18080;
+const upstreamPort = resilient ? 18092 : cluster ? 18089 : live ? 18088 : feedback ? 18087 : 18080;
 const pin = '.m2/rerag-lab-known-hosts';
 const target = process.env.RERAG_LAB_HOST || 'ekko@192.168.1.8';
 const paths = new Map([
@@ -59,7 +60,8 @@ const server = http.createServer(async (req, res) => {
             let data = await readFile(new URL(name,assets),'utf8');
             if (name === 'index.html') {
                 data = data.replace('content="manual"', 'content="local"');
-                if (cluster) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview>');
+                if (resilient) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview data-ha-preview>');
+                else if (cluster) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview data-cluster-preview>');
                 else if (live) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview data-live-preview>');
                 else if (feedback) data = data.replace('<html lang="zh-CN">','<html lang="zh-CN" data-feedback-preview>');
             }
@@ -148,7 +150,7 @@ async function run() {
             .catch(()=>null);
         const home = old?.ok ? await old.text() : '';
         if(home.includes('name="rerag-access" content="local"')) {
-            if (cluster !== home.includes('data-cluster-preview') || live !== home.includes('data-live-preview') || feedback !== home.includes('data-feedback-preview')) {
+            if (resilient !== home.includes('data-ha-preview') || cluster !== home.includes('data-cluster-preview') || live !== home.includes('data-live-preview') || feedback !== home.includes('data-feedback-preview')) {
                 console.error('请先关闭正在运行的工作台，再切换试点版本。');
                 process.exitCode = 1;
                 return;

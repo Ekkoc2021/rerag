@@ -1,0 +1,15 @@
+# Overlay for the existing lab image, sealed configuration and secret mounts.
+services:
+  app:
+    networks: [data, external, ha40]
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://rerag40-pg-a:5432,rerag40-pg-b:5432/rerag_demo?targetServerType=primary&hostRecheckSeconds=1&connectTimeout=2&socketTimeout=18&tcpKeepAlive=true&ApplicationName=rerag40"
+      SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "12"
+      SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: "2"
+      SPRING_DATASOURCE_HIKARI_CONNECTIONTIMEOUT: "4000"
+      SPRING_DATASOURCE_HIKARI_VALIDATIONTIMEOUT: "1500"
+      RERAG_LIVE_ENABLED: "true"
+networks:
+  ha40:
+    external: true
+    name: rerag40-db

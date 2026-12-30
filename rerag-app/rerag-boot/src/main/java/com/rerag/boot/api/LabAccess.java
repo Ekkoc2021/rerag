@@ -86,6 +86,33 @@ public final class LabAccess extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
+        try {
+            dispatch(req,res,chain);
+        } catch (RuntimeException | ServletException failure) {
+            // Never append an error page to an open SSE stream or replay an ambiguous write.
+            if (!live || res.isCommitted() || !databaseUnavailable(failure)) throw failure;
+            res.reset();
+            res.setStatus(503);
+            res.setHeader("Cache-Control","no-store");
+            res.setHeader("Retry-After","2");
+        }
+    }
+
+    static boolean databaseUnavailable(Throwable cause) {
+        for (int depth=0; cause != null && depth<16; depth++,cause=cause.getCause()) {
+            if (cause instanceof org.springframework.jdbc.CannotGetJdbcConnectionException
+                    || cause instanceof java.sql.SQLTransientConnectionException) return true;
+            if (cause instanceof java.sql.SQLException sql && sql.getSQLState()!=null) {
+                String state=sql.getSQLState();
+                if (state.startsWith("08") || state.equals("57P01") || state.equals("57P02")
+                        || state.equals("57P03")) return true;
+            }
+        }
+        return false;
+    }
+
+    private void dispatch(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
         String path = req.getRequestURI();
         if (path.equals("/actuator/health") || ((PUBLIC_ASSETS.contains(path) || adminAsset(path))
                 && ("GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod())))) {
@@ -114,6 +141,7 @@ public final class LabAccess extends OncePerRequestFilter {
         if (live) {
             res.setHeader("X-Rerag-Live", "38");
             res.setHeader("X-Rerag-Receipts", "39");
+            res.setHeader("X-Rerag-Reconciliation", "40");
         }
         directory.bind(req, session);
         long started = System.nanoTime();

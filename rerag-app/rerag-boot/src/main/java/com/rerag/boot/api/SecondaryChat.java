@@ -48,7 +48,9 @@ public final class SecondaryChat {
     public boolean available() { return !key.isBlank() && !model.isBlank(); }
     public boolean enabled() { return failover; }
     public String model() { return model; }
-    public record Reply(String text, int input, int output) {}
+    public record Reply(String text, int input, int output, String id) {
+        public Reply(String text, int input, int output) { this(text, input, output, ""); }
+    }
 
     public Reply grade(String system, String data) {
         return send(List.of(Map.of("role","system","content",system), Map.of("role","user","content",data)),
@@ -83,7 +85,7 @@ public final class SecondaryChat {
         }).toList();
         Integer limit = prompt.getOptions() == null ? null : prompt.getOptions().getMaxTokens();
         var reply = send(messages, limit == null ? 2048 : Math.min(limit,2048), false, timeoutMs);
-        var meta = ChatResponseMetadata.builder().model(model).keyValue("rerag.receipt", RECEIPT)
+        var meta = ChatResponseMetadata.builder().id(reply.id()).model(model).keyValue("rerag.receipt", RECEIPT)
                 .usage(new DefaultUsage(reply.input(),reply.output())).build();
         return new ChatResponse(List.of(new Generation(new AssistantMessage(reply.text()))), meta);
     }
@@ -113,7 +115,7 @@ public final class SecondaryChat {
                     || !"stop".equals(choice.path("finish_reason").asString("")) || input < 1 || output < 1) {
                 throw new IllegalStateException("Invalid secondary receipt");
             }
-            return new Reply(text.asString(),input,output);
+            return new Reply(text.asString(),input,output,root.path("id").asString(""));
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Secondary interrupted");

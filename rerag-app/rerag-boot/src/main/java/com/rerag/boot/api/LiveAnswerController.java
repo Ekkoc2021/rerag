@@ -54,6 +54,8 @@ public final class LiveAnswerController {
         db.execute("alter table live_turn_usage add column if not exists missing_receipt boolean");
         db.execute("alter table live_turn_usage add column if not exists queue_ms bigint");
         db.execute("alter table live_turn_usage add column if not exists reduced boolean");
+        db.execute("alter table live_turn_usage add column if not exists turn_id uuid");
+        db.execute("create unique index if not exists live_usage_id on live_turn_usage(turn_id)");
         db.execute("create index if not exists live_usage_recent on live_turn_usage(tenant,created)");
     }
 
@@ -105,7 +107,7 @@ public final class LiveAnswerController {
         } finally {
             active.remove(turn.id);
             try { leases.release(turn.id); }
-            finally { record(tenant, outcome, turn.stats()); }
+            finally { record(tenant, outcome, turn.id, turn.stats()); }
         }
     }
 
@@ -150,14 +152,14 @@ public final class LiveAnswerController {
         return ResponseEntity.status(status).build();
     }
 
-    private void record(String tenant, String outcome, LiveTurn.Stats stats) {
+    private void record(String tenant, String outcome, UUID turnId, LiveTurn.Stats stats) {
         try {
             db.update("""
                     insert into live_turn_usage(tenant,mode,outcome,thought,fallback,first_ms,elapsed_ms,
-                        input,output,reasoning,speed,missing_receipt,queue_ms,reduced) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        input,output,reasoning,speed,missing_receipt,queue_ms,reduced,turn_id) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                     """, tenant, stats.mode().name(), outcome, stats.thought(), stats.fallback(),
                     stats.firstDeltaMs(), stats.elapsedMs(), stats.inputTokens(), stats.outputTokens(),
-                    stats.reasoningTokens(), stats.tokensPerSecond(), stats.missingReceipt(), stats.queueMs(), stats.reduced());
+                    stats.reasoningTokens(), stats.tokensPerSecond(), stats.missingReceipt(), stats.queueMs(), stats.reduced(), turnId);
         } catch (RuntimeException failure) {
             System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,"Live usage unavailable");
         }
@@ -174,7 +176,7 @@ public final class LiveAnswerController {
                   count(*) filter(where route='BACKUP') as backups,
                   count(*) filter(where result<>'PENDING' and not complete) as missing,
                   percentile_disc(0.95) within group(order by ms) as p95
-                from live_generation where tenant=? and created>=now()-interval '24 hours'
+                from live_generation where route not in ('AUX','AUX_BACKUP') and tenant=? and created>=now()-interval '24 hours'
                 group by node,mode order by node,case mode when 'FAST' then 1 when 'DEEP' then 2 else 3 end
                 """, directory.current(actor).tenant());
     }

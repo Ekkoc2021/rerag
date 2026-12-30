@@ -1,5 +1,6 @@
 // Both interfaces use this POST/SSE protocol. Only the server-verified "delta" is displayable.
 export const stageLabel = {
+  audit:'加强思考 · 复核证据', audit_rejected:'证据复核未通过', audit_invalid:'复核回执无法确认',
   queued:'等待空闲席位', backup:'切换备用模型', reduce:'预算保护 · 快速收尾', recovering:'连接中断，正在恢复',
   context:'整理对话上下文', analyze:'分析问题', plan:'规划检索', retrieve:'检索授权资料',
   reflect:'核对证据范围', generate:'准备生成', thinking:'深度思考中', draft:'组织回答',
@@ -91,6 +92,8 @@ export async function readLive(response, onEvent) {
           final = data
           continue
         } else if (name !== 'ping') throw invalid()
+        if (name === 'stage' && data.stage === 'reflect' &&
+            ['audit','audit_rejected','audit_invalid'].includes(data.detail)) data.stage = data.detail
         onEvent(name, data)
         if (name === 'delta' && typeof window !== 'undefined' &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

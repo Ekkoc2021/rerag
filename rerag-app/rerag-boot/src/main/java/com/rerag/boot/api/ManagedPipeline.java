@@ -145,7 +145,7 @@ public final class ManagedPipeline {
 
     private static String liveVariant() {
         var live = LiveTurn.current();
-        return live == null ? "" : "/live38/" + live.mode;
+        return live == null ? "" : "/live40/" + live.mode;
     }
 
     String variant() {
@@ -161,6 +161,8 @@ public final class ManagedPipeline {
         private volatile boolean fallback;
 
         Attempt(ModelControl.Observer delegate) { this.delegate = delegate; }
+
+        @Override public LiveTurn accounting() { return delegate == null ? null : delegate.accounting(); }
 
         @Override public void invoked(String model, Integer input, Integer output) {
             if (delegate != null) delegate.invoked(model,input,output);
@@ -202,6 +204,7 @@ public final class ManagedPipeline {
         }
         var live = LiveTurn.current();
         var attempt = new Attempt(live == null ? null : new ModelControl.Observer() {
+            @Override public LiveTurn accounting() { return live; }
             @Override public void invoked(String name, Integer in, Integer out) { live.usage(in, out); }
             @Override public void fallback() { live.fallback(); }
         });

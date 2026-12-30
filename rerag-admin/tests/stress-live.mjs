@@ -1,4 +1,4 @@
-// Only the local pilot tunnel is accepted. Test identities arrive on stdin.
+// Only loopback pilot endpoints are accepted. Test identities arrive on stdin.
 import { live } from './stream-client.mjs'
 import { readLive } from '../../rerag-app/rerag-boot/src/main/resources/static/live.js'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -49,6 +49,7 @@ async function run(batch, lane, kind, i = 0, mode = 'FAST') {
     const response = await live(mode, body)
     row.status = response.status
     row.node = response.headers.get('x-rerag-node')
+    row.gateway = response.headers.get('x-rerag-gateway')
     if (!response.ok) {
       row.retry = response.headers.get('retry-after')
       await response.body?.cancel()

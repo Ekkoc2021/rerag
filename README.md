@@ -1,5 +1,7 @@
 # ReRAG 源码阅读入口
 
+**第 40 阶段高可用试点**　[启动问答和管理平台](start-ha.cmd)经 SSH 访问小主机 18092，使用独立的主备数据库快照。切换版本前先关闭已有桌面启动器。可在[运行监控](http://127.0.0.1:18181/admin/index.html#operations)核查流式用量，阅读[加强思考与主备切换及用量对账](docs/learn/41-加强思考与主备切换及用量对账.md)、[复测手册](deploy/lab/ha40/README.md)和[一小时压力与真实故障记录](evaluation/lab/reports/s40/README.md)。同一物理机上的容器冗余不能覆盖整机断电。
+
 **第 39 阶段双实例试点**　双击 [start-cluster.cmd](start-cluster.cmd)，桌面代理通过 SSH 连接小主机 18089。体验[问答](http://127.0.0.1:18180/)和[按实例核查生成用量](http://127.0.0.1:18181/admin/index.html#operations)。切换版本前先关闭当前启动器。查看[稳定性教程](docs/learn/40-流式问答稳定性与故障切换.md)和[并发、长尾及故障演练](evaluation/lab/reports/s39/README.md)。
 
 **第 38 阶段流式试点**　双击 [start-live.cmd](start-live.cmd)，连接小主机 18088。选择快速回答、深度思考或加强思考。在[管理端工作台](http://127.0.0.1:18181/admin/index.html#studio)查看生成回执，在运行监控查看用量。切换启动器前请先关闭已启动的工作台。[教程](docs/learn/39-流式问答与深度思考.md) · [阶段对照和失败记录](evaluation/lab/reports/s38/README.md)。

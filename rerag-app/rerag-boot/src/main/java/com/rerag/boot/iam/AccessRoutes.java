@@ -50,6 +50,7 @@ public final class AccessRoutes {
                  "POST lab/rank", "POST lab/experiment", "POST lab/diagnose" -> canRead;
             case "POST lab/submissions" -> sandbox && access.has(SUBMIT);
             case "GET lab/submissions" -> sandbox && access.has(REVIEW);
+            case "GET answers/reconciliation", "POST answers/reconciliation" -> access.has(OPERATE);
             case "GET answers/receipts", "GET answers/metrics", "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
             case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
             default -> {

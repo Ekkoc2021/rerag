@@ -1,0 +1,11 @@
+[Unit]
+Description=ReRAG pilot database supervision
+
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=2s
+AccuracySec=250ms
+Unit=rerag40-db.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Check ReRAG 40 single-host primary and replica
+After=docker.service
+ConditionPathExists=/opt/rerag40/state
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /opt/rerag40/db.sh reconcile
+TimeoutStartSec=240
+PrivateTmp=true
+ProtectHome=true
+NoNewPrivileges=true
+UMask=0077

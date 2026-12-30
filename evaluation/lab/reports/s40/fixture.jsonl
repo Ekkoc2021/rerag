@@ -1,0 +1,4 @@
+{"step":"before","internal":{"turns":18,"pending":0,"unclosed":0,"incomplete":0,"mismatched":18,"balanced":0},"states":{"AWAITING":59},"totals":[]}
+{"step":"fixture","added":{"added":3,"duplicates":0},"repeated":{"added":0,"duplicates":3},"conflict":409,"denied":[403,403],"invalid":400}
+{"step":"during","internal":{"turns":18,"pending":0,"unclosed":0,"incomplete":0,"mismatched":18,"balanced":0},"states":{"AWAITING":57,"BILL_ONLY":1,"DIFFERENCE":1,"MATCH":1},"totals":[{"currency":"CNY","lines":2,"amount":"0.0200000000","tokens_in":2563,"tokens_out":2305},{"currency":"USD","lines":1,"amount":"0.0010000000","tokens_in":10,"tokens_out":3}]}
+{"step":"restored","internal":{"turns":18,"pending":0,"unclosed":0,"incomplete":0,"mismatched":18,"balanced":0},"states":{"AWAITING":59},"totals":[]}

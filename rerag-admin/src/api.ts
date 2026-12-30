@@ -3,6 +3,7 @@ import { accessKey, type Session } from './domain'
 
 export const user = shallowRef<Session>()
 export const liveEnabled = ref(false)
+export const reconciliationEnabled = ref(false)
 export const receiptsEnabled = ref(false)
 export const improvementEnabled = ref(false)
 export const loginMessage = ref('')
@@ -89,6 +90,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     throw new ApiError(response.status, typeof data?.code === 'string' ? data.code : undefined)
   }
   if (options.stream) return (await options.stream(response)) as T
+  if (path === 'iam/me')
+    reconciliationEnabled.value = response.headers.get('X-Rerag-Reconciliation') === '40'
   if (path === 'iam/me') receiptsEnabled.value = response.headers.get('X-Rerag-Receipts') === '39'
   if (path === 'iam/me') liveEnabled.value = response.headers.get('X-Rerag-Live') === '38'
   if (path === 'iam/me') improvementEnabled.value = response.headers.get('X-Rerag-Feedback') === '37'

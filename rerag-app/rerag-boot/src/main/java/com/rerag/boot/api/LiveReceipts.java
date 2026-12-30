@@ -26,13 +26,32 @@ final class LiveReceipts {
                   result text not null default 'PENDING', ms bigint, input int, output int,
                   reasoning int, complete boolean not null default false)
                 """);
+        db.execute("""
+                alter table live_generation add column if not exists response_id text,
+                     add column if not exists model text, add column if not exists tracked boolean
+                """);
+        db.execute("create index if not exists live_generation_response on live_generation(tenant,response_id) where response_id is not null");
         db.execute("create index if not exists live_generation_recent on live_generation(tenant,created)");
     }
 
     void open(UUID key, UUID turn, String tenant, String node, LiveTurn.Mode mode, String route) {
         db.update("""
-                insert into live_generation(id,turn_id,tenant,node,mode,route) values(?,?,?,?,?,?)
+                insert into live_generation(id,turn_id,tenant,node,mode,route,tracked) values(?,?,?,?,?,?,true)
                 """,key,turn,tenant,node,mode.name(),route);
+    }
+
+    static boolean validId(String id) {
+        return id != null && id.matches("[A-Za-z0-9._:/-]{1,180}");
+    }
+
+    void identify(UUID key, String model, String responseId) {
+        if (!validId(responseId) || !validId(model)) return;
+        try {
+            db.update("update live_generation set model=?,response_id=? where id=? and response_id is null",
+                    model, responseId, key);
+        } catch (RuntimeException failure) {
+            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,"Missing provider reference");
+        }
     }
 
     void close(UUID key, Entry entry) {

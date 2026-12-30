@@ -10,7 +10,7 @@ const users = Object.fromEntries(
 )
 const pilotPort = Number(process.env.RERAG_STREAM_PORT || 18080)
 export async function api(path, actor, body, headers = {}, port = pilotPort) {
-  assert.ok([18080, 19089, 19090, 19091].includes(port))
+  assert.ok([18080, 19089, 19090, 19091, 19092, 19093, 19094].includes(port))
   assert.ok(users[actor])
   if (process.env.RERAG_STREAM_ON_HOST === '1') {
     assert.ok(port >= 19089)
