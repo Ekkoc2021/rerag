@@ -1,0 +1,75 @@
+{"group": "unseen", "key": "T120", "expected": ["F2-1"], "candidates": ["F2-1", "F1-1", "F2-3"], "actual": ["F2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 3125}
+{"group": "unseen", "key": "T113", "expected": ["E2-2"], "candidates": ["E2-2", "E2-3", "E2-1"], "actual": ["E2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 22}
+{"group": "unseen", "key": "T106", "expected": ["D2-3"], "candidates": ["D2-1", "D2-3", "D1-1"], "actual": ["D2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "unseen", "key": "T123", "expected": ["F2-1", "F2-3"], "candidates": ["F2-1", "F1-1", "F2-3"], "actual": ["F2-1", "F2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 26}
+{"group": "unseen", "key": "T116", "expected": ["F1-1"], "candidates": ["F1-1", "F2-1", "F1-3"], "actual": ["F1-1"], "supplement": [], "outcome": "VERIFIED", "ms": 25}
+{"group": "unseen", "key": "T109", "expected": ["E1-2"], "candidates": ["E1-2", "E1-1", "E1-3"], "actual": ["E1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "unseen", "key": "T102", "expected": ["D1-3"], "candidates": ["D2-3", "D1-1", "D1-3"], "actual": ["D1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "unseen", "key": "T119", "expected": ["F1-2", "F1-3"], "candidates": ["F1-3", "F2-3", "F1-1"], "actual": ["F1-2", "F1-3"], "supplement": ["F1-2"], "outcome": "VERIFIED", "ms": 21}
+{"group": "unseen", "key": "T112", "expected": ["E2-1"], "candidates": ["E2-1", "E1-1", "E2-3"], "actual": ["E2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "unseen", "key": "T105", "expected": ["D2-2"], "candidates": ["D2-3", "D2-1", "D2-2"], "actual": ["D2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "unseen", "key": "T122", "expected": ["F2-3"], "candidates": ["F2-3", "F2-1", "F2-2"], "actual": ["F2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "unseen", "key": "T115", "expected": ["E2-2", "E2-3"], "candidates": ["E2-2", "E2-3", "E2-1"], "actual": ["E2-2", "E2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 23}
+{"group": "unseen", "key": "T108", "expected": ["E1-1"], "candidates": ["E1-2", "E2-1", "E1-3"], "actual": ["E1-1"], "supplement": ["E1-1"], "outcome": "VERIFIED", "ms": 15}
+{"group": "unseen", "key": "T101", "expected": ["D1-2"], "candidates": ["D1-1", "D1-2", "D2-1"], "actual": ["D1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "unseen", "key": "T118", "expected": ["F1-3"], "candidates": ["F1-3", "F1-1", "F1-2"], "actual": ["F1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "unseen", "key": "T111", "expected": ["E1-1", "E1-2"], "candidates": ["E1-2", "E1-1", "E2-1"], "actual": ["E1-1", "E1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 22}
+{"group": "unseen", "key": "T104", "expected": ["D2-1"], "candidates": ["D2-1", "D2-2", "D2-3"], "actual": ["D2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "unseen", "key": "T121", "expected": ["F2-2"], "candidates": ["F2-2", "F2-3", "F2-1"], "actual": ["F2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "unseen", "key": "T114", "expected": ["E2-3"], "candidates": ["E2-3", "E2-1", "E2-2"], "actual": ["E2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "unseen", "key": "T107", "expected": ["D2-1", "D2-3"], "candidates": ["D2-1", "D1-1", "D2-2"], "actual": ["D2-1", "D2-3"], "supplement": ["D2-3"], "outcome": "VERIFIED", "ms": 20}
+{"group": "unseen", "key": "T100", "expected": ["D1-1"], "candidates": ["D1-1", "D2-3", "D2-1"], "actual": ["D1-1"], "supplement": [], "outcome": "VERIFIED", "ms": 23}
+{"group": "unseen", "key": "T117", "expected": ["F1-2"], "candidates": ["F1-2", "F2-2", "F1-1"], "actual": ["F1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "unseen", "key": "T110", "expected": ["E1-3"], "candidates": ["E1-3", "E1-2", "E1-1"], "actual": ["E1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "unseen", "key": "T103", "expected": ["D1-1", "D1-2"], "candidates": ["D1-2", "D1-1", "D2-2"], "actual": ["D1-1", "D1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N101", "expected": ["G1-1"], "candidates": ["G1-1", "G2-1", "G1-2"], "actual": ["G1-1"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N102", "expected": ["G1-2"], "candidates": ["G1-2", "G1-3", "G1-1"], "actual": ["G1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N103", "expected": ["G1-3"], "candidates": ["G1-3", "G1-2", "G1-1"], "actual": ["G1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N104", "expected": ["G1-1", "G1-3"], "candidates": ["G1-3", "G1-1", "G1-2"], "actual": ["G1-1", "G1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 38}
+{"group": "frozen", "key": "N105", "expected": ["G2-1"], "candidates": ["G2-1", "G1-1", "G2-2"], "actual": ["G2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "frozen", "key": "N106", "expected": ["G2-2"], "candidates": ["G2-2", "G2-1", "G2-3"], "actual": ["G2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "frozen", "key": "N107", "expected": ["G2-3"], "candidates": ["G2-3", "G2-1", "G2-2"], "actual": ["G2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 17}
+{"group": "frozen", "key": "N108", "expected": ["G2-1", "G2-2"], "candidates": ["G2-2", "G2-1", "G1-2"], "actual": ["G2-1", "G2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N109", "expected": ["H1-1"], "candidates": ["H1-1", "H2-1", "H1-3"], "actual": ["H1-1"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "frozen", "key": "N110", "expected": ["H1-2"], "candidates": ["H1-2", "H1-1", "H1-3"], "actual": ["H1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 18}
+{"group": "frozen", "key": "N111", "expected": ["H1-3"], "candidates": ["H1-1", "H1-3", "H1-2"], "actual": ["H1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N112", "expected": ["H1-1", "H1-2"], "candidates": ["H1-1", "H1-2", "H2-1"], "actual": ["H1-1", "H1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N113", "expected": ["H2-1"], "candidates": ["H2-1", "H1-1", "H2-3"], "actual": ["H2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 21}
+{"group": "frozen", "key": "N114", "expected": ["H2-2"], "candidates": ["H2-2", "H2-1", "H2-3"], "actual": ["H2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N115", "expected": ["H2-3"], "candidates": ["H2-3", "H1-3", "H2-2"], "actual": ["H2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N116", "expected": ["H2-1", "H2-3"], "candidates": ["H2-1", "H2-3", "H1-1"], "actual": ["H2-1", "H2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N117", "expected": ["J1-1"], "candidates": ["J1-1", "J2-1", "J1-2"], "actual": ["J1-1"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N118", "expected": ["J1-2"], "candidates": ["J1-2", "J1-1", "J1-3"], "actual": ["J1-2"], "supplement": [], "outcome": "VERIFIED", "ms": 20}
+{"group": "frozen", "key": "N119", "expected": ["J1-3"], "candidates": ["J1-3", "J2-3", "J1-1"], "actual": ["J1-3"], "supplement": [], "outcome": "VERIFIED", "ms": 22}
+{"group": "frozen", "key": "N120", "expected": ["J1-2", "J1-3"], "candidates": ["J1-2", "J2-2", "J1-1"], "actual": ["J1-2", "J1-3"], "supplement": ["J1-3"], "outcome": "VERIFIED", "ms": 23}
+{"group": "frozen", "key": "N121", "expected": ["J2-1"], "candidates": ["J2-1", "J1-1", "J2-2"], "actual": ["J2-1"], "supplement": [], "outcome": "VERIFIED", "ms": 23}
+{"group": "frozen", "key": "N122", "expected": ["J2-2"], "candidates": ["J2-2", "J2-1", "J2-3"], "actual": ["J2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 19}
+{"group": "frozen", "key": "N123", "expected": ["J2-3"], "candidates": ["J2-3", "J2-2", "J2-1"], "actual": ["J2-3"], "supplement": [], "outcome": "VERIFIED", "ms": 25}
+{"group": "frozen", "key": "N124", "expected": ["J2-1", "J2-2"], "candidates": ["J2-1", "J1-1", "J2-2"], "actual": ["J2-1", "J2-2"], "supplement": [], "outcome": "VERIFIED", "ms": 29}
+{"group": "negative", "question": "银杏续费月租多少", "expected": "CLARIFY_SCOPE", "actual": "CLARIFY_SCOPE", "count": 0}
+{"group": "negative", "question": "银杏线上和营业厅价格", "expected": "CLARIFY_SCOPE", "actual": "CLARIFY_SCOPE", "count": 0}
+{"group": "negative", "question": "海棠宽带城区可以赔偿多少钱", "expected": "NOT_SUPPORTED", "actual": "NOT_SUPPORTED", "count": 0}
+{"group": "negative", "question": "未知小区需要准备什么", "expected": "CLARIFY_OBJECT", "actual": "CLARIFY_OBJECT", "count": 0}
+{"group": "negative", "question": "青石主路负责人手机号", "expected": "NO_EVIDENCE", "actual": "NO_EVIDENCE", "count": 0}
+{"group": "negative", "question": "枫桥端口调拨谁批", "expected": "WRONG_SCENE", "actual": "WRONG_SCENE", "count": 0}
+{"group": "check", "scene": "SHOP", "expected": "VERIFIED", "actual": "VERIFIED", "count": 2}
+{"group": "check", "scene": "SHOP", "expected": "INCOMPLETE", "actual": "INCOMPLETE", "count": 0}
+{"group": "check", "scene": "SHOP", "expected": "DUPLICATE", "actual": "DUPLICATE", "count": 0}
+{"group": "check", "scene": "SHOP", "expected": "WRONG_SOURCE", "actual": "WRONG_SOURCE", "count": 0}
+{"group": "check", "scene": "SHOP", "expected": "UNSUPPORTED_CLAIM", "actual": "UNSUPPORTED_CLAIM", "count": 0}
+{"group": "check", "scene": "SHOP", "expected": "EXTRA_CLAIM", "actual": "EXTRA_CLAIM", "count": 0}
+{"group": "live", "scene": "SHOP", "expected": ["D2-1", "D2-3"], "actual": ["D2-1", "D2-3"], "review": "SELECTOR", "outcome": "VERIFIED", "ms": 1621}
+{"group": "check", "scene": "FIELD", "expected": "VERIFIED", "actual": "VERIFIED", "count": 2}
+{"group": "check", "scene": "FIELD", "expected": "INCOMPLETE", "actual": "INCOMPLETE", "count": 0}
+{"group": "check", "scene": "FIELD", "expected": "DUPLICATE", "actual": "DUPLICATE", "count": 0}
+{"group": "check", "scene": "FIELD", "expected": "WRONG_SOURCE", "actual": "WRONG_SOURCE", "count": 0}
+{"group": "check", "scene": "FIELD", "expected": "UNSUPPORTED_CLAIM", "actual": "UNSUPPORTED_CLAIM", "count": 0}
+{"group": "check", "scene": "FIELD", "expected": "EXTRA_CLAIM", "actual": "EXTRA_CLAIM", "count": 0}
+{"group": "live", "scene": "FIELD", "expected": ["H1-1", "H1-2"], "actual": ["H1-1", "H1-2"], "review": "SELECTOR", "outcome": "VERIFIED", "ms": 372}
+{"group": "check", "scene": "NETWORK", "expected": "VERIFIED", "actual": "VERIFIED", "count": 2}
+{"group": "check", "scene": "NETWORK", "expected": "INCOMPLETE", "actual": "INCOMPLETE", "count": 0}
+{"group": "check", "scene": "NETWORK", "expected": "DUPLICATE", "actual": "DUPLICATE", "count": 0}
+{"group": "check", "scene": "NETWORK", "expected": "WRONG_SOURCE", "actual": "WRONG_SOURCE", "count": 0}
+{"group": "check", "scene": "NETWORK", "expected": "UNSUPPORTED_CLAIM", "actual": "UNSUPPORTED_CLAIM", "count": 0}
+{"group": "check", "scene": "NETWORK", "expected": "EXTRA_CLAIM", "actual": "EXTRA_CLAIM", "count": 0}
+{"group": "live", "scene": "NETWORK", "expected": ["F1-2", "F1-3"], "actual": ["F1-2", "F1-3"], "review": "SELECTOR", "outcome": "VERIFIED", "ms": 378}

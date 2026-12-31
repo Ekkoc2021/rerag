@@ -725,6 +725,15 @@ $('telecom').onclick=()=>{
      if(pending.signal.aborted)return;
      const best=data.rankings[0];
      result.replaceChildren(node('small','',best.method+' · '+data.ms+' ms · 手册 '+data.version.slice(0,8)));
+     const decision=data.answer;
+     const messages={CLARIFY_OBJECT:'请明确一个套餐、小区或站点。',CLARIFY_SCOPE:'请补充渠道、业务类型或主备线路，每次查询一个对象。',WRONG_SCENE:'请选择匹配的业务场景。',NOT_SUPPORTED:'超出手册支持范围，请联系业务人员确认。'};
+     const proof=node('section','tel-proof');
+     proof.append(node('b','',decision.outcome==='VERIFIED'?decision.subject:'需要进一步确认'));
+     if(decision.outcome==='VERIFIED'){
+       for(const fact of decision.claims)proof.append(node('p','',fact.field+' · '+fact.quote+'  ['+fact.source+']'));
+       if(decision.supplemental.length)proof.append(node('small','','同一对象补查原句 '+decision.supplemental.join('、')));
+     }else proof.append(node('p','',messages[decision.outcome]||'没有足够的依据，暂不作答。'));
+     result.append(proof,node('small','','以下为检索候选，可能包含不适用的条款'));
      for(const hit of best.hits){
        const item=node('article');
        item.append(node('small','',hit.id+'  /  '+hit.title),node('p','',hit.quote));result.append(item);

@@ -300,3 +300,4 @@ input,select{display:block;width:100%;background:white;padding:10px 12px;border:
 .tel-results article{border:1px solid #deE6ee;padding:14px 16px;border-radius:12px;background:white}
 .tel-results small{font-size:12px;color:#496385;overflow-wrap:anywhere}.tel-results article p{line-height:1.7;margin:6px 0 0;font-weight:500;white-space:pre-line}
 .tel-desk select{padding:11px 12px;border-radius:10px;border:1px solid #cfdaea;background:#fff;color:#24446c;font:inherit;max-width:100%}
+.tel-proof{padding:18px;background:#eff9f6;border:1px solid #c3e7df;border-radius:14px;color:#174d45;line-height:1.65}.tel-proof p{margin:8px 0;font-size:14px}

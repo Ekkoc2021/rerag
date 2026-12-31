@@ -7,3 +7,6 @@
 ## 43 · 排序训练与验收
 
 训练机在第 42 阶段 worker 目录中准备 [train.sh](train.sh)、[train.py](train.py)、上版 pages.json 和 [school.json](../field/school.json)、[school.labels.json](../field/school.labels.json)。运行 bash train.sh。只选择 A1–C2 的 24 题，挂载受限文件而非整个工作区。保留 current-training 下的 [挖掘日志](mining.json)和[权重](../../rerag-app/rerag-boot/src/main/resources/telecom/ranker.json)。发布前按新 JAR 重新构建。小主机分别用 replay.py frozen 与 replay.py unseen 重放两组，保留全部排序。仓库根执行 `python -B -X utf8 evaluation/telecom42/gate43.py --gate`，校对冻结输入并复算是否可以继续对照。
+## 44 · 逐项核验
+
+小主机在 replay.py、两组题及标签同目录，以已有验证服务和授权身份运行 `sudo -n python3 -B proof.py > 新文件.jsonl`。会额外请求三次模型。只用合成手册，不要覆盖三份历史记录。仓库根运行 `python -B -X utf8 evaluation/telecom42/audit44.py` 核对最终 75 条。分别加 `--first` 和 `--verbatim` 可复算两轮失败。检查最终出处集合、草稿拒绝和澄清，单报可波动的模型结果。

@@ -21,16 +21,20 @@ import static com.rerag.boot.iam.Permission.*;
 @ConditionalOnProperty(name="rerag.telecom.url")
 @RequestMapping("/api/v1/telecom")
 public final class TelecomController {
-    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question, Method method) {}
-    public record Report(String version, String model, String ranker, List<Ranking> rankings, long ms) {}
+    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question, Method method, Boolean review) {
+        boolean requestsReview() { return Boolean.TRUE.equals(review); }
+    }
+    public record Report(String version, String model, String ranker, List<Ranking> rankings, FactBook.Decision answer, long ms) {}
     private final TenantDirectory directory;
     private final TelecomEncoder encoder;
     private final List<Page> pages;
     private final String version;
     private final PairwiseRanker ranker;
+    private final FactBook book;
+    private final ClaimReview reviewer;
     private volatile OperatorIndex index;
 
-    public TelecomController(TenantDirectory directory, ObjectMapper json,
+    public TelecomController(TenantDirectory directory, ObjectMapper json, org.springframework.ai.chat.client.ChatClient model,
             @Value("${rerag.telecom.url}") String endpoint, @Value("${lab.telecom.key}") String key)
             throws java.io.IOException {
         this.directory = directory;
@@ -41,6 +45,9 @@ public final class TelecomController {
         ranker.validate(data);
         this.pages = List.of(json.readValue(data, Page[].class));
         version = java.util.UUID.nameUUIDFromBytes(data).toString();
+        byte[] schema = new ClassPathResource("telecom/facts.json").getContentAsByteArray();
+        book = new FactBook(pages, List.of(json.readValue(schema, FactBook.Topic[].class)));
+        reviewer = new ClaimReview(model, json, book);
     }
 
     // Publish an entire immutable release or nothing. A failed cold start can be retried.
@@ -59,10 +66,23 @@ public final class TelecomController {
         return run(actor, input, true);
     }
 
-    private Report run(String actor, Question input, boolean compare) {
+    public record Draft(@NotNull Scene scene, @NotBlank @Size(max=320) String question,
+                        @NotNull @Size(max=10) List<FactBook.Claim> claims) {}
+
+    @PostMapping("/check")
+    public FactBook.Decision check(@RequestHeader("X-User-Id") String actor, @Valid @RequestBody Draft input) {
+        authorize(actor, true);
+        return book.decide(book.plan(input.scene(),input.question()), input.claims(),List.of(),"REPLAY");
+    }
+
+    private void authorize(String actor, boolean compare) {
         var access = directory.current(actor).access();
         if (!access.has(READ) || !access.spaces().contains("course") || compare && !access.has(OPERATE))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    }
+
+    private Report run(String actor, Question input, boolean compare) {
+        authorize(actor, compare || input.requestsReview());
         long start = System.nanoTime();
         OperatorIndex current = index == null ? prepare() : index;
         var query = encoder.encode(List.of(List.of(input.question().strip())));
@@ -70,7 +90,12 @@ public final class TelecomController {
         var methods = compare ? List.of(Method.values()) : List.of(Objects.requireNonNullElse(input.method(), Method.MMR));
         var results = methods.stream().map(method -> current.rank(input.scene(), input.question(),
                 query.vectors().getFirst().getFirst(), method, 3)).toList();
-        return new Report(version, current.model, ranker.version(), results, (System.nanoTime() - start)/1_000_000);
+        Method target = Objects.requireNonNullElse(input.method(), Method.MMR);
+        var ranking = results.stream().filter(row -> row.method()==target).findFirst().orElseThrow();
+        var plan = book.plan(input.scene(), input.question());
+        var answer = book.answer(plan, ranking);
+        if (input.requestsReview()) answer = reviewer.review(plan, answer, ranking);
+        return new Report(version, current.model, ranker.version(), results, answer, (System.nanoTime()-start)/1_000_000);
     }
 
     @ExceptionHandler(TelecomEncoder.Unavailable.class)
