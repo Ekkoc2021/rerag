@@ -15,7 +15,7 @@ if docker inspect "$name" >/dev/null 2>&1; then
 fi
 docker run -d --pull never --name "$name" --label rerag.phase=telecom --restart unless-stopped \
   --security-opt no-new-privileges --cap-drop ALL --read-only --cpus 1 --memory=640m --pids-limit 48 \
-  -v "$root/model:/lab/model:ro" -v "$root/encoder.py:/lab/encoder.py:ro" -v "$root/worker.py:/lab/worker.py:ro" \
+  -v "$root/model:/lab/model:ro" -v "$root/encoder.py:/lab/encoder.py:ro" -v "$root/worker.py:/lab/worker.py:ro" -v "$root/rpc.py:/lab/rpc.py:ro" \
   -v /opt/rerag-local/lab.telecom.key:/run/secrets/lab.telecom.key:ro \
   -p 127.0.0.1:15445:8085 rerag-school:cpu worker.py
 docker network connect rerag-demo_data "$name"

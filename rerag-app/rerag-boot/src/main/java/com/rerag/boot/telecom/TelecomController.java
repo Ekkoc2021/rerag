@@ -21,10 +21,13 @@ import static com.rerag.boot.iam.Permission.*;
 @ConditionalOnProperty(name="rerag.telecom.url")
 @RequestMapping("/api/v1/telecom")
 public final class TelecomController {
-    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question, Method method, Boolean review) {
+    public record Question(@NotNull Scene scene, @NotBlank @Size(max=320) String question, Method method,
+                           Boolean review, @Pattern(regexp="[SFN][0-9]{3}") String ticket) {
         boolean requestsReview() { return Boolean.TRUE.equals(review); }
     }
-    public record Report(String version, String model, String ranker, List<Ranking> rankings, FactBook.Decision answer, long ms) {}
+    public record Report(String version, String model, String ranker, List<Ranking> rankings, FactBook.Decision answer,
+                         WorkStatus.Result status, long ms) {}
+    private final Optional<WorkStatus> work;
     private final TenantDirectory directory;
     private final TelecomEncoder encoder;
     private final List<Page> pages;
@@ -34,9 +37,10 @@ public final class TelecomController {
     private final ClaimReview reviewer;
     private volatile OperatorIndex index;
 
-    public TelecomController(TenantDirectory directory, ObjectMapper json, org.springframework.ai.chat.client.ChatClient model,
+    public TelecomController(Optional<WorkStatus> work, TenantDirectory directory, ObjectMapper json, org.springframework.ai.chat.client.ChatClient model,
             @Value("${rerag.telecom.url}") String endpoint, @Value("${lab.telecom.key}") String key)
             throws java.io.IOException {
+        this.work = work;
         this.directory = directory;
         this.encoder = new TelecomEncoder(json, endpoint, key);
         byte[] data = new ClassPathResource("telecom/pages.json").getContentAsByteArray();
@@ -75,14 +79,22 @@ public final class TelecomController {
         return book.decide(book.plan(input.scene(),input.question()), input.claims(),List.of(),"REPLAY");
     }
 
-    private void authorize(String actor, boolean compare) {
-        var access = directory.current(actor).access();
+    @PostMapping("/stats")
+    public List<CaseBook.Count> stats(@RequestHeader("X-User-Id") String actor) {
+        var session = authorize(actor,true);
+        return work.orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).stats(session);
+    }
+
+    private TenantDirectory.Session authorize(String actor, boolean compare) {
+        var session = directory.current(actor);
+        var access = session.access();
         if (!access.has(READ) || !access.spaces().contains("course") || compare && !access.has(OPERATE))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return session;
     }
 
     private Report run(String actor, Question input, boolean compare) {
-        authorize(actor, compare || input.requestsReview());
+        var user = authorize(actor, compare || input.requestsReview());
         long start = System.nanoTime();
         OperatorIndex current = index == null ? prepare() : index;
         var query = encoder.encode(List.of(List.of(input.question().strip())));
@@ -95,7 +107,16 @@ public final class TelecomController {
         var plan = book.plan(input.scene(), input.question());
         var answer = book.answer(plan, ranking);
         if (input.requestsReview()) answer = reviewer.review(plan, answer, ranking);
-        return new Report(version, current.model, ranker.version(), results, answer, (System.nanoTime()-start)/1_000_000);
+        // Resolve status last so that a slow model review cannot age the observation.
+        WorkStatus.Result status = null;
+        if (input.ticket()!=null) {
+            status = work.map(service -> service.resolve(user,input.scene(),input.ticket(),plan.subject()))
+                    .orElseGet(WorkStatus::manual);
+        } else if (FactBook.requestsStatus(input.question())) {
+            status = new WorkStatus.Result("CLARIFY_TICKET","请在单号栏填入合成单号，再查询当前状态。",null,null,null);
+        }
+        return new Report(version, current.model, ranker.version(), results, answer, status,
+                (System.nanoTime()-start)/1_000_000);
     }
 
     @ExceptionHandler(TelecomEncoder.Unavailable.class)

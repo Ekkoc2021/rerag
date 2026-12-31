@@ -7,6 +7,19 @@ const scenes = [
   { id: 'FIELD', label: '宽带装维', example: '星河宽带移机需要什么材料？' },
   { id: 'NETWORK', label: '网络运维', example: '青石汇聚环主路由抖动报谁，多久销障？' },
 ]
+const examples: Record<string, { ticket: string; question: string }> = {
+  SHOP: { ticket: 'S100', question: '银杏卡营业厅续费月租多少，当前订单状态如何？' },
+  FIELD: { ticket: 'F100', question: '海棠宽带城区报修多久回电，当前工单进度如何？' },
+  NETWORK: { ticket: 'N100', question: '青石汇聚环主路由抖动报谁，当前工单状态如何？' },
+}
+type Count = { scene: string; lifecycle: string; total: number }
+type Progress = {
+  outcome: string
+  message: string
+  sqlRevision?: number
+  dispatchRevision?: number
+  observedAt?: number
+}
 type Hit = { id: string; title: string; quote: string; score: number }
 type Claim = { field: string; source: string; quote: string }
 type Decision = {
@@ -18,6 +31,7 @@ type Decision = {
   review: string
 }
 type Report = {
+  status?: Progress
   answer: Decision
   version: string
   model: string
@@ -35,6 +49,29 @@ const names: Record<string, string> = {
 }
 const scene = ref(scenes[0]!)
 const question = ref(scene.value.example)
+const ticket = ref('')
+const counts = ref<Count[]>([])
+const statsError = ref('')
+function sample() {
+  const next = examples[scene.value.id]!
+  ticket.value = next.ticket
+  question.value = next.question
+  report.value = undefined
+}
+async function refreshCounts() {
+  if (busy.value) return
+  const controller = (active = new AbortController())
+  busy.value = true
+  counts.value = []
+  statsError.value = ''
+  try {
+    counts.value = await api<Count[]>('telecom/stats', { body: {}, signal: controller.signal })
+  } catch (e) {
+    statsError.value = (e as Error).message
+  } finally {
+    busy.value = false
+  }
+}
 const report = ref<Report>()
 const failure = ref('')
 const busy = ref(false)
@@ -63,6 +100,7 @@ onBeforeUnmount(() => active?.abort())
 function choose(next: (typeof scenes)[number]) {
   scene.value = next
   question.value = next.example
+  ticket.value = ''
   report.value = undefined
   failure.value = ''
 }
@@ -74,7 +112,12 @@ async function compare() {
   failure.value = ''
   try {
     report.value = await api<Report>('telecom/compare', {
-      body: { scene: scene.value.id, question: question.value.trim(), review: review.value },
+      body: {
+        scene: scene.value.id,
+        question: question.value.trim(),
+        review: review.value,
+        ticket: ticket.value.trim().toUpperCase() || undefined,
+      },
       signal: controller.signal,
     })
     draft.value = report.value.answer.claims.map((item) => ({ ...item }))
@@ -118,17 +161,64 @@ async function compare() {
           {{ busy ? '检索中…' : '对照检索' }}<ArrowRight :size="16" />
         </button>
       </div>
+      <div class="tickets">
+        <input
+          v-model="ticket"
+          :disabled="busy"
+          aria-label="合成单号"
+          placeholder="可选合成单号"
+          maxlength="4"
+          pattern="[SFNsfn][0-9]{3}"
+          @input="report = undefined"
+        />
+        <button type="button" :disabled="busy" @click="sample">
+          联查示例 · {{ examples[scene.id]?.ticket }}
+        </button>
+        <small>装维可换 F102 看撤单，F104 看超时。请勿输入真实资料。</small>
+      </div>
       <label class="review"
         ><input type="checkbox" v-model="review" :disabled="busy" @change="report = undefined" />
         使用受控模型复核合成条款（会产生调用费用）</label
       >
       <p v-if="failure" role="alert">{{ failure }}</p>
     </form>
+    <section class="rank counts">
+      <header>
+        <b>业务库 · 工单快照</b>
+        <button :disabled="busy" @click="refreshCounts">刷新统计</button>
+      </header>
+      <small>按当前租户的业务单去重，仅统计业务库登记状态。调度进度按单另查。</small>
+      <p v-if="statsError" role="alert">{{ statsError }}</p>
+      <div class="tickets" v-if="counts.length">
+        <span v-for="item of counts" :key="item.scene + item.lifecycle"
+          >{{ scenes.find((s) => s.id === item.scene)?.label }} ·
+          {{ item.lifecycle === 'OPEN' ? '登记中' : '已撤单' }} <b>{{ item.total }}</b></span
+        >
+      </div>
+    </section>
     <template v-if="report">
       <div class="meta">
         <BookOpen :size="16" />手册 {{ report.version.slice(0, 8) }} · 模型 {{ report.model.slice(0, 8) }} ·
         {{ report.ranker }} · {{ report.ms }} ms · 分数仅用于当前策略内对照
       </div>
+      <section
+        v-if="report.status"
+        class="rank progress"
+        :class="{ caution: !report.status.sqlRevision || report.status.outcome === 'CANCELLED' }"
+      >
+        <header>
+          <b>业务进度 · {{ ticket.toUpperCase() || '待补充单号' }}</b
+          ><small>{{ report.status.outcome }}</small>
+        </header>
+        <p>{{ report.status.message }}</p>
+        <small v-if="report.status.sqlRevision"
+          >业务库 v{{ report.status.sqlRevision }}
+          <template v-if="report.status.observedAt">
+            · 调度接口 v{{ report.status.dispatchRevision }} · 查询于
+            {{ new Date(report.status.observedAt * 1000).toLocaleString() }}</template
+          >
+        </small>
+      </section>
       <section class="rank proof">
         <header>
           <b>逐项核验 · {{ report.answer.subject || '待明确对象' }}</b
@@ -187,6 +277,44 @@ async function compare() {
   </section>
 </template>
 <style scoped>
+.tickets {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+}
+.tickets span,
+.tickets input,
+.tickets button,
+.counts button {
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  background: #f0f6fc;
+  color: #1f4d7e;
+  border: 1px solid #d6e6f5;
+}
+.tickets input {
+  background: #fff;
+  width: 10em;
+}
+.tickets span b {
+  margin-left: 6px;
+  font-size: 16px;
+}
+.rank.progress {
+  background: #f0f6ff;
+  border-left: 4px solid #3474bf;
+}
+.rank.progress.caution {
+  background: #fff7e9;
+  border-left-color: #be7322;
+}
+.progress p {
+  margin: 0 0 10px;
+}
+
 .review,
 .proof p,
 .proof details {

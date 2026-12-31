@@ -16,6 +16,8 @@ fi
 chmod 444 "$jar"
 docker compose --env-file images.env -p rerag-demo -f compose.demo.yaml run -d --no-deps --name "$name" \
   --label rerag.phase=telecom -p 127.0.0.1:18095:8080 \
+  -e RERAG_TELECOM_DISPATCH=http://rerag-telecom-dispatch:8085 \
+  -v /opt/rerag-local/lab.dispatch.key:/run/secrets/lab.dispatch.key:ro \
   -e RERAG_TELECOM_URL=http://rerag-telecom-encoder:8085 \
   -v /opt/rerag-local/lab.telecom.key:/run/secrets/lab.telecom.key:ro \
   -v "$jar:/srv/app.jar:ro" app java -Xmx320m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC \

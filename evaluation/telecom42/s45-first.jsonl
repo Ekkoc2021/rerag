@@ -1,0 +1,23 @@
+{"key": "S100-rule", "outcome": "CLARIFY_TICKET", "sources": ["A2-1"], "sql": null, "dispatch": null, "observed": null, "ms": 27, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "S100", "outcome": "RENEWED", "sources": ["A2-1"], "sql": 1, "dispatch": 1, "observed": 1798676024, "ms": 29, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F100-rule", "outcome": "CLARIFY_TICKET", "sources": ["H1-1"], "sql": null, "dispatch": null, "observed": null, "ms": 26, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F100", "outcome": "BOOKED", "sources": ["H1-1"], "sql": 1, "dispatch": 1, "observed": 1798676024, "ms": 32, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "N100-rule", "outcome": "CLARIFY_TICKET", "sources": ["F1-2"], "sql": null, "dispatch": null, "observed": null, "ms": 29, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "N100", "outcome": "CHECKING", "sources": ["F1-2"], "sql": 1, "dispatch": 1, "observed": 1798676024, "ms": 34, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F102", "outcome": "CANCELLED", "sources": ["H1-1"], "sql": 1, "dispatch": null, "observed": null, "ms": 27, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F103", "outcome": "CANCELLED", "sources": ["H1-1"], "sql": 1, "dispatch": 1, "observed": 1798676024, "ms": 28, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F104", "outcome": "MANUAL", "sources": ["H1-1"], "sql": null, "dispatch": null, "observed": null, "ms": 1227, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "F105", "outcome": "MANUAL", "sources": ["H1-1"], "sql": null, "dispatch": null, "observed": null, "ms": 30, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "N101", "outcome": "NOT_AVAILABLE", "sources": ["F1-2"], "sql": null, "dispatch": null, "observed": null, "ms": 23, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "N999", "outcome": "NOT_AVAILABLE", "sources": ["F1-2"], "sql": null, "dispatch": null, "observed": null, "ms": 23, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "operator", "outcome": "RESOLVED", "sources": ["F1-2"], "sql": 1, "dispatch": 1, "observed": 1798676026, "ms": 29, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "wrong-scene", "outcome": "NOT_AVAILABLE", "sources": ["F1-2"], "sql": null, "dispatch": null, "observed": null, "ms": 25, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "wrong-channel", "outcome": "NOT_AVAILABLE", "sources": ["A1-1"], "sql": null, "dispatch": null, "observed": null, "ms": 27, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "ambiguous", "outcome": "NOT_AVAILABLE", "sources": [], "sql": null, "dispatch": null, "observed": null, "ms": 21, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "status-only", "outcome": "BOOKED", "sources": [], "sql": 1, "dispatch": 1, "observed": 1798676026, "ms": 41, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "malformed", "outcome": 400, "sources": [], "sql": null, "dispatch": null, "observed": null, "ms": null, "version": null}
+{"key": "operator-stat", "counts": [{"scene": "FIELD", "lifecycle": "CANCELLED", "total": 1}, {"scene": "FIELD", "lifecycle": "OPEN", "total": 5}, {"scene": "NETWORK", "lifecycle": "OPEN", "total": 2}, {"scene": "SHOP", "lifecycle": "OPEN", "total": 1}]}
+{"key": "forbidden-stat", "outcome": 403}
+{"key": "before", "outcome": "WAITING", "sources": ["H1-1"], "sql": 1, "dispatch": 1, "observed": 1798676026, "ms": 28, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "change", "outcome": "BOOKED", "sources": ["H1-1"], "sql": 1, "dispatch": 2, "observed": 1798676026, "ms": 29, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}
+{"key": "restored", "outcome": "WAITING", "sources": ["H1-1"], "sql": 1, "dispatch": 3, "observed": 1798676026, "ms": 34, "version": "a5f38f11-1a60-3065-a00d-0fa821632ec6"}

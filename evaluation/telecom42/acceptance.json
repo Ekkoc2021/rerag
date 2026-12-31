@@ -1,0 +1,75 @@
+{
+  "scope": "42–45 · primary lab, synthetic operator data only",
+  "build": {
+    "jdk": 21,
+    "command": "Maven offline clean verify",
+    "artifactSha256": "2079b8be51335c924712c3590d99b703f70ab680658cbdaec5137a5b4c7c7c51",
+    "junit": {
+      "discovered": 1528,
+      "passed": 1454,
+      "failed": 0,
+      "skipped": 74
+    },
+    "externalRerun": {
+      "runner": "deploy/lab/Integration39.java",
+      "bundleSha256": "fd11a5dae3e1bcb59a7870f8610da4a8f8448d12bc1ee9c4ffbbc2993004e622",
+      "postgres": 49,
+      "elasticsearch": 25,
+      "discovered": 74,
+      "passed": 74,
+      "failed": 0,
+      "aborted": 0,
+      "skipped": 0
+    },
+    "admin": {
+      "build": "passed",
+      "passed": 34,
+      "failed": 0
+    }
+  },
+  "lab": {
+    "direct": "Java and Docker on mini PC",
+    "http": "18095 loopback",
+    "finalSourceSetRegression": {
+      "unseen": [
+        24,
+        24
+      ],
+      "frozen": [
+        24,
+        24
+      ]
+    },
+    "statusProbe": "s45-service.jsonl",
+    "coldIndexMs": 3123,
+    "timeoutFallbackMs": 1229,
+    "anonymousEncoderHttp": 401,
+    "anonymousDispatchHttp": 401
+  },
+  "browser": {
+    "runner": "rerag-admin/tests/telecom-ui.mjs",
+    "backend": "same JAR on desktop, development LAN data services",
+    "chromeWidths": [
+      1440,
+      390
+    ],
+    "outcome": "PASS learner 3 scenes + dispatch / curator ranking, stats & timeout / 390px"
+  },
+  "incidents": [
+    {
+      "stage": 44,
+      "observation": "legacy search omitted review and returned 400",
+      "followup": "nullable opt-in, DTO regression plus real legacy HTTP request passed"
+    },
+    {
+      "stage": 44,
+      "observation": "one transient 503 during a local UI trial",
+      "followup": "cause unconfirmed, serial deploy and UI trials passed"
+    },
+    {
+      "stage": 44,
+      "observation": "verbatim model gate withheld 1/3 then 3/3",
+      "followup": "s44-first.jsonl, s44-verbatim.jsonl, s44-proof.jsonl"
+    }
+  ]
+}

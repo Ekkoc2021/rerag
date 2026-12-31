@@ -14,6 +14,10 @@ telecom=""
 if sudo -n test -s "$dir/lab.telecom.key"; then
     telecom="server { listen $host:15445; proxy_pass 127.0.0.1:15445; }"
 fi
+dispatch=""
+if sudo -n test -s "$dir/lab.dispatch.key"; then
+    dispatch="server { listen $host:15446; proxy_pass 127.0.0.1:15446; }"
+fi
 config=$(cat <<EOF
 worker_processes 1;
 pid /tmp/nginx.pid;
@@ -29,6 +33,7 @@ stream {
     server { listen $host:15443; proxy_pass 127.0.0.1:15443; }
     server { listen $host:15444; proxy_pass 127.0.0.1:19201; }
     $telecom
+    $dispatch
 }
 EOF
 )

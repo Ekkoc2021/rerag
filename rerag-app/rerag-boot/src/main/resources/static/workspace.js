@@ -696,6 +696,18 @@ $('telecom').onclick=()=>{
  const scenes=[['SHOP','营业厅','银杏卡营业厅续费月租多少？'],['FIELD','宽带装维','星河宽带移机需要什么材料？'],['NETWORK','网络运维','青石汇聚环主路由抖动报谁，多久销障？']];
  const root=node('section','tel-desk'),tabs=node('div','tel-tabs'),input=node('textarea'),result=node('div','tel-results');
  const intro=node('p','text','查阅合成业务手册，核对适用对象和原文依据。请勿输入真实客户信息。');
+ const presets={
+   SHOP:['S100','银杏卡营业厅续费月租多少，当前订单状态如何？'],
+   FIELD:['F100','海棠宽带城区报修多久回电，当前工单进度如何？'],
+   NETWORK:['N100','青石汇聚环主路由抖动报谁，当前工单状态如何？']
+ };
+ const tools=node('div','tel-case'),ticket=node('input');
+ ticket.placeholder='合成单号（可选）';ticket.maxLength=4;ticket.setAttribute('aria-label','合成单号');
+ ticket.autocomplete='off';
+ const sample=btn('载入示例',()=>{
+   reset();[ticket.value,input.value]=presets[scene];
+ });
+ tools.append(ticket,sample);
  let scene,request;
  input.maxLength=320; input.rows=3; input.setAttribute('aria-label','业务问题');
  result.setAttribute('aria-live','polite');
@@ -705,10 +717,12 @@ $('telecom').onclick=()=>{
    const option=node('option','',label);option.value=value;method.append(option);
  }
  const reset=()=>{request?.abort();submit.disabled=false;result.replaceChildren()};
- method.onchange=reset;input.oninput=reset;
+ method.onchange=reset;input.oninput=reset;ticket.oninput=reset;
  const submit=btn('查找依据',search,'primary','search');
  function choose(id,q){
-   request?.abort();scene=id;input.value=q;result.replaceChildren();submit.disabled=false;
+   request?.abort();scene=id;input.value=q;ticket.value='';
+   sample.textContent='体验联查 · '+presets[scene][0];
+   result.replaceChildren();submit.disabled=false;
    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.scene===id));
  }
  for(const [id,label,q] of scenes){
@@ -718,17 +732,32 @@ $('telecom').onclick=()=>{
  async function search(){
    const question=input.value.trim();
    if(!question)return input.focus();
+   const code=ticket.value.trim().toUpperCase();
+   if(code&&!/^[SFN][0-9]{3}$/.test(code)){
+     result.replaceChildren(node('p','warning','请输入一位 S、F 或 N 和三位数字，或留空只查手册。'));return;
+   }
    const pending=request=new AbortController();
    result.replaceChildren(node('p','text','正在查找适用条款…'));submit.disabled=true;
    try{
-     const data=await api('telecom/search',{scene,question,method:method.value},false,pending.signal);
+     const data=await api('telecom/search',{scene,question,method:method.value,ticket:code||undefined},false,pending.signal);
      if(pending.signal.aborted)return;
      const best=data.rankings[0];
      result.replaceChildren(node('small','',best.method+' · '+data.ms+' ms · 手册 '+data.version.slice(0,8)));
+     if(data.status){
+       const status=data.status,card=node('section','tel-current');
+       if(!status.sqlRevision||status.outcome==='CANCELLED')card.classList.add('attention');
+       card.append(node('b','',code?'业务进度 · '+code:'业务进度'),node('p','',status.message));
+       if(status.sqlRevision){
+         const at=status.observedAt?new Date(status.observedAt*1000).toLocaleString():'';
+         const sources='业务库 v'+status.sqlRevision+(at?' · 调度 v'+status.dispatchRevision+' · 查询于 '+at:'');
+         card.append(node('small','',sources));
+       }
+       result.append(card);
+     }
      const decision=data.answer;
-     const messages={CLARIFY_OBJECT:'请明确一个套餐、小区或站点。',CLARIFY_SCOPE:'请补充渠道、业务类型或主备线路，每次查询一个对象。',WRONG_SCENE:'请选择匹配的业务场景。',NOT_SUPPORTED:'超出手册支持范围，请联系业务人员确认。'};
+     const messages={STATUS_ONLY:'查看上方进度。还可以询问资费、回电时限或销障条件。',CLARIFY_OBJECT:'请明确一个套餐、小区或站点。',CLARIFY_SCOPE:'请补充渠道、业务类型或主备线路，每次查询一个对象。',WRONG_SCENE:'请选择匹配的业务场景。',NOT_SUPPORTED:'超出手册支持范围，请联系业务人员确认。'};
      const proof=node('section','tel-proof');
-     proof.append(node('b','',decision.outcome==='VERIFIED'?decision.subject:'需要进一步确认'));
+     proof.append(node('b','',decision.outcome==='VERIFIED'?'手册规则 · '+decision.subject:decision.outcome==='STATUS_ONLY'?'未请求手册字段':'需要进一步确认'));
      if(decision.outcome==='VERIFIED'){
        for(const fact of decision.claims)proof.append(node('p','',fact.field+' · '+fact.quote+'  ['+fact.source+']'));
        if(decision.supplemental.length)proof.append(node('small','','同一对象补查原句 '+decision.supplemental.join('、')));
@@ -741,6 +770,6 @@ $('telecom').onclick=()=>{
    }catch(error){if(!pending.signal.aborted)result.replaceChildren(node('p','warning',error.message))}
    finally{if(!pending.signal.aborted)submit.disabled=false}
  }
- root.append(intro,tabs,input,method,submit,result);
+ root.append(intro,tabs,input,tools,method,submit,result);
  box.addEventListener('close',()=>request?.abort(),{once:true});openPanel('运营商业务台',root);
 };

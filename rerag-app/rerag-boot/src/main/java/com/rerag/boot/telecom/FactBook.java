@@ -41,9 +41,13 @@ final class FactBook {
 
     private static Plan stop(String reason) { return new Plan(reason, "", List.of()); }
 
+    static boolean requestsStatus(String question) {
+        return matches(question, List.of("工单","订单","进度","状态","到哪了","是否已","生效了吗","修好了吗","销障了吗","预约了吗"));
+    }
+
     Plan plan(Scene scene, String question) {
         String text = Normalizer.normalize(question, Normalizer.Form.NFKC).strip().toUpperCase(Locale.ROOT);
-        if (matches(text, List.of("赔偿","补偿","退款","投诉","违约","折扣","密码","身份证号","订单","工单进度","几点到")))
+        if (matches(text, List.of("赔偿","补偿","退款","投诉","违约","折扣","密码","身份证号","几点到")))
             return stop("NOT_SUPPORTED");
         var objects = topics.stream().filter(t -> text.contains(t.object())).toList();
         if (objects.size()!=1) return stop("CLARIFY_OBJECT");
@@ -60,6 +64,7 @@ final class FactBook {
                 required.add(new Claim(field.label(), page.id()+"-"+(i+1), page.body().get(i)));
             }
         }
+        if (required.isEmpty() && requestsStatus(text)) return new Plan("STATUS_ONLY",page.title(),List.of());
         return required.isEmpty() ? stop("NO_EVIDENCE") : new Plan("READY", page.title(), List.copyOf(required));
     }
 

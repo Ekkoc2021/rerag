@@ -14,6 +14,8 @@
 |管理后台|[http://127.0.0.1:18080/admin/index.html](http://127.0.0.1:18080/admin/index.html)|账号 `curator`。双击 [copy-local-admin.cmd](../../copy-local-admin.cmd) 复制该账号的令牌|
 |健康检查|[http://127.0.0.1:18080/actuator/health](http://127.0.0.1:18080/actuator/health)|应显示 `UP`|
 
+体验第 42 至 45 阶段时，前台进入「运营商业务台」，后台进入「问答运营 → 运营商策略对照」。单号留空可查合成手册，点「联查示例」或「体验联查」会填入匹配的单号和问题，再点击查询。只输入教学数据。
+
 登录后清空剪贴板。两个页面分别登录，访问令牌只在当前页面使用。不要填写小主机密码或模型 API Key。
 
 Spring Boot 直接提供前台和编译好的管理页面。当前工作区已有管理端产物。改过管理页面或重新拉取代码后，在根目录执行 `npm.cmd --prefix rerag-admin run build`（首次缺依赖时先执行 `npm.cmd --prefix rerag-admin ci`），再用 Maven 的 `process-resources` 或重新构建刷新 rerag-boot 的资源。资源映射见 [模块 pom](../../rerag-app/rerag-boot/pom.xml)。
@@ -34,15 +36,17 @@ Spring Boot 从工作目录读取 `config/application.properties`，默认启用
 |解析和 OCR|192.168.1.8:15442|独立开发解析容器|
 |Redis|192.168.1.8:15443|独立开发缓存|
 |Elasticsearch|192.168.1.8:15444|复用集群，开发账号仅用于 `rerag-local-evidence-v1` 索引|
+|运营商手册编码|192.168.1.8:15445|第 42 阶段，独立鉴权|
+|合成业务调度|192.168.1.8:15446|第 45 阶段，独立鉴权，只读查询|
 
 数据库及索引来自初始化时的一次快照。开发环境修改、上传和反馈不会自动同步到历史试点。当前默认 Elasticsearch 混合检索，未接入试点的 Milvus 集合。模型服务需要外网，密钥仍从同级项目 `bitguild-deeprag-engine-main/config/stage4.yml` 引用。开发令牌和服务密码都在受保护的 `.m2/local` 内，切勿提交或当作普通 Maven 缓存清理。
 
-小主机上的 [lan.sh](lan.sh) 用一个 Nginx 容器 `rerag-local-lan` 限制四个端口的来源，保留原有 Docker 服务的回环监听。当前仅允许开发机 `192.168.1.2`。应用数据在此局域网段没有额外的传输加密，仅限可信内网，切勿把这些端口映射到公网。建议在路由器中固定开发机地址。小主机上的应用双实例及其网关仍可保持停止。
+小主机上的 [lan.sh](lan.sh) 用一个 Nginx 容器 `rerag-local-lan` 限制开发端口的来源，保留原有 Docker 服务的回环监听。当前仅允许开发机 `192.168.1.2`。应用数据在此局域网段没有额外的传输加密，仅限可信内网，切勿把这些端口映射到公网。建议在路由器中固定开发机地址。小主机上的应用双实例及其网关仍可保持停止。
 
 ## 连接失败时
 
 - 启动成了 8080 或出现模型配置缺失时，检查工作目录和启动配置是否覆盖了 lab。优先试 [ReRAG Local](../../.run/ReRAG%20Local.run.xml)。不要同时开两个 Java 进程。
-- 访问 [解析服务健康检查](http://192.168.1.8:15442/health) 应返回 200。地址变动时先检查 `ipconfig`。开发机换 IP 后，从新地址执行一次 `ssh ekko@192.168.1.8 "bash ~/rerag-local-lan.sh"` 更新白名单，旧地址的连接会断开。此命令只用于维护。
+- 访问 [解析服务健康检查](http://192.168.1.8:15442/health) 应返回 200。地址变动时先检查 `ipconfig`。开发机换 IP 后，从新地址执行一次 `ssh ekko@192.168.1.8 "bash ~/rerag45/lan.sh"` 更新白名单，旧地址的连接会断开。此命令只用于维护。
 - 启动器显示「可达」表示收到了服务协议响应。实际验证请再登录、查询课程目录、提问并检查引用。登录失败先确认令牌与账号对应。
 - 移动仓库或更换同级配置后，在仓库根目录执行 `node --input-type=module -e "import {configure} from './scripts/local/config.mjs'; configure()"` 重新生成应用配置。若指定了 `RERAG_LOCAL_MODEL_CONFIG`，脚本会使用该路径。
 

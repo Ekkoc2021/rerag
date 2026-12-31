@@ -102,7 +102,9 @@ export function configure() {
     data = data.replaceAll(key, () => value);
   }
   if (existsSync(join(privateDir, "lab.telecom.key"))) {
-    data = data.replace("rerag:\n", "rerag:\n  telecom:\n    url: http://" + host + ":15445\n");
+    const dispatch = existsSync(join(privateDir, "lab.dispatch.key"))
+      ? "    dispatch: http://" + host + ":15446\n" : "";
+    data = data.replace("rerag:\n", "rerag:\n  telecom:\n    url: http://" + host + ":15445\n" + dispatch);
   }
   const profile = join(home, "application-lab.yaml");
   writeFileSync(

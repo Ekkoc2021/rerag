@@ -301,3 +301,8 @@ input,select{display:block;width:100%;background:white;padding:10px 12px;border:
 .tel-results small{font-size:12px;color:#496385;overflow-wrap:anywhere}.tel-results article p{line-height:1.7;margin:6px 0 0;font-weight:500;white-space:pre-line}
 .tel-desk select{padding:11px 12px;border-radius:10px;border:1px solid #cfdaea;background:#fff;color:#24446c;font:inherit;max-width:100%}
 .tel-proof{padding:18px;background:#eff9f6;border:1px solid #c3e7df;border-radius:14px;color:#174d45;line-height:1.65}.tel-proof p{margin:8px 0;font-size:14px}
+.tel-case{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tel-case input{min-width:90px;flex:1;font:inherit;border:1px solid #ccd9eb;border-radius:10px;padding:10px 12px;background:white;color:#173e65}
+.tel-case button{color:#145ab1;background:#edf4fe;border-radius:10px;border:1px solid #d6e5f9;padding:11px;font-weight:600;font-size:13px}
+.tel-current{padding:16px 18px;color:#1a467a;background:#eef5ff;border:1px solid #cfdef4;border-radius:14px;line-height:1.65}
+.tel-current p{font-size:14px;margin:6px 0}.tel-current.attention{background:#fff7e9;color:#79440a;border-color:#efd6b2}
