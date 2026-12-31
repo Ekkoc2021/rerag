@@ -23,6 +23,7 @@ const links = computed(() => {
     ['原理', 'theory' + l.theory, BookOpen],
     ['源码', 'source' + l.source, CodeXml],
     ['实战', 'story' + l.story, History],
+    ...l.further.map(id => ['延伸', 'story' + id, BookOpen]),
   ].map(([kind, id, icon]) => ({
     kind,
     id,

@@ -1,5 +1,7 @@
 # ReRAG 源码阅读入口
 
+首次接触 RAG 请读[第一小时入门](docs/learn/54-新手从第一道报价开始.md)。[学习门户](http://127.0.0.1:18180/learn/)提供 60 天路线和专线实训，启动及最新课程见[学习目录](docs/learn/README.md)。第 51、52 阶段的普通和流式手册路径及计时边界见[实测](evaluation/quality52/README.md)。
+
 **本机开发**　当前电脑在 IDEA 用 JDK 21 直接运行 [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java)，工作目录选仓库根目录。打开[问答前台](http://127.0.0.1:18080/)或[管理后台](http://127.0.0.1:18080/admin/index.html)。Java 直接连接小主机 192.168.1.8，无需隧道。[登录令牌和本机配置](deploy/local/README.md)。
 
 **第 46 至 50 阶段**　从首页直接问“海棠宽带城区报修多久回电，当前工单 F100 进度如何？”。默认 RERAG 和 ES 可联查已登记的教学手册、业务库和调度服务。管理端从“反馈 → 评测与灰度”进入反馈排序器。参阅[五阶段学习目录](docs/learn/README.md)、[双入口评测与失败清单](evaluation/mainline/README.md)和[独立开发库准备](deploy/local/README.md)。

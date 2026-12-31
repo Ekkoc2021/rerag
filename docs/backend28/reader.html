@@ -273,16 +273,17 @@ java docs/backend28/OperatorLab.java all
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java#L26">AnswerController.answer · 26</a><br><button aria-expanded="false" aria-controls="source-01-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java#L29">AnswerController.answer · 29</a><br><button aria-expanded="false" aria-controls="source-01-1">查看附近源码</button></td>
 <td>看 HTTP 反序列化后的 request。记录 question 与 asOf，暂时别进 Spring 的代理类。</td>
-</tr><tr id="source-01-1" hidden><td colspan="2"><pre aria-label="AnswerController.answer · 26"><code><i>22</i>    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-<i>23</i>    public AnswerResponse answer(
-<i>24</i>            @RequestHeader(name = "X-User-Id", required = false) String userId,
-<i>25</i>            @Valid @RequestBody AnswerRequest request) {
-<mark><i>26</i>        return answerService.answer(userId, request);</mark>
-<i>27</i>    }
-<i>28</i>}
-<i>29</i></code></pre></td></tr>
+</tr><tr id="source-01-1" hidden><td colspan="2"><pre aria-label="AnswerController.answer · 29"><code><i>25</i>    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+<i>26</i>    public AnswerResponse answer(
+<i>27</i>            @RequestHeader(name = "X-User-Id", required = false) String userId,
+<i>28</i>            @Valid @RequestBody AnswerRequest request) {
+<mark><i>29</i>        AnswerResponse response = answerService.answer(userId, request);</mark>
+<i>30</i>        return managed == null ? response : managed.deliver(userId,request,response);
+<i>31</i>    }
+<i>32</i>}
+<i>33</i></code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L193">AnswerService.answer · 193</a><br><button aria-expanded="false" aria-controls="source-01-2">查看附近源码</button></td>
 <td>记下 grantedSpaces。单轮进入 216，219 是否命中决定会不会到 231 的 executeGraph。</td>
@@ -297,31 +298,31 @@ java docs/backend28/OperatorLab.java all
 <i>197</i>} catch (UserNotAuthorizedException failure) {
 <i>198</i>    metrics.unauthorized();</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ManagedPipeline.java#L162">ManagedPipeline.answer · 162</a><br><button aria-expanded="false" aria-controls="source-01-3">查看附近源码</button></td>
-<td>lab 开启时看 choice 与 binding。普通未绑定 ES 基线满足条件从 164 直接返回，其他策略走 policy。</td>
-</tr><tr id="source-01-3" hidden><td colspan="2"><pre aria-label="ManagedPipeline.answer · 162"><code><i>158</i>var planner = new LlmQueryPlanner(model,outline);
-<i>159</i>var guidance = choice.backend().graph() ? new GraphGuidance() : null;
-<i>160</i>var assessor = new LlmEvidenceAssessor(model, guidance);
-<i>161</i>var generator = generator(choice.binding(), model, guidance);
-<mark><i>162</i>if (choice.binding() == null &amp;&amp; choice.strategy() == Strategy.RERAG &amp;&amp; choice.expansion() == Expansion.NONE</mark>
-<i>163</i>        &amp;&amp; choice.backend() == Backend.ELASTICSEARCH) {
-<i>164</i>    return attempt.finish(baseline.withModels(planner,assessor,generator).run(request));
-<i>165</i>}
-<i>166</i>var policy = policy(choice, model, guidance);
-<i>167</i>var result = attempt.finish(policy.answer(request, planner, assessor, generator));</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ManagedPipeline.java#L351">ManagedPipeline.answer · 351</a><br><button aria-expanded="false" aria-controls="source-01-3">查看附近源码</button></td>
+<td>lab 开启时看 choice 与 binding。先看 manual 是否接管登记手册，再跟到工单保护、精确关系或通用策略。</td>
+</tr><tr id="source-01-3" hidden><td colspan="2"><pre aria-label="ManagedPipeline.answer · 351"><code><i>347</i>    @Override public void invoked(String name, Integer in, Integer out) {}
+<i>348</i>    @Override public LiveTurn generation() { return live; }
+<i>349</i>    @Override public void fallback() { attempt.fallback(); }
+<i>350</i>});
+<mark><i>351</i>var trial=manual(choice,request,model,author,live);</mark>
+<i>352</i>if (trial.isPresent()) {
+<i>353</i>    var run=trial.get();
+<i>354</i>    capture().record(request.question(),run.ranking());
+<i>355</i>    var actions=run.steps().stream().map(step -&gt; new Decision(step,"",run.ranking().size(),false,"N/A")).toList();
+<i>356</i>    var checked=attempt.finish(run.result());</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java#L212">ReasoningGraph.routeAfterReflection · 212</a><br><button aria-expanded="false" aria-controls="source-01-4">查看附近源码</button></td>
-<td>看 round、blocked、gap、eligible。单步到 215，比较“有候选”和 ready 的差别。</td>
-</tr><tr id="source-01-4" hidden><td colspan="2"><pre aria-label="ReasoningGraph.routeAfterReflection · 212"><code><i>208</i>boolean blocked = assessments.stream()
-<i>209</i>        .anyMatch(assessment -&gt; assessment instanceof Assessment.Unanswerable
-<i>210</i>                || assessment instanceof Assessment.Conflict);
-<i>211</i>boolean gap = assessments.stream().anyMatch(Assessment.Gap.class::isInstance);
-<mark><i>212</i>if (!blocked &amp;&amp; gap &amp;&amp; round &lt; MAX_RETRIEVAL_ROUNDS) {</mark>
-<i>213</i>    return "replan";
-<i>214</i>}
-<i>215</i>if (AnswerEligibility.ready(assessments, eligible, currentEvidence(state), scope)) {
-<i>216</i>    return "generate";
-<i>217</i>}</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java#L236">ReasoningGraph.routeAfterReflection · 236</a><br><button aria-expanded="false" aria-controls="source-01-4">查看附近源码</button></td>
+<td>看 round、blocked、gap、eligible。单步到 239，比较“有候选”和 ready 的差别。</td>
+</tr><tr id="source-01-4" hidden><td colspan="2"><pre aria-label="ReasoningGraph.routeAfterReflection · 236"><code><i>232</i>boolean blocked = assessments.stream()
+<i>233</i>        .anyMatch(assessment -&gt; assessment instanceof Assessment.Unanswerable
+<i>234</i>                || assessment instanceof Assessment.Conflict);
+<i>235</i>boolean gap = assessments.stream().anyMatch(Assessment.Gap.class::isInstance);
+<mark><i>236</i>if (!blocked &amp;&amp; gap &amp;&amp; round &lt; MAX_RETRIEVAL_ROUNDS) {</mark>
+<i>237</i>    return "replan";
+<i>238</i>}
+<i>239</i>if (AnswerEligibility.ready(assessments, eligible, currentEvidence(state), scope)) {
+<i>240</i>    return "generate";
+<i>241</i>}</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/FinalizeNode.java#L85">FinalizeNode.decide · 85</a><br><button aria-expanded="false" aria-controls="source-01-5">查看附近源码</button></td>
 <td>逆向追结果的拒答原因，再回 AnswerService 第 237 行对齐 traceId。</td>
@@ -339,7 +340,7 @@ java docs/backend28/OperatorLab.java all
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/ReasoningGraphAcceptanceTest.java">ReasoningGraphAcceptanceTest</a>，右键 <code>aSupplementalRetrievalAfterAnIndexMissFindsTheCurrentShopTariff</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　单测里的套餐叫 A。把 <code>current-shop</code> 看成营业厅那条 30 GEL 规则。索引已经有材料，检索替身故意让第一次查询落空。第一轮的 Gap 要带回营业厅条件，第二轮才给 Sufficient。若第一轮就生成，先查替身是否仍在模拟漏召回。</p>
 <p>这个用例从图层开始，第一次缺营业厅依据，第二次补齐。将断点设为只暂停当前线程，记录两次 round，再运行同类第二个“仍缺失”用例。想看前两行入口，用 <a href="../../rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerApiIntegrationTest.java">API 集成测试</a>。测试未启用 lab 时直接走图，别一直等 ManagedPipeline。</p>
-<p><strong>对照真机</strong>　在<a href="../../evaluation/source28/reports/source28-primary.jsonl">本轮记录</a>筛选 H19。正式答案的 [1] 指开通，[2] 指营业厅。另一次 diagnose 给出 rounds=1、三条 eligible，最终引用其中两条。它们是两次请求。N07 即使候选非空，最终也没有合格证据。查不到 lab_run 时先看 164 的早返回和通用 trace，别马上判日志丢失。</p>
+<p><strong>对照真机</strong>　在<a href="../../evaluation/source28/reports/source28-primary.jsonl">本轮记录</a>筛选 H19。正式答案的 [1] 指开通，[2] 指营业厅。另一次 diagnose 给出 rounds=1、三条 eligible，最终引用其中两条。它们是两次请求。N07 即使候选非空，最终也没有合格证据。查不到 lab_run 时先看缓存命中、身份和通用 trace，别马上判日志丢失。</p>
 <h2>自己写一遍</h2>
 <pre><code class="language-shell">java docs/backend28/OperatorLab.java init 01
 java Practice01.java
@@ -563,18 +564,18 @@ java Practice03.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L467">ElasticsearchEvidenceIndex.embedAllForWrite · 467</a><br><button aria-expanded="false" aria-controls="source-04-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L508">ElasticsearchEvidenceIndex.embedAllForWrite · 508</a><br><button aria-expanded="false" aria-controls="source-04-1">查看附近源码</button></td>
 <td>看 texts 和 chunkIds 如何同步追加，空白子段不参与。</td>
-</tr><tr id="source-04-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 467"><code><i>463</i>private Map&lt;String, float[]&gt; embedAllForWrite(List&lt;IndexedChunk&gt; chunks) {
-<i>464</i>    List&lt;String&gt; texts = new ArrayList&lt;&gt;();
-<i>465</i>    List&lt;String&gt; chunkIds = new ArrayList&lt;&gt;();
-<i>466</i>    for (IndexedChunk chunk : chunks) {
-<mark><i>467</i>        String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());</mark>
-<i>468</i>        if (text != null &amp;&amp; !text.isBlank()) {
-<i>469</i>            chunkIds.add(chunk.hit().chunkId());
-<i>470</i>            texts.add(text);
-<i>471</i>        }
-<i>472</i>    }</code></pre></td></tr>
+</tr><tr id="source-04-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 508"><code><i>504</i>private Map&lt;String, float[]&gt; embedAllForWrite(List&lt;IndexedChunk&gt; chunks) {
+<i>505</i>    List&lt;String&gt; texts = new ArrayList&lt;&gt;();
+<i>506</i>    List&lt;String&gt; chunkIds = new ArrayList&lt;&gt;();
+<i>507</i>    for (IndexedChunk chunk : chunks) {
+<mark><i>508</i>        String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());</mark>
+<i>509</i>        if (text != null &amp;&amp; !text.isBlank()) {
+<i>510</i>            chunkIds.add(chunk.hit().chunkId());
+<i>511</i>            texts.add(text);
+<i>512</i>        }
+<i>513</i>    }</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/SpringAiEmbeddingProvider.java#L31">SpringAiEmbeddingProvider.embedAll · 31</a><br><button aria-expanded="false" aria-controls="source-04-2">查看附近源码</button></td>
 <td>调模型适配器的测试时看切批起止。第 46 行核对每批数量。</td>
@@ -589,31 +590,31 @@ java Practice03.java
 <i>35</i>
 <i>36</i>private List&lt;float[]&gt; embedBatch(List&lt;String&gt; validated) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L494">ElasticsearchEvidenceIndex.embedAllForWrite · 494</a><br><button aria-expanded="false" aria-controls="source-04-3">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L535">ElasticsearchEvidenceIndex.embedAllForWrite · 535</a><br><button aria-expanded="false" aria-controls="source-04-3">查看附近源码</button></td>
 <td>按位置匹配。第 504 行比较 expected 和 vector.length。</td>
-</tr><tr id="source-04-3" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 494"><code><i>490</i>                + " vectors for " + texts.size() + " chunks", null);
-<i>491</i>    }
-<i>492</i>    Map&lt;String, float[]&gt; result = new HashMap&lt;&gt;();
-<i>493</i>    for (int index = 0; index &lt; texts.size(); index++) {
-<mark><i>494</i>        result.put(chunkIds.get(index), validateVector(embeddings.get(index)));</mark>
-<i>495</i>    }
-<i>496</i>    return result;
-<i>497</i>}
-<i>498</i>
-<i>499</i>private float[] validateVector(float[] vector) {</code></pre></td></tr>
+</tr><tr id="source-04-3" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 535"><code><i>531</i>                + " vectors for " + texts.size() + " chunks", null);
+<i>532</i>    }
+<i>533</i>    Map&lt;String, float[]&gt; result = new HashMap&lt;&gt;();
+<i>534</i>    for (int index = 0; index &lt; texts.size(); index++) {
+<mark><i>535</i>        result.put(chunkIds.get(index), validateVector(embeddings.get(index)));</mark>
+<i>536</i>    }
+<i>537</i>    return result;
+<i>538</i>}
+<i>539</i>
+<i>540</i>private float[] validateVector(float[] vector) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L289">ElasticsearchEvidenceIndex.vectorHits · 289</a><br><button aria-expanded="false" aria-controls="source-04-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L330">ElasticsearchEvidenceIndex.vectorHits · 330</a><br><button aria-expanded="false" aria-controls="source-04-4">查看附近源码</button></td>
 <td>读路径单独调 embed，观察异常或非法向量到 291、294 时怎样退出。</td>
-</tr><tr id="source-04-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.vectorHits · 289"><code><i>285</i>    return null;
-<i>286</i>}
-<i>287</i>float[] vector;
-<i>288</i>try {
-<mark><i>289</i>    vector = provider.embed(query.request().question());</mark>
-<i>290</i>} catch (RuntimeException failure) {
-<i>291</i>    return null;
-<i>292</i>}
-<i>293</i>if (!isUsableQueryVector(vector)) {
-<i>294</i>    return null;</code></pre></td></tr>
+</tr><tr id="source-04-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.vectorHits · 330"><code><i>326</i>    return null;
+<i>327</i>}
+<i>328</i>float[] vector;
+<i>329</i>try {
+<mark><i>330</i>    vector = provider.embed(query.request().question());</mark>
+<i>331</i>} catch (RuntimeException failure) {
+<i>332</i>    return null;
+<i>333</i>}
+<i>334</i>if (!isUsableQueryVector(vector)) {
+<i>335</i>    return null;</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/es/ElasticsearchHybridWriteHttpTest.java">ElasticsearchHybridWriteHttpTest</a>，右键 <code>dimensionMismatchOnPublishThrowsTypedFailureBeforeAnyIndexOrDocumentRequest</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　本地把维度配置为 2，模型替身对 first price 只返回 [1]。应见一次批量嵌入，零次发往 ES 的请求。在临时用例里改为 [1,0]，原来的维度异常断言就不再成立。这里验证的是写前拦截，不依赖真实供应商在线。</p>
@@ -686,18 +687,18 @@ java Practice04.java
 <i>124</i>            "consistencyLevel","Strong","limit",100,"filter",filter,"outputFields",List.of("chunk","rev")));
 <i>125</i>    var ids = new LinkedHashMap&lt;String,Long&gt;();</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L239">ElasticsearchEvidenceIndex.hydrate · 239</a><br><button aria-expanded="false" aria-controls="source-05-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L276">ElasticsearchEvidenceIndex.hydrate · 276</a><br><button aria-expanded="false" aria-controls="source-05-4">查看附近源码</button></td>
 <td>检查 versions 与命中文档版本。再回 MilvusStore 第 128 行确认查询期间没换代。</td>
-</tr><tr id="source-05-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.hydrate · 239"><code><i>235</i>    var ids = filter.addObject().putObject("terms").putArray("chunkId");
-<i>236</i>    versions.keySet().forEach(ids::add);
-<i>237</i>    Map&lt;String,EvidenceHit&gt; accepted = new HashMap&lt;&gt;();
-<i>238</i>    for (var hit : parseSearchHits(query,executeSearch(request))) {
-<mark><i>239</i>        if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);</mark>
-<i>240</i>    }
-<i>241</i>    var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
-<i>242</i>    return limit(applyReranker(query, hits), query.request().limit());
-<i>243</i>}
-<i>244</i></code></pre></td></tr>
+</tr><tr id="source-05-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.hydrate · 276"><code><i>272</i>    var ids = filter.addObject().putObject("terms").putArray("chunkId");
+<i>273</i>    versions.keySet().forEach(ids::add);
+<i>274</i>    Map&lt;String,EvidenceHit&gt; accepted = new HashMap&lt;&gt;();
+<i>275</i>    for (var hit : parseSearchHits(query,executeSearch(request))) {
+<mark><i>276</i>        if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);</mark>
+<i>277</i>    }
+<i>278</i>    var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
+<i>279</i>    return limit(applyReranker(query, hits), query.request().limit());
+<i>280</i>}
+<i>281</i></code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/OperationsStatus.java#L48">OperationsStatus.scan · 48</a><br><button aria-expanded="false" aria-controls="source-05-5">查看附近源码</button></td>
 <td>独立的监控调用。没有向量组件时仍能继续采样。</td>
@@ -744,18 +745,18 @@ java Practice05.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L137">ElasticsearchEvidenceIndex.compare · 137</a><br><button aria-expanded="false" aria-controls="source-06-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L169">ElasticsearchEvidenceIndex.compare · 169</a><br><button aria-expanded="false" aria-controls="source-06-1">查看附近源码</button></td>
 <td>在诊断路径看词法返回。普通混检还可看 265。</td>
-</tr><tr id="source-06-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.compare · 137"><code><i>133</i>if (query.grantedSpaces().isEmpty()) {
-<i>134</i>    return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
-<i>135</i>}
-<i>136</i>int k = query.request().limit();
-<mark><i>137</i>List&lt;EvidenceHit&gt; lexical = parseSearchHits(query,executeSearch(</mark>
-<i>138</i>        ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())));
-<i>139</i>List&lt;EvidenceHit&gt; dense = properties.hybridEnabled() ? vectorHits(query) : null;
-<i>140</i>List&lt;EvidenceHit&gt; fused = dense == null ? lexical
-<i>141</i>        : RrfFusion.fuse(List.of(lexical, dense), properties.rrfK());
-<i>142</i>if (dynamic &amp;&amp; dense != null) {</code></pre></td></tr>
+</tr><tr id="source-06-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.compare · 169"><code><i>165</i>if (query.grantedSpaces().isEmpty()) {
+<i>166</i>    return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
+<i>167</i>}
+<i>168</i>int k = query.request().limit();
+<mark><i>169</i>List&lt;EvidenceHit&gt; lexical = parseSearchHits(query,executeSearch(</mark>
+<i>170</i>        ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())),
+<i>171</i>        sheet == null ? null : sheet.lexical);
+<i>172</i>List&lt;EvidenceHit&gt; dense = vectors &amp;&amp; properties.hybridEnabled()
+<i>173</i>        ? vectorHits(query, sheet == null ? null : sheet.dense) : null;
+<i>174</i>List&lt;EvidenceHit&gt; fused = dense == null ? lexical</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java#L60">ElasticsearchQueryBuilder.bm25SearchRequest · 60</a><br><button aria-expanded="false" aria-controls="source-06-2">查看附近源码</button></td>
 <td>展开 bool.filter 和 must。开启标题时才添加 heading 权重 1.8 与 tie_breaker。</td>
@@ -828,18 +829,18 @@ java Practice06.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L269">ElasticsearchEvidenceIndex.searchHybrid · 269</a><br><button aria-expanded="false" aria-controls="source-07-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L306">ElasticsearchEvidenceIndex.searchHybrid · 306</a><br><button aria-expanded="false" aria-controls="source-07-1">查看附近源码</button></td>
 <td>看 legs 里有几路。没有向量时只带词法列表。</td>
-</tr><tr id="source-07-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.searchHybrid · 269"><code><i>265</i>ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
-<i>266</i>List&lt;EvidenceHit&gt; bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
-<i>267</i>List&lt;List&lt;EvidenceHit&gt;&gt; legs = new ArrayList&lt;&gt;();
-<i>268</i>legs.add(bm25Hits);
-<mark><i>269</i>List&lt;EvidenceHit&gt; vectorHits = vectorHits(query);</mark>
-<i>270</i>if (vectorHits != null) {
-<i>271</i>    legs.add(vectorHits);
-<i>272</i>}
-<i>273</i>List&lt;EvidenceHit&gt; fused = RrfFusion.fuse(legs, properties.rrfK());
-<i>274</i>List&lt;EvidenceHit&gt; ranked = applyReranker(query, fused);</code></pre></td></tr>
+</tr><tr id="source-07-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.searchHybrid · 306"><code><i>302</i>ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
+<i>303</i>List&lt;EvidenceHit&gt; bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
+<i>304</i>List&lt;List&lt;EvidenceHit&gt;&gt; legs = new ArrayList&lt;&gt;();
+<i>305</i>legs.add(bm25Hits);
+<mark><i>306</i>List&lt;EvidenceHit&gt; vectorHits = vectorHits(query);</mark>
+<i>307</i>if (vectorHits != null) {
+<i>308</i>    legs.add(vectorHits);
+<i>309</i>}
+<i>310</i>List&lt;EvidenceHit&gt; fused = RrfFusion.fuse(legs, properties.rrfK());
+<i>311</i>List&lt;EvidenceHit&gt; ranked = applyReranker(query, fused);</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java#L35">RrfFusion.fuse · 35</a><br><button aria-expanded="false" aria-controls="source-07-2">查看附近源码</button></td>
 <td>同一路反复出现的 ID 走 continue，下一名次没有因此被挤掉。</td>
@@ -912,18 +913,18 @@ java Practice07.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L329">ElasticsearchEvidenceIndex.applyReranker · 329</a><br><button aria-expanded="false" aria-controls="source-08-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L370">ElasticsearchEvidenceIndex.applyReranker · 370</a><br><button aria-expanded="false" aria-controls="source-08-1">查看附近源码</button></td>
 <td>记录 fused.size、rerankLimit 和请求 limit。先算预期返回数。</td>
-</tr><tr id="source-08-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.applyReranker · 329"><code><i>325</i>    return fused;
-<i>326</i>}
-<i>327</i>int rerankLimit = properties.rerankLimit() == null
-<i>328</i>        ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
-<mark><i>329</i>List&lt;EvidenceHit&gt; candidates = List.copyOf(fused.subList(0, rerankLimit));</mark>
-<i>330</i>try {
-<i>331</i>    List&lt;EvidenceHit&gt; reranked = current.rerank(query, candidates);
-<i>332</i>    return validateReranked(reranked, candidates, request.limit());
-<i>333</i>} catch (RuntimeException failure) {
-<i>334</i>    return fused;</code></pre></td></tr>
+</tr><tr id="source-08-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.applyReranker · 370"><code><i>366</i>    return fused;
+<i>367</i>}
+<i>368</i>int rerankLimit = properties.rerankLimit() == null
+<i>369</i>        ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
+<mark><i>370</i>List&lt;EvidenceHit&gt; candidates = List.copyOf(fused.subList(0, rerankLimit));</mark>
+<i>371</i>try {
+<i>372</i>    List&lt;EvidenceHit&gt; reranked = current.rerank(query, candidates);
+<i>373</i>    return validateReranked(reranked, candidates, request.limit());
+<i>374</i>} catch (RuntimeException failure) {
+<i>375</i>    return fused;</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java#L137">HttpReranker.parseResponse · 137</a><br><button aria-expanded="false" aria-controls="source-08-2">查看附近源码</button></td>
 <td>有分数时 152 排序，全无分数时保留顺序，混合格式或重复下标抛错。</td>
@@ -951,18 +952,18 @@ java Practice07.java
 <i>164</i>
 <i>165</i>private static Ranked parseResult(JsonNode result, int candidateCount, int position) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L354">ElasticsearchEvidenceIndex.validateReranked · 354</a><br><button aria-expanded="false" aria-controls="source-08-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L395">ElasticsearchEvidenceIndex.validateReranked · 395</a><br><button aria-expanded="false" aria-controls="source-08-4">查看附近源码</button></td>
 <td>比对完整对象和 ID。遇到异常返回 334 的 fused，诊断另看 147 的状态。</td>
-</tr><tr id="source-08-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.validateReranked · 354"><code><i>350</i>for (EvidenceHit hit : reranked) {
-<i>351</i>    if (hit == null) {
-<i>352</i>        throw new IllegalArgumentException("Reranker returned a null hit");
-<i>353</i>    }
-<mark><i>354</i>    EvidenceHit canonical = byId.get(hit.chunkId());</mark>
-<i>355</i>    if (canonical == null || !canonical.equals(hit)) {
-<i>356</i>        throw new IllegalArgumentException(
-<i>357</i>                "Reranker returned an unknown or altered hit");
-<i>358</i>    }
-<i>359</i>    if (!seen.add(hit.chunkId())) {</code></pre></td></tr>
+</tr><tr id="source-08-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.validateReranked · 395"><code><i>391</i>for (EvidenceHit hit : reranked) {
+<i>392</i>    if (hit == null) {
+<i>393</i>        throw new IllegalArgumentException("Reranker returned a null hit");
+<i>394</i>    }
+<mark><i>395</i>    EvidenceHit canonical = byId.get(hit.chunkId());</mark>
+<i>396</i>    if (canonical == null || !canonical.equals(hit)) {
+<i>397</i>        throw new IllegalArgumentException(
+<i>398</i>                "Reranker returned an unknown or altered hit");
+<i>399</i>    }
+<i>400</i>    if (!seen.add(hit.chunkId())) {</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/HttpRerankerTest.java">HttpRerankerTest</a>，右键 <code>sortsByRelevanceScoreWhenResponseIsUnsortedAndHonorsLimit</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　替身按下标 1、2、0 返回 0.2、0.8、0.5。先在草稿纸写出三者的原始候选名 b、c、a。排序并截取 2 个应得到 c、a。若拿到 b、c，优先检查是否在排序前提前截断。</p>
@@ -1021,44 +1022,44 @@ java Practice08.java
 <i>28</i>}
 <i>29</i></code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java#L79">LlmQueryPlanner.plan · 79</a><br><button aria-expanded="false" aria-controls="source-09-3">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java#L83">LlmQueryPlanner.plan · 83</a><br><button aria-expanded="false" aria-controls="source-09-3">查看附近源码</button></td>
 <td>查看 subQuestions，最多五个。93 行重复 ID 会被拒绝。</td>
-</tr><tr id="source-09-3" hidden><td colspan="2"><pre aria-label="LlmQueryPlanner.plan · 79"><code><i>75</i>PlanResponse response = request(userPrompt, routed);
-<i>76</i>if (response.subQuestions() == null || response.subQuestions().isEmpty()) {
-<i>77</i>    throw new LlmResponseException("Query planner returned an empty plan");
-<i>78</i>}
-<mark><i>79</i>if (response.subQuestions().size() &gt; 5) {</mark>
-<i>80</i>    throw new LlmResponseException("Too many sub-questions");
-<i>81</i>}
-<i>82</i>Set&lt;String&gt; ids = new HashSet&lt;&gt;();
-<i>83</i>List&lt;SubQuestion&gt; plan = new ArrayList&lt;&gt;(response.subQuestions().size());
-<i>84</i>for (PlanResponse.PlannedSubQuestion planned : response.subQuestions()) {</code></pre></td></tr>
+</tr><tr id="source-09-3" hidden><td colspan="2"><pre aria-label="LlmQueryPlanner.plan · 83"><code><i>79</i>PlanResponse response = request(userPrompt, routed);
+<i>80</i>if (response.subQuestions() == null || response.subQuestions().isEmpty()) {
+<i>81</i>    throw new LlmResponseException("Query planner returned an empty plan");
+<i>82</i>}
+<mark><i>83</i>if (response.subQuestions().size() &gt; 5) {</mark>
+<i>84</i>    throw new LlmResponseException("Too many sub-questions");
+<i>85</i>}
+<i>86</i>Set&lt;String&gt; ids = new HashSet&lt;&gt;();
+<i>87</i>List&lt;SubQuestion&gt; plan = new ArrayList&lt;&gt;(response.subQuestions().size());
+<i>88</i>for (PlanResponse.PlannedSubQuestion planned : response.subQuestions()) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java#L117">LlmQueryPlanner.plan · 117</a><br><button aria-expanded="false" aria-controls="source-09-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java#L127">LlmQueryPlanner.plan · 127</a><br><button aria-expanded="false" aria-controls="source-09-4">查看附近源码</button></td>
 <td>比较 text 和 searchQuestion。dimensions、asOf 取自 scope。</td>
-</tr><tr id="source-09-4" hidden><td colspan="2"><pre aria-label="LlmQueryPlanner.plan · 117"><code><i>113</i>        }
-<i>114</i>        // Cross-source plans often need the explanatory text next to the example or code.
-<i>115</i>        int limit = document == null ? RetrievalDefaults.DEFAULT_LIMIT
-<i>116</i>                : response.subQuestions().size() &gt; 1 ? 12 : 8;
-<mark><i>117</i>        plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,</mark>
-<i>118</i>                scope.dimensions(), scope.asOf(), limit), document));
-<i>119</i>    }
-<i>120</i>    return List.copyOf(plan);
-<i>121</i>}
-<i>122</i></code></pre></td></tr>
+</tr><tr id="source-09-4" hidden><td colspan="2"><pre aria-label="LlmQueryPlanner.plan · 127"><code><i>123</i>        }
+<i>124</i>        // Cross-source plans often need the explanatory text next to the example or code.
+<i>125</i>        int limit = document == null ? RetrievalDefaults.DEFAULT_LIMIT
+<i>126</i>                : response.subQuestions().size() &gt; 1 ? 12 : 8;
+<mark><i>127</i>        plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,</mark>
+<i>128</i>                scope.dimensions(), scope.asOf(), limit), document));
+<i>129</i>    }
+<i>130</i>    return List.copyOf(plan);
+<i>131</i>}
+<i>132</i></code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java#L127">ExperimentPolicy.retrieve · 127</a><br><button aria-expanded="false" aria-controls="source-09-5">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java#L163">ExperimentPolicy.retrieve · 163</a><br><button aria-expanded="false" aria-controls="source-09-5">查看附近源码</button></td>
 <td>仅相应策略进入按空间扇出。看 grantedSpaces 和 spent，控制动作还有 100 行的白名单。</td>
-</tr><tr id="source-09-5" hidden><td colspan="2"><pre aria-label="ExperimentPolicy.retrieve · 127"><code><i>123</i>var r = query.request();
-<i>124</i>List&lt;List&lt;EvidenceHit&gt;&gt; lists = new ArrayList&lt;&gt;();
-<i>125</i>if (effective == Strategy.AGENTIC) {
-<i>126</i>    // Give each allowed collection a turn before doing a supplemental lookup.
-<mark><i>127</i>    for (String space : new TreeSet&lt;&gt;(query.grantedSpaces())) {</mark>
-<i>128</i>        if (spent()) return List.of();
-<i>129</i>        lists.add(run(new EvidenceQuery(r, Set.of(space), query.documentId()), "RETRIEVE"));
-<i>130</i>    }
-<i>131</i>} else {
-<i>132</i>    lists.add(run(query, "RETRIEVE"));</code></pre></td></tr>
+</tr><tr id="source-09-5" hidden><td colspan="2"><pre aria-label="ExperimentPolicy.retrieve · 163"><code><i>159</i>var r = query.request();
+<i>160</i>List&lt;List&lt;EvidenceHit&gt;&gt; lists = new ArrayList&lt;&gt;();
+<i>161</i>if (effective == Strategy.AGENTIC) {
+<i>162</i>    // Give each allowed collection a turn before doing a supplemental lookup.
+<mark><i>163</i>    for (String space : new TreeSet&lt;&gt;(query.grantedSpaces())) {</mark>
+<i>164</i>        if (spent()) return List.of();
+<i>165</i>        lists.add(run(new EvidenceQuery(r, Set.of(space), query.documentId()), "RETRIEVE"));
+<i>166</i>    }
+<i>167</i>} else {
+<i>168</i>    lists.add(run(query, "RETRIEVE"));</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/reasoning/LlmQueryPlannerTest.java">LlmQueryPlannerTest</a>，右键 <code>parsesSubQuestionsAndKeepsTheServerResolvedApplicability</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　模型替身在结构化结果里塞入 productCode=B，搜索短句却是 A 套餐。最后的 criteria 应保留 product=A、region=GE、channel=shop、limit=5 和原查询时间。停在 117 单步跨过构造语句再展开 plan，避免读到上一轮列表。</p>
@@ -1092,31 +1093,31 @@ java Practice09.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L254">AnswerService.answerInConversation · 254</a><br><button aria-expanded="false" aria-controls="source-10-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L255">AnswerService.answerInConversation · 255</a><br><button aria-expanded="false" aria-controls="source-10-1">查看附近源码</button></td>
 <td>看会话归属和活动状态，未命中到 257。</td>
-</tr><tr id="source-10-1" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 254"><code><i>250</i>// Validate question syntax before loading the conversation or running any rewriter.
-<i>251</i>AnswerRequestMapper.validateQuestionSyntax(request.question());
-<i>252</i>String conversationId = normalizeOptionalId(request.conversationId(), "conversationId");
-<i>253</i>String requestId = normalizeOptionalId(request.requestId(), "requestId");
-<mark><i>254</i>Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)</mark>
-<i>255</i>        .filter(value -&gt; value.status() == ConversationStatus.ACTIVE)
-<i>256</i>        .filter(value -&gt; userGrantResolver.permitsHistory(identity, value.createdAt()))
-<i>257</i>        .orElseThrow(ConversationNotFoundException::new);
-<i>258</i>// Ownership, question syntax and merged dimension validation all happen before idempotent
-<i>259</i>// replay so a bad retry is rejected instead of returning an unrelated old answer.</code></pre></td></tr>
+</tr><tr id="source-10-1" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 255"><code><i>251</i>// Validate question syntax before loading the conversation or running any rewriter.
+<i>252</i>AnswerRequestMapper.validateQuestionSyntax(request.question());
+<i>253</i>String conversationId = normalizeOptionalId(request.conversationId(), "conversationId");
+<i>254</i>String requestId = normalizeOptionalId(request.requestId(), "requestId");
+<mark><i>255</i>Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)</mark>
+<i>256</i>        .filter(value -&gt; value.status() == ConversationStatus.ACTIVE)
+<i>257</i>        .filter(value -&gt; userGrantResolver.permitsHistory(identity, value.createdAt()))
+<i>258</i>        .orElseThrow(ConversationNotFoundException::new);
+<i>259</i>// Ownership, question syntax and merged dimension validation all happen before idempotent
+<i>260</i>// replay so a bad retry is rejected instead of returning an unrelated old answer.</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L268">AnswerService.answerInConversation · 268</a><br><button aria-expanded="false" aria-controls="source-10-2">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L269">AnswerService.answerInConversation · 269</a><br><button aria-expanded="false" aria-controls="source-10-2">查看附近源码</button></td>
 <td>对比请求摘要。相同进入 271，修改问题但复用 ID 到 269。</td>
-</tr><tr id="source-10-2" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 268"><code><i>264</i>if (requestId != null) {
-<i>265</i>    Optional&lt;ConversationMessage&gt; completed = conversationStore
-<i>266</i>            .findByIdempotent(conversationId, requestId);
-<i>267</i>    if (completed.isPresent()) {
-<mark><i>268</i>        if (!requestHash.equals(completed.get().requestHash())) {</mark>
-<i>269</i>            throw new RequestIdConflictException();
-<i>270</i>        }
-<i>271</i>        return replayCompleted(traceId, conversationId, completed.get(), startedAtNanos);
-<i>272</i>    }
-<i>273</i>}</code></pre></td></tr>
+</tr><tr id="source-10-2" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 269"><code><i>265</i>if (requestId != null) {
+<i>266</i>    Optional&lt;ConversationMessage&gt; completed = conversationStore
+<i>267</i>            .findByIdempotent(conversationId, requestId);
+<i>268</i>    if (completed.isPresent()) {
+<mark><i>269</i>        if (!requestHash.equals(completed.get().requestHash())) {</mark>
+<i>270</i>            throw new RequestIdConflictException();
+<i>271</i>        }
+<i>272</i>        return replayCompleted(traceId, conversationId, completed.get(), startedAtNanos);
+<i>273</i>    }
+<i>274</i>}</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/ContextAssembler.java#L116">ContextAssembler.selectRecent · 116</a><br><button aria-expanded="false" aria-controls="source-10-3">查看附近源码</button></td>
 <td>看 used、tokens、sourceBudget，超限执行 break。必须是未重放的新轮次。</td>
@@ -1131,31 +1132,31 @@ java Practice09.java
 <i>120</i>    used += tokens;
 <i>121</i>}</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L280">AnswerService.answerInConversation · 280</a><br><button aria-expanded="false" aria-controls="source-10-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L283">AnswerService.answerInConversation · 283</a><br><button aria-expanded="false" aria-controls="source-10-4">查看附近源码</button></td>
 <td>比较原话、独立问题和 scope。286 行还有会话 ID 和上下文指纹。</td>
-</tr><tr id="source-10-4" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 280"><code><i>276</i>if (rewritten.degraded()) {
-<i>277</i>    metrics.contextRewriteFailure();
-<i>278</i>}
-<i>279</i>ReasoningRequest reasoningRequest =
-<mark><i>280</i>        new ReasoningRequest(rewritten.standaloneQuestion(), baseRequest.scope());</mark>
-<i>281</i>boolean contextDegraded = loaded.bundle().degraded();
-<i>282</i>boolean rewriteDegraded = rewritten.degraded();
-<i>283</i>boolean degradedRequest = contextDegraded || rewriteDegraded;
-<i>284</i>boolean cachingAllowed = contextProperties.cacheDegradedResults() || !degradedRequest;
-<i>285</i>Optional&lt;CacheKey&gt; cacheKey = cachingAllowed</code></pre></td></tr>
+</tr><tr id="source-10-4" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 283"><code><i>279</i>if (rewritten.degraded()) {
+<i>280</i>    metrics.contextRewriteFailure();
+<i>281</i>}
+<i>282</i>ReasoningRequest reasoningRequest =
+<mark><i>283</i>        new ReasoningRequest(rewritten.standaloneQuestion(), baseRequest.scope());</mark>
+<i>284</i>boolean contextDegraded = loaded.bundle().degraded();
+<i>285</i>boolean rewriteDegraded = rewritten.degraded();
+<i>286</i>boolean degradedRequest = contextDegraded || rewriteDegraded;
+<i>287</i>boolean cachingAllowed = !liveBusiness &amp;&amp; (contextProperties.cacheDegradedResults() || !degradedRequest);
+<i>288</i>Optional&lt;CacheKey&gt; cacheKey = cachingAllowed</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L424">AnswerService.replayCompleted · 424</a><br><button aria-expanded="false" aria-controls="source-10-5">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L429">AnswerService.replayCompleted · 429</a><br><button aria-expanded="false" aria-controls="source-10-5">查看附近源码</button></td>
 <td>看是否保留已有 traceId，别把它当成重新推理。</td>
-</tr><tr id="source-10-5" hidden><td colspan="2"><pre aria-label="AnswerService.replayCompleted · 424"><code><i>420</i>
-<i>421</i>private AnswerResponse replayCompleted(String traceId, String conversationId,
-<i>422</i>                                       ConversationMessage assistantMessage,
-<i>423</i>                                       long startedAtNanos) {
-<mark><i>424</i>    String effectiveTraceId = assistantMessage.traceId() == null</mark>
-<i>425</i>            ? traceId : assistantMessage.traceId();
-<i>426</i>    String rewritten = null;
-<i>427</i>    if (traceStore != null) {
-<i>428</i>        try {
-<i>429</i>            rewritten = traceStore.find(effectiveTraceId)</code></pre></td></tr>
+</tr><tr id="source-10-5" hidden><td colspan="2"><pre aria-label="AnswerService.replayCompleted · 429"><code><i>425</i>private AnswerResponse replayCompleted(String traceId, String conversationId,
+<i>426</i>                                       ConversationMessage assistantMessage,
+<i>427</i>                                       long startedAtNanos) {
+<i>428</i>    if (managed != null) managed.noteReplay();
+<mark><i>429</i>    String effectiveTraceId = assistantMessage.traceId() == null</mark>
+<i>430</i>            ? traceId : assistantMessage.traceId();
+<i>431</i>    String rewritten = null;
+<i>432</i>    if (traceStore != null) {
+<i>433</i>        try {
+<i>434</i>            rewritten = traceStore.find(effectiveTraceId)</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerServiceConversationTest.java">AnswerServiceConversationTest</a>，右键 <code>validatesRequestDimensionsAndInheritsThenMergesOverConversationValues</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　单测借用差旅场景以隔离会话逻辑。第一轮写入 Tbilisi 和 gold，第二轮不传维度，第三轮只把城市覆盖成 Batumi。依次比较 lastDimensions。把这两个字段换成坐席的地区与渠道，就能理解为什么只改地区时还会沿用原渠道。</p>
@@ -1189,18 +1190,18 @@ java Practice10.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L97">LlmAnswerGenerator.draft · 97</a><br><button aria-expanded="false" aria-controls="source-11-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L141">LlmAnswerGenerator.draft · 141</a><br><button aria-expanded="false" aria-controls="source-11-1">查看附近源码</button></td>
 <td>比较 supplied 和 byNumber，业务问答继续到 100，课程用另一套约束。</td>
-</tr><tr id="source-11-1" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 97"><code><i>93</i>if (scope != null &amp;&amp; !course &amp;&amp; (graph == null || graph.retryEnabled())) {
-<i>94</i>    var comparison = VenueComparison.extract(question, supplied);
-<i>95</i>    if (comparison.isPresent()) return comparison.get();
-<i>96</i>}
-<mark><i>97</i>Map&lt;String, EvidenceHit&gt; byNumber = EvidenceNumbering.number(supplied);</mark>
-<i>98</i>String user = AnswerPrompts.user(question, byNumber, course);
-<i>99</i>if (!course) {
-<i>100</i>    String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
-<i>101</i>    if (graph != null) {
-<i>102</i>        user += graph.context(byNumber);</code></pre></td></tr>
+</tr><tr id="source-11-1" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 141"><code><i>137</i>if (scope != null &amp;&amp; !course &amp;&amp; (graph == null || graph.retryEnabled())) {
+<i>138</i>    var comparison = VenueComparison.extract(question, supplied);
+<i>139</i>    if (comparison.isPresent()) return comparison.get();
+<i>140</i>}
+<mark><i>141</i>Map&lt;String, EvidenceHit&gt; byNumber = EvidenceNumbering.number(supplied);</mark>
+<i>142</i>String user = AnswerPrompts.user(question, byNumber, course);
+<i>143</i>if (!course) {
+<i>144</i>    String system = scope == null ? AnswerPrompts.system() : AnswerPrompts.atTime(scope.asOf());
+<i>145</i>    if (graph != null) {
+<i>146</i>        user += graph.context(byNumber);</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EvidenceNumbering.java#L37">EvidenceNumbering.number · 37</a><br><button aria-expanded="false" aria-controls="source-11-2">查看附近源码</button></td>
 <td>打开 ordered 看键排序。相同 ID 不同版本会得到不同编号。</td>
@@ -1228,18 +1229,18 @@ java Practice10.java
 <i>117</i>    return prompt.toString();
 <i>118</i>}</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L105">LlmAnswerGenerator.draft · 105</a><br><button aria-expanded="false" aria-controls="source-11-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L149">LlmAnswerGenerator.draft · 149</a><br><button aria-expanded="false" aria-controls="source-11-4">查看附近源码</button></td>
 <td>查看 decode 前的模型应答。若返回不存在的编号，跟进契约错误。</td>
-</tr><tr id="source-11-4" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 105"><code><i>101</i>if (graph != null) {
-<i>102</i>    user += graph.context(byNumber);
-<i>103</i>    system += graph.style();
-<i>104</i>}
-<mark><i>105</i>AnswerDraft first = decode(request(user, system, converter), byNumber);</mark>
-<i>106</i>if (scope != null &amp;&amp; first instanceof AnswerDraft.Answered answer
-<i>107</i>        &amp;&amp; answer.text().length() &lt;= MAX_ANSWER_LENGTH &amp;&amp; (graph == null || graph.retryEnabled())) {
-<i>108</i>    var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);
-<i>109</i>    if (!check.verified()) {
-<i>110</i>        String retry = retryInstruction(question, answer, supplied, check.violation().orElseThrow());</code></pre></td></tr>
+</tr><tr id="source-11-4" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 149"><code><i>145</i>if (graph != null) {
+<i>146</i>    user += graph.context(byNumber);
+<i>147</i>    system += graph.style();
+<i>148</i>}
+<mark><i>149</i>AnswerDraft first = decode(request(user, system, converter), byNumber);</mark>
+<i>150</i>if (scope != null &amp;&amp; first instanceof AnswerDraft.Answered answer
+<i>151</i>        &amp;&amp; answer.text().length() &lt;= MAX_ANSWER_LENGTH &amp;&amp; (graph == null || graph.retryEnabled())) {
+<i>152</i>    var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);
+<i>153</i>    if (!check.verified()) {
+<i>154</i>        String retry = retryInstruction(question, answer, supplied, check.violation().orElseThrow());</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/CharBasedTokenEstimator.java#L20">CharBasedTokenEstimator.estimate · 20</a><br><button aria-expanded="false" aria-controls="source-11-5">查看附近源码</button></td>
 <td>这是独立的会话估算工具。跟踪 asciiRun，别把该值记成供应商账单。</td>
@@ -1286,18 +1287,18 @@ java Practice11.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L108">LlmAnswerGenerator.draft · 108</a><br><button aria-expanded="false" aria-controls="source-12-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java#L152">LlmAnswerGenerator.draft · 152</a><br><button aria-expanded="false" aria-controls="source-12-1">查看附近源码</button></td>
 <td>在满足条件的业务分支看预检查返回值。部分草稿可能在这里触发纠正。</td>
-</tr><tr id="source-12-1" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 108"><code><i>104</i>}
-<i>105</i>AnswerDraft first = decode(request(user, system, converter), byNumber);
-<i>106</i>if (scope != null &amp;&amp; first instanceof AnswerDraft.Answered answer
-<i>107</i>        &amp;&amp; answer.text().length() &lt;= MAX_ANSWER_LENGTH &amp;&amp; (graph == null || graph.retryEnabled())) {
-<mark><i>108</i>    var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);</mark>
-<i>109</i>    if (!check.verified()) {
-<i>110</i>        String retry = retryInstruction(question, answer, supplied, check.violation().orElseThrow());
-<i>111</i>        // Only the original evidence and a static instruction reach the second call.
-<i>112</i>        // The independent VerifyNode still checks the new draft; never loop here.
-<i>113</i>        if (retry != null) return decode(request(user, system + retry, converter), byNumber);</code></pre></td></tr>
+</tr><tr id="source-12-1" hidden><td colspan="2"><pre aria-label="LlmAnswerGenerator.draft · 152"><code><i>148</i>}
+<i>149</i>AnswerDraft first = decode(request(user, system, converter), byNumber);
+<i>150</i>if (scope != null &amp;&amp; first instanceof AnswerDraft.Answered answer
+<i>151</i>        &amp;&amp; answer.text().length() &lt;= MAX_ANSWER_LENGTH &amp;&amp; (graph == null || graph.retryEnabled())) {
+<mark><i>152</i>    var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);</mark>
+<i>153</i>    if (!check.verified()) {
+<i>154</i>        String retry = retryInstruction(question, answer, supplied, check.violation().orElseThrow());
+<i>155</i>        // Only the original evidence and a static instruction reach the second call.
+<i>156</i>        // The independent VerifyNode still checks the new draft; never loop here.
+<i>157</i>        if (retry != null) return decode(request(user, system + retry, converter), byNumber);</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java#L313">AnswerVerifier.check · 313</a><br><button aria-expanded="false" aria-controls="source-12-2">查看附近源码</button></td>
 <td>观察 normalizedAnswer 怎样切句，逐句累积 cited。</td>
@@ -1603,18 +1604,18 @@ java Practice14.java
 <i>68</i>    }
 <i>69</i>    if (text == null || current() != key.knowledgeEpoch()) return Optional.empty();</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L546">AnswerService.cacheable · 546</a><br><button aria-expanded="false" aria-controls="source-15-3">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L552">AnswerService.cacheable · 552</a><br><button aria-expanded="false" aria-controls="source-15-3">查看附近源码</button></td>
 <td>检查终态、降级、正文及引用。会话另有上下文降级策略。</td>
-</tr><tr id="source-15-3" hidden><td colspan="2"><pre aria-label="AnswerService.cacheable · 546"><code><i>542</i>    return trimmed.isEmpty() ? null : trimmed;
-<i>543</i>}
-<i>544</i>
-<i>545</i>private static boolean cacheable(ReasoningResult result) {
-<mark><i>546</i>    return result.outcome() == ReasoningOutcome.ANSWER_READY</mark>
-<i>547</i>            &amp;&amp; !result.degraded()
-<i>548</i>            &amp;&amp; result.answer() != null &amp;&amp; !result.answer().isBlank()
-<i>549</i>            &amp;&amp; !result.citations().isEmpty();
-<i>550</i>}
-<i>551</i></code></pre></td></tr>
+</tr><tr id="source-15-3" hidden><td colspan="2"><pre aria-label="AnswerService.cacheable · 552"><code><i>548</i>    return trimmed.isEmpty() ? null : trimmed;
+<i>549</i>}
+<i>550</i>
+<i>551</i>private static boolean cacheable(ReasoningResult result) {
+<mark><i>552</i>    return result.outcome() == ReasoningOutcome.ANSWER_READY</mark>
+<i>553</i>            &amp;&amp; !result.degraded()
+<i>554</i>            &amp;&amp; result.answer() != null &amp;&amp; !result.answer().isBlank()
+<i>555</i>            &amp;&amp; !result.citations().isEmpty();
+<i>556</i>}
+<i>557</i></code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java#L81">SharedAnswerCache.put · 81</a><br><button aria-expanded="false" aria-controls="source-15-4">查看附近源码</button></td>
 <td>旧请求晚完成时先比较代际，再检查带过期时间的写入。</td>
@@ -1674,18 +1675,18 @@ java Practice15.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L93">LabAccess.doFilterInternal · 93</a><br><button aria-expanded="false" aria-controls="source-16-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L139">LabAccess.doFilterInternal · 139</a><br><button aria-expanded="false" aria-controls="source-16-1">查看附近源码</button></td>
 <td>在 lab 看 active 与认证结果，不复制 header。第 102 行看路由权限。</td>
-</tr><tr id="source-16-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 93"><code><i>89</i>    res.setStatus(401);
-<i>90</i>    return;
-<i>91</i>}
-<i>92</i>var session = directory.session(actor);
-<mark><i>93</i>if (!session.access().active() || !authenticate(session, header)) {</mark>
-<i>94</i>    res.setStatus(401);
-<i>95</i>    return;
-<i>96</i>}
-<i>97</i>res.setHeader("Cache-Control", "no-store");
-<i>98</i>directory.bind(req, session);</code></pre></td></tr>
+</tr><tr id="source-16-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 139"><code><i>135</i>    res.setStatus(401);
+<i>136</i>    return;
+<i>137</i>}
+<i>138</i>var session = directory.session(actor);
+<mark><i>139</i>if (!session.access().active() || !authenticate(session, header)) {</mark>
+<i>140</i>    res.setStatus(401);
+<i>141</i>    return;
+<i>142</i>}
+<i>143</i>res.setHeader("Cache-Control", "no-store");
+<i>144</i>res.setHeader("X-Rerag-Feedback", "37");</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L189">AnswerService.answer · 189</a><br><button aria-expanded="false" aria-controls="source-16-2">查看附近源码</button></td>
 <td>记录身份解析后的 grantedSpaces，空集合被拒绝。</td>
@@ -1868,31 +1869,31 @@ java Practice17.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L109">LabAccess.doFilterInternal · 109</a><br><button aria-expanded="false" aria-controls="source-18-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L163">LabAccess.doFilterInternal · 163</a><br><button aria-expanded="false" aria-controls="source-18-1">查看附近源码</button></td>
 <td>看 actor 分钟窗口及入口许可，区分 429 与客户端未发。</td>
-</tr><tr id="source-18-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 109"><code><i>105</i>    }
-<i>106</i>    long minute = Instant.now().getEpochSecond()/60;
-<i>107</i>    var w = windows.compute(actor, (key, prev) -&gt;
-<i>108</i>            new Window(minute,prev == null || prev.minute != minute ? 1 : prev.used+1));
-<mark><i>109</i>    if (w.used &gt; 120 || !(permit = capacity.tryAcquire())) {</mark>
-<i>110</i>        res.setStatus(429);
-<i>111</i>        return;
-<i>112</i>    }
-<i>113</i>    chain.doFilter(req,res);
-<i>114</i>} finally {</code></pre></td></tr>
+</tr><tr id="source-18-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 163"><code><i>159</i>    return;
+<i>160</i>}
+<i>161</i>boolean control = path.equals("/api/v1/answers/cancel");
+<i>162</i>int retry = quota == null ? localLimit(actor) : quota.retryAfter(session.tenant(),actor,control);
+<mark><i>163</i>if (retry &gt; 0 || (!control &amp;&amp; !(permit = slots.tryAcquire()))) {</mark>
+<i>164</i>    res.setHeader("Retry-After", Integer.toString(Math.max(1,retry)));
+<i>165</i>    res.setStatus(429);
+<i>166</i>    return;
+<i>167</i>}
+<i>168</i>chain.doFilter(req,res);</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java#L78">ModelControl.call · 78</a><br><button aria-expanded="false" aria-controls="source-18-2">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java#L85">ModelControl.call · 85</a><br><button aria-expanded="false" aria-controls="source-18-2">查看附近源码</button></td>
 <td>模型侧有 8 个许可。看 ticket、external 和 99 的 finally，不能把许可数等同问答并发量。</td>
-</tr><tr id="source-18-2" hidden><td colspan="2"><pre aria-label="ModelControl.call · 78"><code><i>74</i>@Override public ChatOptions getDefaultOptions() { return delegate.getDefaultOptions(); }
-<i>75</i>@Override public ChatResponse call(Prompt prompt) { return call(prompt, null); }
-<i>76</i>
-<i>77</i>ChatResponse call(Prompt prompt, Observer observer) {
-<mark><i>78</i>    if (!permits.tryAcquire()) throw new IllegalStateException("Chat concurrency limit");</mark>
-<i>79</i>    try {
-<i>80</i>        boolean external = observer != null &amp;&amp; secondary != null &amp;&amp; secondary.enabled();
-<i>81</i>        long ticket = circuit.acquire();
-<i>82</i>        if (ticket &gt;= 0) {
-<i>83</i>            try {</code></pre></td></tr>
+</tr><tr id="source-18-2" hidden><td colspan="2"><pre aria-label="ModelControl.call · 85"><code><i>81</i>@Override public ChatOptions getDefaultOptions() { return delegate.getDefaultOptions(); }
+<i>82</i>@Override public ChatResponse call(Prompt prompt) { return call(prompt, null); }
+<i>83</i>
+<i>84</i>ChatResponse call(Prompt prompt, Observer observer) {
+<mark><i>85</i>    if (!permits.tryAcquire()) throw new IllegalStateException("Chat concurrency limit");</mark>
+<i>86</i>    try {
+<i>87</i>        boolean external = observer != null &amp;&amp; secondary != null &amp;&amp; secondary.enabled();
+<i>88</i>        long ticket = circuit.acquire();
+<i>89</i>        if (ticket &gt;= 0) {
+<i>90</i>            try {</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java#L26">ModelCircuit.acquire · 26</a><br><button aria-expanded="false" aria-controls="source-18-3">查看附近源码</button></td>
 <td>人工时钟越过冷却期后只有一个探测者进入 HALF_OPEN。</td>

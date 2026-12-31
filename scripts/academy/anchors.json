@@ -1,0 +1,466 @@
+{
+  "backend28/01.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java",
+    "AnswerResponse response = answerService.answer(userId, request);"
+  ],
+  "backend28/01.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "if (hasConversation(request) && contextProperties.enabled()) {"
+  ],
+  "backend28/01.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ManagedPipeline.java",
+    "var trial=manual(choice,request,model,author,live);"
+  ],
+  "backend28/01.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ReasoningGraph.java",
+    "if (!blocked && gap && round < MAX_RETRIEVAL_ROUNDS) {"
+  ],
+  "backend28/01.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/FinalizeNode.java",
+    "if (escalated) {"
+  ],
+  "backend28/02.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/DocumentController.java",
+    ".body(documentCatalogService.upload(userId, knowledgeBaseId, request));"
+  ],
+  "backend28/02.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/DocumentCatalogService.java",
+    "if (isBinaryFilename(request.filename())) {"
+  ],
+  "backend28/02.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "List<ParsedChunk> parsed = \"course\".equals(metadata.knowledgeSpace())"
+  ],
+  "backend28/02.md/3": [
+    "rerag-parser/app/chunker.py",
+    "occurrence_key = (document_id, piece.path, piece.kind, normalized)"
+  ],
+  "backend28/02.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "if (recordedSnapshot.isPresent() && !recordedSnapshot.get().equals(currentChunkIds)) {"
+  ],
+  "backend28/03.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "return publish(metadata, strategy.split(content, parsed, provider));"
+  ],
+  "backend28/03.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "int end = next(text, start, this == PARENT ? 1000 : 500, this != FIXED);"
+  ],
+  "backend28/03.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "out.add(new ParsedChunk(child, \"PARAGRAPH\", List.of(), parent, anchor));"
+  ],
+  "backend28/03.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "return text.substring(Integer.parseInt(range.group(1)), Integer.parseInt(range.group(2)));"
+  ],
+  "backend28/03.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "&& cosine(vectors.get(j - 1), vectors.get(j)) >= .62) {"
+  ],
+  "backend28/04.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());"
+  ],
+  "backend28/04.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/SpringAiEmbeddingProvider.java",
+    "result.addAll(embedBatch(validated.subList(start, Math.min(start + 10, validated.size()))));"
+  ],
+  "backend28/04.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "result.put(chunkIds.get(index), validateVector(embeddings.get(index)));"
+  ],
+  "backend28/04.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "vector = provider.embed(query.request().question());"
+  ],
+  "backend28/05.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java",
+    "var page = es.vectorPage(after,64);"
+  ],
+  "backend28/05.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java",
+    "db.update(\"\"\""
+  ],
+  "backend28/05.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java",
+    "if (releases.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,\"Refresh vector release\");"
+  ],
+  "backend28/05.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);"
+  ],
+  "backend28/05.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/OperationsStatus.java",
+    "signal(\"VECTOR_BEHIND\", vectors.map(MilvusStore::behind).orElse(false));"
+  ],
+  "backend28/06.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> lexical = parseSearchHits(query,executeSearch("
+  ],
+  "backend28/06.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "bool.set(\"filter\", filterClauses(query));"
+  ],
+  "backend28/06.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "filters.add(terms(\"knowledgeSpace\", query.grantedSpaces().stream()"
+  ],
+  "backend28/06.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "knn.set(\"filter\", filterClauses(query));"
+  ],
+  "backend28/07.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> vectorHits = vectorHits(query);"
+  ],
+  "backend28/07.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java",
+    "if (!seen.add(hit.chunkId())) {"
+  ],
+  "backend28/07.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java",
+    "scored.add(1.0 / (k + rank));"
+  ],
+  "backend28/07.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java",
+    "ordered.sort(Comparator.comparingDouble(Scored::score).reversed()"
+  ],
+  "backend28/08.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));"
+  ],
+  "backend28/08.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java",
+    "Ranked entry = parseResult(result, candidates.size(), position++);"
+  ],
+  "backend28/08.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java",
+    "ordered.add(candidates.get(entry.index()));"
+  ],
+  "backend28/08.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "EvidenceHit canonical = byId.get(hit.chunkId());"
+  ],
+  "backend28/09.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/context/LlmQueryRewriter.java",
+    "if (standalone.isEmpty() || ContextSanitizer.hasControlCharacter(standalone)"
+  ],
+  "backend28/09.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnalyzeNode.java",
+    "boolean escalated = OUT_OF_SCOPE_MARKERS.stream().anyMatch(question::contains);"
+  ],
+  "backend28/09.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java",
+    "if (response.subQuestions().size() > 5) {"
+  ],
+  "backend28/09.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmQueryPlanner.java",
+    "plan.add(new SubQuestion(id, text, new EvidenceQuery.Request(searchQuestion,"
+  ],
+  "backend28/09.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java",
+    "for (String space : new TreeSet<>(query.grantedSpaces())) {"
+  ],
+  "backend28/10.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)"
+  ],
+  "backend28/10.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "if (!requestHash.equals(completed.get().requestHash())) {"
+  ],
+  "backend28/10.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/context/ContextAssembler.java",
+    "if (used + tokens > sourceBudget) {"
+  ],
+  "backend28/10.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "new ReasoningRequest(rewritten.standaloneQuestion(), baseRequest.scope());"
+  ],
+  "backend28/10.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "String effectiveTraceId = assistantMessage.traceId() == null"
+  ],
+  "backend28/11.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java",
+    "Map<String, EvidenceHit> byNumber = EvidenceNumbering.number(supplied);"
+  ],
+  "backend28/11.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EvidenceNumbering.java",
+    "ordered.sort(Comparator.comparing(EvidenceNumbering::key));"
+  ],
+  "backend28/11.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/prompt/AnswerPrompts.java",
+    "evidenceByNumber.forEach((number, hit) -> appendEvidence(prompt, number, hit, course));"
+  ],
+  "backend28/11.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java",
+    "AnswerDraft first = decode(request(user, system, converter), byNumber);"
+  ],
+  "backend28/11.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/context/CharBasedTokenEstimator.java",
+    "if (codePoint < 128) {"
+  ],
+  "backend28/12.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmAnswerGenerator.java",
+    "var check = AnswerVerifier.verify(answer.text(), answer.citedEvidence(), supplied);"
+  ],
+  "backend28/12.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java",
+    "Optional<String> problem = verifySentence(sentence, byNumber, cited);"
+  ],
+  "backend28/12.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java",
+    "ReferenceResolution resolution = resolveReferences(sentence, byNumber, cited);"
+  ],
+  "backend28/12.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java",
+    "if (!grounded(number, allowed)) {"
+  ],
+  "backend28/12.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/FinalizeNode.java",
+    "if (escalated) {"
+  ],
+  "backend28/13.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphRetrieval.java",
+    "var path = EquipmentLookup.select(request, index.smallScope(query), factDimension);"
+  ],
+  "backend28/13.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EquipmentLookup.java",
+    "if (!supports(request) || inventory.isEmpty() || inventory.size() > 64) return List.of();"
+  ],
+  "backend28/13.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EquipmentLookup.java",
+    "if (outgoing.size() != 1) return List.of();"
+  ],
+  "backend28/13.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EquipmentLookup.java",
+    "text.append(m.group(3)).append('[').append(id).append(\"]。\");"
+  ],
+  "backend28/13.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/graph/GraphRetrieval.java",
+    "if (hit != null && hit.documentVersion() == row.version() && link.fact().groundedIn(hit.text())) {"
+  ],
+  "backend28/14.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "parsed = parserClient.parsePdf(metadata.documentId(), filename, content);"
+  ],
+  "backend28/14.md/1": [
+    "rerag-parser/app/pdf_parser.py",
+    "if page.images and ("
+  ],
+  "backend28/14.md/2": [
+    "rerag-parser/app/ocr.py",
+    "if count < 3 or total / count < MIN_CONFIDENCE:"
+  ],
+  "backend28/14.md/3": [
+    "rerag-parser/app/pdf_parser.py",
+    "return replace(chunk, sourceAnchor=f\"{chunk.sourceAnchor}@ocr-{scores[page]}\")"
+  ],
+  "backend28/14.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/meeting/AssetRegister.java",
+    "if (!normalized.contains(asset.model())) return \"MODEL_MISMATCH\";"
+  ],
+  "backend28/15.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/cache/CacheKey.java",
+    "if (scope.dimensions().isEmpty() || scope.grantedSpaces().isEmpty()) {"
+  ],
+  "backend28/15.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "text = redis.opsForValue().get(namespace + key.knowledgeEpoch() + \":\" + digest(key));"
+  ],
+  "backend28/15.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "return result.outcome() == ReasoningOutcome.ANSWER_READY"
+  ],
+  "backend28/15.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "if (ttl.isNegative() || ttl.isZero() || current()!=key.knowledgeEpoch()) return;"
+  ],
+  "backend28/15.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "knowledgeEpoch.bump();"
+  ],
+  "backend28/16.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "if (!session.access().active() || !authenticate(session, header)) {"
+  ],
+  "backend28/16.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "Set<String> grantedSpaces = userGrantResolver.resolve(identity)"
+  ],
+  "backend28/16.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/DimensionScopeResolver.java",
+    "Set<String> effective = registry.effectiveSpaces(grantedSpaces, dimensions);"
+  ],
+  "backend28/16.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerRequestMapper.java",
+    "RequestScope scope = new RequestScope(resolved.dimensions(),"
+  ],
+  "backend28/16.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "filters.add(terms(\"knowledgeSpace\", query.grantedSpaces().stream()"
+  ],
+  "backend28/17.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityScoring.java",
+    "if (matchKind(item,hits.get(i)) == null) continue;"
+  ],
+  "backend28/17.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityScoring.java",
+    "boolean correct = item.refuse() == null"
+  ],
+  "backend28/17.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java",
+    "if (result.degraded() || usage.containsKey(secondary.model())) {"
+  ],
+  "backend28/17.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java",
+    "String data = payload(item, result.answer(), round == 1 ? evidence.reversed() : evidence);"
+  ],
+  "backend28/17.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java",
+    "boolean passed = ballots.stream().filter(Ballot::passed).count() >= 2;"
+  ],
+  "backend28/18.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "if (retry > 0 || (!control && !(permit = slots.tryAcquire()))) {"
+  ],
+  "backend28/18.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
+    "if (!permits.tryAcquire()) throw new IllegalStateException(\"Chat concurrency limit\");"
+  ],
+  "backend28/18.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
+    "if (state == State.HALF_OPEN || clock.getAsLong() - retryAt < 0) return -1;"
+  ],
+  "backend28/18.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
+    "if (ticket < 0 || ticket != generation) return;"
+  ],
+  "backend28/18.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/QualityPulse.java",
+    "db.update(\"\"\""
+  ],
+  "interview29/1.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);"
+  ],
+  "interview29/1.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "filters.add(validityGroup(\"validFrom\", \"lte\", asOf));"
+  ],
+  "interview29/1.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "if (recordedSnapshot.isPresent() && !recordedSnapshot.get().equals(currentChunkIds)) {"
+  ],
+  "interview29/1.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "out.add(new ParsedChunk(child, \"PARAGRAPH\", List.of(), parent, anchor));"
+  ],
+  "interview29/1.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/TableContext.java",
+    "EvidenceHit enrich(IndexedChunk chunk) {"
+  ],
+  "interview29/2.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/SpringAiEmbeddingProvider.java",
+    "embeddings = embeddingModel.embed(validated);"
+  ],
+  "interview29/2.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java",
+    "if (releases.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,\"Refresh vector release\");"
+  ],
+  "interview29/2.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
+    "ObjectNode multiMatch = bool.putArray(\"must\").addObject().putObject(\"multi_match\");"
+  ],
+  "interview29/2.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java",
+    "scored.add(1.0 / (k + rank));"
+  ],
+  "interview29/2.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java",
+    "Ranked entry = parseResult(result, candidates.size(), position++);"
+  ],
+  "interview29/3.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "if (!requestHash.equals(completed.get().requestHash())) {"
+  ],
+  "interview29/3.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/prompt/AnswerPrompts.java",
+    "evidenceByNumber.forEach((number, hit) -> appendEvidence(prompt, number, hit, course));"
+  ],
+  "interview29/3.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/AnswerVerifier.java",
+    "ReferenceResolution resolution = resolveReferences(sentence, byNumber, cited);"
+  ],
+  "interview29/3.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/LlmEvidenceAssessor.java",
+    "private static Assessment conflict(List<String> citedIds, Map<String, EvidenceHit> byNumber) {"
+  ],
+  "interview29/3.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/EquipmentLookup.java",
+    "if (outgoing.size() != 1) return List.of();"
+  ],
+  "interview29/4.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "if (text == null || current() != key.knowledgeEpoch()) return Optional.empty();"
+  ],
+  "interview29/4.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "if (!AccessRoutes.allowed(session, req.getMethod(), path)) {"
+  ],
+  "interview29/4.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java",
+    "public List<EvidenceHit> retrieve(EvidenceQuery query) {"
+  ],
+  "interview29/4.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/meeting/WorkOrders.java",
+    "public Ticket draft(@RequestHeader(\"X-User-Id\") String actor, @Valid @RequestBody Draft request) {"
+  ],
+  "interview29/4.md/4": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/sql/SqlQueryValidator.java",
+    "public static void validateSelectSql(String sql) {"
+  ],
+  "interview29/5.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityScoring.java",
+    "if (matchKind(item,hits.get(i)) == null) continue;"
+  ],
+  "interview29/5.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/SemanticJudge.java",
+    "String data = payload(item, result.answer(), round == 1 ? evidence.reversed() : evidence);"
+  ],
+  "interview29/5.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityGate.java",
+    "static boolean passed(Run run) {"
+  ],
+  "interview29/5.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
+    "if (!permits.tryAcquire()) throw new IllegalStateException(\"Chat concurrency limit\");"
+  ],
+  "interview29/5.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
+    "if (ticket < 0 || ticket != generation) return;"
+  ],
+  "interview29/6.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/ChunkStrategy.java",
+    "var range = CHILD.matcher(key.substring(key.lastIndexOf(':') + 1));"
+  ],
+  "interview29/6.md/1": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "vector = provider.embed(query.request().question());"
+  ],
+  "interview29/6.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/ExperimentPolicy.java",
+    "for (String space : new TreeSet<>(query.grantedSpaces())) {"
+  ],
+  "interview29/6.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/quality/QualityScoring.java",
+    "var citations = result.citations().stream().map(hit -> {"
+  ],
+  "interview29/6.md/4": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/QualityPulse.java",
+    "db.update(\"\"\""
+  ]
+}

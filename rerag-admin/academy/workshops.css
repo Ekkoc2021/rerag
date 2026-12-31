@@ -1,0 +1,27 @@
+.studio {display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.studio .mast {padding:28px 30px;background:linear-gradient(115deg,#0d343b,#096257);color:white;border-radius:19px;position:relative;overflow:hidden}
+.studio .mast:after {content:"";position:absolute;border:1px solid #a9e7d744;right:-52px;top:-127px;width:290px;height:290px;border-radius:50%;box-shadow:0 0 0 30px #b8e6cc0a,0 0 0 60px #b8e6cc0c;pointer-events:none}
+.studio .mast .eyebrow,.studio .mast a{color:#a8f4d9}
+.studio .mast p {color:#e3f3ee;margin:6px 0 15px;max-width:74ch}
+.studio section{margin:0;min-width:0}
+.studio .columns,.paths {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.paths {grid-template-columns:repeat(3,minmax(0,1fr))}
+.paths a,.studio .tile {border:1px solid var(--line);padding:18px 20px;border-radius:14px;background:white;min-width:0;text-align:left}
+.paths a:hover,.studio .tile:hover,.studio .tile.selected {background:#f2fcf8;border-color:var(--teal)}
+.paths a b,.paths a small,.studio .tile b,.studio .tile small {display:block}
+.paths a b,.studio .tile b {margin:6px 0}
+.paths svg,.studio .kicker {color:var(--teal)}
+.studio .tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.studio .tabs button {border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:white}
+.studio .tabs button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.studio .hint {margin:13px 0;padding:15px 18px;border-radius:12px;background:var(--mint);color:#0a574e;overflow-wrap:anywhere}
+.studio .caution {background:#fff3db;color:#825118}
+.studio pre {white-space:pre-wrap;word-break:break-word;max-height:430px;overflow:auto;background:#102f38;color:#e0fcf4;padding:17px;border-radius:12px}
+.studio summary {cursor:pointer;font-weight:600;color:var(--teal);padding:10px 0}
+.studio .actions {flex-wrap:wrap;gap:12px}
+.studio label {display:block;margin:10px 0}
+.studio select {max-width:100%;background:white;padding:8px;border-radius:7px;border:1px solid var(--line)}
+.studio .figure {font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--teal)}
+.studio input[type=checkbox],.studio input[type=radio] {accent-color:var(--teal);margin-right:8px}
+.studio .kicker {font-size:13px;font-weight:650;letter-spacing:.06em}
+@media(max-width:800px){.paths,.studio .columns {grid-template-columns:minmax(0,1fr)}.studio .mast{padding:20px}.studio .row{flex-wrap:wrap}.studio h1{font-size:24px}.studio .primary{white-space:normal}}

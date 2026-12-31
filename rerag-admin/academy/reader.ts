@@ -11,9 +11,10 @@ export function parse(body: string) {
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i].trim()
     if (!line || (i < 5 && line.startsWith('['))) continue
-    if (line.startsWith('```')) {
+    if (line.startsWith('```') || line.startsWith('~~~')) {
+      const fence = line.slice(0, 3)
       const code = []
-      while (++i < lines.length && !lines[i].startsWith('```')) code.push(lines[i])
+      while (++i < lines.length && !lines[i].startsWith(fence)) code.push(lines[i])
       out.push({
         kind: 'code',
         value: code.join('\n'),

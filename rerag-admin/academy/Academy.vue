@@ -44,8 +44,12 @@ import Shelf from './Shelf.vue'
 import Experiment from './Experiment.vue'
 import Training from './Training.vue'
 import Interview from './Interview.vue'
+import { workshops } from './workshops'
+import Workshop from './Workshop.vue'
+import './workshops.css'
 const nav = [
-  { id: 'home', name: '学习总览', icon: Compass },
+  { id: 'home', name: '学习门户', icon: Compass },
+  ...workshops,
   { id: 'route', name: '60 天路线', icon: Map },
   { id: 'books', name: '课程资料', icon: BookOpen },
   { id: 'lab', name: '调试实验室', icon: FlaskConical },
@@ -108,12 +112,12 @@ onMounted(init)
     <div class="group">我的学习</div>
     <nav @click="menu = false">
       <a
-        v-for="(n, i) in nav"
+        v-for="n in nav"
         :key="n.id"
         :href="'#' + n.id"
-        :class="{ current: n === selected, divide: i === 3 || i === 6 }"
+        :class="{ current: n === selected, divide: n.id === 'route' || n.id === 'health' }"
       >
-        <component :is="n.icon" />{{ n.name }}<span v-if="i === 1">{{ count }}/60</span>
+        <component :is="n.icon" />{{ n.name }}<span v-if="n.id === 'route'">{{ count }}/60</span>
       </a>
     </nav>
     <footer v-if="online">
@@ -154,6 +158,12 @@ onMounted(init)
                 <a class="text" href="#route">查看学习路线<ChevronRight /></a>
               </div>
             </div>
+          </div>
+          <div class="heading"><h2>从零开始 · 企业专线实训</h2><a class="text" href="#books/story54">新手指南<ArrowRight /></a></div>
+          <div class="paths">
+            <a href="#books/story54"><Compass /><b>01　第一小时</b><small>读懂报价与拒答，运行第一段 Java。</small></a>
+            <a v-for="(w,i) in workshops" :key="w.id" :href="'#'+w.id"><component :is="w.icon" />
+              <b>0{{ i+2 }}　{{ w.name }}</b><small>{{ w.skill }}</small></a>
           </div>
           <div class="stats">
             <a href="#route"
@@ -208,6 +218,7 @@ onMounted(init)
             ><button class="text" @click="exportProgress"><Download />导出学习记录</button>
           </div>
         </template>
+        <Workshop v-else-if="workshops.some(w => w.id === tab)" />
         <Route v-else-if="tab === 'route'" />
         <Shelf v-else-if="tab === 'books'" />
         <div v-show="tab === 'lab'"><Experiment /></div>

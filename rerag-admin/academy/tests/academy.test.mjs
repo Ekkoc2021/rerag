@@ -163,3 +163,7 @@ test('personal practice fails on TODO, keeps existing work and invalidates stale
   writeFileSync(file, solution + '\n')
   assert.equal(state(), '待验证')
 })
+test('the route covers all numbered story lessons including new releases', () => {
+  const ids = new Set(days.flatMap(d => [d.story, ...d.further]))
+  assert.deepEqual([...ids].sort(), l.books.filter(b => b.kind === 'story').map(b => b.num).sort())
+})

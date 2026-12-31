@@ -44,40 +44,6 @@ function questions() {
   return result;
 }
 
-// Compared with 74a8d00. Replaced branches have new entry points in the current request path.
-const moved = {
-  "ReasoningGraph.routeAfterReflection · 212": 236,
-  "ElasticsearchEvidenceIndex.embedAllForWrite · 467": 496,
-  "ElasticsearchEvidenceIndex.embedAllForWrite · 494": 523,
-  "ElasticsearchEvidenceIndex.vectorHits · 289": 318,
-  "ElasticsearchEvidenceIndex.hydrate · 239": 264,
-  "ElasticsearchEvidenceIndex.compare · 137": 157,
-  "ElasticsearchEvidenceIndex.searchHybrid · 269": 294,
-  "ElasticsearchEvidenceIndex.applyReranker · 329": 358,
-  "ElasticsearchEvidenceIndex.validateReranked · 354": 383,
-  "LlmQueryPlanner.plan · 79": 83,
-  "LlmQueryPlanner.plan · 117": 127,
-  "ExperimentPolicy.retrieve · 127": 156,
-  "AnswerService.answerInConversation · 254": 255,
-  "AnswerService.answerInConversation · 268": 269,
-  "AnswerService.answerInConversation · 280": 281,
-  "AnswerService.replayCompleted · 424": 426,
-  "AnswerService.cacheable · 546": 548,
-  "LabAccess.doFilterInternal · 93": 135,
-  "ModelControl.call · 78": 85,
-  "AnswerController.answer · 26": 29,
-  "ManagedPipeline.answer · 162": 224,
-  "LabAccess.doFilterInternal · 109": 157,
-};
-const revised = {
-  "ManagedPipeline.answer · 162":
-    "查看绑定的策略与后端，当前图执行已统一走 policy，留意精确路径提前返回。",
-  "LabAccess.doFilterInternal · 109":
-    "在 dispatch 检查分布式配额、流式与普通许可池，取消操作使用独立判断。",
-  "ExperimentPolicy.retrieve · 127":
-    "在 retrieveScoped 观察按授权空间查证，检查本次调用的剩余预算。",
-};
-
 function snippets(md) {
   const rows = [];
   // Only resolve source anchors in the curated breakpoint tables, never arbitrary Markdown links.
@@ -85,14 +51,14 @@ function snippets(md) {
     /^\| *\[([^\]]+)\]\(\.\.\/\.\.\/(rerag-(?:app\/[a-z-]+\/src\/main\/java|parser\/app)\/[\w/-]+\.(?:java|py))#L(\d+)\) *\| *(.+?) *\|/gm,
   )) {
     const lines = read(file).split("\n");
-    const at = moved[label] || Number(line);
+    const at = Number(line);
     const from = Math.max(1, at - 7);
     rows.push({
       label,
       file,
       at,
       from,
-      note: revised[label] || note,
+      note,
       lines: lines.slice(from - 1, at + 14),
     });
   }

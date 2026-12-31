@@ -678,8 +678,15 @@ const rows: Lesson[] = [
     '交付架构图、可运行作业、带参数的实验导出和有边界的项目总结。',
   ],
 ]
+// Reading numbers refer to docs/learn, not to release numbers.
+const further: Record<number, number[]> = {
+  1: [42, 54], 4: [1], 6: [8], 7: [5], 9: [18], 13: [43], 15: [20], 18: [44],
+  19: [48], 23: [45], 25: [49], 27: [52], 32: [46, 50], 36: [22, 47],
+  38: [23], 40: [29], 41: [51], 44: [53], 50: [33], 55: [6], 59: [7],
+}
 export const days = rows.map(([title, caseId, theory, source, story, q, idea, task, check], i) => ({
   day: i + 1,
+  further: (further[i+1] || []).map(pad),
   phase: phase(i + 1),
   title,
   caseId,
