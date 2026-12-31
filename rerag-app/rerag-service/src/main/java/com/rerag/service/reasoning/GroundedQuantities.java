@@ -15,13 +15,13 @@ final class GroundedQuantities {
     private static final Pattern AMOUNT = Pattern.compile(
             "(?<![" + NUMERALS + "0-9A-Za-z.+负点第-])(?<![0-9][,，])"
             + "([" + NUMERALS + "]+|[0-9]{1,4})\\s*"
-            + "(工作日|人民币|日元|美元|欧元|英镑|小时|分钟|个月|公里|厘米|千米|毫秒|"
-            + "MBPS|KBPS|GB|MB|KB|TB|元|天|日|月|年|周|次|个|条|份|秒|人|台|张|单|米|对)"
+            + ManualMeasures.UNIT
             + "(?![A-Za-z0-9])");
+    private static final String PERIOD = "(工作日|自然日|小时|分钟|天|日|周|月|年|次|笔|户|人|通|单|件)";
     private static final Pattern RATE = Pattern.compile(
-            "(?<![" + NUMERALS + "0-9第点负])(?:每一?|单|一)(天|日|周|月|年)"
-            + "(?!内|后|前|半|以上|以下|期限|之内|之前|之后|完成|到期|生效|时限|到账)");
-    private static final Pattern EXPLICIT_RATE = Pattern.compile("(?:每|单)(天|日|周|月|年)");
+            "(?<![" + NUMERALS + "0-9第点负])(?:每一?|单|一)" + PERIOD
+            + "(?!性|内|后|前|半|以上|以下|期限|之内|之前|之后|完成|到期|生效|时限|到账)");
+    private static final Pattern EXPLICIT_RATE = Pattern.compile("(?:每一?|单)" + PERIOD + "(?!性)");
     private static final Pattern LIMIT = Pattern.compile("最多|最高|上限|限额|额度|限用|累计|封顶");
     private static final Pattern WHOLE = Pattern.compile("0|[1-9][0-9]{0,3}");
 
@@ -35,11 +35,7 @@ final class GroundedQuantities {
         var matcher = AMOUNT.matcher(literal);
         while (matcher.find()) amounts.add(key(matcher));
         return AMOUNT.matcher(scoped).replaceAll(token -> {
-            // Existing Arabic numbers are checked by the general verifier. Only bridge to
-            // Chinese notation when it is the source's representation of this same amount.
             boolean supported = amounts.contains(key(token));
-            if (WHOLE.matcher(token.group(1)).matches() && literal.contains(token.group()))
-                return Matcher.quoteReplacement(token.group());
             return supported ? "所引数量" : Matcher.quoteReplacement(token.group());
         });
     }
@@ -50,20 +46,20 @@ final class GroundedQuantities {
         var tokens = AMOUNT.matcher(text);
         while (tokens.find()) {
             if (tokens.group().equals("一次") && text.startsWith("性", tokens.end())) continue;
-            if (!WHOLE.matcher(tokens.group(1)).matches()) return true;
+            return true;
         }
         return false;
     }
 
     private static Amount key(java.util.regex.MatchResult token) {
-        return new Amount(canonical(token.group(1)), token.group(2));
+        return new Amount(canonical(token.group(1)), ManualMeasures.normalize(token.group(2)));
     }
 
     static boolean differentPeriod(String explanation, String literal) {
         var declared = EXPLICIT_RATE.matcher(literal);
         var periods = new HashSet<String>();
         while (declared.find()) periods.add(period(declared.group(1)));
-        if (periods.isEmpty()) return false;
+        // Adding a quota period also changes an unqualified amount.
         var repeated = EXPLICIT_RATE.matcher(explanation);
         while (repeated.find()) {
             if (!periods.contains(period(repeated.group(1)))) return true;

@@ -5,6 +5,7 @@ import java.util.concurrent.CancellationException;
 import java.util.function.BiFunction;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
 
 /** Resolve question fragments to local evidence ordinals. Model text never becomes an answer. */
 public final class IntentCoverage {
@@ -66,11 +67,12 @@ public final class IntentCoverage {
                     "question",question,"fragments",fragments,"targets",targets));
             String raw=invoke.apply(SYSTEM,body);
             if (raw==null || raw.length()>4096) return Plan.stop(State.UNAVAILABLE);
-            Interpretation result=json.readerFor(Interpretation.class)
+            JsonNode tree=json.readerFor(JsonNode.class)
                     .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
-                    .with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                    .without(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+                    .with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
                     .readValue(raw);
+            if (!schema(tree)) return Plan.stop(State.UNAVAILABLE);
+            var result=json.treeToValue(tree,Interpretation.class);
             return validate(result,fragments,targets);
         } catch (CancellationException cancelled) {
             throw cancelled;
@@ -78,6 +80,18 @@ public final class IntentCoverage {
             if (Thread.currentThread().isInterrupted()) throw new CancellationException();
             return Plan.stop(State.UNAVAILABLE);
         }
+    }
+
+    // Disable scalar coercion just for the model boundary, without changing the application mapper.
+    private static boolean schema(JsonNode root) {
+        if (root==null || !root.isObject() || root.size()!=2 || !root.path("complete").isBoolean()
+                || !root.path("parts").isArray()) return false;
+        for (var part : root.path("parts")) {
+            if (!part.isObject() || part.size()!=3 || !part.path("index").isInt()
+                    || !part.path("kind").isString() || !part.path("ids").isArray()) return false;
+            for (var id : part.path("ids")) if (!id.isInt()) return false;
+        }
+        return true;
     }
 
     static Plan validate(Interpretation result,List<Fragment> fragments,List<Target> targets) {
@@ -89,17 +103,24 @@ public final class IntentCoverage {
             Part part=result.parts().get(i);
             if (part==null || part.index()!=i+1 || part.ids()==null) return Plan.stop(State.UNAVAILABLE);
             if ("MISSING".equals(part.kind())) return Plan.stop(State.INCOMPLETE);
-            if ("CONTEXT".equals(part.kind()) && part.ids().isEmpty()) continue;
+            String input=fragments.get(i).text();
+            if ("CONTEXT".equals(part.kind()) && part.ids().isEmpty()) {
+                if (RequestedRelation.isQuestion(input)) return Plan.stop(State.INCOMPLETE);
+                continue;
+            }
             if (!"ASK".equals(part.kind()) || part.ids().isEmpty()
                     || part.ids().size()!=new HashSet<>(part.ids()).size()) return Plan.stop(State.UNAVAILABLE);
             var support = new ArrayList<String>();
+            var statements = new ArrayList<String>();
             for (Integer id:part.ids()) {
                 if (id==null || id<1 || id>targets.size()) return Plan.stop(State.UNAVAILABLE);
                 var target = targets.get(id-1);
                 support.add(target.statement());
+                statements.add(target.field()+"："+target.statement());
                 selected.add(target.field());
             }
-            if (RequestedMeasure.contradicts(fragments.get(i).text(), support))
+            if (RequestedRelation.unsupported(input, statements)) return Plan.stop(State.INCOMPLETE);
+            if (RequestedMeasure.contradicts(input, support))
                 return Plan.stop(State.MEASURE_MISMATCH);
         }
         if (selected.isEmpty() || selected.size()>6) return Plan.stop(State.INCOMPLETE);

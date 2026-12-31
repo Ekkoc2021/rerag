@@ -33,6 +33,37 @@ class TelecomIntentTest {
         return new ArticleResolver(null).select(scope,"山谷",OPTIONS,List.of(),interpreter,true);
     }
 
+    @Test void onlyStrictPlansCanReachLocalEvidence() throws Exception {
+        for (String bad : List.of(ASK.replace("true","\"true\""), ASK.replace("[1]","[\"1\"]"),
+                ASK.replace("true","true,\"complete\":true"), ASK.replace("[2]","[2.0]"), ASK+"{}")) {
+            var proof = resolve("山谷进去要多少，取件地点呢",new IntentCoverage(JSON,(s,d)->bad));
+            assertEquals(RefusalReason.REFLECTION_UNAVAILABLE,proof.refusal());
+        }
+        String gap = ASK.replace("\"ASK\",\"ids\":[2]", "\"CONTEXT\",\"ids\":[]");
+        assertEquals(RefusalReason.NO_EVIDENCE,resolve("山谷进去要多少，申请流程怎么走",
+                new IntentCoverage(JSON,(s,d)->gap)).refusal());
+    }
+
+    @Test void workflowAndApprovalRequireDifferentEvidenceFromAccess() {
+        var roles = List.of("审核资格：仅组长可审核","开通前提：需启用漫游");
+        for (var q : List.of("如何获得删除资格","解除权限怎么申请","需要什么手续开通资格",
+                "什么条件才能通过审核","减免一定能通过吗","审核通过条件"))
+            assertTrue(RequestedRelation.unsupported(q,roles),q);
+        assertFalse(RequestedRelation.unsupported("谁能审核",roles));
+        assertFalse(RequestedRelation.unsupported("能否通过手机办理",List.of("手机端可办")));
+        assertTrue(RequestedMeasure.contradicts("返还多少元",List.of("返还30美元，一个月内到账")));
+        assertFalse(RequestedMeasure.contradicts("返还多少美元",List.of("返还30美元，一个月内到账")));
+        assertFalse(RequestedRelation.unsupported("如何获得删除资格",List.of("申请步骤：向主管申请并上传证明")));
+        assertFalse(RequestedRelation.unsupported("减免一定能通过吗",List.of("不保证通过")));
+        assertFalse(RequestedMeasure.contradicts("几次",List.of("一次性赠送三十分钟和五次服务")));
+        assertTrue(RequestedMeasure.contradicts("几次",List.of("一次性赠送三十分钟")));
+        assertFalse(RequestedMeasure.contradicts("几个工作日",List.of("限三天")));
+        assertTrue(RequestedMeasure.contradicts("几个自然月",List.of("限三张")));
+        var vocabulary = new FieldVocabulary("月租/月费");
+        assertFalse(vocabulary.missingKnownField("月租标准", Set.of("月租标准")));
+        assertTrue(vocabulary.missingKnownField("月租标准和月租", Set.of("月租标准")));
+    }
+
     @Test void anUnsupportedClauseCannotBeSkippedEvenIfAnotherFieldWasMatched() throws Exception {
         var contradictory = ASK.replace(
                 "{\"index\":1,\"kind\":\"ASK\",\"ids\":[1]}",

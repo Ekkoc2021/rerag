@@ -173,8 +173,8 @@ onMounted(init)
             /></a>
             <a href="#code"
               ><CodeXml /><span
-                >编码通过<strong>{{ passed }} <small>/ 19 题</small></strong></span
-              ><progress :value="passed" max="19"
+                >编码通过<strong>{{ passed }} <small>/ {{ library!.exercises.length }} 题</small></strong></span
+              ><progress :value="passed" :max="library!.exercises.length"
             /></a>
             <a href="#interview"
               ><MessagesSquare /><span

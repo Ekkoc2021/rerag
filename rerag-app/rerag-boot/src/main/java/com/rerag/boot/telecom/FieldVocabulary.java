@@ -43,8 +43,14 @@ final class FieldVocabulary {
     // A global field name can be the topic of a different manual. Only a complete semantic
     // interpretation may use this distinction, never an isolated explicit list of fields.
     boolean missingKnownField(String question, Set<String> actual, List<Article> interpretedScope) {
+        // A shorter global field can be part of a longer, explicitly requested column.
+        // Remove only those full spans. A second, standalone occurrence must still be checked.
+        String residue = question;
+        for (var field : actual.stream().sorted(Comparator.comparingInt(String::length).reversed()).toList()) {
+            if (!field.isBlank()) residue = residue.replace(field," ");
+        }
         for (String canonical : names.keySet()) {
-            if (!question.contains(canonical) || actual.stream().anyMatch(field ->
+            if (!residue.contains(canonical) || actual.stream().anyMatch(field ->
                     names.getOrDefault(field,List.of(field)).contains(canonical))) continue;
             boolean topic=interpretedScope.stream().anyMatch(a ->
                     a.subject().contains(canonical) || a.value().contains(canonical));

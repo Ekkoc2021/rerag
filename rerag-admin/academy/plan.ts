@@ -680,6 +680,7 @@ const rows: Lesson[] = [
 ]
 // Reading numbers refer to docs/learn, not to release numbers.
 const further: Record<number, number[]> = {
+  37: [58],
   31: [56],
   1: [42, 54], 4: [1], 6: [8], 7: [5], 9: [18], 13: [43], 15: [20], 18: [55, 44],
   19: [48], 23: [57, 45], 25: [49], 27: [52], 32: [46, 50], 36: [22, 47],

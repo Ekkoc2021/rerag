@@ -8,7 +8,7 @@ const x = computed(
 )
 const book = computed(() => library.value!.books.find((b) => b.id === 'source' + x.value.id))
 const task = computed(() =>
-  plain(
+  x.value.id==="20" ? "先过滤越权、旧版、空白资料，再检查每个问题是否有唯一且直接的依据。尝试加入自己的反例。" : plain(
     book.value?.body.split('## 自己写一遍')[1]?.split('## ')[0]?.trim().split('完成后')[0] ||
       '从五个空函数开始，写出能按渠道和日期过滤、按标题查找、生成和核验引用的最小问答。先让切换日通过，再分别处理歧义、错单位和无权限。',
   ),
@@ -30,7 +30,7 @@ async function copy(cmd: string) {
     <button class="text" @click="refresh"><RefreshCw />刷新进度</button>
   </div>
   <p>
-    18 个核心方法 + 1 个综合项目 · 本机通过 {{ passed }} / 19 题 ·
+    18 个核心方法 + 2 个综合练习 · 本机通过 {{ passed }} / {{ library!.exercises.length }} 题 ·
     {{ status?.java ? 'JDK 21 已就绪' : '请先配置 JDK 21' }}
   </p>
   <div class="actions filters">
@@ -43,7 +43,7 @@ async function copy(cmd: string) {
       <b class="tag">JAVA　/　{{ x.id }}</b
       ><span>{{ status?.practice[x.id] }}</span>
     </div>
-    <h2>{{ book?.title || '从零组装一个最小 RAG' }}</h2>
+    <h2>{{ book?.title || (x.id==='20'?'专线审核策略':'从零组装一个最小 RAG') }}</h2>
     <p class="wrap">{{ task }}</p>
     <a class="text" v-if="book" :href="'#books/' + book.id">查看项目断点<ArrowRight /></a>
     <h3>01　创建作业，再运行一次测试</h3>
@@ -75,7 +75,7 @@ async function copy(cmd: string) {
       <summary>查看参考实现 · 不计入进度</summary>
       <pre>{{ x.solution }}</pre>
     </details>
-    <a class="text" v-if="x.id !== '19'" :href="'#code/' + library!.exercises[Number(x.id)].id"
+    <a class="text" v-if="Number(x.id) < library!.exercises.length" :href="'#code/' + library!.exercises[Number(x.id)].id"
       >下一题<ArrowRight
     /></a>
   </section>

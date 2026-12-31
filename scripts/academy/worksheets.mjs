@@ -6,14 +6,15 @@ import { root } from "./runtime.mjs";
 export const dir = join(root, ".m2", "academy");
 const text = (path) => readFileSync(path, "utf8").replaceAll("\r", "");
 export function exercise(id) {
-  if (!/^(0[1-9]|1[0-9])$/.test(id)) throw Error("请指定 01 至 19");
-  if (id === "19") {
-    const solution = text(join(root, "scripts/academy/Capstone.java"));
+  if (!/^(0[1-9]|1[0-9]|20)$/.test(id)) throw Error("请指定 01 至 20");
+  if (id === "19" || id === "20") {
+    const name = id === "20" ? "CircuitPolicy.java" : "Capstone.java";
+    const solution = text(join(root, "scripts/academy", name));
     const starter = solution.replace(
       /(\/\/ TODO (\d)[^\n]*\n    static [^\n]+\{)\n[\s\S]*?\n    }/g,
       '$1\n        throw new UnsupportedOperationException("TODO $2");\n    }',
     );
-    return { id, name: "Capstone.java", solution, starter };
+    return { id, name, solution, starter };
   }
   const src = text(join(root, "docs/backend28/OperatorLab.java"));
   const start = src.indexOf("\n    // Lesson " + id) + 1;
@@ -52,7 +53,7 @@ export function exercise(id) {
     solution: header + src.slice(start, test) + footer,
   };
 }
-export const ids = Array.from({ length: 19 }, (_, i) =>
+export const ids = Array.from({ length: 20 }, (_, i) =>
   String(i + 1).padStart(2, "0"),
 );
 export function fingerprint(id) {

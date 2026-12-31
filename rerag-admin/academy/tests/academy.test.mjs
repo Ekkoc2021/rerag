@@ -195,3 +195,12 @@ test('the guided walk resolves ten distinct real statements', () => {
   assert.equal(new Set(l.walk.map(x => x.file+':'+x.at)).size,10)
   for(const p of l.walk) assert.ok(p.lines[p.at-p.from].trim() && p.ask && p.note)
 })
+import { decide } from '../policy.ts'
+test('all 2048 workshop combinations require every distinct authorized relation',()=>{
+  for(let q=0;q<32;q++) for(let c=0;c<64;c++){
+    const selected=(bits,n)=>Array.from({length:n},(_,i)=>i).filter(i=>bits&(1<<i))
+    const needed=selected(q,5)
+    const ok=q!==0 && needed.every(i=>[!!(c&1)!==!!(c&32),!!(c&16),false,!!(c&8),false][i])
+    assert.equal(decide(needed,selected(c,6)).pass,ok)
+  }
+})
