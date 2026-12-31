@@ -261,7 +261,7 @@ public final class AnswerService {
         ReasoningRequest baseRequest = requestMapper.toReasoningRequest(request.question(),
                 mergeDimensions(conversation.lastDimensions(), request.dimensions()),
                 request.asOf(), grantedSpaces);
-        String requestHash = requestHash(baseRequest, request.asOf(), managed == null ? "" : managed.agentRef());
+        String requestHash = requestHash(baseRequest, request.asOf(), managed == null ? "" : managed.replayVariant());
         if (requestId != null) {
             Optional<ConversationMessage> completed = conversationStore
                     .findByIdempotent(conversationId, requestId);
@@ -423,6 +423,7 @@ public final class AnswerService {
     private AnswerResponse replayCompleted(String traceId, String conversationId,
                                            ConversationMessage assistantMessage,
                                            long startedAtNanos) {
+        if (managed != null) managed.noteReplay();
         String effectiveTraceId = assistantMessage.traceId() == null
                 ? traceId : assistantMessage.traceId();
         String rewritten = null;

@@ -14,8 +14,12 @@ if docker inspect "$name" >/dev/null 2>&1; then
   docker rm "$name" >/dev/null
 fi
 chmod 444 "$jar"
+# Only the synthetic multi-topic releases. Other documents keep strict conflict detection.
+manuals=$(printf 'main46-%03d@1,' {1..60})
 docker compose --env-file images.env -p rerag-demo -f compose.demo.yaml run -d --no-deps --name "$name" \
   --label rerag.phase=telecom -p 127.0.0.1:18095:8080 \
+  -e RERAG_MULTI_TOPIC_VERSIONS="${manuals%,}" \
+  -e RERAG_LIVE_ENABLED=true -e RERAG_LIVE_NODE=telecom-validation \
   -e RERAG_TELECOM_DISPATCH=http://rerag-telecom-dispatch:8085 \
   -v /opt/rerag-local/lab.dispatch.key:/run/secrets/lab.dispatch.key:ro \
   -e RERAG_TELECOM_URL=http://rerag-telecom-encoder:8085 \

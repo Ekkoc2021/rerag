@@ -1,0 +1,300 @@
+{"id": "R201", "scene": "网络运维", "doc": "main46-041", "kind": "single", "question": "客户来电咨询虹桥核心环丢包，先查什么？", "expected": ["先核对接口错误计数"], "status": null}
+{"id": "R038", "scene": "营业厅", "doc": "main46-008", "kind": "single", "question": "今天遇到松石电子卡换机，办理时限？", "expected": ["一小时内完成"], "status": null}
+{"id": "R220", "scene": "网络运维", "doc": "main46-044", "kind": "triple", "question": "请同时核对林泉交换环路的采集范围、首查动作以及销障条件？", "expected": ["采集拓扑变化日志", "先看生成树变化", "确认环路清除且稳定一小时"], "status": null}
+{"id": "R126", "scene": "宽带装维", "doc": "main46-026", "kind": "single", "question": "请查询一下春台光猫离线，先查什么？", "expected": ["先看电源指示灯"], "status": null}
+{"id": "R263", "scene": "网络运维", "doc": "main46-053", "kind": "single", "question": "想了解樱谷基站退服，协同部门？", "expected": ["无线维护部协同"], "status": null}
+{"id": "R020", "scene": "营业厅", "doc": "main46-004", "kind": "triple", "question": "请同时核对岚山优选卡的生效时间、月租以及办理渠道？", "expected": ["次月首日生效", "月租59元", "仅在手机营业厅办理"], "status": null}
+{"id": "R041", "scene": "营业厅", "doc": "main46-009", "kind": "single", "question": "客户来电咨询远帆漫游包，如何订购？", "expected": ["在国际专区订购"], "status": null}
+{"id": "R088", "scene": "营业厅", "doc": "main46-018", "kind": "single", "question": "关于晚霞融合卡，如何核验？", "expected": ["主卡人脸核验"], "status": null}
+{"id": "R258", "scene": "网络运维", "doc": "main46-052", "kind": "single", "question": "请查询一下泰和传输迁移，回滚条件？", "expected": ["备用路径无法承载流量"], "status": null}
+{"id": "R273", "scene": "网络运维", "doc": "main46-055", "kind": "single", "question": "工单里提到白浪短信积压，联系哪个部门？", "expected": ["消息平台部协同"], "status": null}
+{"id": "R028", "scene": "营业厅", "doc": "main46-006", "kind": "single", "question": "请核对归林销户，多久办完？", "expected": ["五个工作日内处理"], "status": null}
+{"id": "R082", "scene": "营业厅", "doc": "main46-017", "kind": "single", "question": "请核对棠溪长者卡，契约期限？", "expected": ["无最低合约期"], "status": null}
+{"id": "R210", "scene": "网络运维", "doc": "main46-042", "kind": "triple", "question": "请同时核对汀州边缘网拥塞的采集范围、首查动作以及销障条件？", "expected": ["取忙时队列日志", "先检查队列深度", "队列恢复且观察十五分钟"], "status": null}
+{"id": "R094", "scene": "营业厅", "doc": "main46-019", "kind": "pair", "question": "岩松商务卡的合约期和续约入口分别是什么？", "expected": ["合约期两年", "客户经理受理续约"], "status": null}
+{"id": "R245", "scene": "网络运维", "doc": "main46-049", "kind": "unsupported", "question": "镜湖出口扩容可以退款多少钱？", "expected": [], "status": null}
+{"id": "R141", "scene": "宽带装维", "doc": "main46-029", "kind": "single", "question": "工单里提到泠泉跨楼移机，在哪预约？", "expected": ["在装维小程序预约"], "status": null}
+{"id": "R070", "scene": "营业厅", "doc": "main46-014", "kind": "triple", "question": "请同时核对碧溪积分兑换的到账周期、受理条件以及复核渠道？", "expected": ["奖励次日到账", "积分状态正常才可申请", "积分商城客服复核"], "status": null}
+{"id": "R215", "scene": "网络运维", "doc": "main46-043", "kind": "unsupported", "question": "鹭港接入环中断违约金是多少？", "expected": [], "status": null}
+{"id": "R092", "scene": "营业厅", "doc": "main46-019", "kind": "single", "question": "今天遇到岩松商务卡，要签多久？", "expected": ["合约期两年"], "status": null}
+{"id": "R008", "scene": "营业厅", "doc": "main46-002", "kind": "single", "question": "关于白露校园卡，生效时间？", "expected": ["开卡当天生效"], "status": null}
+{"id": "R083", "scene": "营业厅", "doc": "main46-017", "kind": "single", "question": "我要确认棠溪长者卡，核验要求？", "expected": ["本人现场核验"], "status": null}
+{"id": "R077", "scene": "营业厅", "doc": "main46-016", "kind": "single", "question": "想了解兰汀预存返费，提供什么材料？", "expected": ["提交预存业务受理单"], "status": null}
+{"id": "R010", "scene": "营业厅", "doc": "main46-002", "kind": "triple", "question": "请同时核对白露校园卡的生效时间、月租以及办理渠道？", "expected": ["开卡当天生效", "月租19元", "仅在校内服务站办理"], "status": null}
+{"id": "R259", "scene": "网络运维", "doc": "main46-052", "kind": "pair", "question": "泰和传输迁移的审批岗位和回退动作分别是什么？", "expected": ["由传输调度长批准", "恢复原交叉连接"], "status": null}
+{"id": "R127", "scene": "宽带装维", "doc": "main46-026", "kind": "single", "question": "工单里提到春台光猫离线，取证要求？", "expected": ["留存光猫背标照片"], "status": null}
+{"id": "R123", "scene": "宽带装维", "doc": "main46-025", "kind": "single", "question": "我要确认云岗弱光报障，负责班组？", "expected": ["派给光缆维护组"], "status": null}
+{"id": "R224", "scene": "网络运维", "doc": "main46-045", "kind": "pair", "question": "皓月机房高温的告警级别和恢复依据分别是什么？", "expected": ["定为二级告警", "温度回落并保持半小时"], "status": null}
+{"id": "R117", "scene": "宽带装维", "doc": "main46-024", "kind": "single", "question": "想了解沙洲公寓宽带，入户准备？", "expected": ["出示房间编号"], "status": null}
+{"id": "R156", "scene": "宽带装维", "doc": "main46-032", "kind": "single", "question": "关于雪原异地新装，在哪预约？", "expected": ["由营业厅预约"], "status": null}
+{"id": "R183", "scene": "宽带装维", "doc": "main46-037", "kind": "single", "question": "想了解赤松临街商铺报修，取消途径？", "expected": ["联系商户专席取消"], "status": null}
+{"id": "R291", "scene": "网络运维", "doc": "main46-059", "kind": "single", "question": "想了解云栖专线倒换，查几次倒换？", "expected": ["取最近一次倒换记录"], "status": null}
+{"id": "R254", "scene": "网络运维", "doc": "main46-051", "kind": "pair", "question": "梓溪域名割接的变更窗口和回退动作分别是什么？", "expected": ["凌晨零点至两点", "切回原权威服务器"], "status": null}
+{"id": "R063", "scene": "营业厅", "doc": "main46-013", "kind": "single", "question": "想了解银沙充值纠错，何时到账？", "expected": ["核对后五个工作日到账"], "status": null}
+{"id": "R274", "scene": "网络运维", "doc": "main46-055", "kind": "pair", "question": "白浪短信积压的排查顺序和观察时长分别是什么？", "expected": ["先查网关再查下游通道", "恢复后观察二十分钟"], "status": null}
+{"id": "R299", "scene": "网络运维", "doc": "main46-060", "kind": "pair", "question": "青石汇聚环主路由抖动的倒换记录和复盘期限分别是什么？", "expected": ["取最近两次倒换记录", "次日中午前复盘"], "status": null}
+{"id": "R199", "scene": "宽带装维", "doc": "main46-040", "kind": "pair", "question": "海棠宽带城区报修的入户准备和跟踪周期分别是什么？", "expected": ["入户前准备设备序列号", "次日由片区回访岗跟踪"], "status": null}
+{"id": "R080", "scene": "营业厅", "doc": "main46-016", "kind": "triple", "question": "请同时核对兰汀预存返费的到账周期、受理条件以及复核渠道？", "expected": ["每月十日到账", "在网且套餐未变更", "向合约专席申请复核"], "status": null}
+{"id": "R006", "scene": "营业厅", "doc": "main46-002", "kind": "single", "question": "请查询一下白露校园卡，每月多少钱？", "expected": ["月租19元"], "status": null}
+{"id": "R025", "scene": "营业厅", "doc": "main46-005", "kind": "unsupported", "question": "青禾补卡有员工折扣吗？", "expected": [], "status": null}
+{"id": "R113", "scene": "宽带装维", "doc": "main46-023", "kind": "single", "question": "工单里提到荷塘乡村宽带，撤单方式？", "expected": ["分派前联系乡镇站撤单"], "status": null}
+{"id": "R032", "scene": "营业厅", "doc": "main46-007", "kind": "single", "question": "请查询一下白鸥靓号过户，带什么证件？", "expected": ["双方身份证原件"], "status": null}
+{"id": "R155", "scene": "宽带装维", "doc": "main46-031", "kind": "unsupported", "question": "南堤入户改线可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R195", "scene": "宽带装维", "doc": "main46-039", "kind": "unsupported", "question": "云岭远郊报修可以退款多少钱？", "expected": [], "status": null}
+{"id": "R087", "scene": "营业厅", "doc": "main46-018", "kind": "single", "question": "工单里提到晚霞融合卡，合约期？", "expected": ["合约期十二个月"], "status": null}
+{"id": "R065", "scene": "营业厅", "doc": "main46-013", "kind": "unsupported", "question": "银沙充值纠错违约金是多少？", "expected": [], "status": null}
+{"id": "R262", "scene": "网络运维", "doc": "main46-053", "kind": "single", "question": "关于樱谷基站退服，先看哪里？", "expected": ["先查传输再查电源"], "status": null}
+{"id": "R034", "scene": "营业厅", "doc": "main46-007", "kind": "pair", "question": "白鸥靓号过户的所需证件和代办规则分别是什么？", "expected": ["双方身份证原件", "新旧机主都要到场"], "status": null}
+{"id": "R249", "scene": "网络运维", "doc": "main46-050", "kind": "pair", "question": "文峰版本升级的回退条件和回退动作分别是什么？", "expected": ["健康检查连续失败两次", "回切上一个稳定镜像"], "status": null}
+{"id": "R190", "scene": "宽带装维", "doc": "main46-038", "kind": "triple", "question": "请同时核对暮云园区别墅报修的撤单方式、回电时限以及跟踪周期？", "expected": ["管家确认后可撤单", "三小时内回电", "修复后两天内回访"], "status": null}
+{"id": "R047", "scene": "营业厅", "doc": "main46-010", "kind": "single", "question": "工单里提到灯塔夜间包，怎么计费？", "expected": ["按月收取8元"], "status": null}
+{"id": "R051", "scene": "营业厅", "doc": "main46-011", "kind": "single", "question": "想了解汀兰畅听包，在哪里订购？", "expected": ["从语音专区订购"], "status": null}
+{"id": "R120", "scene": "宽带装维", "doc": "main46-024", "kind": "triple", "question": "请同时核对沙洲公寓宽带的撤单方式、回电时限以及升级岗位？", "expected": ["房管平台内申请取消", "四十分钟内回电", "超时通知公寓工程组"], "status": null}
+{"id": "R286", "scene": "网络运维", "doc": "main46-058", "kind": "single", "question": "请查询一下柳岸保护环抖动，倒换记录？", "expected": ["取最近五次倒换记录"], "status": null}
+{"id": "R205", "scene": "网络运维", "doc": "main46-041", "kind": "unsupported", "question": "虹桥核心环丢包可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R140", "scene": "宽带装维", "doc": "main46-028", "kind": "triple", "question": "请同时核对竹桥间歇断网的派单去向、首查动作以及复测要求？", "expected": ["派给家庭网络组", "先检查网线水晶头", "连续探测半小时"], "status": null}
+{"id": "R256", "scene": "网络运维", "doc": "main46-052", "kind": "single", "question": "请核对泰和传输迁移，变更窗口？", "expected": ["周日凌晨两点至四点"], "status": null}
+{"id": "R168", "scene": "宽带装维", "doc": "main46-034", "kind": "single", "question": "关于蒲公英光纤折弯，处理步骤？", "expected": ["重整光纤弯曲半径"], "status": null}
+{"id": "R104", "scene": "宽带装维", "doc": "main46-021", "kind": "pair", "question": "榕湾家庭宽带的回电时限和升级岗位分别是什么？", "expected": ["报修后一小时内回电", "超时升级到片区装维长"], "status": null}
+{"id": "R013", "scene": "营业厅", "doc": "main46-003", "kind": "single", "question": "客户来电咨询青枫亲情卡，哪天生效？", "expected": ["受理后次日生效"], "status": null}
+{"id": "R017", "scene": "营业厅", "doc": "main46-004", "kind": "single", "question": "我要确认岚山优选卡，多少GB？", "expected": ["每月40GB国内流量"], "status": null}
+{"id": "R248", "scene": "网络运维", "doc": "main46-050", "kind": "single", "question": "关于文峰版本升级，回退条件？", "expected": ["健康检查连续失败两次"], "status": null}
+{"id": "R167", "scene": "宽带装维", "doc": "main46-034", "kind": "single", "question": "工单里提到蒲公英光纤折弯，如何判定？", "expected": ["弯折点出现异常衰耗"], "status": null}
+{"id": "R056", "scene": "营业厅", "doc": "main46-012", "kind": "single", "question": "请核对梅岭临时包，如何订购？", "expected": ["从流量商城订购"], "status": null}
+{"id": "R230", "scene": "网络运维", "doc": "main46-046", "kind": "triple", "question": "请同时核对山岚直流掉电的临时措施、告警级别以及恢复依据？", "expected": ["切换蓄电池供电", "定为一级告警", "主供电稳定且电池回充"], "status": null}
+{"id": "R048", "scene": "营业厅", "doc": "main46-010", "kind": "single", "question": "关于灯塔夜间包，可用几天？", "expected": ["订购当月有效"], "status": null}
+{"id": "R194", "scene": "宽带装维", "doc": "main46-039", "kind": "pair", "question": "云岭远郊报修的回电时限和跟踪周期分别是什么？", "expected": ["六小时内回电", "修复后三天内回访"], "status": null}
+{"id": "R057", "scene": "营业厅", "doc": "main46-012", "kind": "single", "question": "我要确认梅岭临时包，计费方式？", "expected": ["每份收费10元"], "status": null}
+{"id": "R226", "scene": "网络运维", "doc": "main46-046", "kind": "single", "question": "今天遇到山岚直流掉电，告警级别？", "expected": ["定为一级告警"], "status": null}
+{"id": "R102", "scene": "宽带装维", "doc": "main46-021", "kind": "single", "question": "关于榕湾家庭宽带，入户准备？", "expected": ["准备光猫序列号"], "status": null}
+{"id": "R235", "scene": "网络运维", "doc": "main46-047", "kind": "unsupported", "question": "枫堤水浸告警可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R212", "scene": "网络运维", "doc": "main46-043", "kind": "single", "question": "今天遇到鹭港接入环中断，通知谁？", "expected": ["通知接入抢修班"], "status": null}
+{"id": "R124", "scene": "宽带装维", "doc": "main46-025", "kind": "pair", "question": "云岗弱光报障的留存材料和复测要求分别是什么？", "expected": ["保留光功率计读数照片", "更换尾纤后双向复测"], "status": null}
+{"id": "R137", "scene": "宽带装维", "doc": "main46-028", "kind": "single", "question": "我要确认竹桥间歇断网，要拍什么？", "expected": ["保留断网时路由日志"], "status": null}
+{"id": "R029", "scene": "营业厅", "doc": "main46-006", "kind": "pair", "question": "归林销户的适用人群和代办规则分别是什么？", "expected": ["仅无欠费用户", "可凭公证委托书代办"], "status": null}
+{"id": "R036", "scene": "营业厅", "doc": "main46-008", "kind": "single", "question": "关于松石电子卡换机，谁能办？", "expected": ["仅已开通电子卡的主机主"], "status": null}
+{"id": "R197", "scene": "宽带装维", "doc": "main46-040", "kind": "single", "question": "想了解海棠宽带城区报修，准备什么？", "expected": ["入户前准备设备序列号"], "status": null}
+{"id": "R282", "scene": "网络运维", "doc": "main46-057", "kind": "single", "question": "请核对沧海出口主备异常，通知班组？", "expected": ["通知出口网班"], "status": null}
+{"id": "R175", "scene": "宽带装维", "doc": "main46-035", "kind": "unsupported", "question": "金桂无线干扰有员工折扣吗？", "expected": [], "status": null}
+{"id": "R105", "scene": "宽带装维", "doc": "main46-021", "kind": "unsupported", "question": "榕湾家庭宽带可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R115", "scene": "宽带装维", "doc": "main46-023", "kind": "unsupported", "question": "荷塘乡村宽带违约金是多少？", "expected": [], "status": null}
+{"id": "R143", "scene": "宽带装维", "doc": "main46-029", "kind": "single", "question": "想了解泠泉跨楼移机，施工限制？", "expected": ["不得穿越消防通道"], "status": null}
+{"id": "R181", "scene": "宽带装维", "doc": "main46-037", "kind": "single", "question": "工单里提到赤松临街商铺报修，回电时限？", "expected": ["三十分钟内回电"], "status": null}
+{"id": "R044", "scene": "营业厅", "doc": "main46-009", "kind": "pair", "question": "远帆漫游包的订购入口和退订方式分别是什么？", "expected": ["在国际专区订购", "未激活可在原入口撤销"], "status": null}
+{"id": "R255", "scene": "网络运维", "doc": "main46-051", "kind": "unsupported", "question": "梓溪域名割接可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R116", "scene": "宽带装维", "doc": "main46-024", "kind": "single", "question": "关于沙洲公寓宽带，回电期限？", "expected": ["四十分钟内回电"], "status": null}
+{"id": "R119", "scene": "宽带装维", "doc": "main46-024", "kind": "pair", "question": "沙洲公寓宽带的回电时限和升级岗位分别是什么？", "expected": ["四十分钟内回电", "超时通知公寓工程组"], "status": null}
+{"id": "R278", "scene": "网络运维", "doc": "main46-056", "kind": "single", "question": "今天遇到远江认证波动，协同部门？", "expected": ["互联网支撑部协同"], "status": null}
+{"id": "R290", "scene": "网络运维", "doc": "main46-058", "kind": "triple", "question": "请同时核对柳岸保护环抖动的销障条件、倒换记录以及复盘期限？", "expected": ["连续稳定四十分钟才销障", "取最近五次倒换记录", "两个工作日内复盘"], "status": null}
+{"id": "R277", "scene": "网络运维", "doc": "main46-056", "kind": "single", "question": "想了解远江认证波动，先看哪里？", "expected": ["先查认证集群再查网络"], "status": null}
+{"id": "R004", "scene": "营业厅", "doc": "main46-001", "kind": "pair", "question": "榆港轻享卡的流量和办理渠道分别是什么？", "expected": ["每月10GB国内流量", "仅限榆港自营厅办理"], "status": null}
+{"id": "R060", "scene": "营业厅", "doc": "main46-012", "kind": "triple", "question": "请同时核对梅岭临时包的有效期、订购入口以及退订方式？", "expected": ["购买后24小时有效", "从流量商城订购", "使用前可在商城撤销订单"], "status": null}
+{"id": "R133", "scene": "宽带装维", "doc": "main46-027", "kind": "single", "question": "客户来电咨询北峰拨号失败，派给谁？", "expected": ["派给认证平台岗"], "status": null}
+{"id": "R300", "scene": "网络运维", "doc": "main46-060", "kind": "live", "question": "青石汇聚环主路由抖动的倒换记录是什么，同时查一下工单N100的当前状态？", "expected": ["取最近两次倒换记录"], "status": "尚未确认恢复"}
+{"id": "R090", "scene": "营业厅", "doc": "main46-018", "kind": "triple", "question": "请同时核对晚霞融合卡的核验要求、月租以及续约入口？", "expected": ["主卡人脸核验", "月租99元", "家庭融合专区续约"], "status": null}
+{"id": "R266", "scene": "网络运维", "doc": "main46-054", "kind": "single", "question": "今天遇到秋禾语音单通，取什么证据？", "expected": ["采集双向媒体统计"], "status": null}
+{"id": "R078", "scene": "营业厅", "doc": "main46-016", "kind": "single", "question": "今天遇到兰汀预存返费，何时到账？", "expected": ["每月十日到账"], "status": null}
+{"id": "R002", "scene": "营业厅", "doc": "main46-001", "kind": "single", "question": "请核对榆港轻享卡，多少GB？", "expected": ["每月10GB国内流量"], "status": null}
+{"id": "R125", "scene": "宽带装维", "doc": "main46-025", "kind": "unsupported", "question": "云岗弱光报障有员工折扣吗？", "expected": [], "status": null}
+{"id": "R075", "scene": "营业厅", "doc": "main46-015", "kind": "unsupported", "question": "赤湾差额返还有员工折扣吗？", "expected": [], "status": null}
+{"id": "R200", "scene": "宽带装维", "doc": "main46-040", "kind": "live", "question": "海棠宽带城区报修的回电时限是什么，同时查一下工单F100的当前状态？", "expected": ["报修后两小时内回电"], "status": "已预约"}
+{"id": "R130", "scene": "宽带装维", "doc": "main46-026", "kind": "triple", "question": "请同时核对春台光猫离线的派单去向、首查动作以及复测要求？", "expected": ["派给终端维护组", "先看电源指示灯", "重启后观察十分钟"], "status": null}
+{"id": "R154", "scene": "宽带装维", "doc": "main46-031", "kind": "pair", "question": "南堤入户改线的上门范围和验收标准分别是什么？", "expected": ["限南堤街道老旧小区", "检查走线并由住户签收"], "status": null}
+{"id": "R172", "scene": "宽带装维", "doc": "main46-035", "kind": "single", "question": "今天遇到金桂无线干扰，判断条件？", "expected": ["相邻信道持续拥塞"], "status": null}
+{"id": "R134", "scene": "宽带装维", "doc": "main46-027", "kind": "pair", "question": "北峰拨号失败的首查动作和复测要求分别是什么？", "expected": ["先核对账号状态", "使用有线终端重新拨号"], "status": null}
+{"id": "R208", "scene": "网络运维", "doc": "main46-042", "kind": "single", "question": "关于汀州边缘网拥塞，取哪些日志？", "expected": ["取忙时队列日志"], "status": null}
+{"id": "R238", "scene": "网络运维", "doc": "main46-048", "kind": "single", "question": "今天遇到龙池门禁失联，临时怎么处理？", "expected": ["安排专人值守"], "status": null}
+{"id": "R260", "scene": "网络运维", "doc": "main46-052", "kind": "triple", "question": "请同时核对泰和传输迁移的回退条件、变更窗口以及回退动作？", "expected": ["备用路径无法承载流量", "周日凌晨两点至四点", "恢复原交叉连接"], "status": null}
+{"id": "R015", "scene": "营业厅", "doc": "main46-003", "kind": "unsupported", "question": "青枫亲情卡违约金是多少？", "expected": [], "status": null}
+{"id": "R261", "scene": "网络运维", "doc": "main46-053", "kind": "single", "question": "工单里提到樱谷基站退服，采集什么？", "expected": ["留存退服时间和站号"], "status": null}
+{"id": "R011", "scene": "营业厅", "doc": "main46-003", "kind": "single", "question": "想了解青枫亲情卡，每月收费？", "expected": ["月租49元"], "status": null}
+{"id": "R158", "scene": "宽带装维", "doc": "main46-032", "kind": "single", "question": "今天遇到雪原异地新装，施工限制？", "expected": ["禁止使用私接电源"], "status": null}
+{"id": "R118", "scene": "宽带装维", "doc": "main46-024", "kind": "single", "question": "今天遇到沙洲公寓宽带，怎么撤单？", "expected": ["房管平台内申请取消"], "status": null}
+{"id": "R281", "scene": "网络运维", "doc": "main46-057", "kind": "single", "question": "客户来电咨询沧海出口主备异常，取多少记录？", "expected": ["取最近三次倒换记录"], "status": null}
+{"id": "R191", "scene": "宽带装维", "doc": "main46-039", "kind": "single", "question": "我要确认云岭远郊报修，回电期限？", "expected": ["六小时内回电"], "status": null}
+{"id": "R180", "scene": "宽带装维", "doc": "main46-036", "kind": "triple", "question": "请同时核对青湾电视卡顿的处置办法、检测工具以及复核人？", "expected": ["更换机顶盒接入端口", "使用组播测试终端", "由视频支撑岗复核"], "status": null}
+{"id": "R003", "scene": "营业厅", "doc": "main46-001", "kind": "single", "question": "我要确认榆港轻享卡，什么时候生效？", "expected": ["核验后次月生效"], "status": null}
+{"id": "R298", "scene": "网络运维", "doc": "main46-060", "kind": "single", "question": "请查询一下青石汇聚环主路由抖动，何时销障？", "expected": ["连续稳定三十分钟才销障"], "status": null}
+{"id": "R016", "scene": "营业厅", "doc": "main46-004", "kind": "single", "question": "请核对岚山优选卡，月租？", "expected": ["月租59元"], "status": null}
+{"id": "R178", "scene": "宽带装维", "doc": "main46-036", "kind": "single", "question": "请查询一下青湾电视卡顿，如何处理？", "expected": ["更换机顶盒接入端口"], "status": null}
+{"id": "R099", "scene": "营业厅", "doc": "main46-020", "kind": "pair", "question": "银杏卡营业厅续费的核验要求和续约入口分别是什么？", "expected": ["现场核验后当日切换", "到自营营业厅续约"], "status": null}
+{"id": "R050", "scene": "营业厅", "doc": "main46-010", "kind": "triple", "question": "请同时核对灯塔夜间包的有效期、订购入口以及退订方式？", "expected": ["订购当月有效", "发送短信至运营商服务号订购", "在已订业务中退订"], "status": null}
+{"id": "R074", "scene": "营业厅", "doc": "main46-015", "kind": "pair", "question": "赤湾差额返还的受理条件和复核渠道分别是什么？", "expected": ["仅限当季重复扣款", "由账务复核岗处理"], "status": null}
+{"id": "R257", "scene": "网络运维", "doc": "main46-052", "kind": "single", "question": "我要确认泰和传输迁移，谁批准？", "expected": ["由传输调度长批准"], "status": null}
+{"id": "R223", "scene": "网络运维", "doc": "main46-045", "kind": "single", "question": "想了解皓月机房高温，临时怎么处理？", "expected": ["启动备用制冷机"], "status": null}
+{"id": "R276", "scene": "网络运维", "doc": "main46-056", "kind": "single", "question": "关于远江认证波动，采集什么？", "expected": ["记录认证失败时间段"], "status": null}
+{"id": "R269", "scene": "网络运维", "doc": "main46-054", "kind": "pair", "question": "秋禾语音单通的取证要求和观察时长分别是什么？", "expected": ["采集双向媒体统计", "恢复后观察十五分钟"], "status": null}
+{"id": "R218", "scene": "网络运维", "doc": "main46-044", "kind": "single", "question": "请查询一下林泉交换环路，采集范围？", "expected": ["采集拓扑变化日志"], "status": null}
+{"id": "R097", "scene": "营业厅", "doc": "main46-020", "kind": "single", "question": "我要确认银杏卡营业厅续费，契约期限？", "expected": ["无固定合约期"], "status": null}
+{"id": "R296", "scene": "网络运维", "doc": "main46-060", "kind": "single", "question": "请核对青石汇聚环主路由抖动，取多少记录？", "expected": ["取最近两次倒换记录"], "status": null}
+{"id": "R214", "scene": "网络运维", "doc": "main46-043", "kind": "pair", "question": "鹭港接入环中断的通知班组和销障条件分别是什么？", "expected": ["通知接入抢修班", "双端恢复且持续半小时"], "status": null}
+{"id": "R216", "scene": "网络运维", "doc": "main46-044", "kind": "single", "question": "请核对林泉交换环路，先查什么？", "expected": ["先看生成树变化"], "status": null}
+{"id": "R185", "scene": "宽带装维", "doc": "main46-037", "kind": "unsupported", "question": "赤松临街商铺报修可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R207", "scene": "网络运维", "doc": "main46-042", "kind": "single", "question": "工单里提到汀州边缘网拥塞，通知班组？", "expected": ["通知城域优化组"], "status": null}
+{"id": "R169", "scene": "宽带装维", "doc": "main46-034", "kind": "pair", "question": "蒲公英光纤折弯的故障判据和复核人分别是什么？", "expected": ["弯折点出现异常衰耗", "由光路质检岗复核"], "status": null}
+{"id": "R225", "scene": "网络运维", "doc": "main46-045", "kind": "unsupported", "question": "皓月机房高温有员工折扣吗？", "expected": [], "status": null}
+{"id": "R242", "scene": "网络运维", "doc": "main46-049", "kind": "single", "question": "请核对镜湖出口扩容，谁批准？", "expected": ["由省网变更经理批准"], "status": null}
+{"id": "R046", "scene": "营业厅", "doc": "main46-010", "kind": "single", "question": "请查询一下灯塔夜间包，订购入口？", "expected": ["发送短信至运营商服务号订购"], "status": null}
+{"id": "R045", "scene": "营业厅", "doc": "main46-009", "kind": "unsupported", "question": "远帆漫游包可以退款多少钱？", "expected": [], "status": null}
+{"id": "R265", "scene": "网络运维", "doc": "main46-053", "kind": "unsupported", "question": "樱谷基站退服违约金是多少？", "expected": [], "status": null}
+{"id": "R251", "scene": "网络运维", "doc": "main46-051", "kind": "single", "question": "想了解梓溪域名割接，允许时段？", "expected": ["凌晨零点至两点"], "status": null}
+{"id": "R243", "scene": "网络运维", "doc": "main46-049", "kind": "single", "question": "我要确认镜湖出口扩容，回滚条件？", "expected": ["出口丢包持续五分钟"], "status": null}
+{"id": "R160", "scene": "宽带装维", "doc": "main46-032", "kind": "triple", "question": "请同时核对雪原异地新装的施工限制、预约渠道以及验收标准？", "expected": ["禁止使用私接电源", "由营业厅预约", "光功率和拨号均合格"], "status": null}
+{"id": "R217", "scene": "网络运维", "doc": "main46-044", "kind": "single", "question": "我要确认林泉交换环路，联系哪个班？", "expected": ["通知交换维护岗"], "status": null}
+{"id": "R033", "scene": "营业厅", "doc": "main46-007", "kind": "single", "question": "工单里提到白鸥靓号过户，处理期限？", "expected": ["两个工作日内受理"], "status": null}
+{"id": "R280", "scene": "网络运维", "doc": "main46-056", "kind": "triple", "question": "请同时核对远江认证波动的协同部门、取证要求以及观察时长？", "expected": ["互联网支撑部协同", "记录认证失败时间段", "恢复后观察四十分钟"], "status": null}
+{"id": "R149", "scene": "宽带装维", "doc": "main46-030", "kind": "pair", "question": "江畔全屋组网的预约渠道和验收标准分别是什么？", "expected": ["在家庭网络专区预约", "逐房间确认无线覆盖"], "status": null}
+{"id": "R202", "scene": "网络运维", "doc": "main46-041", "kind": "single", "question": "请核对虹桥核心环丢包，联系哪个班？", "expected": ["通知骨干承载组"], "status": null}
+{"id": "R084", "scene": "营业厅", "doc": "main46-017", "kind": "pair", "question": "棠溪长者卡的核验要求和续约入口分别是什么？", "expected": ["本人现场核验", "街道助老窗口续费"], "status": null}
+{"id": "R091", "scene": "营业厅", "doc": "main46-019", "kind": "single", "question": "想了解岩松商务卡，月租？", "expected": ["月租129元"], "status": null}
+{"id": "R157", "scene": "宽带装维", "doc": "main46-032", "kind": "single", "question": "想了解雪原异地新装，服务区域？", "expected": ["仅受理雪原新区"], "status": null}
+{"id": "R252", "scene": "网络运维", "doc": "main46-051", "kind": "single", "question": "今天遇到梓溪域名割接，审批岗位？", "expected": ["由解析系统负责人审批"], "status": null}
+{"id": "R145", "scene": "宽带装维", "doc": "main46-029", "kind": "unsupported", "question": "泠泉跨楼移机可以退款多少钱？", "expected": [], "status": null}
+{"id": "R177", "scene": "宽带装维", "doc": "main46-036", "kind": "single", "question": "我要确认青湾电视卡顿，故障判据？", "expected": ["连续三次组播丢包"], "status": null}
+{"id": "R171", "scene": "宽带装维", "doc": "main46-035", "kind": "single", "question": "想了解金桂无线干扰，用什么测？", "expected": ["使用频谱分析仪"], "status": null}
+{"id": "R103", "scene": "宽带装维", "doc": "main46-021", "kind": "single", "question": "想了解榕湾家庭宽带，怎么撤单？", "expected": ["接单前在小程序撤单"], "status": null}
+{"id": "R159", "scene": "宽带装维", "doc": "main46-032", "kind": "pair", "question": "雪原异地新装的施工限制和验收标准分别是什么？", "expected": ["禁止使用私接电源", "光功率和拨号均合格"], "status": null}
+{"id": "R219", "scene": "网络运维", "doc": "main46-044", "kind": "pair", "question": "林泉交换环路的采集范围和销障条件分别是什么？", "expected": ["采集拓扑变化日志", "确认环路清除且稳定一小时"], "status": null}
+{"id": "R148", "scene": "宽带装维", "doc": "main46-030", "kind": "single", "question": "请核对江畔全屋组网，施工注意事项？", "expected": ["承重墙禁止开孔"], "status": null}
+{"id": "R139", "scene": "宽带装维", "doc": "main46-028", "kind": "pair", "question": "竹桥间歇断网的留存材料和复测要求分别是什么？", "expected": ["保留断网时路由日志", "连续探测半小时"], "status": null}
+{"id": "R136", "scene": "宽带装维", "doc": "main46-028", "kind": "single", "question": "请核对竹桥间歇断网，首查动作？", "expected": ["先检查网线水晶头"], "status": null}
+{"id": "R196", "scene": "宽带装维", "doc": "main46-040", "kind": "single", "question": "关于海棠宽带城区报修，回电时限？", "expected": ["报修后两小时内回电"], "status": null}
+{"id": "R163", "scene": "宽带装维", "doc": "main46-033", "kind": "single", "question": "我要确认紫藤网线故障，如何处理？", "expected": ["重新压接两端接头"], "status": null}
+{"id": "R222", "scene": "网络运维", "doc": "main46-045", "kind": "single", "question": "关于皓月机房高温，升级时限？", "expected": ["十分钟内升级"], "status": null}
+{"id": "R059", "scene": "营业厅", "doc": "main46-012", "kind": "pair", "question": "梅岭临时包的订购入口和退订方式分别是什么？", "expected": ["从流量商城订购", "使用前可在商城撤销订单"], "status": null}
+{"id": "R018", "scene": "营业厅", "doc": "main46-004", "kind": "single", "question": "请查询一下岚山优选卡，什么时候生效？", "expected": ["次月首日生效"], "status": null}
+{"id": "R295", "scene": "网络运维", "doc": "main46-059", "kind": "unsupported", "question": "云栖专线倒换可以退款多少钱？", "expected": [], "status": null}
+{"id": "R042", "scene": "营业厅", "doc": "main46-009", "kind": "single", "question": "请核对远帆漫游包，计费方式？", "expected": ["激活后每天18元"], "status": null}
+{"id": "R264", "scene": "网络运维", "doc": "main46-053", "kind": "pair", "question": "樱谷基站退服的协同部门和观察时长分别是什么？", "expected": ["无线维护部协同", "恢复后观察六十分钟"], "status": null}
+{"id": "R093", "scene": "营业厅", "doc": "main46-019", "kind": "single", "question": "客户来电咨询岩松商务卡，验证方式？", "expected": ["单位经办人现场核验"], "status": null}
+{"id": "R098", "scene": "营业厅", "doc": "main46-020", "kind": "single", "question": "请查询一下银杏卡营业厅续费，核验要求？", "expected": ["现场核验后当日切换"], "status": null}
+{"id": "R142", "scene": "宽带装维", "doc": "main46-029", "kind": "single", "question": "关于泠泉跨楼移机，服务区域？", "expected": ["仅覆盖同一园区"], "status": null}
+{"id": "R138", "scene": "宽带装维", "doc": "main46-028", "kind": "single", "question": "请查询一下竹桥间歇断网，负责班组？", "expected": ["派给家庭网络组"], "status": null}
+{"id": "R081", "scene": "营业厅", "doc": "main46-017", "kind": "single", "question": "客户来电咨询棠溪长者卡，每月多少钱？", "expected": ["月租18元"], "status": null}
+{"id": "R121", "scene": "宽带装维", "doc": "main46-025", "kind": "single", "question": "客户来电咨询云岗弱光报障，首查动作？", "expected": ["先测分光箱出口光功率"], "status": null}
+{"id": "R166", "scene": "宽带装维", "doc": "main46-034", "kind": "single", "question": "请查询一下蒲公英光纤折弯，检测工具？", "expected": ["使用光时域反射仪"], "status": null}
+{"id": "R112", "scene": "宽带装维", "doc": "main46-023", "kind": "single", "question": "请查询一下荷塘乡村宽带，上门材料？", "expected": ["准备入户线路照片"], "status": null}
+{"id": "R100", "scene": "营业厅", "doc": "main46-020", "kind": "live", "question": "银杏卡营业厅续费的月租是什么，同时查一下工单S100的当前状态？", "expected": ["标准月租为39元"], "status": "续约已生效"}
+{"id": "R284", "scene": "网络运维", "doc": "main46-057", "kind": "pair", "question": "沧海出口主备异常的倒换记录和复盘期限分别是什么？", "expected": ["取最近三次倒换记录", "次日完成复盘"], "status": null}
+{"id": "R152", "scene": "宽带装维", "doc": "main46-031", "kind": "single", "question": "请查询一下南堤入户改线，能去哪装？", "expected": ["限南堤街道老旧小区"], "status": null}
+{"id": "R209", "scene": "网络运维", "doc": "main46-042", "kind": "pair", "question": "汀州边缘网拥塞的首查动作和销障条件分别是什么？", "expected": ["先检查队列深度", "队列恢复且观察十五分钟"], "status": null}
+{"id": "R101", "scene": "宽带装维", "doc": "main46-021", "kind": "single", "question": "工单里提到榕湾家庭宽带，回电期限？", "expected": ["报修后一小时内回电"], "status": null}
+{"id": "R285", "scene": "网络运维", "doc": "main46-057", "kind": "unsupported", "question": "沧海出口主备异常可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R014", "scene": "营业厅", "doc": "main46-003", "kind": "pair", "question": "青枫亲情卡的月租和办理渠道分别是什么？", "expected": ["月租49元", "由主卡在家庭专区办理"], "status": null}
+{"id": "R289", "scene": "网络运维", "doc": "main46-058", "kind": "pair", "question": "柳岸保护环抖动的通知班组和复盘期限分别是什么？", "expected": ["通知环网维护班", "两个工作日内复盘"], "status": null}
+{"id": "R096", "scene": "营业厅", "doc": "main46-020", "kind": "single", "question": "请核对银杏卡营业厅续费，每月多少钱？", "expected": ["标准月租为39元"], "status": null}
+{"id": "R206", "scene": "网络运维", "doc": "main46-042", "kind": "single", "question": "请查询一下汀州边缘网拥塞，第一步？", "expected": ["先检查队列深度"], "status": null}
+{"id": "R035", "scene": "营业厅", "doc": "main46-007", "kind": "unsupported", "question": "白鸥靓号过户可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R244", "scene": "网络运维", "doc": "main46-049", "kind": "pair", "question": "镜湖出口扩容的审批岗位和回退动作分别是什么？", "expected": ["由省网变更经理批准", "恢复原有路由权重"], "status": null}
+{"id": "R275", "scene": "网络运维", "doc": "main46-055", "kind": "unsupported", "question": "白浪短信积压有员工折扣吗？", "expected": [], "status": null}
+{"id": "R069", "scene": "营业厅", "doc": "main46-014", "kind": "pair", "question": "碧溪积分兑换的到账周期和复核渠道分别是什么？", "expected": ["奖励次日到账", "积分商城客服复核"], "status": null}
+{"id": "R292", "scene": "网络运维", "doc": "main46-059", "kind": "single", "question": "今天遇到云栖专线倒换，联系哪个班？", "expected": ["通知政企支撑班"], "status": null}
+{"id": "R053", "scene": "营业厅", "doc": "main46-011", "kind": "single", "question": "客户来电咨询汀兰畅听包，有效期？", "expected": ["开通起七天有效"], "status": null}
+{"id": "R176", "scene": "宽带装维", "doc": "main46-036", "kind": "single", "question": "请核对青湾电视卡顿，测量仪表？", "expected": ["使用组播测试终端"], "status": null}
+{"id": "R043", "scene": "营业厅", "doc": "main46-009", "kind": "single", "question": "我要确认远帆漫游包，能用多久？", "expected": ["激活起连续三天有效"], "status": null}
+{"id": "R253", "scene": "网络运维", "doc": "main46-051", "kind": "single", "question": "客户来电咨询梓溪域名割接，什么情况回退？", "expected": ["域名解析连续超时"], "status": null}
+{"id": "R170", "scene": "宽带装维", "doc": "main46-034", "kind": "triple", "question": "请同时核对蒲公英光纤折弯的处置办法、检测工具以及复核人？", "expected": ["重整光纤弯曲半径", "使用光时域反射仪", "由光路质检岗复核"], "status": null}
+{"id": "R153", "scene": "宽带装维", "doc": "main46-031", "kind": "single", "question": "工单里提到南堤入户改线，限制条件？", "expected": ["开孔须获物业书面许可"], "status": null}
+{"id": "R233", "scene": "网络运维", "doc": "main46-047", "kind": "single", "question": "工单里提到枫堤水浸告警，临时措施？", "expected": ["隔离受影响设备区"], "status": null}
+{"id": "R030", "scene": "营业厅", "doc": "main46-006", "kind": "triple", "question": "请同时核对归林销户的办理时限、适用人群以及代办规则？", "expected": ["五个工作日内处理", "仅无欠费用户", "可凭公证委托书代办"], "status": null}
+{"id": "R193", "scene": "宽带装维", "doc": "main46-039", "kind": "single", "question": "工单里提到云岭远郊报修，怎么撤单？", "expected": ["乡镇网点登记撤单"], "status": null}
+{"id": "R250", "scene": "网络运维", "doc": "main46-050", "kind": "triple", "question": "请同时核对文峰版本升级的回退条件、变更窗口以及回退动作？", "expected": ["健康检查连续失败两次", "每周三凌晨两点", "回切上一个稳定镜像"], "status": null}
+{"id": "R109", "scene": "宽带装维", "doc": "main46-022", "kind": "pair", "question": "林屿企业专线的入户准备和升级岗位分别是什么？", "expected": ["准备机柜通行证", "超时通知政企专席"], "status": null}
+{"id": "R026", "scene": "营业厅", "doc": "main46-006", "kind": "single", "question": "今天遇到归林销户，什么客户？", "expected": ["仅无欠费用户"], "status": null}
+{"id": "R271", "scene": "网络运维", "doc": "main46-055", "kind": "single", "question": "我要确认白浪短信积压，取证要求？", "expected": ["采集队列积压曲线"], "status": null}
+{"id": "R297", "scene": "网络运维", "doc": "main46-060", "kind": "single", "question": "我要确认青石汇聚环主路由抖动，通知班组？", "expected": ["值守席通知骨干网班"], "status": null}
+{"id": "R204", "scene": "网络运维", "doc": "main46-041", "kind": "pair", "question": "虹桥核心环丢包的采集范围和销障条件分别是什么？", "expected": ["取最近十分钟接口日志", "稳定二十分钟后销障"], "status": null}
+{"id": "R192", "scene": "宽带装维", "doc": "main46-039", "kind": "single", "question": "请查询一下云岭远郊报修，入户准备？", "expected": ["提供入村位置说明"], "status": null}
+{"id": "R068", "scene": "营业厅", "doc": "main46-014", "kind": "single", "question": "请核对碧溪积分兑换，到账周期？", "expected": ["奖励次日到账"], "status": null}
+{"id": "R079", "scene": "营业厅", "doc": "main46-016", "kind": "pair", "question": "兰汀预存返费的凭证和复核渠道分别是什么？", "expected": ["提交预存业务受理单", "向合约专席申请复核"], "status": null}
+{"id": "R164", "scene": "宽带装维", "doc": "main46-033", "kind": "pair", "question": "紫藤网线故障的检测工具和复核人分别是什么？", "expected": ["使用线序测试仪", "由现场装维员复核"], "status": null}
+{"id": "R184", "scene": "宽带装维", "doc": "main46-037", "kind": "pair", "question": "赤松临街商铺报修的入户准备和跟踪周期分别是什么？", "expected": ["准备营业执照副本", "修复后次日回访"], "status": null}
+{"id": "R231", "scene": "网络运维", "doc": "main46-047", "kind": "single", "question": "我要确认枫堤水浸告警，什么等级？", "expected": ["定为紧急告警"], "status": null}
+{"id": "R229", "scene": "网络运维", "doc": "main46-046", "kind": "pair", "question": "山岚直流掉电的升级时限和恢复依据分别是什么？", "expected": ["五分钟内升级", "主供电稳定且电池回充"], "status": null}
+{"id": "R027", "scene": "营业厅", "doc": "main46-006", "kind": "single", "question": "客户来电咨询归林销户，所需证件？", "expected": ["带原件及结清凭证"], "status": null}
+{"id": "R058", "scene": "营业厅", "doc": "main46-012", "kind": "single", "question": "请查询一下梅岭临时包，能用多久？", "expected": ["购买后24小时有效"], "status": null}
+{"id": "R061", "scene": "营业厅", "doc": "main46-013", "kind": "single", "question": "工单里提到银沙充值纠错，受理条件？", "expected": ["限本月误充且余额未用"], "status": null}
+{"id": "R066", "scene": "营业厅", "doc": "main46-014", "kind": "single", "question": "今天遇到碧溪积分兑换，什么条件？", "expected": ["积分状态正常才可申请"], "status": null}
+{"id": "R095", "scene": "营业厅", "doc": "main46-019", "kind": "unsupported", "question": "岩松商务卡可以退款多少钱？", "expected": [], "status": null}
+{"id": "R288", "scene": "网络运维", "doc": "main46-058", "kind": "single", "question": "关于柳岸保护环抖动，关闭条件？", "expected": ["连续稳定四十分钟才销障"], "status": null}
+{"id": "R198", "scene": "宽带装维", "doc": "main46-040", "kind": "single", "question": "今天遇到海棠宽带城区报修，取消途径？", "expected": ["接单前可在小程序取消"], "status": null}
+{"id": "R071", "scene": "营业厅", "doc": "main46-015", "kind": "single", "question": "我要确认赤湾差额返还，申请资格？", "expected": ["仅限当季重复扣款"], "status": null}
+{"id": "R150", "scene": "宽带装维", "doc": "main46-030", "kind": "triple", "question": "请同时核对江畔全屋组网的施工限制、预约渠道以及验收标准？", "expected": ["承重墙禁止开孔", "在家庭网络专区预约", "逐房间确认无线覆盖"], "status": null}
+{"id": "R064", "scene": "营业厅", "doc": "main46-013", "kind": "pair", "question": "银沙充值纠错的凭证和复核渠道分别是什么？", "expected": ["提供原交易流水号", "充值专席负责复核"], "status": null}
+{"id": "R110", "scene": "宽带装维", "doc": "main46-022", "kind": "triple", "question": "请同时核对林屿企业专线的撤单方式、回电时限以及升级岗位？", "expected": ["由企业管理员致电取消", "十五分钟内回电", "超时通知政企专席"], "status": null}
+{"id": "R268", "scene": "网络运维", "doc": "main46-054", "kind": "single", "question": "请核对秋禾语音单通，找谁协同？", "expected": ["核心语音部协同"], "status": null}
+{"id": "R279", "scene": "网络运维", "doc": "main46-056", "kind": "pair", "question": "远江认证波动的协同部门和观察时长分别是什么？", "expected": ["互联网支撑部协同", "恢复后观察四十分钟"], "status": null}
+{"id": "R211", "scene": "网络运维", "doc": "main46-043", "kind": "single", "question": "想了解鹭港接入环中断，首查动作？", "expected": ["先查两侧光功率"], "status": null}
+{"id": "R267", "scene": "网络运维", "doc": "main46-054", "kind": "single", "question": "客户来电咨询秋禾语音单通，排查顺序？", "expected": ["先查媒体路径再查终端"], "status": null}
+{"id": "R089", "scene": "营业厅", "doc": "main46-018", "kind": "pair", "question": "晚霞融合卡的月租和续约入口分别是什么？", "expected": ["月租99元", "家庭融合专区续约"], "status": null}
+{"id": "R024", "scene": "营业厅", "doc": "main46-005", "kind": "pair", "question": "青禾补卡的办理时限和代办规则分别是什么？", "expected": ["当天完成补卡", "必须本人到场"], "status": null}
+{"id": "R186", "scene": "宽带装维", "doc": "main46-038", "kind": "single", "question": "今天遇到暮云园区别墅报修，多久回电？", "expected": ["三小时内回电"], "status": null}
+{"id": "R007", "scene": "营业厅", "doc": "main46-002", "kind": "single", "question": "工单里提到白露校园卡，多少G？", "expected": ["每月20GB校园流量"], "status": null}
+{"id": "R085", "scene": "营业厅", "doc": "main46-017", "kind": "unsupported", "question": "棠溪长者卡可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R009", "scene": "营业厅", "doc": "main46-002", "kind": "pair", "question": "白露校园卡的生效时间和办理渠道分别是什么？", "expected": ["开卡当天生效", "仅在校内服务站办理"], "status": null}
+{"id": "R213", "scene": "网络运维", "doc": "main46-043", "kind": "single", "question": "客户来电咨询鹭港接入环中断，日志范围？", "expected": ["采集双端光模块告警"], "status": null}
+{"id": "R227", "scene": "网络运维", "doc": "main46-046", "kind": "single", "question": "客户来电咨询山岚直流掉电，多久升级？", "expected": ["五分钟内升级"], "status": null}
+{"id": "R132", "scene": "宽带装维", "doc": "main46-027", "kind": "single", "question": "今天遇到北峰拨号失败，留存材料？", "expected": ["记录拨号错误码截图"], "status": null}
+{"id": "R161", "scene": "宽带装维", "doc": "main46-033", "kind": "single", "question": "客户来电咨询紫藤网线故障，测量仪表？", "expected": ["使用线序测试仪"], "status": null}
+{"id": "R122", "scene": "宽带装维", "doc": "main46-025", "kind": "single", "question": "请核对云岗弱光报障，要拍什么？", "expected": ["保留光功率计读数照片"], "status": null}
+{"id": "R187", "scene": "宽带装维", "doc": "main46-038", "kind": "single", "question": "客户来电咨询暮云园区别墅报修，上门材料？", "expected": ["准备门禁放行条"], "status": null}
+{"id": "R179", "scene": "宽带装维", "doc": "main46-036", "kind": "pair", "question": "青湾电视卡顿的检测工具和复核人分别是什么？", "expected": ["使用组播测试终端", "由视频支撑岗复核"], "status": null}
+{"id": "R021", "scene": "营业厅", "doc": "main46-005", "kind": "single", "question": "工单里提到青禾补卡，谁能办？", "expected": ["仅实名个人客户"], "status": null}
+{"id": "R067", "scene": "营业厅", "doc": "main46-014", "kind": "single", "question": "客户来电咨询碧溪积分兑换，提交材料？", "expected": ["提交积分订单编号"], "status": null}
+{"id": "R294", "scene": "网络运维", "doc": "main46-059", "kind": "pair", "question": "云栖专线倒换的销障条件和复盘期限分别是什么？", "expected": ["客户确认业务正常后销障", "当班结束前复盘"], "status": null}
+{"id": "R062", "scene": "营业厅", "doc": "main46-013", "kind": "single", "question": "关于银沙充值纠错，提供什么材料？", "expected": ["提供原交易流水号"], "status": null}
+{"id": "R232", "scene": "网络运维", "doc": "main46-047", "kind": "single", "question": "请查询一下枫堤水浸告警，升级期限？", "expected": ["立即升级"], "status": null}
+{"id": "R076", "scene": "营业厅", "doc": "main46-016", "kind": "single", "question": "关于兰汀预存返费，受理条件？", "expected": ["在网且套餐未变更"], "status": null}
+{"id": "R031", "scene": "营业厅", "doc": "main46-007", "kind": "single", "question": "我要确认白鸥靓号过户，适用人群？", "expected": ["限合约到期客户"], "status": null}
+{"id": "R106", "scene": "宽带装维", "doc": "main46-022", "kind": "single", "question": "今天遇到林屿企业专线，回电时限？", "expected": ["十五分钟内回电"], "status": null}
+{"id": "R111", "scene": "宽带装维", "doc": "main46-023", "kind": "single", "question": "我要确认荷塘乡村宽带，多久回电？", "expected": ["四小时内回电"], "status": null}
+{"id": "R005", "scene": "营业厅", "doc": "main46-001", "kind": "unsupported", "question": "榆港轻享卡可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R001", "scene": "营业厅", "doc": "main46-001", "kind": "single", "question": "客户来电咨询榆港轻享卡，月租？", "expected": ["月租29元"], "status": null}
+{"id": "R165", "scene": "宽带装维", "doc": "main46-033", "kind": "unsupported", "question": "紫藤网线故障违约金是多少？", "expected": [], "status": null}
+{"id": "R146", "scene": "宽带装维", "doc": "main46-030", "kind": "single", "question": "今天遇到江畔全屋组网，怎么预约？", "expected": ["在家庭网络专区预约"], "status": null}
+{"id": "R012", "scene": "营业厅", "doc": "main46-003", "kind": "single", "question": "今天遇到青枫亲情卡，流量？", "expected": ["家庭共享30GB流量"], "status": null}
+{"id": "R174", "scene": "宽带装维", "doc": "main46-035", "kind": "pair", "question": "金桂无线干扰的处置办法和复核人分别是什么？", "expected": ["切换到空闲信道", "由无线优化岗复核"], "status": null}
+{"id": "R022", "scene": "营业厅", "doc": "main46-005", "kind": "single", "question": "关于青禾补卡，证件要求？", "expected": ["居民身份证原件"], "status": null}
+{"id": "R049", "scene": "营业厅", "doc": "main46-010", "kind": "pair", "question": "灯塔夜间包的计费方式和退订方式分别是什么？", "expected": ["按月收取8元", "在已订业务中退订"], "status": null}
+{"id": "R203", "scene": "网络运维", "doc": "main46-041", "kind": "single", "question": "我要确认虹桥核心环丢包，采集范围？", "expected": ["取最近十分钟接口日志"], "status": null}
+{"id": "R246", "scene": "网络运维", "doc": "main46-050", "kind": "single", "question": "请查询一下文峰版本升级，何时操作？", "expected": ["每周三凌晨两点"], "status": null}
+{"id": "R019", "scene": "营业厅", "doc": "main46-004", "kind": "pair", "question": "岚山优选卡的流量和办理渠道分别是什么？", "expected": ["每月40GB国内流量", "仅在手机营业厅办理"], "status": null}
+{"id": "R239", "scene": "网络运维", "doc": "main46-048", "kind": "pair", "question": "龙池门禁失联的告警级别和恢复依据分别是什么？", "expected": ["定为三级告警", "远程开门和告警回传均正常"], "status": null}
+{"id": "R173", "scene": "宽带装维", "doc": "main46-035", "kind": "single", "question": "客户来电咨询金桂无线干扰，处置办法？", "expected": ["切换到空闲信道"], "status": null}
+{"id": "R236", "scene": "网络运维", "doc": "main46-048", "kind": "single", "question": "关于龙池门禁失联，优先级？", "expected": ["定为三级告警"], "status": null}
+{"id": "R182", "scene": "宽带装维", "doc": "main46-037", "kind": "single", "question": "关于赤松临街商铺报修，准备什么？", "expected": ["准备营业执照副本"], "status": null}
+{"id": "R114", "scene": "宽带装维", "doc": "main46-023", "kind": "pair", "question": "荷塘乡村宽带的撤单方式和升级岗位分别是什么？", "expected": ["分派前联系乡镇站撤单", "超时转乡镇值班员"], "status": null}
+{"id": "R131", "scene": "宽带装维", "doc": "main46-027", "kind": "single", "question": "想了解北峰拨号失败，第一步？", "expected": ["先核对账号状态"], "status": null}
+{"id": "R037", "scene": "营业厅", "doc": "main46-008", "kind": "single", "question": "想了解松石电子卡换机，证件要求？", "expected": ["带原身份证和新设备"], "status": null}
+{"id": "R287", "scene": "网络运维", "doc": "main46-058", "kind": "single", "question": "工单里提到柳岸保护环抖动，通知谁？", "expected": ["通知环网维护班"], "status": null}
+{"id": "R144", "scene": "宽带装维", "doc": "main46-029", "kind": "pair", "question": "泠泉跨楼移机的施工限制和验收标准分别是什么？", "expected": ["不得穿越消防通道", "有线测速合格后签字"], "status": null}
+{"id": "R188", "scene": "宽带装维", "doc": "main46-038", "kind": "single", "question": "请核对暮云园区别墅报修，撤单方式？", "expected": ["管家确认后可撤单"], "status": null}
+{"id": "R147", "scene": "宽带装维", "doc": "main46-030", "kind": "single", "question": "客户来电咨询江畔全屋组网，上门范围？", "expected": ["覆盖江畔新城住宅"], "status": null}
+{"id": "R107", "scene": "宽带装维", "doc": "main46-022", "kind": "single", "question": "客户来电咨询林屿企业专线，准备什么？", "expected": ["准备机柜通行证"], "status": null}
+{"id": "R039", "scene": "营业厅", "doc": "main46-008", "kind": "pair", "question": "松石电子卡换机的办理时限和代办规则分别是什么？", "expected": ["一小时内完成", "禁止代办"], "status": null}
+{"id": "R040", "scene": "营业厅", "doc": "main46-008", "kind": "triple", "question": "请同时核对松石电子卡换机的办理时限、适用人群以及代办规则？", "expected": ["一小时内完成", "仅已开通电子卡的主机主", "禁止代办"], "status": null}
+{"id": "R086", "scene": "营业厅", "doc": "main46-018", "kind": "single", "question": "请查询一下晚霞融合卡，月费？", "expected": ["月租99元"], "status": null}
+{"id": "R162", "scene": "宽带装维", "doc": "main46-033", "kind": "single", "question": "请核对紫藤网线故障，故障判据？", "expected": ["任意线对不通即判故障"], "status": null}
+{"id": "R023", "scene": "营业厅", "doc": "main46-005", "kind": "single", "question": "想了解青禾补卡，办理时限？", "expected": ["当天完成补卡"], "status": null}
+{"id": "R108", "scene": "宽带装维", "doc": "main46-022", "kind": "single", "question": "请核对林屿企业专线，取消途径？", "expected": ["由企业管理员致电取消"], "status": null}
+{"id": "R055", "scene": "营业厅", "doc": "main46-011", "kind": "unsupported", "question": "汀兰畅听包可以获得多少赔偿？", "expected": [], "status": null}
+{"id": "R272", "scene": "网络运维", "doc": "main46-055", "kind": "single", "question": "请查询一下白浪短信积压，先排查什么？", "expected": ["先查网关再查下游通道"], "status": null}
+{"id": "R228", "scene": "网络运维", "doc": "main46-046", "kind": "single", "question": "请核对山岚直流掉电，应急办法？", "expected": ["切换蓄电池供电"], "status": null}
+{"id": "R189", "scene": "宽带装维", "doc": "main46-038", "kind": "pair", "question": "暮云园区别墅报修的撤单方式和跟踪周期分别是什么？", "expected": ["管家确认后可撤单", "修复后两天内回访"], "status": null}
+{"id": "R073", "scene": "营业厅", "doc": "main46-015", "kind": "single", "question": "工单里提到赤湾差额返还，多久到账？", "expected": ["审核后三个工作日到账"], "status": null}
+{"id": "R052", "scene": "营业厅", "doc": "main46-011", "kind": "single", "question": "今天遇到汀兰畅听包，扣费标准？", "expected": ["每次订购收费6元"], "status": null}
+{"id": "R221", "scene": "网络运维", "doc": "main46-045", "kind": "single", "question": "工单里提到皓月机房高温，优先级？", "expected": ["定为二级告警"], "status": null}
+{"id": "R247", "scene": "网络运维", "doc": "main46-050", "kind": "single", "question": "工单里提到文峰版本升级，谁审批？", "expected": ["由平台技术主管审批"], "status": null}
+{"id": "R151", "scene": "宽带装维", "doc": "main46-031", "kind": "single", "question": "我要确认南堤入户改线，预约渠道？", "expected": ["拨打片区热线预约"], "status": null}
+{"id": "R129", "scene": "宽带装维", "doc": "main46-026", "kind": "pair", "question": "春台光猫离线的派单去向和复测要求分别是什么？", "expected": ["派给终端维护组", "重启后观察十分钟"], "status": null}
+{"id": "R234", "scene": "网络运维", "doc": "main46-047", "kind": "pair", "question": "枫堤水浸告警的临时措施和恢复依据分别是什么？", "expected": ["隔离受影响设备区", "清除积水并确认绝缘正常"], "status": null}
+{"id": "R054", "scene": "营业厅", "doc": "main46-011", "kind": "pair", "question": "汀兰畅听包的有效期和退订方式分别是什么？", "expected": ["开通起七天有效", "联系人工坐席关闭续费"], "status": null}
+{"id": "R135", "scene": "宽带装维", "doc": "main46-027", "kind": "unsupported", "question": "北峰拨号失败可以承诺免费赠品吗？", "expected": [], "status": null}
+{"id": "R072", "scene": "营业厅", "doc": "main46-015", "kind": "single", "question": "请查询一下赤湾差额返还，凭证？", "expected": ["附上两笔账单截图"], "status": null}
+{"id": "R240", "scene": "网络运维", "doc": "main46-048", "kind": "triple", "question": "请同时核对龙池门禁失联的临时措施、告警级别以及恢复依据？", "expected": ["安排专人值守", "定为三级告警", "远程开门和告警回传均正常"], "status": null}
+{"id": "R241", "scene": "网络运维", "doc": "main46-049", "kind": "single", "question": "客户来电咨询镜湖出口扩容，变更窗口？", "expected": ["凌晨一点至三点"], "status": null}
+{"id": "R293", "scene": "网络运维", "doc": "main46-059", "kind": "single", "question": "客户来电咨询云栖专线倒换，销障条件？", "expected": ["客户确认业务正常后销障"], "status": null}
+{"id": "R270", "scene": "网络运维", "doc": "main46-054", "kind": "triple", "question": "请同时核对秋禾语音单通的协同部门、取证要求以及观察时长？", "expected": ["核心语音部协同", "采集双向媒体统计", "恢复后观察十五分钟"], "status": null}
+{"id": "R237", "scene": "网络运维", "doc": "main46-048", "kind": "single", "question": "想了解龙池门禁失联，升级时限？", "expected": ["半小时内升级"], "status": null}
+{"id": "R283", "scene": "网络运维", "doc": "main46-057", "kind": "single", "question": "我要确认沧海出口主备异常，何时销障？", "expected": ["两出口稳定两小时后销障"], "status": null}
+{"id": "R128", "scene": "宽带装维", "doc": "main46-026", "kind": "single", "question": "关于春台光猫离线，派单去向？", "expected": ["派给终端维护组"], "status": null}

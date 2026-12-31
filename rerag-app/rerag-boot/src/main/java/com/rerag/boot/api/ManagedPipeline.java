@@ -44,10 +44,24 @@ public final class ManagedPipeline {
         return value;
     }
 
+    void noteReplay() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes current)
+            current.getRequest().setAttribute(PIN + ".replay", Boolean.TRUE);
+    }
+
     void snapshot(AnswerResponse response) {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes current)
                 || !(current.getRequest().getAttribute(PIN) instanceof Selection pinned)) return;
         var binding = pinned.binding();
+        // Cache hits and idempotent retries have no new search trace. Do not report a fresh retrieval.
+        if (capture().steps.isEmpty()) {
+            String step = current.getRequest().getAttribute(PIN + ".replay") != null
+                    ? "REPLAY" : "CACHE_HIT";
+            capture().steps = List.of(step);
+            if (LiveTurn.current() != null) LiveTurn.current().decisions(capture().steps);
+            if (current.getResponse() != null && !current.getResponse().isCommitted())
+                current.getResponse().setHeader("X-Rerag-Steps", step);
+        }
         snapshots.save(response,capture(),variant(),
                 binding == null ? modelName : binding.agent().modelRef() + " / " + binding.model().model(),
                 binding == null ? "default" : binding.agent().promptRef());
@@ -138,9 +152,20 @@ public final class ManagedPipeline {
         return choice;
     }
 
-    String agentRef() {
-        Binding binding = selection().binding();
-        return (binding == null ? "" : binding.ref()) + liveVariant();
+    // Idempotent replay must bind explicit retrieval overrides as well as named releases.
+    // Do not include mutable epochs: a transport retry is still the same user intent.
+    String replayVariant() {
+        Selection choice = selection();
+        return replayKey(choice.strategy(), choice.expansion(), choice.backend(),
+                choice.binding() == null ? null : choice.binding().ref()) + liveVariant();
+    }
+
+    static String replayKey(Strategy strategy, Expansion expansion, Backend backend, String agent) {
+        if (agent != null) return agent;
+        // Preserve the legacy fingerprint for default requests already stored in conversations.
+        if (strategy == Strategy.RERAG && expansion == Expansion.NONE && backend == Backend.ELASTICSEARCH)
+            return "";
+        return "options/" + strategy + "/" + expansion + "/" + backend;
     }
 
     private static String liveVariant() {
@@ -236,7 +261,10 @@ public final class ManagedPipeline {
 
     private ReasoningResult record(String traceId, String actor, long start, ReasoningResult result,
                                    List<Decision> decisions) {
-        capture().steps = decisions.stream().map(Decision::action).toList();
+        var steps = decisions.stream().map(Decision::action).toList();
+        capture().steps = steps;
+        var live = LiveTurn.current();
+        if (live != null) live.decisions(steps);
         var record = Map.of("decisions", decisions, "outcome",result.outcome(),
                 "rounds",result.rounds(),"degraded",result.degraded());
         db.update("insert into lab_run(id,actor,mode,elapsed_ms,report) values(?,?,?,?,?::jsonb)",

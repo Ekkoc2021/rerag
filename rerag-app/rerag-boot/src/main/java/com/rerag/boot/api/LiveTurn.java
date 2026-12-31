@@ -34,6 +34,11 @@ final class LiveTurn implements AutoCloseable {
     private boolean reduced;
     private final List<LiveReceipts.Entry> attempts = new ArrayList<>();
     private String stage = "";
+    private java.util.List<String> decisions = java.util.List.of();
+
+    synchronized void decisions(java.util.List<String> steps) {
+        decisions = java.util.List.copyOf(steps);
+    }
     private String verification = "NONE";
     private Thread heartbeat;
     private Runnable abortModel;
@@ -242,7 +247,7 @@ final class LiveTurn implements AutoCloseable {
             }
         }
         synchronized (this) {
-            event("final", Map.of("answer", response, "stats", stats()));
+            event("final", Map.of("answer", response, "stats", stats(), "steps", decisions));
             close();
         }
     }
