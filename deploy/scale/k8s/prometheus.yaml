@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: rerag-prometheus}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: discover-rerag}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: discover-rerag}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: discover-rerag}
+subjects:
+  - {kind: ServiceAccount, name: rerag-prometheus, namespace: rerag}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: rerag-prometheus}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: rerag-prometheus}
+  ports: [{name: http, port: 9090, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: rerag-prometheus}
+spec:
+  serviceName: rerag-prometheus
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: rerag-prometheus}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: rerag-prometheus}
+    spec:
+      serviceAccountName: rerag-prometheus
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=7d
+            - --storage.tsdb.retention.size=3GB
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 9090}]
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          readinessProbe: {httpGet: {path: /-/ready, port: http}}
+          livenessProbe: {httpGet: {path: /-/healthy, port: http}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus, readOnly: true}
+            - {name: bearer, mountPath: /run/monitor, readOnly: true}
+            - {name: data, mountPath: /prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus-config}
+        - name: bearer
+          secret: {secretName: rerag-monitor, defaultMode: 288}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 5Gi}}

@@ -1,0 +1,22 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.62 s -- in com.rerag.boot.api.CapacitySnapshotTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.347 s -- in com.rerag.boot.api.OperationsStatusTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2027-01-01T05:10:11+08:00
+✔ 普通与流式传输独立汇总，限流、其他拒绝与故障不重叠 (2.0041ms)
+✔ 新实例零样本不会产生无效比率，不编造均值与当前在途 (1.4021ms)
+✔ 心跳不可读、未登记、已过期与正常分别呈现，支持三种部署角色和排障场景 (0.9724ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2389.5291
+> npm run check && vite build
+> vue-tsc --noEmit
+✓ 2337 modules transformed.
+✓ built in 16.38s
+PASS fixture 1280 px · stale heartbeat, 3 scenarios, refresh, missing heartbeat, no overflow
+PASS fixture 390 px · stale heartbeat, 3 scenarios, refresh, missing heartbeat, no overflow

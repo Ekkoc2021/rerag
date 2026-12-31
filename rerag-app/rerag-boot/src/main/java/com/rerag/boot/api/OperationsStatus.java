@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 @Profile("lab")
 @RestController
 public class OperationsStatus {
+    @org.springframework.beans.factory.annotation.Autowired
+    private CapacitySnapshot capacity;
     private final JdbcTemplate db;
     private final QualityPulse pulse;
     private final Optional<MilvusStore> vectors;
@@ -63,6 +65,7 @@ public class OperationsStatus {
     public Map<String,Object> status() {
         var out = new LinkedHashMap<String,Object>();
         out.put("deployment",deployment);
+        if (capacity != null) out.put("capacity", capacity.read());
         out.put("quality",pulse.recent(12));
         out.put("epoch",cache.current());
         out.put("cache",Map.of("live",cache.size(),"hits",cache.hits(),"errors",cache.failures()));

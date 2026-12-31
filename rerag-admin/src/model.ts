@@ -54,6 +54,7 @@ export interface Activity {
   errors: number
 }
 export interface Platform {
+  capacity?: import('./capacity').Capacity
   quality?: {
     end: string
     fresh: number

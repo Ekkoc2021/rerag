@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 5s
+scrape_configs:
+  - job_name: rerag
+    metrics_path: /actuator/prometheus
+    follow_redirects: false
+    http_headers:
+      X-User-Id:
+        values: [metrics_reader]
+    authorization:
+      type: Bearer
+      credentials_file: /run/monitor/token
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          own_namespace: true
+        selectors:
+          - role: pod
+            label: app.kubernetes.io/name=rerag
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_name, __meta_kubernetes_pod_container_port_name]
+        regex: "boot;http"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_label_role]
+        regex: api|worker
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_label_role]
+        target_label: role
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod

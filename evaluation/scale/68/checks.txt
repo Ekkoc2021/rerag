@@ -1,0 +1,5 @@
+Kustomize: 25 resources, API and worker isolation verified
+Negative control: API targeting worker rejected
+Kubernetes 1.34 strict schema: 25 resources passed
+Prometheus config, 6 panels and 2 alert expressions parsed
+3 synthetic alert samples passed: API up, API down, 15 rejected SSE requests

@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { Database, RefreshCw, CircleCheck, TriangleAlert } from '@lucide/vue'
 import { modes } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
 import UsageLedger from '../components/UsageLedger.vue'
+import CapacityPanel from '../components/CapacityPanel.vue'
 import { notify, useTask, liveEnabled, receiptsEnabled, reconciliationEnabled } from '../api'
 import { number, time } from '../domain'
 import type { Platform } from '../model'
@@ -62,10 +63,11 @@ function synchronize() {
 </script>
 <template>
   <Progress v-bind="{ busy, error }" @retry="refresh" />
+  <CapacityPanel v-if="data?.capacity" :sample="data.capacity" :busy="busy" @refresh="refresh" />
   <section v-if="liveEnabled" class="panel">
     <div class="panel-title">
       <h2>流式问答 · 近 24 小时</h2>
-      <button :disabled="busy" @click="refresh"><RefreshCw />刷新统计</button>
+      <button v-if="!data?.capacity" :disabled="busy" @click="refresh"><RefreshCw />刷新统计</button>
     </div>
     <div class="stream-usage" v-if="usage.length">
       <article v-for="row in usage" :key="row.mode">

@@ -1,0 +1,49 @@
+# Only explicitly labelled gateway pods in the application namespace may enter the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ingress-api}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rerag, role: api}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rerag-gateway}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rerag-prometheus}}
+      ports: [{protocol: TCP, port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ingress-worker}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rerag, role: worker}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rerag-prometheus}}
+      ports: [{protocol: TCP, port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ingress-prometheus}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rerag-prometheus}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rerag-grafana}}
+      ports: [{protocol: TCP, port: 9090}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: ingress-grafana}
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: rerag-grafana}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: rerag-gateway}}
+      ports: [{protocol: TCP, port: 3000}]

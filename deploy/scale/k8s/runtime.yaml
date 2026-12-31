@@ -1,0 +1,79 @@
+# Shared by API and worker only. Images must include the executable boot JAR.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ignored-by-target
+spec:
+  minReadySeconds: 15
+  progressDeadlineSeconds: 420
+  revisionHistoryLimit: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 100
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: boot
+          image: rerag/boot:stage68
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: SPRING_PROFILES_ACTIVE, value: lab}
+            - {name: SPRING_CONFIG_ADDITIONAL_LOCATION, value: "file:/config/"}
+            - {name: SERVER_PORT, value: "8080"}
+            - {name: SERVER_ADDRESS, value: "0.0.0.0"}
+            - {name: SERVER_SHUTDOWN, value: graceful}
+            - {name: SPRING_LIFECYCLE_TIMEOUTPERSHUTDOWNPHASE, value: 75s}
+            - {name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE, value: "health,prometheus"}
+            - {name: RERAG_LIVE_ENABLED, value: "true"}
+            - name: RERAG_LIVE_NODE
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -XX:MaxRAMPercentage=58 -XX:+ExitOnOutOfMemoryError
+                -Drerag.model-budget.enabled=true
+                -Drerag.admission.redis=true
+          resources:
+            requests: {cpu: 500m, memory: 640Mi}
+            limits: {cpu: "2", memory: 1280Mi}
+          lifecycle:
+            preStop: {sleep: {seconds: 8}}
+          startupProbe:
+            httpGet: {path: /actuator/health, port: http}
+            failureThreshold: 48
+            periodSeconds: 5
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: http}
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 15
+            failureThreshold: 4
+          volumeMounts:
+            - {name: settings, mountPath: /config, readOnly: true}
+            - {name: secrets, mountPath: /run/secrets, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      volumes:
+        - name: settings
+          secret: {secretName: rerag-settings, defaultMode: 288}
+        - name: secrets
+          secret: {secretName: rerag-secrets, defaultMode: 288}
+        - name: scratch
+          emptyDir: {sizeLimit: 256Mi}
