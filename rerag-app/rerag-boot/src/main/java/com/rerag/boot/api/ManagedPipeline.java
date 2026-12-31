@@ -31,6 +31,8 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 @Profile("lab")
 public final class ManagedPipeline {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private com.rerag.boot.telecom.EvidenceSelection refinement;
     private final FeedbackSnapshot snapshots;
     private final com.rerag.boot.quality.FeedbackRollout rollout;
     private final String modelName;
@@ -175,7 +177,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v39.1/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v47/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -261,7 +263,8 @@ public final class ManagedPipeline {
 
     private ReasoningResult record(String traceId, String actor, long start, ReasoningResult result,
                                    List<Decision> decisions) {
-        var steps = decisions.stream().map(Decision::action).toList();
+        var steps = decisions.stream().map(d -> !d.rerank().equals("N/A") && d.rerank().contains("/")
+                ? d.action()+"_"+d.rerank().substring(d.rerank().lastIndexOf('/')+1) : d.action()).toList();
         capture().steps = steps;
         var live = LiveTurn.current();
         if (live != null) live.decisions(steps);
@@ -271,8 +274,7 @@ public final class ManagedPipeline {
                 UUID.fromString(traceId),actor,variant(),(System.nanoTime()-start)/1_000_000,json.writeValueAsString(record));
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
                 && a.getResponse() != null && !a.getResponse().isCommitted()) {
-            a.getResponse().setHeader("X-Rerag-Steps", String.join(",",
-                    decisions.stream().map(Decision::action).toList()));
+            a.getResponse().setHeader("X-Rerag-Steps", String.join(",",steps));
         }
         return result;
     }
@@ -319,6 +321,7 @@ public final class ManagedPipeline {
                     return switch (choice.strategy()) {
                         case NAIVE -> index.denseOnly(q);
                         case ADVANCED, ADAPTIVE -> index.compare(q, true);
+                        case RERAG -> refinement == null ? index.compare(q) : refinement.search(index,q);
                         default -> index.compare(q);
                     };
                 }, prompt -> client.prompt().user(prompt).call().content());
