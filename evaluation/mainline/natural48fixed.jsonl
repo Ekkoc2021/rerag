@@ -1,0 +1,9 @@
+{"key": "price", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SUPPLEMENT,SPAN_CHECK", "ms": 629, "missing": []}
+{"key": "shop", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 248, "missing": []}
+{"key": "site", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 202, "missing": []}
+{"key": "deadline", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 245, "missing": []}
+{"key": "rollback", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 254, "missing": []}
+{"key": "sla", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 212, "missing": []}
+{"key": "missing", "ok": true, "outcome": "REFUSED", "reason": "NO_EVIDENCE", "steps": "SCOPED_ES_SKIP,SPAN_CHECK", "ms": 72, "missing": []}
+{"key": "mixed", "ok": true, "outcome": "REFUSED", "reason": "CONFLICT", "steps": ["SCOPED_ES_SKIP", "SPAN_CHECK"], "ms": 54, "missing": []}
+{"key": "audit", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": "RETRIEVE,RETRIEVE,GENERATE,CLAIM_AUDIT", "ms": 4695, "missing": []}

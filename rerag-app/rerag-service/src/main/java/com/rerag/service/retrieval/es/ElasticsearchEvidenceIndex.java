@@ -123,6 +123,18 @@ public final class ElasticsearchEvidenceIndex
                            List<EvidenceHit> fused, List<EvidenceHit> ranked,
                            boolean vectorAvailable, String rerankStatus) {}
 
+    /** Candidate discovery and bounded, exact-subject supplementation use exactly the same ACLs as BM25. */
+    public List<EvidenceHit> articles(EvidenceQuery query, String subject) {
+        if (query.grantedSpaces().isEmpty()) return List.of();
+        if (subject == null) return parseSearchHits(query,
+                executeSearch(ElasticsearchQueryBuilder.bm25SearchRequest(query,32)),null);
+        ObjectNode body = ElasticsearchQueryBuilder.searchRequest(query).orElseThrow();
+        body.put("size",33);
+        var bool = (ObjectNode) body.at("/query/bool");
+        bool.putArray("must").addObject().putObject("match_phrase").put("text",subject);
+        return parseChunks(executeSearch(body)).stream().map(IndexedChunk::hit).toList();
+    }
+
     public Rankings compare(EvidenceQuery query) {
         return compare(query, false);
     }

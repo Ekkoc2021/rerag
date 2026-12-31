@@ -5,6 +5,7 @@ import com.rerag.boot.governance.AgentCatalog.Binding;
 import com.rerag.boot.governance.AgentRegistry;
 import com.rerag.boot.graph.GraphRetrieval;
 import com.rerag.service.reasoning.*;
+import com.rerag.boot.telecom.ArticleResolver;
 import com.rerag.service.reasoning.ExperimentPolicy.*;
 import com.rerag.service.retrieval.*;
 import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex;
@@ -33,6 +34,8 @@ import tools.jackson.databind.ObjectMapper;
 public final class ManagedPipeline {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private com.rerag.boot.telecom.EvidenceSelection refinement;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private ArticleResolver articles;
     private final FeedbackSnapshot snapshots;
     private final com.rerag.boot.quality.FeedbackRollout rollout;
     private final String modelName;
@@ -177,7 +180,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v47/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v48.1/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -217,11 +220,33 @@ public final class ManagedPipeline {
         return supportsExact(choice) ? graph.exact(request, usesGraph(choice)) : Optional.empty();
     }
 
+    private Optional<ArticleResolver.Proof> article(Selection choice, ReasoningRequest request) {
+        if (articles==null || choice.strategy()!=Strategy.RERAG || choice.expansion()!=Expansion.NONE
+                || choice.backend()!=Backend.ELASTICSEARCH) return Optional.empty();
+        return articles.resolve(index,request);
+    }
+
     private static final String EXACT = "VERIFIED_RELATIONS";
 
     ReasoningResult answer(ReasoningRequest request, String traceId, String actor) {
         var choice = selection();
         long start = System.nanoTime();
+        var article = article(choice,request);
+        if (article.isPresent()) {
+            var proof = article.get();
+            capture().record(request.question(),proof.candidates());
+            var actions = new java.util.ArrayList<Decision>();
+            actions.add(new Decision("SCOPED_ES_"+proof.ranking(),"",proof.candidates().size(),false,"FIELDS"));
+            if (proof.supplemented()>0)
+                actions.add(new Decision("SUPPLEMENT","",proof.supplemented(),false,"FIELDS"));
+            actions.add(new Decision("SPAN_CHECK","",proof.claims().size(),false,"FIELDS"));
+            var checked = proof.result();
+            if (LiveTurn.current()!=null) {
+                LiveTurn.current().stage("verify");
+                LiveTurn.current().verification(ReasoningGraph.verification(checked));
+            }
+            return record(traceId,actor,start,checked,actions);
+        }
         var exact = lookup(choice, request);
         if (exact.isPresent()) {
             var proof = exact.get();
@@ -252,13 +277,18 @@ public final class ManagedPipeline {
         policy.observe(capture()::record);
         policy.progress(progress);
         var computed = policy.answer(request, planner, assessor, generator);
+        var actions = new java.util.ArrayList<>(policy.decisions());
+        if (ClaimGate.needed(request,computed)) {
+            computed = ClaimGate.verify(request,computed,model,json);
+            actions.add(new Decision("CLAIM_AUDIT","",computed.citations().size(),false,"N/A"));
+        }
         var result = attempt.finish(computed);
         if (live != null && live.reduced() && !result.degraded())
             result = new ReasoningResult(computed.outcome(), computed.refusalReason(), computed.refusalDetail(),
                     computed.rounds(), computed.subQuestions(), computed.assessments(), computed.citations(),
                     computed.answer(), computed.answerDraft(), true, "THINKING_BUDGET");
         if (live != null) live.verification(ReasoningGraph.verification(result));
-        return record(traceId, actor, start, result, policy.decisions());
+        return record(traceId, actor, start, result, actions);
     }
 
     private ReasoningResult record(String traceId, String actor, long start, ReasoningResult result,
@@ -285,6 +315,11 @@ public final class ManagedPipeline {
     public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
+        var article = article(choice,request);
+        if (article.isPresent()) {
+            var proof = article.get();
+            return new Trial(proof.result(),proof.candidates(),List.of("SCOPED_ES_"+proof.ranking(),"SPAN_CHECK"));
+        }
         var exact = lookup(choice, request);
         if (exact.isPresent()) {
             var proof = exact.get();
@@ -296,6 +331,7 @@ public final class ManagedPipeline {
         var policy = policy(choice, scoped, guidance);
         var result = policy.answer(request, new LlmQueryPlanner(scoped, outline),
                 new LlmEvidenceAssessor(scoped, guidance), generator(binding, scoped, guidance));
+        if (ClaimGate.needed(request,result)) result = ClaimGate.verify(request,result,scoped,json);
         return new Trial(attempt.finish(result), policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
     }
 

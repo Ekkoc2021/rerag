@@ -1,0 +1,9 @@
+{"key": "price", "ok": false, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 181, "missing": ["无最低合约期"]}
+{"key": "shop", "ok": false, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 180, "missing": ["家庭专区"]}
+{"key": "site", "ok": false, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 198, "missing": ["半小时"]}
+{"key": "deadline", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 221, "missing": []}
+{"key": "rollback", "ok": false, "outcome": "ANSWER_READY", "reason": null, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 197, "missing": ["变更经理"]}
+{"key": "sla", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 201, "missing": []}
+{"key": "missing", "ok": true, "outcome": "REFUSED", "reason": "NO_EVIDENCE", "steps": "SCOPED_ES_SKIP,SPAN_CHECK", "ms": 66, "missing": []}
+{"key": "mixed", "ok": true, "outcome": "REFUSED", "reason": "CONFLICT", "steps": ["SCOPED_ES_SKIP", "SPAN_CHECK"], "ms": 72, "missing": []}
+{"key": "audit", "ok": true, "outcome": "ANSWER_READY", "reason": null, "steps": "RETRIEVE,RETRIEVE,GENERATE,CLAIM_AUDIT", "ms": 5308, "missing": []}
