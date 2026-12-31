@@ -27,7 +27,6 @@ public class AnswerController {
             @RequestHeader(name = "X-User-Id", required = false) String userId,
             @Valid @RequestBody AnswerRequest request) {
         AnswerResponse response = answerService.answer(userId, request);
-        if (managed != null) managed.snapshot(response);
-        return response;
+        return managed == null ? response : managed.deliver(userId,request,response);
     }
 }

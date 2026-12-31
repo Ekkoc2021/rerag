@@ -340,7 +340,10 @@ $('search').onclick=()=>{
  openPanel('检索测试',form);input.focus();
 };
 function docName(c){
- const id=c.chunkId.split(':')[0];return titles[id]||id;
+ const id=c.chunkId.split(':')[0];
+ if(id==='observation')return '工单进度 · 本次查询';
+ if(id.startsWith('main46-'))return c.text.match(/【(.+?)】/)?.[1]||id;
+ return titles[id]||id;
 }
 function sourceLocation(c) {
  const match=c.sourceAnchor?.match(/#L(\d+)(?:-L?(\d+))?$/);
@@ -707,7 +710,12 @@ $('telecom').onclick=()=>{
  const sample=btn('载入示例',()=>{
    reset();[ticket.value,input.value]=presets[scene];
  });
- tools.append(ticket,sample);
+ const chat=btn('去普通问答联查',()=>{
+   const [code,prompt]=presets[scene];
+   box.close();
+   fill(prompt.replace('当前订单','当前工单').replace('当前工单','当前工单'+code+'的'));
+ });
+ tools.append(ticket,sample,chat);
  let scene,request;
  input.maxLength=320; input.rows=3; input.setAttribute('aria-label','业务问题');
  result.setAttribute('aria-live','polite');

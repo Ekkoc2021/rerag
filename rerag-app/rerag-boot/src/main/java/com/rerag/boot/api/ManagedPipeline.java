@@ -6,6 +6,7 @@ import com.rerag.boot.governance.AgentRegistry;
 import com.rerag.boot.graph.GraphRetrieval;
 import com.rerag.service.reasoning.*;
 import com.rerag.boot.telecom.ArticleResolver;
+import com.rerag.boot.telecom.TicketTool;
 import com.rerag.service.reasoning.ExperimentPolicy.*;
 import com.rerag.service.retrieval.*;
 import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex;
@@ -36,6 +37,8 @@ public final class ManagedPipeline {
     private com.rerag.boot.telecom.EvidenceSelection refinement;
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private ArticleResolver articles;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private TicketTool tickets;
     private final FeedbackSnapshot snapshots;
     private final com.rerag.boot.quality.FeedbackRollout rollout;
     private final String modelName;
@@ -47,6 +50,28 @@ public final class ManagedPipeline {
         var value = new FeedbackSnapshot.Capture();
         servlet.setAttribute(CAPTURE,value);
         return value;
+    }
+
+    boolean liveBusiness(String question) {
+        return tickets!=null && TicketTool.requested(question);
+    }
+
+    // Re-read current authorization and lifecycle even on an idempotent retry.
+    AnswerResponse deliver(String user, AnswerRequest request, AnswerResponse response) {
+        snapshot(response);
+        if (!liveBusiness(request.question()) || request.asOf()!=null && !request.asOf().isBlank()
+                || request.dimensions()!=null && !request.dimensions().isEmpty()
+                || response.refusalReason()!=null && !"NO_EVIDENCE".equals(response.refusalReason()))
+            return response;
+        var delivery = tickets.deliver(user,request.question(),response);
+        var steps = new java.util.ArrayList<>(capture().steps);
+        steps.add("STATUS_"+delivery.route());
+        var live = LiveTurn.current();
+        if (live!=null) live.decisions(steps);
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes a
+                && a.getResponse()!=null && !a.getResponse().isCommitted())
+            a.getResponse().setHeader("X-Rerag-Steps",String.join(",",steps));
+        return delivery.answer();
     }
 
     void noteReplay() {
@@ -180,7 +205,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v48.1/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v49/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -246,6 +271,11 @@ public final class ManagedPipeline {
                 LiveTurn.current().verification(ReasoningGraph.verification(checked));
             }
             return record(traceId,actor,start,checked,actions);
+        }
+        if (liveBusiness(request.question())) {
+            // Never forward ticket numbers to a language model or invent progress from a manual.
+            return record(traceId,actor,start,ArticleResolver.refused(RefusalReason.NO_EVIDENCE),
+                    List.of(new Decision("STATUS_ONLY","",0,false,"N/A")));
         }
         var exact = lookup(choice, request);
         if (exact.isPresent()) {

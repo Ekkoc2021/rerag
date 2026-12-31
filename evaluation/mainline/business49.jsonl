@@ -1,0 +1,25 @@
+{"key": "booked", "sse": false, "ok": true, "ms": 697, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_BOOKED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "db-cancel", "sse": false, "ok": true, "ms": 318, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_CANCELLED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "api-cancel", "sse": false, "ok": true, "ms": 248, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_CANCELLED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "deadline", "sse": false, "ok": true, "ms": 1416, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MANUAL"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "not-found", "sse": false, "ok": true, "ms": 234, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MANUAL"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "hidden", "sse": false, "ok": true, "ms": 67, "steps": ["STATUS_ONLY", "STATUS_NOT_AVAILABLE"], "observations": 0, "cached": false, "outcome": "REFUSED"}
+{"key": "owner", "sse": false, "ok": true, "ms": 81, "steps": ["STATUS_ONLY", "STATUS_RESOLVED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "wrong", "sse": false, "ok": true, "ms": 236, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_NOT_AVAILABLE"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "multi", "sse": false, "ok": true, "ms": 218, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MISSING_OR_MULTIPLE"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "historical", "sse": false, "ok": true, "ms": 249, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "booked", "sse": true, "ok": true, "ms": 239, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_BOOKED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "db-cancel", "sse": true, "ok": true, "ms": 229, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_CANCELLED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "api-cancel", "sse": true, "ok": true, "ms": 279, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_CANCELLED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "deadline", "sse": true, "ok": true, "ms": 1418, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MANUAL"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "not-found", "sse": true, "ok": true, "ms": 237, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MANUAL"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "hidden", "sse": true, "ok": true, "ms": 115, "steps": ["STATUS_ONLY", "STATUS_NOT_AVAILABLE"], "observations": 0, "cached": false, "outcome": "REFUSED"}
+{"key": "owner", "sse": true, "ok": true, "ms": 86, "steps": ["STATUS_ONLY", "STATUS_RESOLVED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "wrong", "sse": true, "ok": true, "ms": 256, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_NOT_AVAILABLE"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "multi", "sse": true, "ok": true, "ms": 236, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_MISSING_OR_MULTIPLE"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "historical", "sse": true, "ok": true, "ms": 224, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "observations": 0, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "old", "sse": false, "ok": true, "ms": 356, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_WAITING"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "same-request-new-status", "sse": false, "ok": true, "ms": 48, "steps": ["REPLAY", "STATUS_BOOKED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "sse-current", "sse": true, "ok": true, "ms": 219, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK", "STATUS_BOOKED"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "restored", "sse": false, "ok": true, "ms": 25, "steps": ["REPLAY", "STATUS_WAITING"], "observations": 1, "cached": false, "outcome": "ANSWER_READY"}
+{"key": "no-stale-history", "ok": true}

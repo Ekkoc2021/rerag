@@ -273,7 +273,9 @@ public final class AnswerService {
             }
         }
         ContextProviderResult loaded = loadContext(conversation, baseRequest.question());
-        RewrittenQuery rewritten = rewriteQuestion(baseRequest.question(), loaded.bundle());
+        boolean liveBusiness = managed != null && managed.liveBusiness(baseRequest.question());
+        RewrittenQuery rewritten = liveBusiness ? new RewrittenQuery(baseRequest.question(),"business",false)
+                : rewriteQuestion(baseRequest.question(), loaded.bundle());
         if (rewritten.degraded()) {
             metrics.contextRewriteFailure();
         }
@@ -282,7 +284,7 @@ public final class AnswerService {
         boolean contextDegraded = loaded.bundle().degraded();
         boolean rewriteDegraded = rewritten.degraded();
         boolean degradedRequest = contextDegraded || rewriteDegraded;
-        boolean cachingAllowed = contextProperties.cacheDegradedResults() || !degradedRequest;
+        boolean cachingAllowed = !liveBusiness && (contextProperties.cacheDegradedResults() || !degradedRequest);
         Optional<CacheKey> cacheKey = cachingAllowed
                 ? conversationCacheKey(reasoningRequest, conversationId,
                         loaded.bundle().contextFingerprint())
@@ -476,6 +478,7 @@ public final class AnswerService {
     }
 
     private Optional<CacheKey> cacheKey(ReasoningRequest request) {
+        if (managed!=null && managed.liveBusiness(request.question())) return Optional.empty();
         if (answerCache == null || knowledgeEpoch == null) {
             return Optional.empty();
         }

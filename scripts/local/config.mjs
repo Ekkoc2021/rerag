@@ -104,6 +104,10 @@ export function configure() {
   if (existsSync(join(privateDir, "lab.telecom.key"))) {
     const dispatch = existsSync(join(privateDir, "lab.dispatch.key"))
       ? "    dispatch: http://" + host + ":15446\n" : "";
+    const manuals = Array.from({length:60},(_,i)=>"main46-"+String(i+1).padStart(3,"0")+"@1").join(",");
+    const existing = /multi-topic-versions: "([^"]*)"/;
+    if (!existing.test(data)) throw Error("请核对多主题文档版本配置");
+    data = data.replace(existing, (_,list) => 'multi-topic-versions: "' + list + ',' + manuals + '"');
     data = data.replace("rerag:\n", "rerag:\n  telecom:\n    url: http://" + host + ":15445\n" + dispatch);
   }
   const profile = join(home, "application-lab.yaml");

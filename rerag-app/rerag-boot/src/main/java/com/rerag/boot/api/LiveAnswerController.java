@@ -95,7 +95,7 @@ public final class LiveAnswerController {
             try {
                 turn.start();
                 AnswerResponse response = admittedAnswer(actor, body, turn);
-                pipeline.snapshot(response);
+                response = pipeline.deliver(actor,body,response);
                 turn.release(response);
                 outcome = response.outcome();
             } catch (CancellationException cancelled) {

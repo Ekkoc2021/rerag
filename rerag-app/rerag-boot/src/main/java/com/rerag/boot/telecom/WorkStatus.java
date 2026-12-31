@@ -3,6 +3,7 @@ package com.rerag.boot.telecom;
 import com.rerag.boot.iam.TenantDirectory.Session;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -44,6 +45,22 @@ final class WorkStatus {
 
     private static Result cancelled(Ticket ticket) {
         return new Result("CANCELLED","业务库已撤单，原安排无效。",ticket.version(),null,null);
+    }
+
+    // Bind free text only to an owned SQL row. Bare status requests must contain no other subject.
+    Result lookup(Session user, Scene scene, String number, String question) {
+        try {
+            Ticket owned = cases.find(user,scene,number);
+            if (owned == null) return hidden();
+            String compact = question.replaceAll("\\s+","");
+            String subject = owned.subject().replace(" ","");
+            String other = compact.toUpperCase(Locale.ROOT).replace(number,"")
+                    .replaceAll("工单|订单|单号|查询|请|查一下|派单|当前|的|进度|状态|如何|怎样|[？?。，：:]","");
+            if (!other.isEmpty() && !compact.contains(subject)) return hidden();
+            return resolve(user,scene,number,owned.subject());
+        } catch (DataAccessException unavailable) {
+            return manual();
+        }
     }
 
     Result resolve(Session user, Scene scene, String number, String subject) {
