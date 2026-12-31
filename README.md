@@ -1,5 +1,7 @@
 # ReRAG 源码阅读入口
 
+**第 60 至 69 阶段**　[本机双实例、Worker 与故障恢复](docs/learn/70-本机集群与故障复验.md) · [十章导航与真实验证](evaluation/scale/README.md) · [集群与容量面板](http://127.0.0.1:18080/admin/index.html#operations)。已有开发环境可执行 `start-scale.cmd`，与 IDEA 单实例二选一。需要 Kafka 时加 `--kafka`。结果是功能验证，未测极限容量。
+
 **第 53 至 59 阶段**　[七站学习与项目答辩](docs/learn/60-把专线项目讲明白并接受连续追问.md) · [对照数据和失败复盘](evaluation/academy59/README.md) · [直接进入专线实训](http://127.0.0.1:18180/learn/#line)
 
 首次接触 RAG 请读[第一小时入门](docs/learn/54-新手从第一道报价开始.md)。[学习门户](http://127.0.0.1:18180/learn/)提供 60 天路线和专线实训，启动及最新课程见[学习目录](docs/learn/README.md)。第 51、52 阶段的普通和流式手册路径及计时边界见[实测](evaluation/quality52/README.md)。

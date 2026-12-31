@@ -1,0 +1,65 @@
+{
+  "jar": "6fade581994ce415e1944c87e80f599719221674af80e93440bbfb4cd28feb21",
+  "results": [
+    {
+      "id": "R201",
+      "stream": false,
+      "status": 200,
+      "ms": 533,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": true,
+      "status": 200,
+      "ms": 416,
+      "ok": true,
+      "node": "pc-18668",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "test": "access",
+      "role": null,
+      "status": 401,
+      "names": [],
+      "ok": true
+    },
+    {
+      "test": "access",
+      "role": "learner",
+      "status": 403,
+      "names": [],
+      "ok": true
+    },
+    {
+      "test": "access",
+      "role": "curator",
+      "status": 200,
+      "names": [
+        "rerag_traffic_active",
+        "rerag_traffic_duration_seconds_bucket",
+        "rerag_traffic_duration_seconds_count",
+        "rerag_traffic_duration_seconds_max",
+        "rerag_traffic_duration_seconds_sum"
+      ],
+      "ok": true
+    },
+    {
+      "test": "admin",
+      "code": 200,
+      "fresh": 5,
+      "ok": true
+    },
+    {
+      "test": "Prometheus integration",
+      "up": 2.0,
+      "served": 2.0,
+      "ok": true
+    }
+  ]
+}

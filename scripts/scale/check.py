@@ -12,9 +12,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 JAR = Path(os.environ.get('RERAG_TEST_JAR', ROOT / 'rerag-app/rerag-boot/target/rerag-boot-0.1.0-SNAPSHOT.jar'))
-CLIENT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-CASES = [json.loads(line) for line in (ROOT/'evaluation/mainline/blind.jsonl').read_bytes().splitlines()
-         if json.loads(line)['id'] in ('R201', 'R038', 'R126')]
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+CLIENT = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+FIXTURE = ROOT/'evaluation/mainline/blind.jsonl'
+CASES = [row for row in map(json.loads, FIXTURE.read_bytes().splitlines())
+         if row['id'] in ('R201', 'R038', 'R126')]
 
 
 def call(port, path, body=None, user='learner', headers=None):
@@ -110,9 +117,12 @@ def run(port):
 
 def save(name, rows):
     doc = dict(jar=hashlib.sha256(JAR.read_bytes()).hexdigest(), results=rows)
-    dest = ROOT / 'evaluation/scale' / name
+    folder = (ROOT/'evaluation/scale').resolve()
+    dest = (folder/name).resolve()
+    if not dest.is_relative_to(folder) or dest.suffix != '.json':
+        raise ValueError('Use a JSON file inside evaluation/scale')
     dest.parent.mkdir(exist_ok=True, parents=True)
-    dest.write_text(json.dumps(doc, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
+    dest.write_text(json.dumps(doc, ensure_ascii=False, indent=2)+'\n', encoding='utf8', newline='\n')
     print(json.dumps(rows, ensure_ascii=False), flush=True)
     if not rows or not all(row['ok'] for row in rows):
         raise SystemExit(1)

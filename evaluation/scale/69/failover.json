@@ -1,0 +1,158 @@
+{
+  "jar": "6fade581994ce415e1944c87e80f599719221674af80e93440bbfb4cd28feb21",
+  "results": [
+    {
+      "id": "R201",
+      "stream": false,
+      "status": 200,
+      "ms": 876,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R201",
+      "stream": true,
+      "status": 200,
+      "ms": 883,
+      "ok": true,
+      "node": "pc-18679",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": false,
+      "status": 200,
+      "ms": 372,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": true,
+      "status": 200,
+      "ms": 735,
+      "ok": true,
+      "node": "pc-18679",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": false,
+      "status": 200,
+      "ms": 212,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": true,
+      "status": 200,
+      "ms": 223,
+      "ok": true,
+      "node": "pc-18679",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "test": "verified cross-node cache",
+      "cold": {
+        "id": "R201",
+        "stream": true,
+        "status": 200,
+        "ms": 373,
+        "ok": true,
+        "node": "pc-18669",
+        "outcome": "ANSWER_READY",
+        "cached": false,
+        "citations": 1
+      },
+      "hot": {
+        "id": "R201",
+        "stream": true,
+        "status": 200,
+        "ms": 80,
+        "ok": true,
+        "node": "pc-18679",
+        "outcome": "ANSWER_READY",
+        "cached": true,
+        "citations": 1
+      },
+      "ok": true
+    },
+    {
+      "test": "resume on peer",
+      "cursor": 9,
+      "received": 4,
+      "status": 200,
+      "ok": true
+    },
+    {
+      "test": "changed body",
+      "status": 404,
+      "ok": true
+    },
+    {
+      "test": "changed mode",
+      "status": 404,
+      "ok": true
+    },
+    {
+      "test": "peer only",
+      "checks": [
+        {
+          "id": "R201",
+          "stream": true,
+          "status": 200,
+          "ms": 278,
+          "ok": true,
+          "node": "pc-18679",
+          "outcome": "ANSWER_READY",
+          "cached": false,
+          "citations": 1
+        },
+        {
+          "id": "R038",
+          "stream": true,
+          "status": 200,
+          "ms": 171,
+          "ok": true,
+          "node": "pc-18679",
+          "outcome": "ANSWER_READY",
+          "cached": false,
+          "citations": 1
+        },
+        {
+          "id": "R126",
+          "stream": true,
+          "status": 200,
+          "ms": 228,
+          "ok": true,
+          "node": "pc-18679",
+          "outcome": "ANSWER_READY",
+          "cached": false,
+          "citations": 1
+        }
+      ],
+      "ok": true
+    },
+    {
+      "test": "rejoin",
+      "nodes": [
+        "pc-18669",
+        "pc-18679"
+      ],
+      "ok": true
+    }
+  ]
+}

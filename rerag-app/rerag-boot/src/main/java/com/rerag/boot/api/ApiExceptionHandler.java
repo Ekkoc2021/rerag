@@ -219,7 +219,14 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception failure,
-                                                              HttpServletRequest request) {
+                                                              HttpServletRequest request,
+                                                              jakarta.servlet.http.HttpServletResponse response) {
+        // Never append JSON to a partially written OpenMetrics or SSE response.
+        if (response.isCommitted()) return null;
+        if ("/actuator/prometheus".equals(request.getRequestURI())) {
+            response.resetBuffer();
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
         // Preserve framework-generated HTTP semantics (for example 404 or 415) instead of
         // converting every Spring MVC exception into a 500.
         if (failure instanceof ErrorResponse errorResponse) {

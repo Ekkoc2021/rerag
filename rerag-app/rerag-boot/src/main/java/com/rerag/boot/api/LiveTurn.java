@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.ObjectMapper;
@@ -69,9 +71,40 @@ final class LiveTurn implements AutoCloseable {
         this.receipts = receipts;
     }
 
-    synchronized void admitted() {
-        check();
-        queueMs = millis();
+    private Semaphore workers;
+
+    void limit(Semaphore workers) { this.workers = workers; }
+
+    static <T> T compute(Supplier<T> task) {
+        var turn = current();
+        return turn == null || turn.workers == null ? task.get() : turn.withPermit(task);
+    }
+
+    <T> T withPermit(Supplier<T> task) {
+        long started = millis();
+        try {
+            if (!workers.tryAcquire(0, TimeUnit.MILLISECONDS)) {
+                stage("queued");
+                do {
+                    check();
+                    if (millis() - started >= 10000 || available() <= 0)
+                        throw new org.springframework.web.server.ResponseStatusException(
+                                org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+                } while (!workers.tryAcquire(200, TimeUnit.MILLISECONDS));
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new CancellationException("Shutdown");
+        }
+        try {
+            synchronized (this) {
+                check();
+                queueMs = millis() - started;
+            }
+            return task.get();
+        } finally {
+            workers.release();
+        }
     }
 
     synchronized void commit() {

@@ -3,7 +3,7 @@ import uuid
 from check import app, call, save, CASES
 
 
-def exercise(a, b):
+def exercise(a, b, before_resume=None):
     room = call(a, '/api/v1/conversations', {'title': 'ReRAG 功能复验'})[2]['conversationId']
     body = dict(conversationId=room, question=CASES[0]['question'], requestId=str(uuid.uuid4()), dimensions={})
     path = '/api/v1/answers/stream'
@@ -14,6 +14,8 @@ def exercise(a, b):
     turn = next(d['id'] for _, event, d in frames if event=='open')
     cursor = next(i for i, event, _ in frames if event=='delta')
     hdr = {'X-Rerag-Turn': turn, 'Last-Event-ID': str(cursor)}
+    if before_resume:
+        before_resume()
     status, _, rest, _ = call(b, path, body, headers=hdr)
     changed = call(b, path, dict(body, question=CASES[1]['question']), headers=hdr)[0]
     mismatch = call(b, path, body, headers={**hdr, 'X-Rerag-Mode': 'DEEP'})[0]

@@ -1,0 +1,13 @@
+Source: deploy/scale/replicas.sh, isolated Docker network, no published ports.
+ES before: 3 nodes, 1 primary shard + 2 replicas, green, R126 present
+ES after: 2 nodes, R126 present with partial results disabled
+
+Initial combined run: exit 1 after the ES check. The temporary Postgres
+standby container was not running. There were no retained server logs
+sufficient to identify the original cause. All temporary instances removed.
+Rerun with pg-only, explicit new mode-0700 data directory for the standby:
+PG before: standby in recovery, R201 replicated
+PG after: old writer stopped, standby promoted, old R201 and new R038 both present
+
+Post-check: no temporary contract, replica or Redis drill containers or networks left.
+This was a controlled manual promotion with a fenced writer on a single host.

@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 public final class LiveAnswerController {
     private final LiveLeases leases;
     private final LiveReceipts receipts;
-    private final Semaphore workers = new Semaphore(6, true);
+    private final Semaphore workers;
     private final ConcurrentMap<UUID, LiveTurn> active = new ConcurrentHashMap<>();
     private final AnswerService service;
     private final ManagedPipeline pipeline;
@@ -33,11 +33,13 @@ public final class LiveAnswerController {
     private final JdbcTemplate db;
     private final TenantDirectory directory;
     private final LiveReplay replay;
-    private final Semaphore deliveries = new Semaphore(24);
+    private final Semaphore deliveries;
 
     public LiveAnswerController(AnswerService service, ManagedPipeline pipeline, StreamingChat provider,
                                 ObjectMapper json, JdbcTemplate db, TenantDirectory directory,
-                                LiveLeases leases, LiveReceipts receipts, LiveReplay replay) {
+                                LiveLeases leases, LiveReceipts receipts, LiveReplay replay, TrafficLimits limits) {
+        workers = new Semaphore(limits.generations(), true);
+        deliveries = new Semaphore(limits.streams());
         this.replay = replay;
         this.leases = leases;
         this.receipts = receipts;
@@ -85,6 +87,7 @@ public final class LiveAnswerController {
         var user = directory.current(actor);
         var tenant = user.tenant();
         var turn = new LiveTurn(mode, actor, provider, json, res.getOutputStream());
+        turn.limit(workers);
         req.setAttribute(LiveTurn.class.getName(), turn);
         String variant = pipeline.variant(); // Authorize & pin the strategy before committing HTTP status.
         var scope = replay.scope(user, body, variant, pipeline.liveBusiness(body.question()));
@@ -121,7 +124,7 @@ public final class LiveAnswerController {
         try (turn) {
             try {
                 turn.start();
-                AnswerResponse response = admittedAnswer(actor, body, turn);
+                AnswerResponse response = service.answer(actor, body);
                 response = pipeline.deliver(actor,body,response);
                 turn.release(response, frames -> replay.save(scope, turn.id, frames),
                         bytes -> delivery.send(req, res, bytes));
@@ -136,27 +139,6 @@ public final class LiveAnswerController {
             active.remove(turn.id);
             try { leases.release(turn.id); }
             finally { record(tenant, outcome, turn.id, turn.stats()); }
-        }
-    }
-
-    private AnswerResponse admittedAnswer(String actor, AnswerRequest body, LiveTurn turn) {
-        try {
-            if (!workers.tryAcquire(0, TimeUnit.MILLISECONDS)) {
-                turn.stage("queued");
-                do {
-                    turn.check();
-                    if (turn.millis() > 10000) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
-                } while (!workers.tryAcquire(200, TimeUnit.MILLISECONDS));
-            }
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new CancellationException("Shutdown");
-        }
-        try {
-            turn.admitted();
-            return service.answer(actor, body);
-        } finally {
-            workers.release();
         }
     }
 

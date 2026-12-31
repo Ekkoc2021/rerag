@@ -191,7 +191,8 @@ public final class AnswerService {
                     .orElseThrow(() -> new UserNotAuthorizedException(
                             "The request identity has no granted knowledge spaces"));
             if (hasConversation(request) && contextProperties.enabled()) {
-                return answerInConversation(identity, grantedSpaces, request, startedAtNanos);
+                // The conversation rewriter can call a model before its cache lookup.
+                return LiveTurn.compute(() -> answerInConversation(identity, grantedSpaces, request, startedAtNanos));
             }
             return answerSingleTurn(identity, grantedSpaces, request, startedAtNanos);
         } catch (UserNotAuthorizedException failure) {
@@ -220,7 +221,8 @@ public final class AnswerService {
             if (lookup.hit().isPresent()) {
                 response = responseMapper.toCachedResponse(lookup.hit().get(), traceId);
             } else {
-                ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
+                // Followers and verified single-turn hits do not occupy a generation slot.
+                ReasoningResult result = LiveTurn.compute(() -> executeGraph(reasoningRequest, traceId, identity));
                 response = responseMapper.toResponse(result, traceId);
                 LiveTurn.beforeCommit();
                 if (key.isPresent() && cacheable(result)) {
@@ -476,7 +478,7 @@ public final class AnswerService {
         if (answerCache == null || knowledgeEpoch == null) {
             return Optional.empty();
         }
-        // Explicit snapshots of the public course have no product dimensions. Do not
+        // Explicit snapshots of the public course have no additional dimensions. Do not
         // broaden the rule to account data, open scopes, or an implicit wall-clock time.
         if (request.scope().dimensions().isEmpty()) {
             if (managed == null || requestedAsOf == null || requestedAsOf.isBlank()

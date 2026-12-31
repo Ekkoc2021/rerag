@@ -37,10 +37,16 @@ public final class LabAccess extends OncePerRequestFilter {
     private final TenantDirectory directory;
     private final JdbcTemplate db;
     private final Map<String,Window> windows = new ConcurrentHashMap<>();
-    private final Semaphore capacity = new Semaphore(6);
+    private Semaphore capacity = new Semaphore(6);
     // Connection slots are bounded separately from active generation slots. A busy stream
     // must not prevent an operator from cancelling work or inspecting health.
-    private final Semaphore streams = new Semaphore(24);
+    private Semaphore streams = new Semaphore(24);
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureCapacity(TrafficLimits limits) {
+        capacity = new Semaphore(limits.requests());
+        streams = new Semaphore(limits.streams());
+    }
     private record Window(long minute, int used) {}
 
     public LabAccess(TenantDirectory directory, JdbcTemplate db) {

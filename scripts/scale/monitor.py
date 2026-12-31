@@ -68,4 +68,4 @@ if __name__ == '__main__':
         rows.append(dict(test='admin', code=code, fresh=fresh, ok=code==200 and
                     {'pc-18668','pc-18678'}.issubset(nodes) and cap['json']['served']>=1 and cap['sse']['served']>=1))
         rows.append(scrape((a,b)))
-        save('68/live.json', rows)
+        save(os.environ.get('RERAG_MONITOR_REPORT', '68/live.json'), rows)
