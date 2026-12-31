@@ -1,0 +1,81 @@
+{
+  "jar": "9d23db6c1a686dc55a78ff5e5733f817227af423fc044d5e6498b788359c9a2b",
+  "results": [
+    {
+      "id": "R201",
+      "stream": false,
+      "status": 200,
+      "ms": 586,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R201",
+      "stream": true,
+      "status": 200,
+      "ms": 222,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": false,
+      "status": 200,
+      "ms": 518,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": true,
+      "status": 200,
+      "ms": 208,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": false,
+      "status": 200,
+      "ms": 466,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": true,
+      "status": 200,
+      "ms": 538,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "test": "no-auth",
+      "ok": true
+    },
+    {
+      "test": "transport",
+      "ok": true,
+      "counters": [
+        "rerag_traffic_duration_seconds_count{lane=\"json\",result=\"rejected\"} 1",
+        "rerag_traffic_duration_seconds_count{lane=\"json\",result=\"served\"} 3",
+        "rerag_traffic_duration_seconds_count{lane=\"sse\",result=\"served\"} 3"
+      ]
+    }
+  ]
+}

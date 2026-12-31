@@ -1,0 +1,72 @@
+{
+  "jar": "652a933be9feef06b4f32308b0627d073bec262cbd7376f0aa980e24f9f770b3",
+  "results": [
+    {
+      "id": "R201",
+      "stream": false,
+      "status": 200,
+      "ms": 985,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R201",
+      "stream": true,
+      "status": 200,
+      "ms": 243,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": false,
+      "status": 200,
+      "ms": 147,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R038",
+      "stream": true,
+      "status": 200,
+      "ms": 149,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": false,
+      "status": 200,
+      "ms": 177,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "id": "R126",
+      "stream": true,
+      "status": 200,
+      "ms": 162,
+      "ok": true,
+      "node": "pc-18660",
+      "outcome": "ANSWER_READY",
+      "cached": false,
+      "citations": 1
+    },
+    {
+      "test": "no-auth",
+      "ok": true
+    }
+  ]
+}
