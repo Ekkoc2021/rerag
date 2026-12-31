@@ -167,3 +167,13 @@ test('the route covers all numbered story lessons including new releases', () =>
   const ids = new Set(days.flatMap(d => [d.story, ...d.further]))
   assert.deepEqual([...ids].sort(), l.books.filter(b => b.kind === 'story').map(b => b.num).sort())
 })
+import { design, requirements } from '../design.ts'
+test('all 48 decision combinations stop on missing permission, source or conflict', () => {
+  for (const { kind } of requirements) for (let mask = 0; mask < 16; mask++) {
+    const [allowed, ready, conflict, generated] = [1, 2, 4, 8].map(x => !!(mask & x))
+    const stages = design(kind, allowed, ready, conflict, generated)
+    assert.equal(stages.at(-1).name === '交付', allowed && ready && !conflict)
+    if (!allowed) assert.equal(stages.length, 1)
+    assert.equal(stages.some(s=>s.name==='生成说明'), allowed && ready && !conflict && generated && kind!=='order')
+  }
+})

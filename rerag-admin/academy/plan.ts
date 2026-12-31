@@ -680,9 +680,9 @@ const rows: Lesson[] = [
 ]
 // Reading numbers refer to docs/learn, not to release numbers.
 const further: Record<number, number[]> = {
-  1: [42, 54], 4: [1], 6: [8], 7: [5], 9: [18], 13: [43], 15: [20], 18: [44],
+  1: [42, 54], 4: [1], 6: [8], 7: [5], 9: [18], 13: [43], 15: [20], 18: [55, 44],
   19: [48], 23: [45], 25: [49], 27: [52], 32: [46, 50], 36: [22, 47],
-  38: [23], 40: [29], 41: [51], 44: [53], 50: [33], 55: [6], 59: [7],
+  38: [55, 23], 40: [29], 41: [51], 44: [53], 50: [33], 55: [6], 59: [7],
 }
 export const days = rows.map(([title, caseId, theory, source, story, q, idea, task, check], i) => ({
   day: i + 1,
