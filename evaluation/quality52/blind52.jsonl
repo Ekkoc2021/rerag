@@ -1,0 +1,48 @@
+{"id": "U01", "scene": "营业厅", "doc": "hold52-001", "question": "湖畔亲情圈每天能打多少次电话？", "fields": ["每日呼叫额度"], "expected": ["每天限拨三十分钟"], "unsupported": false}
+{"id": "U22", "scene": "宽带装维", "doc": "hold52-006", "question": "杏台室内移线需要追加授权吗？", "fields": ["追加授权"], "expected": ["超出长度仅由户主签字确认"], "unsupported": false}
+{"id": "U37", "scene": "网络运维", "doc": "hold52-010", "question": "菱湖链路震荡的采样间隔是多少？", "fields": ["采样间隔"], "expected": ["每隔十五秒采集一次"], "unsupported": false}
+{"id": "U29", "scene": "宽带装维", "doc": "hold52-008", "question": "月湾光纤熔接每天最多能报多少次工啊？", "fields": ["每日报工额度"], "expected": ["每天最多申报二十个熔接点"], "unsupported": false}
+{"id": "U08", "scene": "营业厅", "doc": "hold52-002", "question": "松岚积分购自提要带哪些材料？取货码在哪里查？", "fields": ["自提材料", "取货码的查询入口"], "expected": ["凭取货码核验身份"], "unsupported": true}
+{"id": "U48", "scene": "网络运维", "doc": "hold52-012", "question": "河谷机房巡查的上报阈值是多少，值班平台账号的开通流程是怎样的？", "fields": ["上报阈值", "值班平台账号的开通流程"], "expected": ["湿度超过百分之八十需要上报"], "unsupported": true}
+{"id": "U17", "scene": "宽带装维", "doc": "hold52-005", "question": "柏岸光路巡检的日派工上限是多少？", "fields": ["日派工上限"], "expected": ["每日最多派发十六单"], "unsupported": false}
+{"id": "U20", "scene": "宽带装维", "doc": "hold52-005", "question": "柏岸光路巡检的施工照片从哪里下载？", "fields": ["施工照片的下载入口"], "expected": [], "unsupported": true}
+{"id": "U39", "scene": "网络运维", "doc": "hold52-010", "question": "菱湖链路震荡的采样间隔是多少，解除权限怎么申请，恢复判据是什么？", "fields": ["采样间隔", "解除权限", "恢复判据"], "expected": ["每隔十五秒采集一次", "仅监控班长可解除隔离", "连续六次采样正常"], "unsupported": false}
+{"id": "U18", "scene": "宽带装维", "doc": "hold52-005", "question": "柏岸光路巡检的派工权限是怎样的？", "fields": ["派工权限"], "expected": ["只有网格主管可以派工"], "unsupported": false}
+{"id": "U40", "scene": "网络运维", "doc": "hold52-010", "question": "菱湖链路震荡的应急动作是什么，备用链路的带宽是多少？", "fields": ["应急动作", "备用链路的带宽"], "expected": ["临时切换到南向备用链路"], "unsupported": true}
+{"id": "U34", "scene": "网络运维", "doc": "hold52-009", "question": "晨浦割接演练需要谁来批准？", "fields": ["批准权限"], "expected": ["仅值班主任可以批准演练"], "unsupported": false}
+{"id": "U28", "scene": "宽带装维", "doc": "hold52-007", "question": "木棉网关换新相关的营业厅联系电话是多少？", "fields": ["营业厅的联系电话"], "expected": [], "unsupported": true}
+{"id": "U31", "scene": "宽带装维", "doc": "hold52-008", "question": "我想了解月湾光纤熔接每天报工能报多少次、审核要什么资格，还有测量方面有什么要求？", "fields": ["每日报工额度", "审核资格", "测量要求"], "expected": ["每天最多申报二十个熔接点", "仅区域质检员可审核报工", "上传双向损耗曲线"], "unsupported": false}
+{"id": "U35", "scene": "网络运维", "doc": "hold52-009", "question": "晨浦割接演练的单次中断窗口有多长、由谁批准，以及回滚依据是什么？", "fields": ["单次中断窗口", "批准权限", "回滚依据"], "expected": ["单次允许中断不超过十分钟", "仅值班主任可以批准演练", "出现双向告警立即回滚"], "unsupported": false}
+{"id": "U16", "scene": "营业厅", "doc": "hold52-004", "question": "紫藤商旅包的消费明细在哪看，还有绑定邮箱要从哪里改？", "fields": ["消费明细", "绑定邮箱的修改路径"], "expected": ["消费明细发送至绑定邮箱"], "unsupported": true}
+{"id": "U07", "scene": "营业厅", "doc": "hold52-002", "question": "松岚积分购一个月最多能抵扣多少？能撤回吗？如果要撤回的话，得在什么时候操作？", "fields": ["单月抵扣上限", "撤回权限", "撤回时点"], "expected": ["每月最多抵扣80元", "仅积分所有人可撤回申请", "发货之前可撤回"], "unsupported": false}
+{"id": "U33", "scene": "网络运维", "doc": "hold52-009", "question": "晨浦割接演练的单次中断窗口是多长？", "fields": ["单次中断窗口"], "expected": ["单次允许中断不超过十分钟"], "unsupported": false}
+{"id": "U05", "scene": "营业厅", "doc": "hold52-002", "question": "松岚积分购一个月最多能抵扣多少？", "fields": ["单月抵扣上限"], "expected": ["每月最多抵扣80元"], "unsupported": false}
+{"id": "U19", "scene": "宽带装维", "doc": "hold52-005", "question": "柏岸光路巡检的日派工上限是多少，派工权限是怎样的，拍照有哪些要求？", "fields": ["日派工上限", "派工权限", "拍照要求"], "expected": ["每日最多派发十六单", "只有网格主管可以派工", "拍摄分光器标签和尾纤走向"], "unsupported": false}
+{"id": "U42", "scene": "网络运维", "doc": "hold52-011", "question": "锦杉网元备份里谁有清理权限？", "fields": ["清理权限"], "expected": ["只有维护主管可以删除旧备份"], "unsupported": false}
+{"id": "U13", "scene": "营业厅", "doc": "hold52-004", "question": "紫藤商旅包这次周期里用了多少？", "fields": ["周期用量"], "expected": ["每周含12GB国内流量"], "unsupported": false}
+{"id": "U06", "scene": "营业厅", "doc": "hold52-002", "question": "松岚积分购能撤回吗？", "fields": ["撤回权限"], "expected": ["仅积分所有人可撤回申请"], "unsupported": false}
+{"id": "U10", "scene": "营业厅", "doc": "hold52-003", "question": "雾溪副号托管里停掉托管需要谁同意？", "fields": ["停管授权"], "expected": ["只能由主号机主确认停止托管"], "unsupported": false}
+{"id": "U30", "scene": "宽带装维", "doc": "hold52-008", "question": "月湾光纤熔接需要满足什么条件才能通过审核？", "fields": ["审核资格"], "expected": ["仅区域质检员可审核报工"], "unsupported": false}
+{"id": "U11", "scene": "营业厅", "doc": "hold52-003", "question": "雾溪副号托管最多能管几个副号，停掉托管需要谁同意，补卡可以从哪些渠道办？", "fields": ["名额限制", "停管授权", "补卡渠道"], "expected": ["每个主号最多托管三个副号", "只能由主号机主确认停止托管", "在归属地营业厅申请补卡"], "unsupported": false}
+{"id": "U12", "scene": "营业厅", "doc": "hold52-003", "question": "雾溪副号托管补卡的话，快递费要多少钱？", "fields": ["补卡的快递费用"], "expected": [], "unsupported": true}
+{"id": "U04", "scene": "营业厅", "doc": "hold52-001", "question": "湖畔亲情圈的电子发票要保存多久？", "fields": ["电子发票的保管期限"], "expected": [], "unsupported": true}
+{"id": "U45", "scene": "网络运维", "doc": "hold52-012", "question": "河谷机房巡查每天要巡几次？", "fields": ["每日巡检频次"], "expected": ["每天巡检四次"], "unsupported": false}
+{"id": "U44", "scene": "网络运维", "doc": "hold52-011", "question": "锦杉网元备份的备份文件要怎么下载？", "fields": ["备份文件的下载方式"], "expected": [], "unsupported": true}
+{"id": "U32", "scene": "宽带装维", "doc": "hold52-008", "question": "月湾光纤熔接返工得在多长时间内完成，损耗曲线的查询网址是哪个？", "fields": ["返工时限", "损耗曲线的查询网址"], "expected": ["驳回后三天内完成返工"], "unsupported": true}
+{"id": "U26", "scene": "宽带装维", "doc": "hold52-007", "question": "木棉网关换新时，谁有权限确认收货？", "fields": ["确认收货权限"], "expected": ["仅登记人可确认收货"], "unsupported": false}
+{"id": "U15", "scene": "营业厅", "doc": "hold52-004", "question": "紫藤商旅包这个周期用了多少、能不能暂停，恢复又要等到什么时候？", "fields": ["周期用量", "暂停资格", "恢复时点"], "expected": ["每周含12GB国内流量", "仅企业管理员可暂停服务", "恢复申请次日生效"], "unsupported": false}
+{"id": "U25", "scene": "宽带装维", "doc": "hold52-007", "question": "木棉网关换新一次最多能换多少个？", "fields": ["单次换新数量"], "expected": ["每次最多更换两台设备"], "unsupported": false}
+{"id": "U03", "scene": "营业厅", "doc": "hold52-001", "question": "湖畔亲情圈的每天能打多少次电话、谁有权解绑成员，还有在哪里能找到发票入口？", "fields": ["每日呼叫额度", "解绑权限", "发票入口"], "expected": ["每天限拨三十分钟", "仅发起人可解除关联", "从账单中心申请电子发票"], "unsupported": false}
+{"id": "U23", "scene": "宽带装维", "doc": "hold52-006", "question": "杏台室内移线免费给多少长度、要不要追加授权，以及按什么标准计价？", "fields": ["免费长度", "追加授权", "计价标准"], "expected": ["每户免费移线五米", "超出长度仅由户主签字确认", "超出部分每米收取8元"], "unsupported": false}
+{"id": "U38", "scene": "网络运维", "doc": "hold52-010", "question": "菱湖链路震荡的解除权限怎么申请？", "fields": ["解除权限"], "expected": ["仅监控班长可解除隔离"], "unsupported": false}
+{"id": "U36", "scene": "网络运维", "doc": "hold52-009", "question": "晨浦割接演练的路由快照存放在哪里？", "fields": ["路由快照存储位置"], "expected": [], "unsupported": true}
+{"id": "U09", "scene": "营业厅", "doc": "hold52-003", "question": "雾溪副号托管最多能管几个副号？", "fields": ["名额限制"], "expected": ["每个主号最多托管三个副号"], "unsupported": false}
+{"id": "U24", "scene": "宽带装维", "doc": "hold52-006", "question": "杏台室内移线入户需要满足什么条件，住户签字记录会保存多久？", "fields": ["入户条件", "住户签字记录保存时间"], "expected": ["须住户在场才能入户"], "unsupported": true}
+{"id": "U14", "scene": "营业厅", "doc": "hold52-004", "question": "紫藤商旅包能不能暂停？", "fields": ["暂停资格"], "expected": ["仅企业管理员可暂停服务"], "unsupported": false}
+{"id": "U41", "scene": "网络运维", "doc": "hold52-011", "question": "锦杉网元备份会保留多少份备份？", "fields": ["保留份数"], "expected": ["每台设备保留最近七份备份"], "unsupported": false}
+{"id": "U21", "scene": "宽带装维", "doc": "hold52-006", "question": "杏台室内移线能免费移多少长度？", "fields": ["免费长度"], "expected": ["每户免费移线五米"], "unsupported": false}
+{"id": "U43", "scene": "网络运维", "doc": "hold52-011", "question": "锦杉网元备份多久执行一次、保留多少份、清理权限归谁？", "fields": ["保留份数", "清理权限", "执行周期"], "expected": ["每台设备保留最近七份备份", "只有维护主管可以删除旧备份", "每周三凌晨执行备份"], "unsupported": false}
+{"id": "U02", "scene": "营业厅", "doc": "hold52-001", "question": "湖畔亲情圈里谁有权把成员解绑？", "fields": ["解绑权限"], "expected": ["仅发起人可解除关联"], "unsupported": false}
+{"id": "U46", "scene": "网络运维", "doc": "hold52-012", "question": "河谷机房巡查的闭单权限是怎么规定的？", "fields": ["闭单权限"], "expected": ["仅机房负责人可以确认闭单"], "unsupported": false}
+{"id": "U27", "scene": "宽带装维", "doc": "hold52-007", "question": "想问一下木棉网关换新：一次最多能换多少个、谁有权限确认收货，还有回访周期是多久？", "fields": ["单次换新数量", "确认收货权限", "回访周期"], "expected": ["每次最多更换两台设备", "仅登记人可确认收货", "验收后四十八小时内回访"], "unsupported": false}
+{"id": "U47", "scene": "网络运维", "doc": "hold52-012", "question": "河谷机房巡查每天要巡几次、谁能闭单，还有问题通过什么途径上报？", "fields": ["每日巡检频次", "闭单权限", "上报途径"], "expected": ["每天巡检四次", "仅机房负责人可以确认闭单", "通过值班平台上报"], "unsupported": false}

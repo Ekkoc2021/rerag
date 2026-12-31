@@ -1,0 +1,48 @@
+{"id": "X09", "scene": "营业厅", "doc": "hold52-021", "question": "蓝湾出境通启用后连着能用几天？", "fields": ["使用期限"], "expected": ["启用后连续可用七天"], "unsupported": false}
+{"id": "X01", "scene": "营业厅", "doc": "hold52-019", "question": "用金槐爱心转赠的话，一天累计最多能转赠多少元？", "fields": ["赠送上限"], "expected": ["每日累计最多转赠三百元"], "unsupported": false}
+{"id": "X02", "scene": "营业厅", "doc": "hold52-019", "question": "金槐爱心转赠里，哪个角色可以发起转赠？", "fields": ["转出资格"], "expected": ["仅家庭组长可发起转赠"], "unsupported": false}
+{"id": "X28", "scene": "宽带装维", "doc": "hold52-025", "question": "星屿光猫调换的受理资格要通过什么手续才能获得？", "fields": ["受理资格通过什么手续获得"], "expected": [], "unsupported": true}
+{"id": "X46", "scene": "网络运维", "doc": "hold52-030", "question": "澄海资源归档中，谁可以删除过期副本？", "fields": ["删除资格"], "expected": ["仅审计负责人可删除过期副本"], "unsupported": false}
+{"id": "X34", "scene": "网络运维", "doc": "hold52-027", "question": "青汀巡检工单里，哪些人可以退回工单？", "fields": ["退单权限"], "expected": ["只有当班调度员可退回工单"], "unsupported": false}
+{"id": "X39", "scene": "网络运维", "doc": "hold52-028", "question": "远浦容灾演练切换后要观察几分钟，谁可以下令回退，恢复判据是什么？", "fields": ["观察窗口", "回退权限", "恢复判据"], "expected": ["切换后持续观察四十五分钟", "只有演练总指挥可以下令回退", "双侧探测均正常"], "unsupported": false}
+{"id": "X21", "scene": "宽带装维", "doc": "hold52-024", "question": "竹港套内布线每户免费给铺多少米？", "fields": ["免费长度"], "expected": ["每户可免费布线二十米"], "unsupported": false}
+{"id": "X38", "scene": "网络运维", "doc": "hold52-028", "question": "远浦容灾演练谁可以下令回退？", "fields": ["回退权限"], "expected": ["只有演练总指挥可以下令回退"], "unsupported": false}
+{"id": "X42", "scene": "网络运维", "doc": "hold52-029", "question": "栖石链路复核中，哪些人可以解除临时限流？", "fields": ["解除权限"], "expected": ["仅网络值班经理可解除临时限流"], "unsupported": false}
+{"id": "X15", "scene": "营业厅", "doc": "hold52-022", "question": "枫涧校园互拨的一周内免费通话最多有几分钟、短号有谁能改，以及都有哪些范围限制？", "fields": ["免费通话", "维护权限", "范围限制"], "expected": ["每周免费通话一百二十分钟", "只有校园经办人可修改短号", "只限本校成员之间互拨"], "unsupported": false}
+{"id": "X23", "scene": "宽带装维", "doc": "hold52-024", "question": "竹港套内布线每户免费给铺多少米？调整线路走向得找谁确认？最后怎么结算？", "fields": ["免费长度", "改线确认", "结算方式"], "expected": ["每户可免费布线二十米", "仅房屋产权人可确认变更走向", "完工后现场结算"], "unsupported": false}
+{"id": "X48", "scene": "网络运维", "doc": "hold52-030", "question": "澄海资源归档的存储要求是什么，又如何获得删除资格？", "fields": ["存储要求", "如何获得删除资格"], "expected": ["副本存放在异地机房"], "unsupported": true}
+{"id": "X12", "scene": "营业厅", "doc": "hold52-021", "question": "蓝湾出境通要办什么手续才能申请激活资格？", "fields": ["怎么申请激活资格"], "expected": [], "unsupported": true}
+{"id": "X33", "scene": "网络运维", "doc": "hold52-027", "question": "青汀巡检工单里，每个人同一时间最多能接多少单？", "fields": ["并行限额"], "expected": ["每人同时最多领取四单"], "unsupported": false}
+{"id": "X36", "scene": "网络运维", "doc": "hold52-027", "question": "青汀巡检工单里，每个人一天最多能接几次？", "fields": ["每人每天可领取几次"], "expected": [], "unsupported": true}
+{"id": "X45", "scene": "网络运维", "doc": "hold52-030", "question": "澄海资源归档里，归档数据要保存几天？", "fields": ["留存时间"], "expected": ["归档数据保留九十天"], "unsupported": false}
+{"id": "X32", "scene": "宽带装维", "doc": "hold52-026", "question": "南溪入户复测要符合哪些复测条件，每户需要采样多少次？", "fields": ["复测条件", "每户需要采样多少次"], "expected": ["必须使用有线直连"], "unsupported": true}
+{"id": "X13", "scene": "营业厅", "doc": "hold52-022", "question": "枫涧校园互拨里，一周内免费通话最多能有几分钟？", "fields": ["免费通话"], "expected": ["每周免费通话一百二十分钟"], "unsupported": false}
+{"id": "X35", "scene": "网络运维", "doc": "hold52-027", "question": "青汀巡检工单里，每个人同一时间最多能接多少单，哪些人可以退回工单，接单需要满足什么要求？", "fields": ["并行限额", "退单权限", "接单要求"], "expected": ["每人同时最多领取四单", "只有当班调度员可退回工单", "接单后须主动回电"], "unsupported": false}
+{"id": "X41", "scene": "网络运维", "doc": "hold52-029", "question": "栖石链路复核里，每小时要取几次样？", "fields": ["取样频率"], "expected": ["每小时取样六次"], "unsupported": false}
+{"id": "X31", "scene": "宽带装维", "doc": "hold52-026", "question": "南溪入户复测中，单次至少采样几分钟、谁负责签发复测报告，还有需要满足哪些记录要求？", "fields": ["采样时长", "报告审核", "记录要求"], "expected": ["单次采样不少于十五分钟", "只有装维班长可签发复测报告", "保存上下行速率截图"], "unsupported": false}
+{"id": "X20", "scene": "宽带装维", "doc": "hold52-023", "question": "翠柏终端回收一天最多能预约回收几次？", "fields": ["一天最多可预约回收几次"], "expected": [], "unsupported": true}
+{"id": "X24", "scene": "宽带装维", "doc": "hold52-024", "question": "竹港套内布线对布线有什么要求？现在已经免费铺了多少米？", "fields": ["布线要求", "已经免费铺了多少米"], "expected": ["不得横跨消防通道"], "unsupported": true}
+{"id": "X11", "scene": "营业厅", "doc": "hold52-021", "question": "蓝湾出境通启用后连着能用几天，谁能激活它，开通前要满足什么？", "fields": ["使用期限", "激活权限", "开通前提"], "expected": ["启用后连续可用七天", "仅登记的号码持有人可激活", "需提前开通国际漫游"], "unsupported": false}
+{"id": "X05", "scene": "营业厅", "doc": "hold52-020", "question": "白鹭云盘家庭版里，每个家庭能共享多少存储空间？", "fields": ["容量限制"], "expected": ["每户共用80GB存储空间"], "unsupported": false}
+{"id": "X37", "scene": "网络运维", "doc": "hold52-028", "question": "远浦容灾演练切换后要观察几分钟？", "fields": ["观察窗口"], "expected": ["切换后持续观察四十五分钟"], "unsupported": false}
+{"id": "X07", "scene": "营业厅", "doc": "hold52-020", "question": "白鹭云盘家庭版每个家庭共享多少存储空间，谁有权清空回收站，文件在回收站里能保留多久？", "fields": ["容量限制", "清理角色", "保留期限"], "expected": ["每户共用80GB存储空间", "只有空间创建人可以清空回收站", "回收站保留十五天"], "unsupported": false}
+{"id": "X19", "scene": "宽带装维", "doc": "hold52-023", "question": "翠柏终端回收一次上门最多能回收几台终端，回收确认书该由谁来签署，收据是什么形式？", "fields": ["回收限量", "签收权限", "收据形式"], "expected": ["每次上门最多回收三台终端", "只能由设备登记人签署回收确认书", "提供电子回执"], "unsupported": false}
+{"id": "X29", "scene": "宽带装维", "doc": "hold52-026", "question": "南溪入户复测里，单次至少需要采样几分钟？", "fields": ["采样时长"], "expected": ["单次采样不少于十五分钟"], "unsupported": false}
+{"id": "X17", "scene": "宽带装维", "doc": "hold52-023", "question": "翠柏终端回收一次上门最多能回收几台终端？", "fields": ["回收限量"], "expected": ["每次上门最多回收三台终端"], "unsupported": false}
+{"id": "X03", "scene": "营业厅", "doc": "hold52-019", "question": "金槐爱心转赠一天累计最多能转赠多少元，哪个角色能发起转赠，撤销窗口是怎样的？", "fields": ["赠送上限", "转出资格", "撤销窗口"], "expected": ["每日累计最多转赠三百元", "仅家庭组长可发起转赠", "收取前允许撤销"], "unsupported": false}
+{"id": "X08", "scene": "营业厅", "doc": "hold52-020", "question": "白鹭云盘家庭版的扩容入口在哪里，我家目前还剩下多少空间？", "fields": ["扩容入口", "我家目前还剩下多少空间"], "expected": ["从服务大厅申请扩容"], "unsupported": true}
+{"id": "X14", "scene": "营业厅", "doc": "hold52-022", "question": "枫涧校园互拨中，短号有谁能改？", "fields": ["维护权限"], "expected": ["只有校园经办人可修改短号"], "unsupported": false}
+{"id": "X30", "scene": "宽带装维", "doc": "hold52-026", "question": "南溪入户复测的报告由谁负责签发？", "fields": ["报告审核"], "expected": ["只有装维班长可签发复测报告"], "unsupported": false}
+{"id": "X47", "scene": "网络运维", "doc": "hold52-030", "question": "澄海资源归档中，归档数据要保存几天、谁可以删除过期副本，以及核查时间是什么？", "fields": ["留存时间", "删除资格", "核查时间"], "expected": ["归档数据保留九十天", "仅审计负责人可删除过期副本", "每周一核对目录"], "unsupported": false}
+{"id": "X25", "scene": "宽带装维", "doc": "hold52-025", "question": "星屿光猫调换每个月最多能换几次？", "fields": ["调换额度"], "expected": ["每月最多可调换两次"], "unsupported": false}
+{"id": "X04", "scene": "营业厅", "doc": "hold52-019", "question": "金槐爱心转赠一天可以转赠几次？", "fields": ["一天可以转赠几次"], "expected": [], "unsupported": true}
+{"id": "X18", "scene": "宽带装维", "doc": "hold52-023", "question": "翠柏终端回收中，回收确认书该由谁来签署？", "fields": ["签收权限"], "expected": ["只能由设备登记人签署回收确认书"], "unsupported": false}
+{"id": "X26", "scene": "宽带装维", "doc": "hold52-025", "question": "星屿光猫调换的调换申请由哪个岗位来受理？", "fields": ["受理资格"], "expected": ["仅驻点服务专员能受理申请"], "unsupported": false}
+{"id": "X10", "scene": "营业厅", "doc": "hold52-021", "question": "蓝湾出境通要由谁来激活？", "fields": ["激活权限"], "expected": ["仅登记的号码持有人可激活"], "unsupported": false}
+{"id": "X27", "scene": "宽带装维", "doc": "hold52-025", "question": "星屿光猫调换每个月最多能换几次？调换申请由哪个岗位受理？配送需要多长时间？", "fields": ["调换额度", "受理资格", "配送时限"], "expected": ["每月最多可调换两次", "仅驻点服务专员能受理申请", "审核后两天内送到"], "unsupported": false}
+{"id": "X43", "scene": "网络运维", "doc": "hold52-029", "question": "栖石链路复核中，每小时要取几次样、谁有权解除临时限流，以及都有哪些异常动作？", "fields": ["取样频率", "解除权限", "异常动作"], "expected": ["每小时取样六次", "仅网络值班经理可解除临时限流", "丢包异常时切换到保护路径"], "unsupported": false}
+{"id": "X22", "scene": "宽带装维", "doc": "hold52-024", "question": "竹港套内布线里，调整线路走向得找谁来确认？", "fields": ["改线确认"], "expected": ["仅房屋产权人可确认变更走向"], "unsupported": false}
+{"id": "X44", "scene": "网络运维", "doc": "hold52-029", "question": "栖石链路复核里，本小时已经取了多少次样？", "fields": ["本小时已经取样多少次"], "expected": [], "unsupported": true}
+{"id": "X40", "scene": "网络运维", "doc": "hold52-028", "question": "远浦容灾演练的记录要求是什么，要保证在几分钟内彻底恢复？", "fields": ["记录要求", "保证在几分钟内彻底恢复"], "expected": ["保存切换前后的监控截图"], "unsupported": true}
+{"id": "X16", "scene": "营业厅", "doc": "hold52-022", "question": "枫涧校园互拨变更后什么时候生效，一周能免费打几通？", "fields": ["变更生效", "一周能免费打几通"], "expected": ["修改后次日生效"], "unsupported": true}
+{"id": "X06", "scene": "营业厅", "doc": "hold52-020", "question": "白鹭云盘家庭版中，谁有权限清空回收站？", "fields": ["清理角色"], "expected": ["只有空间创建人可以清空回收站"], "unsupported": false}

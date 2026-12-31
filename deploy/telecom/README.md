@@ -35,3 +35,8 @@
 - 日常启动方式不变。lab 启用运营商服务后，普通与流式问答在 Elasticsearch、无扩展、已登记的多主题手册上支持 RERAG 语义拆解和 ADVANCED 逐项生成。口语问题会增加一次模型请求，启用前应确认该模型允许接收问题及请求人有权查看的手册原句。权限和版本登记要分别核验。
 - [验证步骤与归档](../../evaluation/generalization51/README.md)使用额外两批合成手册。默认 `bash app.sh` 只登记原有 60 个版本。`HOLDOUT51=1 bash app.sh` 共 75 个版本，`HOLDOUT51=confirm bash app.sh` 共 81 个版本。这些参数只影响临时容器的版本清单，不负责导入文档。先准备对应的发布记录、构建和 app.sha256。
 - 发现误拒上升先看 INTENT_SEMANTIC_INCOMPLETE、INTENT_UNRESOLVED_FIELD 和 CLAIM_REJECTED。模型资源不足要区分 REFLECTION_UNAVAILABLE 和 GENERATION_UNAVAILABLE。若需整体回滚，停止临时实例后用保留的上一版 JAR 和匹配摘要重启，版本清单保持原样，用新会话验证 H18 和 C2。当前登记版本的手册仍保留在原教学库。关闭 HOLDOUT51 仅改变可登记的资料，不能回滚程序。
+
+## 第 52 阶段的审核、数量与时延验证
+
+- [课件和实测步骤](../../evaluation/quality52/README.md)使用两批独立合成资料。按第 51 阶段准备好 81 份手册后，第一批用 `HOLDOUT51=confirm HOLDOUT52=1 bash app.sh` 登记到 93 份，第二批用 `HOLDOUT51=confirm HOLDOUT52=confirm bash app.sh` 登记到 99 份，锁定程序后的最后一批用 `HOLDOUT51=confirm HOLDOUT52=locked bash app.sh` 登记到 111 份。仅供临时验证，默认启动方式不变。登记与发布分开进行，已有对应文档无需重复发布。
+- 上线观察应按策略和路径分组。SCOPED_ES_DIRECT 表示明确条款且首批候选已齐，INTENT_SEMANTIC_MEASURE_MISMATCH 表示数字量纲冲突。CLAIM_FORMAT 与 CLAIM_UNAVAILABLE 分别追查响应结构和服务可用性。回滚时保留版本范围不变，恢复原包及摘要，先核查权限、引用、B13 和 T05，再比较同一批请求的耗时。仅缩减版本清单无法恢复旧程序。

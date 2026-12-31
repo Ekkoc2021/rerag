@@ -94,13 +94,13 @@ public final class ArticleResolver {
         var fields=new LinkedHashSet<String>();
         for (Article item:all) if (vocabulary.asksFor(q,item.field())) fields.add(item.field());
         String decision="LITERAL";
-        boolean semantic=interpreter!=null && !vocabulary.fullyNamed(q,fields);
+        boolean semantic=interpreter!=null && !vocabulary.explicitRequest(query.request().question(),subject,fields);
         if (semantic) {
             var plan=interpreter.resolve(query.request().question(),all);
             decision="SEMANTIC_"+plan.state();
             if (plan.state()!=IntentCoverage.State.MATCHED) {
-                var why=plan.state()==IntentCoverage.State.INCOMPLETE
-                        ? RefusalReason.NO_EVIDENCE : RefusalReason.REFLECTION_UNAVAILABLE;
+                var why=plan.state()==IntentCoverage.State.UNAVAILABLE
+                        ? RefusalReason.REFLECTION_UNAVAILABLE : RefusalReason.NO_EVIDENCE;
                 return new Proof(subject,List.of(),List.of(),why,"SKIP",0,decision);
             }
             // Preserve explicit fields even when a model focuses on just one of the sub-questions.
@@ -123,8 +123,13 @@ public final class ArticleResolver {
         var pool = initial.stream().filter(authorized::contains).limit(10).toList();
         // Rank first, then repair gaps only from the independently scoped same-subject query.
         if (advanced) return new Proof(subject,pool,List.copyOf(needed.values()),null,"DYNAMIC",0,decision);
-        var top = selector.select(query,pool,3);
         var claims = List.copyOf(needed.values());
+        // A complete literal lookup has no ranking decision left. Do not bypass experiments,
+        // missing candidates or a semantically interpreted request.
+        if (!semantic && interpreter!=null && selector.canUseDirectLookup()
+                && claims.stream().allMatch(c -> pool.contains(c.source())))
+            return new Proof(subject,pool,claims,null,"DIRECT",0,decision);
+        var top = selector.select(query,pool,3);
         int missing = (int)claims.stream().filter(a -> !top.hits().contains(a.source())).count();
         return new Proof(subject,pool,claims,null,top.mode(),missing,decision);
     }

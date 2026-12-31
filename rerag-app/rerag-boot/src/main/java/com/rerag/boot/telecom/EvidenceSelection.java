@@ -41,6 +41,10 @@ public final class EvidenceSelection {
         return registry==null || mode!=Mode.COVERAGE ? RankRegistry.OFF : registry.current();
     }
 
+    boolean canUseDirectLookup() {
+        return mode==Mode.COVERAGE && !ranker().enabled();
+    }
+
     public String revision() { return "selection-v2/" + mode + "/" + ranker().key(); }
     public boolean enabled(EvidenceQuery q) { return mode!=Mode.BASE && q.useHeadings(); }
 

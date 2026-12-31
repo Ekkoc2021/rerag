@@ -58,6 +58,24 @@ final class FieldVocabulary {
         return false;
     }
 
+    // Consume a bounded introduction only before the single resolved subject. Never discard
+    // an arbitrary clause just because a later clause mentions a known field.
+    private static final Pattern INTRODUCTION = Pattern.compile(
+            "(?:请|麻烦|帮忙|帮我)?(?:我|我们|客户|用户|同事|师傅|工单|记录|电话)?"
+            + "(?:想|要|来电|致电|来信|里|中|今天|刚刚|现在)?"
+            + "(?:咨询|问|查询|确认|了解|核对|提到|提及|遇到|碰到|反映|反馈|关于)(?:一下)?");
+
+    boolean explicitRequest(String question, String subject, Set<String> fields) {
+        int at=question.indexOf(subject);
+        if (at<0 || at!=question.lastIndexOf(subject)) return false;
+        String prefix=question.substring(0,at).strip();
+        String rest=question.substring(at+subject.length());
+        if (prefix.isEmpty() || INTRODUCTION.matcher(prefix).matches())
+            return fullyNamed(rest,fields);
+        // The user can name the fields before the subject too.
+        return fullyNamed(prefix+" "+rest,fields);
+    }
+
     // A single match does not prove the rest of the question is covered. Only consume
     // literal field names and grammatical scaffolding; ambiguous gaps require interpretation.
     boolean fullyNamed(String question,Set<String> fields) {

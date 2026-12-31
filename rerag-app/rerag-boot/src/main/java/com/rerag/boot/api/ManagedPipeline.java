@@ -206,7 +206,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v51.6/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v52.5/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -286,29 +286,45 @@ public final class ManagedPipeline {
         long started=System.nanoTime();
         ReasoningResult generated=GroundedGeneration.answer(scopedRequest,proof.subject(),facts,search,
                 writer,progress,steps::add,false);
-        var result=reviewManual(request,generated,model,steps);
-        boolean repairable=result.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE
-                || (result.refusalReason()==RefusalReason.VERIFICATION_FAILED
-                    && !"CLAIM_UNAVAILABLE".equals(result.refusalDetail()));
-        if (repairable && System.nanoTime()-started<12_000_000_000L && (live==null || live.available()>5000)) {
-            steps.add("REPAIR_SAME_EVIDENCE");
-            var retry=GroundedGeneration.answer(scopedRequest,proof.subject(),facts,search,writer,progress,steps::add,true);
-            result=reviewManual(request,retry,model,steps);
+        var audit = new ManualReview(request.question(),proof.subject(),facts,model,json,steps);
+        var result = audit.review(generated);
+        if (System.nanoTime()-started<12_000_000_000L && (live==null || live.available()>5000)) {
+            if ("CLAIM_FORMAT".equals(result.refusalDetail())) {
+                // A malformed review is not evidence of a bad draft. Retry only the judge.
+                steps.add("RETRY_AUDIT");
+                result = audit.review(generated);
+            } else if (repairable(result)) {
+                steps.add("REPAIR_SAME_EVIDENCE");
+                var retry=GroundedGeneration.answer(scopedRequest,proof.subject(),facts,search,writer,progress,steps::add,true);
+                result=audit.review(retry);
+            }
         }
         return Optional.of(new Trial(result,search.firstRanking(),List.copyOf(steps)));
     }
 
-    private ReasoningResult reviewManual(ReasoningRequest request,ReasoningResult generated,ChatClient model,
-                                         List<String> steps) {
-        if (generated.refusalReason()==RefusalReason.VERIFICATION_FAILED)
-            steps.add("VERIFY_"+ReasoningGraph.verification(generated));
-        if (generated.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE) steps.add("INVALID_DRAFT");
-        if (generated.outcome()!=ReasoningOutcome.ANSWER_READY) return generated;
-        steps.add("SPAN_CHECK");
-        var checked=ClaimGate.verify(request,generated,model,json);
-        steps.add("CLAIM_AUDIT");
-        if (checked.refusalReason()!=null) steps.add("CLAIM_REJECTED");
-        return checked;
+    private static boolean repairable(ReasoningResult result) {
+        if (result.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE) return true;
+        if (result.refusalReason()!=RefusalReason.VERIFICATION_FAILED) return false;
+        return !"CLAIM_UNAVAILABLE".equals(result.refusalDetail()) && !"CLAIM_BINDING".equals(result.refusalDetail());
+    }
+
+    private record ManualReview(String question, String subject, List<GroundedGeneration.Requirement> facts,
+                                ChatClient model, ObjectMapper json, List<String> steps) {
+        ReasoningResult review(ReasoningResult generated) {
+            if (generated.refusalReason()==RefusalReason.VERIFICATION_FAILED)
+                steps.add("VERIFY_"+ReasoningGraph.verification(generated));
+            if (generated.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE) steps.add("INVALID_DRAFT");
+            if (generated.outcome()!=ReasoningOutcome.ANSWER_READY) return generated;
+            steps.add("SPAN_CHECK");
+            steps.add("CLAIM_AUDIT");
+            var decision = ManualClaimAudit.review(question,subject,generated,facts,json,
+                    data -> model.prompt().system(ManualClaimAudit.INSTRUCTION).user(data).call().content());
+            if (decision==ManualClaimAudit.Decision.SUPPORTED) return generated;
+            String detail = "CLAIM_"+decision;
+            steps.add("CLAIM_REJECTED");
+            steps.add(detail);
+            return ClaimGate.block(generated,detail);
+        }
     }
 
     private static final String EXACT = "VERIFIED_RELATIONS";

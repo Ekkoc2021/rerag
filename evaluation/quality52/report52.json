@@ -1,0 +1,5474 @@
+{
+  "blind": {
+    "before": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 5,
+            "firstP95ms": 4467,
+            "medianMs": 1776.5,
+            "p95ms": 4476,
+            "passed": 15,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 5,
+            "firstP95ms": 2970,
+            "medianMs": 1768.5,
+            "p95ms": 3011,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 5,
+            "firstP95ms": 2218,
+            "medianMs": 2006.0,
+            "p95ms": 2878,
+            "passed": 15,
+            "passedIn500ms": 2,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 2186,
+            "medianMs": 1844.5,
+            "p95ms": 2197,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 4467,
+            "medianMs": 2792.5,
+            "p95ms": 4476,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2189,
+            "medianMs": 1803.5,
+            "p95ms": 2199,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 527.0,
+            "p95ms": 842,
+            "passed": 12,
+            "passedIn500ms": 5,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06",
+          "U30"
+        ],
+        "failed": [
+          {
+            "id": "U39",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U07",
+            "reason": "VERIFICATION_FAILED",
+            "sse": true
+          },
+          {
+            "id": "U23",
+            "reason": "VERIFICATION_FAILED",
+            "sse": true
+          }
+        ],
+        "firstCount": 15,
+        "firstP95ms": 4467,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1778.0,
+          "p95ms": 2878,
+          "passed": 24,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 1798.5,
+        "p95ms": 2981,
+        "passed": 45,
+        "passedIn500ms": 5,
+        "routes": {
+          "CLAIM_AUDIT": 33,
+          "GENERATE": 35,
+          "INTENT_SEMANTIC_INCOMPLETE": 13,
+          "INTENT_SEMANTIC_MATCHED": 35,
+          "RANK_MATCH": 35,
+          "REPAIR_SAME_EVIDENCE": 3,
+          "SCOPED_ES_DYNAMIC": 35,
+          "SCOPED_ES_SKIP": 13,
+          "SPAN_CHECK": 46,
+          "VERIFY_CHINESE_QUANTITY": 3
+        },
+        "sse": {
+          "firstCount": 15,
+          "firstP95ms": 4467,
+          "medianMs": 1812.0,
+          "p95ms": 2981,
+          "passed": 21,
+          "passedIn500ms": 3,
+          "total": 24
+        },
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 725,
+            "medianMs": 628.0,
+            "p95ms": 1071,
+            "passed": 16,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 767,
+            "medianMs": 607.0,
+            "p95ms": 1039,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 966,
+            "medianMs": 622.0,
+            "p95ms": 984,
+            "passed": 15,
+            "passedIn500ms": 4,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 681,
+            "medianMs": 617.0,
+            "p95ms": 690,
+            "passed": 11,
+            "passedIn500ms": 1,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 966,
+            "medianMs": 733.5,
+            "p95ms": 1071,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 960,
+            "medianMs": 611.5,
+            "p95ms": 984,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 477.5,
+            "p95ms": 644,
+            "passed": 12,
+            "passedIn500ms": 9,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U30"
+        ],
+        "failed": [
+          {
+            "id": "U39",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U06",
+            "reason": "ANSWER_READY",
+            "sse": false
+          }
+        ],
+        "firstCount": 18,
+        "firstP95ms": 966,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 621.5,
+          "p95ms": 1039,
+          "passed": 22,
+          "passedIn500ms": 5,
+          "total": 24
+        },
+        "medianMs": 617.0,
+        "p95ms": 984,
+        "passed": 46,
+        "passedIn500ms": 10,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 13,
+          "INTENT_SEMANTIC_MATCHED": 35,
+          "SCOPED_ES_COVERAGE": 35,
+          "SCOPED_ES_SKIP": 13,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 2
+        },
+        "sse": {
+          "firstCount": 18,
+          "firstP95ms": 966,
+          "medianMs": 611.5,
+          "p95ms": 976,
+          "passed": 24,
+          "passedIn500ms": 5,
+          "total": 24
+        },
+        "total": 48
+      }
+    },
+    "stable": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 3423,
+            "medianMs": 1766.5,
+            "p95ms": 3434,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 5,
+            "firstP95ms": 2345,
+            "medianMs": 1597.5,
+            "p95ms": 2480,
+            "passed": 15,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 2433,
+            "medianMs": 1628.0,
+            "p95ms": 2443,
+            "passed": 14,
+            "passedIn500ms": 0,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 5,
+            "firstP95ms": 2231,
+            "medianMs": 1707.5,
+            "p95ms": 2240,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 3423,
+            "medianMs": 2393.0,
+            "p95ms": 3434,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2038,
+            "medianMs": 1672.0,
+            "p95ms": 2064,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 515.0,
+            "p95ms": 747,
+            "passed": 12,
+            "passedIn500ms": 5,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06"
+        ],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U30",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "U15",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U38",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          }
+        ],
+        "firstCount": 17,
+        "firstP95ms": 3423,
+        "gained": [
+          "U07",
+          "U23",
+          "U39"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1612.0,
+          "p95ms": 2480,
+          "passed": 21,
+          "passedIn500ms": 3,
+          "total": 24
+        },
+        "medianMs": 1653.0,
+        "p95ms": 2571,
+        "passed": 44,
+        "passedIn500ms": 5,
+        "regressed": [
+          "U01",
+          "U15",
+          "U30",
+          "U38"
+        ],
+        "routes": {
+          "CLAIM_AUDIT": 33,
+          "GENERATE": 33,
+          "INTENT_SEMANTIC_INCOMPLETE": 15,
+          "INTENT_SEMANTIC_MATCHED": 33,
+          "RANK_MATCH": 33,
+          "SCOPED_ES_DYNAMIC": 33,
+          "SCOPED_ES_SKIP": 15,
+          "SPAN_CHECK": 48
+        },
+        "sse": {
+          "firstCount": 17,
+          "firstP95ms": 3423,
+          "medianMs": 1767.5,
+          "p95ms": 3325,
+          "passed": 23,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "stillFailing": [],
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 816,
+            "medianMs": 669.5,
+            "p95ms": 836,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 761,
+            "medianMs": 659.0,
+            "p95ms": 792,
+            "passed": 16,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 5,
+            "firstP95ms": 787,
+            "medianMs": 623.0,
+            "p95ms": 956,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 709,
+            "medianMs": 629.0,
+            "p95ms": 803,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 5,
+            "firstP95ms": 816,
+            "medianMs": 727.5,
+            "p95ms": 956,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 787,
+            "medianMs": 639.0,
+            "p95ms": 842,
+            "passed": 12,
+            "passedIn500ms": 1,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 584.0,
+            "p95ms": 792,
+            "passed": 12,
+            "passedIn500ms": 3,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06"
+        ],
+        "failed": [
+          {
+            "id": "U30",
+            "reason": "ANSWER_READY",
+            "sse": true
+          },
+          {
+            "id": "U15",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          }
+        ],
+        "firstCount": 17,
+        "firstP95ms": 816,
+        "gained": [
+          "U06",
+          "U39"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 664.5,
+          "p95ms": 890,
+          "passed": 24,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 664.5,
+        "p95ms": 842,
+        "passed": 46,
+        "passedIn500ms": 4,
+        "regressed": [
+          "U15",
+          "U30"
+        ],
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 13,
+          "INTENT_SEMANTIC_MATCHED": 35,
+          "SCOPED_ES_COVERAGE": 35,
+          "SCOPED_ES_SKIP": 13,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 2
+        },
+        "sse": {
+          "firstCount": 17,
+          "firstP95ms": 816,
+          "medianMs": 660.0,
+          "p95ms": 803,
+          "passed": 22,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "stillFailing": [],
+        "total": 48
+      }
+    },
+    "v522": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 2524,
+            "medianMs": 1593.0,
+            "p95ms": 2674,
+            "passed": 15,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 5,
+            "firstP95ms": 2569,
+            "medianMs": 1711.0,
+            "p95ms": 2578,
+            "passed": 15,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 2300,
+            "medianMs": 1523.5,
+            "p95ms": 2542,
+            "passed": 15,
+            "passedIn500ms": 0,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 1803,
+            "medianMs": 1698.0,
+            "p95ms": 2674,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 5,
+            "firstP95ms": 2569,
+            "medianMs": 2365.0,
+            "p95ms": 2647,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2059,
+            "medianMs": 1573.5,
+            "p95ms": 2071,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 542.0,
+            "p95ms": 836,
+            "passed": 12,
+            "passedIn500ms": 4,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06",
+          "U30"
+        ],
+        "failed": [
+          {
+            "id": "U29",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U39",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U13",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          }
+        ],
+        "firstCount": 17,
+        "firstP95ms": 2569,
+        "gained": [
+          "U07",
+          "U23"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1611.5,
+          "p95ms": 2647,
+          "passed": 22,
+          "passedIn500ms": 1,
+          "total": 24
+        },
+        "medianMs": 1593.0,
+        "p95ms": 2578,
+        "passed": 45,
+        "passedIn500ms": 4,
+        "regressed": [
+          "U13",
+          "U29"
+        ],
+        "routes": {
+          "CLAIM_AUDIT": 33,
+          "GENERATE": 33,
+          "INTENT_SEMANTIC_INCOMPLETE": 15,
+          "INTENT_SEMANTIC_MATCHED": 33,
+          "RANK_MATCH": 33,
+          "SCOPED_ES_DYNAMIC": 33,
+          "SCOPED_ES_SKIP": 15,
+          "SPAN_CHECK": 48
+        },
+        "sse": {
+          "firstCount": 17,
+          "firstP95ms": 2569,
+          "medianMs": 1581.5,
+          "p95ms": 2534,
+          "passed": 23,
+          "passedIn500ms": 3,
+          "total": 24
+        },
+        "stillFailing": [
+          "U39"
+        ],
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 5,
+            "firstP95ms": 705,
+            "medianMs": 593.0,
+            "p95ms": 943,
+            "passed": 15,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 728,
+            "medianMs": 583.5,
+            "p95ms": 737,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 4,
+            "firstP95ms": 611,
+            "medianMs": 564.0,
+            "p95ms": 690,
+            "passed": 14,
+            "passedIn500ms": 3,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 728,
+            "medianMs": 570.0,
+            "p95ms": 737,
+            "passed": 11,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 715,
+            "medianMs": 632.0,
+            "p95ms": 729,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 602,
+            "medianMs": 583.5,
+            "p95ms": 617,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 484.0,
+            "p95ms": 943,
+            "passed": 12,
+            "passedIn500ms": 8,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06",
+          "U30"
+        ],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U29",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U13",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U38",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          }
+        ],
+        "firstCount": 15,
+        "firstP95ms": 728,
+        "gained": [
+          "U06",
+          "U39"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 593.5,
+          "p95ms": 690,
+          "passed": 23,
+          "passedIn500ms": 4,
+          "total": 24
+        },
+        "medianMs": 579.5,
+        "p95ms": 729,
+        "passed": 44,
+        "passedIn500ms": 8,
+        "regressed": [
+          "U01",
+          "U13",
+          "U29",
+          "U38"
+        ],
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 16,
+          "INTENT_SEMANTIC_MATCHED": 32,
+          "SCOPED_ES_COVERAGE": 32,
+          "SCOPED_ES_SKIP": 16,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 3
+        },
+        "sse": {
+          "firstCount": 15,
+          "firstP95ms": 728,
+          "medianMs": 572.5,
+          "p95ms": 729,
+          "passed": 21,
+          "passedIn500ms": 4,
+          "total": 24
+        },
+        "stillFailing": [],
+        "total": 48
+      }
+    },
+    "v523": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 2779,
+            "medianMs": 1683.5,
+            "p95ms": 2790,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 4,
+            "firstP95ms": 2628,
+            "medianMs": 1563.0,
+            "p95ms": 2639,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 5,
+            "firstP95ms": 2895,
+            "medianMs": 988.5,
+            "p95ms": 2907,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 4,
+            "firstP95ms": 2310,
+            "medianMs": 1628.0,
+            "p95ms": 2320,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 5,
+            "firstP95ms": 2895,
+            "medianMs": 2495.0,
+            "p95ms": 2907,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2061,
+            "medianMs": 1648.0,
+            "p95ms": 2071,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 530.5,
+            "p95ms": 1046,
+            "passed": 4,
+            "passedIn500ms": 0,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U20",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U39",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U28",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U16",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U13",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U06",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U30",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "U12",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U04",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U44",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U32",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U15",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U38",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U36",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          }
+        ],
+        "firstCount": 15,
+        "firstP95ms": 2895,
+        "gained": [
+          "U07",
+          "U23"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1505.5,
+          "p95ms": 2597,
+          "passed": 15,
+          "passedIn500ms": 0,
+          "total": 24
+        },
+        "medianMs": 1563.0,
+        "p95ms": 2782,
+        "passed": 33,
+        "passedIn500ms": 0,
+        "regressed": [
+          "U01",
+          "U04",
+          "U06",
+          "U12",
+          "U13",
+          "U15",
+          "U16",
+          "U20",
+          "U28",
+          "U30",
+          "U32",
+          "U36",
+          "U38",
+          "U44"
+        ],
+        "routes": {
+          "CLAIM_AUDIT": 30,
+          "GENERATE": 30,
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 30,
+          "INTENT_SEMANTIC_UNAVAILABLE": 12,
+          "RANK_MATCH": 30,
+          "SCOPED_ES_DYNAMIC": 30,
+          "SCOPED_ES_SKIP": 18,
+          "SPAN_CHECK": 48
+        },
+        "sse": {
+          "firstCount": 15,
+          "firstP95ms": 2895,
+          "medianMs": 1749.0,
+          "p95ms": 2790,
+          "passed": 18,
+          "passedIn500ms": 0,
+          "total": 24
+        },
+        "stillFailing": [
+          "U39"
+        ],
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 1052,
+            "medianMs": 605.5,
+            "p95ms": 1063,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 842,
+            "medianMs": 603.0,
+            "p95ms": 858,
+            "passed": 12,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 870,
+            "medianMs": 569.0,
+            "p95ms": 943,
+            "passed": 11,
+            "passedIn500ms": 1,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 883,
+            "medianMs": 651.5,
+            "p95ms": 893,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 5,
+            "firstP95ms": 1052,
+            "medianMs": 702.5,
+            "p95ms": 1063,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 4,
+            "firstP95ms": 744,
+            "medianMs": 590.5,
+            "p95ms": 753,
+            "passed": 10,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 488.5,
+            "p95ms": 617,
+            "passed": 6,
+            "passedIn500ms": 2,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U20",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U39",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U28",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U13",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U06",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "U30",
+            "reason": "ANSWER_READY",
+            "sse": true
+          },
+          {
+            "id": "U04",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U44",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "U32",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U15",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "U38",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U36",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          }
+        ],
+        "firstCount": 15,
+        "firstP95ms": 1052,
+        "gained": [],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 599.5,
+          "p95ms": 780,
+          "passed": 19,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 596.5,
+        "p95ms": 893,
+        "passed": 35,
+        "passedIn500ms": 2,
+        "regressed": [
+          "U01",
+          "U04",
+          "U13",
+          "U15",
+          "U20",
+          "U28",
+          "U30",
+          "U32",
+          "U36",
+          "U38",
+          "U44"
+        ],
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 8,
+          "INTENT_SEMANTIC_MATCHED": 31,
+          "INTENT_SEMANTIC_UNAVAILABLE": 9,
+          "SCOPED_ES_COVERAGE": 31,
+          "SCOPED_ES_SKIP": 17,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 2
+        },
+        "sse": {
+          "firstCount": 15,
+          "firstP95ms": 1052,
+          "medianMs": 596.5,
+          "p95ms": 893,
+          "passed": 16,
+          "passedIn500ms": 0,
+          "total": 24
+        },
+        "stillFailing": [
+          "U06",
+          "U39"
+        ],
+        "total": 48
+      }
+    },
+    "v525": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 2884,
+            "medianMs": 1698.5,
+            "p95ms": 2896,
+            "passed": 14,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 2743,
+            "medianMs": 1720.5,
+            "p95ms": 2752,
+            "passed": 16,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 2446,
+            "medianMs": 1081.5,
+            "p95ms": 2459,
+            "passed": 12,
+            "passedIn500ms": 4,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 2556,
+            "medianMs": 1849.0,
+            "p95ms": 2568,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 2884,
+            "medianMs": 2338.5,
+            "p95ms": 2896,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2138,
+            "medianMs": 1611.0,
+            "p95ms": 2151,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 481.0,
+            "p95ms": 620,
+            "passed": 12,
+            "passedIn500ms": 9,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06"
+        ],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U29",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U31",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U13",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U15",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          },
+          {
+            "id": "U03",
+            "reason": "NO_EVIDENCE",
+            "sse": false
+          }
+        ],
+        "firstCount": 18,
+        "firstP95ms": 2884,
+        "gained": [
+          "U07",
+          "U23",
+          "U39"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1088.5,
+          "p95ms": 2420,
+          "passed": 18,
+          "passedIn500ms": 5,
+          "total": 24
+        },
+        "medianMs": 1624.5,
+        "p95ms": 2732,
+        "passed": 42,
+        "passedIn500ms": 9,
+        "regressed": [
+          "U01",
+          "U03",
+          "U13",
+          "U15",
+          "U29",
+          "U31"
+        ],
+        "routes": {
+          "CLAIM_AUDIT": 30,
+          "CLAIM_INCOMPLETE": 1,
+          "CLAIM_REJECTED": 1,
+          "GENERATE": 30,
+          "INTENT_SEMANTIC_INCOMPLETE": 17,
+          "INTENT_SEMANTIC_MATCHED": 30,
+          "INTENT_SEMANTIC_MEASURE_MISMATCH": 1,
+          "RANK_MATCH": 30,
+          "REPAIR_SAME_EVIDENCE": 1,
+          "SCOPED_ES_DYNAMIC": 30,
+          "SCOPED_ES_SKIP": 18,
+          "SPAN_CHECK": 48
+        },
+        "sse": {
+          "firstCount": 18,
+          "firstP95ms": 2884,
+          "medianMs": 1777.0,
+          "p95ms": 2752,
+          "passed": 24,
+          "passedIn500ms": 4,
+          "total": 24
+        },
+        "stillFailing": [],
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 4,
+            "firstP95ms": 657,
+            "medianMs": 574.5,
+            "p95ms": 687,
+            "passed": 14,
+            "passedIn500ms": 4,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 654,
+            "medianMs": 579.0,
+            "p95ms": 703,
+            "passed": 16,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 2,
+            "firstP95ms": 602,
+            "medianMs": 618.5,
+            "p95ms": 886,
+            "passed": 12,
+            "passedIn500ms": 1,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 622,
+            "medianMs": 590.0,
+            "p95ms": 783,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 657,
+            "medianMs": 654.0,
+            "p95ms": 841,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 596,
+            "medianMs": 570.0,
+            "p95ms": 687,
+            "passed": 9,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 506.5,
+            "p95ms": 886,
+            "passed": 12,
+            "passedIn500ms": 6,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "U06",
+          "U30"
+        ],
+        "failed": [
+          {
+            "id": "U01",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U29",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U31",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U13",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U15",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          },
+          {
+            "id": "U03",
+            "reason": "NO_EVIDENCE",
+            "sse": true
+          }
+        ],
+        "firstCount": 12,
+        "firstP95ms": 657,
+        "gained": [
+          "U06",
+          "U39"
+        ],
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 584.5,
+          "p95ms": 712,
+          "passed": 24,
+          "passedIn500ms": 4,
+          "total": 24
+        },
+        "medianMs": 583.0,
+        "p95ms": 783,
+        "passed": 42,
+        "passedIn500ms": 6,
+        "regressed": [
+          "U01",
+          "U03",
+          "U13",
+          "U15",
+          "U29",
+          "U31"
+        ],
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 17,
+          "INTENT_SEMANTIC_MATCHED": 30,
+          "INTENT_SEMANTIC_MEASURE_MISMATCH": 1,
+          "SCOPED_ES_COVERAGE": 30,
+          "SCOPED_ES_SKIP": 18,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 2
+        },
+        "sse": {
+          "firstCount": 12,
+          "firstP95ms": 657,
+          "medianMs": 583.0,
+          "p95ms": 841,
+          "passed": 18,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "stillFailing": [],
+        "total": 48
+      }
+    }
+  },
+  "caller": {
+    "before": {
+      "caller": {
+        "firstCount": 120,
+        "firstP95ms": 907,
+        "medianMs": 385.5,
+        "p95ms": 892,
+        "passed": 300,
+        "passedIn500ms": 200,
+        "total": 300
+      },
+      "lastAttempt": {
+        "buckets": {
+          "INTENT_LITERAL": {
+            "firstCount": 51,
+            "firstP95ms": 470,
+            "medianMs": 307.5,
+            "p95ms": 480,
+            "passed": 176,
+            "passedIn500ms": 172,
+            "total": 176
+          },
+          "INTENT_SEMANTIC_MATCHED": {
+            "firstCount": 69,
+            "firstP95ms": 961,
+            "medianMs": 731.5,
+            "p95ms": 938,
+            "passed": 94,
+            "passedIn500ms": 0,
+            "total": 94
+          },
+          "SCOPED_ES_DIRECT": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": null,
+            "p95ms": null,
+            "passed": 0,
+            "passedIn500ms": 0,
+            "total": 0
+          }
+        },
+        "cached": 0,
+        "failed": [],
+        "firstCount": 120,
+        "firstP95ms": 907,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 343.0,
+          "p95ms": 779,
+          "passed": 150,
+          "passedIn500ms": 123,
+          "total": 150
+        },
+        "medianMs": 378.5,
+        "p95ms": 877,
+        "passed": 300,
+        "passedIn500ms": 202,
+        "routes": {
+          "INTENT_LITERAL": 176,
+          "INTENT_SCOPE": 30,
+          "INTENT_SEMANTIC_MATCHED": 94,
+          "SCOPED_ES_COVERAGE": 270,
+          "SCOPED_ES_SKIP": 30,
+          "SPAN_CHECK": 300,
+          "STATUS_BOOKED": 1,
+          "STATUS_CHECKING": 1,
+          "STATUS_RENEWED": 1,
+          "SUPPLEMENT": 3
+        },
+        "sse": {
+          "firstCount": 120,
+          "firstP95ms": 907,
+          "medianMs": 428.5,
+          "p95ms": 908,
+          "passed": 150,
+          "passedIn500ms": 79,
+          "total": 150
+        },
+        "total": 300
+      },
+      "maxMs": 43797,
+      "p99ms": 36831,
+      "retries": 6,
+      "waited": [
+        {
+          "id": "R078",
+          "ms": 36831,
+          "waitSeconds": [
+            36
+          ]
+        },
+        {
+          "id": "R002",
+          "ms": 36781,
+          "waitSeconds": [
+            36
+          ]
+        },
+        {
+          "id": "R125",
+          "ms": 36121,
+          "waitSeconds": [
+            36
+          ]
+        },
+        {
+          "id": "R061",
+          "ms": 43784,
+          "waitSeconds": [
+            43
+          ]
+        },
+        {
+          "id": "R066",
+          "ms": 43797,
+          "waitSeconds": [
+            43
+          ]
+        },
+        {
+          "id": "R095",
+          "ms": 43127,
+          "waitSeconds": [
+            43
+          ]
+        }
+      ]
+    },
+    "v525": {
+      "caller": {
+        "firstCount": 120,
+        "firstP95ms": 119,
+        "medianMs": 87.0,
+        "p95ms": 226,
+        "passed": 300,
+        "passedIn500ms": 289,
+        "total": 300
+      },
+      "lastAttempt": {
+        "buckets": {
+          "INTENT_LITERAL": {
+            "firstCount": 118,
+            "firstP95ms": 119,
+            "medianMs": 84,
+            "p95ms": 134,
+            "passed": 265,
+            "passedIn500ms": 265,
+            "total": 265
+          },
+          "INTENT_SEMANTIC_MATCHED": {
+            "firstCount": 2,
+            "firstP95ms": 704,
+            "medianMs": 615,
+            "p95ms": 719,
+            "passed": 5,
+            "passedIn500ms": 0,
+            "total": 5
+          },
+          "SCOPED_ES_DIRECT": {
+            "firstCount": 118,
+            "firstP95ms": 119,
+            "medianMs": 84.0,
+            "p95ms": 130,
+            "passed": 262,
+            "passedIn500ms": 262,
+            "total": 262
+          }
+        },
+        "cached": 0,
+        "failed": [],
+        "firstCount": 120,
+        "firstP95ms": 119,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 80.0,
+          "p95ms": 226,
+          "passed": 150,
+          "passedIn500ms": 147,
+          "total": 150
+        },
+        "medianMs": 85.0,
+        "p95ms": 139,
+        "passed": 300,
+        "passedIn500ms": 295,
+        "routes": {
+          "INTENT_LITERAL": 265,
+          "INTENT_SCOPE": 30,
+          "INTENT_SEMANTIC_MATCHED": 5,
+          "SCOPED_ES_COVERAGE": 8,
+          "SCOPED_ES_DIRECT": 262,
+          "SCOPED_ES_SKIP": 30,
+          "SPAN_CHECK": 300,
+          "STATUS_BOOKED": 1,
+          "STATUS_CHECKING": 1,
+          "STATUS_RENEWED": 1
+        },
+        "sse": {
+          "firstCount": 120,
+          "firstP95ms": 119,
+          "medianMs": 92.0,
+          "p95ms": 134,
+          "passed": 150,
+          "passedIn500ms": 148,
+          "total": 150
+        },
+        "total": 300
+      },
+      "maxMs": 57154,
+      "p99ms": 55137,
+      "retries": 7,
+      "waited": [
+        {
+          "id": "R017",
+          "ms": 32639,
+          "waitSeconds": [
+            32
+          ]
+        },
+        {
+          "id": "R248",
+          "ms": 32101,
+          "waitSeconds": [
+            32
+          ]
+        },
+        {
+          "id": "R167",
+          "ms": 32119,
+          "waitSeconds": [
+            32
+          ]
+        },
+        {
+          "id": "R209",
+          "ms": 57146,
+          "waitSeconds": [
+            57
+          ]
+        },
+        {
+          "id": "R101",
+          "ms": 57137,
+          "waitSeconds": [
+            57
+          ]
+        },
+        {
+          "id": "R285",
+          "ms": 57154,
+          "waitSeconds": [
+            57
+          ]
+        },
+        {
+          "id": "R128",
+          "ms": 55137,
+          "waitSeconds": [
+            55
+          ]
+        }
+      ]
+    }
+  },
+  "challenge": {
+    "stable": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "D07",
+          "reason": "NO_EVIDENCE",
+          "sse": false
+        },
+        {
+          "id": "D07",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        }
+      ],
+      "firstCount": 7,
+      "firstP95ms": 2111,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1518.5,
+        "p95ms": 2038,
+        "passed": 11,
+        "passedIn500ms": 2,
+        "total": 12
+      },
+      "medianMs": 1528.0,
+      "p95ms": 2038,
+      "passed": 22,
+      "passedIn500ms": 4,
+      "routes": {
+        "CLAIM_AUDIT": 14,
+        "GENERATE": 14,
+        "INTENT_LITERAL": 2,
+        "INTENT_SEMANTIC_INCOMPLETE": 10,
+        "INTENT_SEMANTIC_MATCHED": 12,
+        "RANK_MATCH": 14,
+        "SCOPED_ES_DYNAMIC": 14,
+        "SCOPED_ES_SKIP": 10,
+        "SPAN_CHECK": 24
+      },
+      "sse": {
+        "firstCount": 7,
+        "firstP95ms": 2111,
+        "medianMs": 1528.0,
+        "p95ms": 2122,
+        "passed": 11,
+        "passedIn500ms": 2,
+        "total": 12
+      },
+      "total": 24
+    },
+    "v522": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 8,
+      "firstP95ms": 2300,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1639.0,
+        "p95ms": 3055,
+        "passed": 12,
+        "passedIn500ms": 2,
+        "total": 12
+      },
+      "medianMs": 1639.0,
+      "p95ms": 2311,
+      "passed": 24,
+      "passedIn500ms": 4,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_LITERAL": 2,
+        "INTENT_SEMANTIC_INCOMPLETE": 8,
+        "INTENT_SEMANTIC_MATCHED": 14,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 8,
+        "SPAN_CHECK": 24
+      },
+      "sse": {
+        "firstCount": 8,
+        "firstP95ms": 2300,
+        "medianMs": 1633.5,
+        "p95ms": 2311,
+        "passed": 12,
+        "passedIn500ms": 2,
+        "total": 12
+      },
+      "total": 24
+    },
+    "v523": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "D05",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "D05",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": true
+        },
+        {
+          "id": "D07",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "D07",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        },
+        {
+          "id": "D11",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "D11",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": true
+        },
+        {
+          "id": "D12",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "D12",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": true
+        }
+      ],
+      "firstCount": 7,
+      "firstP95ms": 1985,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1545.5,
+        "p95ms": 1934,
+        "passed": 8,
+        "passedIn500ms": 0,
+        "total": 12
+      },
+      "medianMs": 1507.0,
+      "p95ms": 1934,
+      "passed": 16,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 14,
+        "GENERATE": 14,
+        "INTENT_LITERAL": 2,
+        "INTENT_SEMANTIC_INCOMPLETE": 3,
+        "INTENT_SEMANTIC_MATCHED": 12,
+        "INTENT_SEMANTIC_UNAVAILABLE": 7,
+        "RANK_MATCH": 14,
+        "SCOPED_ES_DYNAMIC": 14,
+        "SCOPED_ES_SKIP": 10,
+        "SPAN_CHECK": 24
+      },
+      "sse": {
+        "firstCount": 7,
+        "firstP95ms": 1985,
+        "medianMs": 1451.5,
+        "p95ms": 1997,
+        "passed": 8,
+        "passedIn500ms": 0,
+        "total": 12
+      },
+      "total": 24
+    },
+    "v525": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "D07",
+          "reason": "NO_EVIDENCE",
+          "sse": false
+        },
+        {
+          "id": "D07",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        }
+      ],
+      "firstCount": 7,
+      "firstP95ms": 9262,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1546.5,
+        "p95ms": 2587,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 12
+      },
+      "medianMs": 1595.5,
+      "p95ms": 9219,
+      "passed": 22,
+      "passedIn500ms": 2,
+      "routes": {
+        "CLAIM_AUDIT": 14,
+        "GENERATE": 14,
+        "INTENT_LITERAL": 2,
+        "INTENT_SEMANTIC_INCOMPLETE": 8,
+        "INTENT_SEMANTIC_MATCHED": 12,
+        "INTENT_SEMANTIC_MEASURE_MISMATCH": 2,
+        "RANK_MATCH": 14,
+        "SCOPED_ES_DYNAMIC": 14,
+        "SCOPED_ES_SKIP": 10,
+        "SPAN_CHECK": 24
+      },
+      "sse": {
+        "firstCount": 7,
+        "firstP95ms": 9262,
+        "medianMs": 1969.0,
+        "p95ms": 9271,
+        "passed": 11,
+        "passedIn500ms": 2,
+        "total": 12
+      },
+      "total": 24
+    }
+  },
+  "confirm": {
+    "before": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 2832,
+            "medianMs": 1815.5,
+            "p95ms": 2843,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 2557,
+            "medianMs": 1801.5,
+            "p95ms": 2712,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 2819,
+            "medianMs": 1993.0,
+            "p95ms": 2890,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 2819,
+            "medianMs": 1962.0,
+            "p95ms": 2855,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 2832,
+            "medianMs": 2696.0,
+            "p95ms": 2890,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 1725,
+            "medianMs": 1760.5,
+            "p95ms": 1861,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 552.0,
+            "p95ms": 771,
+            "passed": 6,
+            "passedIn500ms": 2,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 2832,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1880.0,
+          "p95ms": 2890,
+          "passed": 12,
+          "passedIn500ms": 1,
+          "total": 12
+        },
+        "medianMs": 1815.5,
+        "p95ms": 2855,
+        "passed": 24,
+        "passedIn500ms": 2,
+        "routes": {
+          "CLAIM_AUDIT": 18,
+          "GENERATE": 18,
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "RANK_MATCH": 18,
+          "SCOPED_ES_DYNAMIC": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 2832,
+          "medianMs": 1714.5,
+          "p95ms": 2855,
+          "passed": 12,
+          "passedIn500ms": 1,
+          "total": 12
+        },
+        "total": 24
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 799,
+            "medianMs": 645.5,
+            "p95ms": 810,
+            "passed": 8,
+            "passedIn500ms": 2,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 1198,
+            "medianMs": 578.0,
+            "p95ms": 1210,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 1690,
+            "medianMs": 667.5,
+            "p95ms": 1740,
+            "passed": 8,
+            "passedIn500ms": 2,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 747,
+            "medianMs": 634.0,
+            "p95ms": 1659,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 1198,
+            "medianMs": 749.5,
+            "p95ms": 1210,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 1690,
+            "medianMs": 592.5,
+            "p95ms": 1740,
+            "passed": 6,
+            "passedIn500ms": 1,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 495.5,
+            "p95ms": 530,
+            "passed": 6,
+            "passedIn500ms": 3,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 1690,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 615.5,
+          "p95ms": 1659,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "medianMs": 615.5,
+        "p95ms": 1659,
+        "passed": 24,
+        "passedIn500ms": 4,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "SCOPED_ES_COVERAGE": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 1690,
+          "medianMs": 620.0,
+          "p95ms": 1740,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "total": 24
+      }
+    },
+    "stable": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 2439,
+            "medianMs": 1672.0,
+            "p95ms": 2981,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 2503,
+            "medianMs": 1561.0,
+            "p95ms": 2604,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 2369,
+            "medianMs": 1607.0,
+            "p95ms": 2381,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 2137,
+            "medianMs": 1619.5,
+            "p95ms": 2151,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 2503,
+            "medianMs": 2483.0,
+            "p95ms": 2981,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 1794,
+            "medianMs": 1578.0,
+            "p95ms": 1804,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 519.0,
+            "p95ms": 546,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 2503,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1576.0,
+          "p95ms": 2981,
+          "passed": 12,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "medianMs": 1607.0,
+        "p95ms": 2604,
+        "passed": 24,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 18,
+          "GENERATE": 18,
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "RANK_MATCH": 18,
+          "SCOPED_ES_DYNAMIC": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 2503,
+          "medianMs": 1723.5,
+          "p95ms": 2515,
+          "passed": 12,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "total": 24
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 891,
+            "medianMs": 668.5,
+            "p95ms": 901,
+            "passed": 8,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 766,
+            "medianMs": 618.0,
+            "p95ms": 781,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 701,
+            "medianMs": 710.5,
+            "p95ms": 844,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 698,
+            "medianMs": 673.0,
+            "p95ms": 744,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 891,
+            "medianMs": 688.0,
+            "p95ms": 901,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 783,
+            "medianMs": 787.5,
+            "p95ms": 844,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 516.0,
+            "p95ms": 711,
+            "passed": 6,
+            "passedIn500ms": 2,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 891,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 613.5,
+          "p95ms": 844,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "medianMs": 686.0,
+        "p95ms": 844,
+        "passed": 24,
+        "passedIn500ms": 2,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "SCOPED_ES_COVERAGE": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 891,
+          "medianMs": 705.0,
+          "p95ms": 901,
+          "passed": 12,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "total": 24
+      }
+    },
+    "v523": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 2850,
+            "medianMs": 1572.0,
+            "p95ms": 3006,
+            "passed": 7,
+            "passedIn500ms": 1,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 2369,
+            "medianMs": 1671.5,
+            "p95ms": 2475,
+            "passed": 7,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 2392,
+            "medianMs": 1703.0,
+            "p95ms": 2406,
+            "passed": 7,
+            "passedIn500ms": 0,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 1721,
+            "medianMs": 1649.0,
+            "p95ms": 1732,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 2850,
+            "medianMs": 2393.5,
+            "p95ms": 2864,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 1813,
+            "medianMs": 1756.5,
+            "p95ms": 3006,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 465.0,
+            "p95ms": 584,
+            "passed": 3,
+            "passedIn500ms": 1,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [
+          {
+            "id": "V12",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "V20",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "V04",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          }
+        ],
+        "firstCount": 9,
+        "firstP95ms": 2850,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1655.5,
+          "p95ms": 3006,
+          "passed": 10,
+          "passedIn500ms": 1,
+          "total": 12
+        },
+        "medianMs": 1693.5,
+        "p95ms": 2864,
+        "passed": 21,
+        "passedIn500ms": 1,
+        "routes": {
+          "CLAIM_AUDIT": 18,
+          "GENERATE": 18,
+          "INTENT_SEMANTIC_INCOMPLETE": 3,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "INTENT_SEMANTIC_UNAVAILABLE": 3,
+          "RANK_MATCH": 18,
+          "SCOPED_ES_DYNAMIC": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 2850,
+          "medianMs": 1709.5,
+          "p95ms": 2864,
+          "passed": 11,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "total": 24
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 684,
+            "medianMs": 649.0,
+            "p95ms": 851,
+            "passed": 7,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 725,
+            "medianMs": 660.0,
+            "p95ms": 790,
+            "passed": 7,
+            "passedIn500ms": 0,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 734,
+            "medianMs": 666.0,
+            "p95ms": 894,
+            "passed": 7,
+            "passedIn500ms": 0,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 644,
+            "medianMs": 623.0,
+            "p95ms": 724,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 725,
+            "medianMs": 716.0,
+            "p95ms": 894,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 734,
+            "medianMs": 709.5,
+            "p95ms": 851,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 552.5,
+            "p95ms": 677,
+            "passed": 3,
+            "passedIn500ms": 0,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [
+          {
+            "id": "V12",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": false
+          },
+          {
+            "id": "V20",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          },
+          {
+            "id": "V04",
+            "reason": "REFLECTION_UNAVAILABLE",
+            "sse": true
+          }
+        ],
+        "firstCount": 9,
+        "firstP95ms": 734,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 660.5,
+          "p95ms": 894,
+          "passed": 11,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "medianMs": 659.0,
+        "p95ms": 851,
+        "passed": 21,
+        "passedIn500ms": 0,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 3,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "INTENT_SEMANTIC_UNAVAILABLE": 3,
+          "SCOPED_ES_COVERAGE": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 734,
+          "medianMs": 659.0,
+          "p95ms": 749,
+          "passed": 10,
+          "passedIn500ms": 0,
+          "total": 12
+        },
+        "total": 24
+      }
+    },
+    "v525": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 2883,
+            "medianMs": 1865.5,
+            "p95ms": 2894,
+            "passed": 8,
+            "passedIn500ms": 2,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 2431,
+            "medianMs": 1604.5,
+            "p95ms": 2794,
+            "passed": 8,
+            "passedIn500ms": 2,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 2818,
+            "medianMs": 1523.0,
+            "p95ms": 2833,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 2021,
+            "medianMs": 1685.5,
+            "p95ms": 2065,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 2883,
+            "medianMs": 2617.5,
+            "p95ms": 2894,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 1944,
+            "medianMs": 1585.0,
+            "p95ms": 1954,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 426.5,
+            "p95ms": 515,
+            "passed": 6,
+            "passedIn500ms": 5,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 2883,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1615.0,
+          "p95ms": 2794,
+          "passed": 12,
+          "passedIn500ms": 3,
+          "total": 12
+        },
+        "medianMs": 1632.5,
+        "p95ms": 2833,
+        "passed": 24,
+        "passedIn500ms": 5,
+        "routes": {
+          "CLAIM_AUDIT": 18,
+          "GENERATE": 18,
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "RANK_MATCH": 18,
+          "SCOPED_ES_DYNAMIC": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 2883,
+          "medianMs": 1659.5,
+          "p95ms": 2894,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "total": 24
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 3,
+            "firstP95ms": 657,
+            "medianMs": 635.5,
+            "p95ms": 826,
+            "passed": 8,
+            "passedIn500ms": 2,
+            "total": 8
+          },
+          "网络运维": {
+            "firstCount": 3,
+            "firstP95ms": 687,
+            "medianMs": 573.0,
+            "p95ms": 758,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          },
+          "营业厅": {
+            "firstCount": 3,
+            "firstP95ms": 618,
+            "medianMs": 615.0,
+            "p95ms": 953,
+            "passed": 8,
+            "passedIn500ms": 1,
+            "total": 8
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 3,
+            "firstP95ms": 597,
+            "medianMs": 670.5,
+            "p95ms": 826,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "multi": {
+            "firstCount": 3,
+            "firstP95ms": 687,
+            "medianMs": 677.0,
+            "p95ms": 953,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "quantity": {
+            "firstCount": 3,
+            "firstP95ms": 657,
+            "medianMs": 594.0,
+            "p95ms": 667,
+            "passed": 6,
+            "passedIn500ms": 0,
+            "total": 6
+          },
+          "unsupported": {
+            "firstCount": 0,
+            "firstP95ms": null,
+            "medianMs": 494.0,
+            "p95ms": 546,
+            "passed": 6,
+            "passedIn500ms": 4,
+            "total": 6
+          }
+        },
+        "cached": 0,
+        "extraCitations": [],
+        "failed": [],
+        "firstCount": 9,
+        "firstP95ms": 687,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 642.0,
+          "p95ms": 953,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "medianMs": 608.0,
+        "p95ms": 826,
+        "passed": 24,
+        "passedIn500ms": 4,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "SCOPED_ES_COVERAGE": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "firstCount": 9,
+          "firstP95ms": 687,
+          "medianMs": 595.5,
+          "p95ms": 701,
+          "passed": 12,
+          "passedIn500ms": 2,
+          "total": 12
+        },
+        "total": 24
+      }
+    }
+  },
+  "control": {
+    "alpha": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 10,
+      "firstP95ms": 4275,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1956,
+        "p95ms": 5611,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1987.5,
+      "p95ms": 4397,
+      "passed": 22,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 20,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 2,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 4275,
+        "medianMs": 2019,
+        "p95ms": 4397,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 4275,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 2892.0,
+          "p95ms": 4110,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 2925.0,
+        "p95ms": 4397,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 4275,
+          "medianMs": 3068.5,
+          "p95ms": 4397,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "before": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "B13",
+          "reason": "VERIFICATION_FAILED",
+          "sse": false
+        },
+        {
+          "id": "T05",
+          "reason": "VERIFICATION_FAILED",
+          "sse": false
+        },
+        {
+          "id": "T05",
+          "reason": "VERIFICATION_FAILED",
+          "sse": true
+        }
+      ],
+      "firstCount": 9,
+      "firstP95ms": 4201,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 2102,
+        "p95ms": 3853,
+        "passed": 9,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "medianMs": 2107.5,
+      "p95ms": 3853,
+      "passed": 19,
+      "passedIn500ms": 1,
+      "routes": {
+        "CLAIM_AUDIT": 14,
+        "CLAIM_REJECTED": 2,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 20,
+        "RANK_MATCH": 16,
+        "REPAIR_SAME_EVIDENCE": 7,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 2,
+        "SPAN_CHECK": 20,
+        "VERIFY_CHINESE_QUANTITY": 6
+      },
+      "sse": {
+        "firstCount": 9,
+        "firstP95ms": 4201,
+        "medianMs": 2113,
+        "p95ms": 4215,
+        "passed": 10,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [
+          {
+            "id": "B13",
+            "reason": "VERIFICATION_FAILED",
+            "sse": false
+          },
+          {
+            "id": "T05",
+            "reason": "VERIFICATION_FAILED",
+            "sse": false
+          },
+          {
+            "id": "T05",
+            "reason": "VERIFICATION_FAILED",
+            "sse": true
+          }
+        ],
+        "firstCount": 1,
+        "firstP95ms": 3053,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 2629.5,
+          "p95ms": 3346,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 2605.0,
+        "p95ms": 3346,
+        "passed": 1,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 2,
+          "CLAIM_REJECTED": 1,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "REPAIR_SAME_EVIDENCE": 2,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 2,
+          "VERIFY_CHINESE_QUANTITY": 2
+        },
+        "sse": {
+          "firstCount": 1,
+          "firstP95ms": 3053,
+          "medianMs": 2605.0,
+          "p95ms": 3097,
+          "passed": 1,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "stable": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "ANSWER_READY",
+          "sse": true
+        }
+      ],
+      "firstCount": 11,
+      "firstP95ms": 4613,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1664,
+        "p95ms": 4733,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1896.5,
+      "p95ms": 4733,
+      "passed": 21,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 17,
+        "GENERATE": 17,
+        "INTENT_SEMANTIC_INCOMPLETE": 1,
+        "INTENT_SEMANTIC_MATCHED": 21,
+        "RANK_MATCH": 17,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 17,
+        "SCOPED_ES_SKIP": 1,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 11,
+        "firstP95ms": 4613,
+        "medianMs": 2060,
+        "p95ms": 4752,
+        "passed": 10,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 4613,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 3156.0,
+          "p95ms": 4733,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 3396.5,
+        "p95ms": 4752,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 4613,
+          "medianMs": 3406.0,
+          "p95ms": 4752,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "stablewarm": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "ANSWER_READY",
+          "sse": false
+        }
+      ],
+      "firstCount": 10,
+      "firstP95ms": 2690,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1710,
+        "p95ms": 2643,
+        "passed": 10,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1913.5,
+      "p95ms": 2643,
+      "passed": 21,
+      "passedIn500ms": 1,
+      "routes": {
+        "CLAIM_AUDIT": 17,
+        "GENERATE": 17,
+        "INTENT_SEMANTIC_INCOMPLETE": 1,
+        "INTENT_SEMANTIC_MATCHED": 21,
+        "RANK_MATCH": 17,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 17,
+        "SCOPED_ES_SKIP": 1,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 2690,
+        "medianMs": 1969,
+        "p95ms": 2698,
+        "passed": 11,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 1849,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1635.0,
+          "p95ms": 1710,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 1764.5,
+        "p95ms": 1858,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 1849,
+          "medianMs": 1838.5,
+          "p95ms": 1858,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v522": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 10,
+      "firstP95ms": 4846,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1739,
+        "p95ms": 5432,
+        "passed": 11,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "medianMs": 1794.0,
+      "p95ms": 4998,
+      "passed": 22,
+      "passedIn500ms": 2,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 20,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 2,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 4846,
+        "medianMs": 1849,
+        "p95ms": 4998,
+        "passed": 11,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 4846,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 3129.5,
+          "p95ms": 4622,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 3147.5,
+        "p95ms": 4998,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 4846,
+          "medianMs": 3335.5,
+          "p95ms": 4998,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v522warm": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 10,
+      "firstP95ms": 2494,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1661,
+        "p95ms": 2976,
+        "passed": 11,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "medianMs": 1647.5,
+      "p95ms": 2504,
+      "passed": 22,
+      "passedIn500ms": 2,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 20,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 2,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 2494,
+        "medianMs": 1620,
+        "p95ms": 2504,
+        "passed": 11,
+        "passedIn500ms": 1,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 1740,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1733.5,
+          "p95ms": 1833,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 1692.5,
+        "p95ms": 1833,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 1740,
+          "medianMs": 1676.5,
+          "p95ms": 1751,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v523": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "T13",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": true
+        },
+        {
+          "id": "H44",
+          "reason": "NO_EVIDENCE",
+          "sse": false
+        },
+        {
+          "id": "H44",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        }
+      ],
+      "firstCount": 9,
+      "firstP95ms": 4200,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1786,
+        "p95ms": 5079,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1795.0,
+      "p95ms": 4322,
+      "passed": 18,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 18,
+        "INTENT_SEMANTIC_UNAVAILABLE": 2,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_COVERAGE": 2,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 4,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 9,
+        "firstP95ms": 4200,
+        "medianMs": 1804,
+        "p95ms": 4322,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 4200,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 2825.0,
+          "p95ms": 4292,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 2904.0,
+        "p95ms": 4322,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 4200,
+          "medianMs": 2919.0,
+          "p95ms": 4322,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v523warm": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": false
+        },
+        {
+          "id": "T13",
+          "reason": "REFLECTION_UNAVAILABLE",
+          "sse": true
+        },
+        {
+          "id": "H44",
+          "reason": "NO_EVIDENCE",
+          "sse": false
+        },
+        {
+          "id": "H44",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        }
+      ],
+      "firstCount": 9,
+      "firstP95ms": 2786,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1696,
+        "p95ms": 2795,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1700.5,
+      "p95ms": 2795,
+      "passed": 18,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 16,
+        "INTENT_SEMANTIC_INCOMPLETE": 2,
+        "INTENT_SEMANTIC_MATCHED": 18,
+        "INTENT_SEMANTIC_UNAVAILABLE": 2,
+        "RANK_MATCH": 16,
+        "SCOPED_ES_COVERAGE": 2,
+        "SCOPED_ES_DYNAMIC": 16,
+        "SCOPED_ES_SKIP": 4,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 9,
+        "firstP95ms": 2786,
+        "medianMs": 1736,
+        "p95ms": 2798,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 2203,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1700.5,
+          "p95ms": 1705,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 1700.5,
+        "p95ms": 2218,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 2203,
+          "medianMs": 1908.5,
+          "p95ms": 2218,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v525": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "ANSWER_READY",
+          "sse": false
+        }
+      ],
+      "firstCount": 10,
+      "firstP95ms": 4277,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1612,
+        "p95ms": 5075,
+        "passed": 10,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1890.5,
+      "p95ms": 4433,
+      "passed": 21,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 17,
+        "GENERATE": 17,
+        "INTENT_SEMANTIC_INCOMPLETE": 1,
+        "INTENT_SEMANTIC_MATCHED": 21,
+        "RANK_MATCH": 17,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 17,
+        "SCOPED_ES_SKIP": 1,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 4277,
+        "medianMs": 2039,
+        "p95ms": 4433,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 4277,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 3019.5,
+          "p95ms": 4429,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 3132.0,
+        "p95ms": 4433,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 4277,
+          "medianMs": 3134.0,
+          "p95ms": 4433,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    },
+    "v525warm": {
+      "cached": 0,
+      "failed": [
+        {
+          "id": "T13",
+          "reason": "ANSWER_READY",
+          "sse": false
+        }
+      ],
+      "firstCount": 10,
+      "firstP95ms": 2818,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1722,
+        "p95ms": 3036,
+        "passed": 10,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "medianMs": 1724.5,
+      "p95ms": 2826,
+      "passed": 21,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 17,
+        "GENERATE": 17,
+        "INTENT_SEMANTIC_INCOMPLETE": 1,
+        "INTENT_SEMANTIC_MATCHED": 21,
+        "RANK_MATCH": 17,
+        "SCOPED_ES_COVERAGE": 4,
+        "SCOPED_ES_DYNAMIC": 17,
+        "SCOPED_ES_SKIP": 1,
+        "SPAN_CHECK": 22
+      },
+      "sse": {
+        "firstCount": 10,
+        "firstP95ms": 2818,
+        "medianMs": 1727,
+        "p95ms": 2826,
+        "passed": 11,
+        "passedIn500ms": 0,
+        "total": 11
+      },
+      "targets": {
+        "cached": 0,
+        "failed": [],
+        "firstCount": 2,
+        "firstP95ms": 1668,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1928.5,
+          "p95ms": 2135,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "medianMs": 1702.0,
+        "p95ms": 2135,
+        "passed": 4,
+        "passedIn500ms": 0,
+        "routes": {
+          "CLAIM_AUDIT": 4,
+          "GENERATE": 4,
+          "INTENT_SEMANTIC_MATCHED": 4,
+          "RANK_MATCH": 4,
+          "SCOPED_ES_DYNAMIC": 4,
+          "SPAN_CHECK": 4
+        },
+        "sse": {
+          "firstCount": 2,
+          "firstP95ms": 1668,
+          "medianMs": 1648.5,
+          "p95ms": 1682,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 2
+        },
+        "total": 4
+      },
+      "total": 22
+    }
+  },
+  "legacy": {
+    "before": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 51,
+          "firstP95ms": 481,
+          "medianMs": 301.5,
+          "p95ms": 480,
+          "passed": 176,
+          "passedIn500ms": 174,
+          "total": 176
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 68,
+          "firstP95ms": 1071,
+          "medianMs": 758,
+          "p95ms": 1080,
+          "passed": 93,
+          "passedIn500ms": 0,
+          "total": 93
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": null,
+          "p95ms": null,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 0
+        }
+      },
+      "cached": 0,
+      "failed": [
+        {
+          "id": "R187",
+          "reason": "NO_EVIDENCE",
+          "sse": true
+        }
+      ],
+      "firstCount": 119,
+      "firstP95ms": 1053,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 325.5,
+        "p95ms": 845,
+        "passed": 150,
+        "passedIn500ms": 125,
+        "total": 150
+      },
+      "medianMs": 371.0,
+      "p95ms": 899,
+      "passed": 299,
+      "passedIn500ms": 204,
+      "routes": {
+        "INTENT_LITERAL": 176,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_INCOMPLETE": 1,
+        "INTENT_SEMANTIC_MATCHED": 93,
+        "SCOPED_ES_COVERAGE": 269,
+        "SCOPED_ES_SKIP": 31,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 3
+      },
+      "sse": {
+        "firstCount": 119,
+        "firstP95ms": 1053,
+        "medianMs": 421.5,
+        "p95ms": 991,
+        "passed": 149,
+        "passedIn500ms": 79,
+        "total": 150
+      },
+      "total": 300
+    },
+    "phase50": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": null,
+          "p95ms": null,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 0
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": null,
+          "p95ms": null,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 0
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": null,
+          "p95ms": null,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 0
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 496,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 406.0,
+        "p95ms": 500,
+        "passed": 150,
+        "passedIn500ms": 143,
+        "total": 150
+      },
+      "medianMs": 405.0,
+      "p95ms": 504,
+      "passed": 300,
+      "passedIn500ms": 284,
+      "routes": {
+        "SCOPED_ES_BUSY": 15,
+        "SCOPED_ES_COVERAGE": 255,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 2
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 496,
+        "medianMs": 405.0,
+        "p95ms": 507,
+        "passed": 150,
+        "passedIn500ms": 141,
+        "total": 150
+      },
+      "total": 300
+    },
+    "phase51": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 51,
+          "firstP95ms": 470,
+          "medianMs": 306.5,
+          "p95ms": 488,
+          "passed": 176,
+          "passedIn500ms": 171,
+          "total": 176
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 69,
+          "firstP95ms": 1174,
+          "medianMs": 762.5,
+          "p95ms": 1198,
+          "passed": 94,
+          "passedIn500ms": 0,
+          "total": 94
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": null,
+          "p95ms": null,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 0
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 1042,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 325.0,
+        "p95ms": 836,
+        "passed": 150,
+        "passedIn500ms": 121,
+        "total": 150
+      },
+      "medianMs": 375.0,
+      "p95ms": 957,
+      "passed": 300,
+      "passedIn500ms": 201,
+      "routes": {
+        "INTENT_LITERAL": 176,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 94,
+        "SCOPED_ES_COVERAGE": 269,
+        "SCOPED_ES_ENCODER_UNAVAILABLE": 1,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 3
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 1042,
+        "medianMs": 466.0,
+        "p95ms": 986,
+        "passed": 150,
+        "passedIn500ms": 80,
+        "total": 150
+      },
+      "total": 300
+    },
+    "stable": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 118,
+          "firstP95ms": 101,
+          "medianMs": 74,
+          "p95ms": 107,
+          "passed": 265,
+          "passedIn500ms": 265,
+          "total": 265
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 2,
+          "firstP95ms": 825,
+          "medianMs": 635,
+          "p95ms": 837,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 118,
+          "firstP95ms": 101,
+          "medianMs": 74.0,
+          "p95ms": 104,
+          "passed": 262,
+          "passedIn500ms": 262,
+          "total": 262
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 103,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 70.5,
+        "p95ms": 107,
+        "passed": 150,
+        "passedIn500ms": 147,
+        "total": 150
+      },
+      "medianMs": 74.0,
+      "p95ms": 110,
+      "passed": 300,
+      "passedIn500ms": 295,
+      "routes": {
+        "INTENT_LITERAL": 265,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 5,
+        "SCOPED_ES_COVERAGE": 8,
+        "SCOPED_ES_DIRECT": 262,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 103,
+        "medianMs": 78.0,
+        "p95ms": 114,
+        "passed": 150,
+        "passedIn500ms": 148,
+        "total": 150
+      },
+      "total": 300
+    },
+    "v522": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 118,
+          "firstP95ms": 111,
+          "medianMs": 78,
+          "p95ms": 120,
+          "passed": 265,
+          "passedIn500ms": 265,
+          "total": 265
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 2,
+          "firstP95ms": 789,
+          "medianMs": 661,
+          "p95ms": 802,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 118,
+          "firstP95ms": 111,
+          "medianMs": 78.0,
+          "p95ms": 117,
+          "passed": 262,
+          "passedIn500ms": 262,
+          "total": 262
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 111,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 76.0,
+        "p95ms": 149,
+        "passed": 150,
+        "passedIn500ms": 147,
+        "total": 150
+      },
+      "medianMs": 79.0,
+      "p95ms": 127,
+      "passed": 300,
+      "passedIn500ms": 295,
+      "routes": {
+        "INTENT_LITERAL": 265,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 5,
+        "SCOPED_ES_COVERAGE": 8,
+        "SCOPED_ES_DIRECT": 262,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 1
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 111,
+        "medianMs": 82.0,
+        "p95ms": 124,
+        "passed": 150,
+        "passedIn500ms": 148,
+        "total": 150
+      },
+      "total": 300
+    },
+    "v523": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 118,
+          "firstP95ms": 85,
+          "medianMs": 75,
+          "p95ms": 99,
+          "passed": 265,
+          "passedIn500ms": 265,
+          "total": 265
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 2,
+          "firstP95ms": 752,
+          "medianMs": 662,
+          "p95ms": 761,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 118,
+          "firstP95ms": 85,
+          "medianMs": 74.0,
+          "p95ms": 97,
+          "passed": 262,
+          "passedIn500ms": 262,
+          "total": 262
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 93,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 71.0,
+        "p95ms": 130,
+        "passed": 150,
+        "passedIn500ms": 147,
+        "total": 150
+      },
+      "medianMs": 74.5,
+      "p95ms": 104,
+      "passed": 300,
+      "passedIn500ms": 295,
+      "routes": {
+        "INTENT_LITERAL": 265,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 5,
+        "SCOPED_ES_COVERAGE": 8,
+        "SCOPED_ES_DIRECT": 262,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 93,
+        "medianMs": 78.5,
+        "p95ms": 99,
+        "passed": 150,
+        "passedIn500ms": 148,
+        "total": 150
+      },
+      "total": 300
+    },
+    "v525": {
+      "buckets": {
+        "INTENT_LITERAL": {
+          "firstCount": 118,
+          "firstP95ms": 87,
+          "medianMs": 72,
+          "p95ms": 99,
+          "passed": 265,
+          "passedIn500ms": 265,
+          "total": 265
+        },
+        "INTENT_SEMANTIC_MATCHED": {
+          "firstCount": 2,
+          "firstP95ms": 647,
+          "medianMs": 702,
+          "p95ms": 1177,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "SCOPED_ES_DIRECT": {
+          "firstCount": 118,
+          "firstP95ms": 87,
+          "medianMs": 72.0,
+          "p95ms": 98,
+          "passed": 262,
+          "passedIn500ms": 262,
+          "total": 262
+        }
+      },
+      "cached": 0,
+      "failed": [],
+      "firstCount": 120,
+      "firstP95ms": 94,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 67.5,
+        "p95ms": 108,
+        "passed": 150,
+        "passedIn500ms": 147,
+        "total": 150
+      },
+      "medianMs": 72.0,
+      "p95ms": 106,
+      "passed": 300,
+      "passedIn500ms": 295,
+      "routes": {
+        "INTENT_LITERAL": 265,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 5,
+        "SCOPED_ES_COVERAGE": 8,
+        "SCOPED_ES_DIRECT": 262,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 1
+      },
+      "sse": {
+        "firstCount": 120,
+        "firstP95ms": 94,
+        "medianMs": 75.0,
+        "p95ms": 106,
+        "passed": 150,
+        "passedIn500ms": 148,
+        "total": 150
+      },
+      "total": 300
+    }
+  },
+  "locked": {
+    "before": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 3285,
+            "medianMs": 1753.5,
+            "p95ms": 3297,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 2571,
+            "medianMs": 1948.5,
+            "p95ms": 2824,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 7,
+            "firstP95ms": 3419,
+            "medianMs": 2188.5,
+            "p95ms": 3453,
+            "passed": 14,
+            "passedIn500ms": 2,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 2085,
+            "medianMs": 1715.0,
+            "p95ms": 2102,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 3285,
+            "medianMs": 2525.5,
+            "p95ms": 3297,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 3419,
+            "medianMs": 2156.5,
+            "p95ms": 3453,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 1,
+            "firstP95ms": 2234,
+            "medianMs": 518.0,
+            "p95ms": 3030,
+            "passed": 8,
+            "passedIn500ms": 4,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "X48",
+          "X12",
+          "X04"
+        ],
+        "failed": [
+          {
+            "id": "X28",
+            "reason": "VERIFICATION_FAILED",
+            "sse": true
+          },
+          {
+            "id": "X48",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "X12",
+            "reason": "ANSWER_READY",
+            "sse": true
+          },
+          {
+            "id": "X04",
+            "reason": "ANSWER_READY",
+            "sse": false
+          }
+        ],
+        "firstCount": 19,
+        "firstP95ms": 3419,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 2009.0,
+          "p95ms": 2762,
+          "passed": 22,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 2051.0,
+        "p95ms": 3225,
+        "passed": 44,
+        "passedIn500ms": 4,
+        "routes": {
+          "CLAIM_AUDIT": 40,
+          "CLAIM_REJECTED": 1,
+          "GENERATE": 40,
+          "INTENT_SEMANTIC_INCOMPLETE": 8,
+          "INTENT_SEMANTIC_MATCHED": 40,
+          "RANK_MATCH": 40,
+          "REPAIR_SAME_EVIDENCE": 2,
+          "SCOPED_ES_DYNAMIC": 40,
+          "SCOPED_ES_SKIP": 8,
+          "SPAN_CHECK": 48,
+          "VERIFY_CHINESE_QUANTITY": 2
+        },
+        "sse": {
+          "firstCount": 19,
+          "firstP95ms": 3419,
+          "medianMs": 2115.0,
+          "p95ms": 3297,
+          "passed": 22,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 816,
+            "medianMs": 647.0,
+            "p95ms": 867,
+            "passed": 15,
+            "passedIn500ms": 3,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 7,
+            "firstP95ms": 802,
+            "medianMs": 683.0,
+            "p95ms": 882,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 1564,
+            "medianMs": 680.5,
+            "p95ms": 1609,
+            "passed": 15,
+            "passedIn500ms": 0,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 796,
+            "medianMs": 654.5,
+            "p95ms": 863,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 816,
+            "medianMs": 727.0,
+            "p95ms": 830,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 1564,
+            "medianMs": 659.0,
+            "p95ms": 1609,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 1,
+            "firstP95ms": 657,
+            "medianMs": 524.0,
+            "p95ms": 867,
+            "passed": 9,
+            "passedIn500ms": 4,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "X28",
+          "X48",
+          "X12"
+        ],
+        "failed": [
+          {
+            "id": "X28",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "X48",
+            "reason": "ANSWER_READY",
+            "sse": true
+          },
+          {
+            "id": "X12",
+            "reason": "ANSWER_READY",
+            "sse": false
+          }
+        ],
+        "firstCount": 19,
+        "firstP95ms": 1564,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 679.5,
+          "p95ms": 882,
+          "passed": 22,
+          "passedIn500ms": 1,
+          "total": 24
+        },
+        "medianMs": 678.0,
+        "p95ms": 882,
+        "passed": 45,
+        "passedIn500ms": 4,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 9,
+          "INTENT_SEMANTIC_MATCHED": 39,
+          "SCOPED_ES_COVERAGE": 39,
+          "SCOPED_ES_SKIP": 9,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 1
+        },
+        "sse": {
+          "firstCount": 19,
+          "firstP95ms": 1564,
+          "medianMs": 678.0,
+          "p95ms": 830,
+          "passed": 23,
+          "passedIn500ms": 3,
+          "total": 24
+        },
+        "total": 48
+      }
+    },
+    "v525": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 3033,
+            "medianMs": 1760.5,
+            "p95ms": 3043,
+            "passed": 16,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 6,
+            "firstP95ms": 2897,
+            "medianMs": 1831.0,
+            "p95ms": 2907,
+            "passed": 15,
+            "passedIn500ms": 0,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 7,
+            "firstP95ms": 3929,
+            "medianMs": 1826.0,
+            "p95ms": 4081,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 1897,
+            "medianMs": 1826.0,
+            "p95ms": 2462,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 3033,
+            "medianMs": 2607.0,
+            "p95ms": 3043,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 3929,
+            "medianMs": 1766.5,
+            "p95ms": 4081,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 1,
+            "firstP95ms": 1664,
+            "medianMs": 612.0,
+            "p95ms": 2102,
+            "passed": 10,
+            "passedIn500ms": 2,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "X48",
+          "X12"
+        ],
+        "failed": [
+          {
+            "id": "X48",
+            "reason": "ANSWER_READY",
+            "sse": false
+          },
+          {
+            "id": "X12",
+            "reason": "ANSWER_READY",
+            "sse": true
+          }
+        ],
+        "firstCount": 19,
+        "firstP95ms": 3929,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 1893.0,
+          "p95ms": 2517,
+          "passed": 23,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 1800.0,
+        "p95ms": 2940,
+        "passed": 46,
+        "passedIn500ms": 2,
+        "routes": {
+          "CLAIM_AUDIT": 38,
+          "GENERATE": 38,
+          "INTENT_SEMANTIC_INCOMPLETE": 10,
+          "INTENT_SEMANTIC_MATCHED": 38,
+          "RANK_MATCH": 38,
+          "SCOPED_ES_DYNAMIC": 38,
+          "SCOPED_ES_SKIP": 10,
+          "SPAN_CHECK": 48
+        },
+        "sse": {
+          "firstCount": 19,
+          "firstP95ms": 3929,
+          "medianMs": 1664.5,
+          "p95ms": 3043,
+          "passed": 23,
+          "passedIn500ms": 0,
+          "total": 24
+        },
+        "total": 48
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "firstCount": 6,
+            "firstP95ms": 755,
+            "medianMs": 636.5,
+            "p95ms": 765,
+            "passed": 16,
+            "passedIn500ms": 2,
+            "total": 16
+          },
+          "网络运维": {
+            "firstCount": 7,
+            "firstP95ms": 688,
+            "medianMs": 668.5,
+            "p95ms": 764,
+            "passed": 15,
+            "passedIn500ms": 1,
+            "total": 16
+          },
+          "营业厅": {
+            "firstCount": 6,
+            "firstP95ms": 2480,
+            "medianMs": 692.0,
+            "p95ms": 2639,
+            "passed": 15,
+            "passedIn500ms": 0,
+            "total": 16
+          }
+        },
+        "byTask": {
+          "authority": {
+            "firstCount": 6,
+            "firstP95ms": 704,
+            "medianMs": 638.5,
+            "p95ms": 751,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "multi": {
+            "firstCount": 6,
+            "firstP95ms": 697,
+            "medianMs": 695.5,
+            "p95ms": 734,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "quantity": {
+            "firstCount": 6,
+            "firstP95ms": 2480,
+            "medianMs": 733.0,
+            "p95ms": 2639,
+            "passed": 12,
+            "passedIn500ms": 0,
+            "total": 12
+          },
+          "unsupported": {
+            "firstCount": 1,
+            "firstP95ms": 602,
+            "medianMs": 569.5,
+            "p95ms": 685,
+            "passed": 10,
+            "passedIn500ms": 3,
+            "total": 12
+          }
+        },
+        "cached": 0,
+        "extraCitations": [
+          "X48",
+          "X12"
+        ],
+        "failed": [
+          {
+            "id": "X48",
+            "reason": "ANSWER_READY",
+            "sse": true
+          },
+          {
+            "id": "X12",
+            "reason": "ANSWER_READY",
+            "sse": false
+          }
+        ],
+        "firstCount": 19,
+        "firstP95ms": 2480,
+        "json": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 652.5,
+          "p95ms": 764,
+          "passed": 23,
+          "passedIn500ms": 2,
+          "total": 24
+        },
+        "medianMs": 661.0,
+        "p95ms": 938,
+        "passed": 46,
+        "passedIn500ms": 3,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 10,
+          "INTENT_SEMANTIC_MATCHED": 38,
+          "SCOPED_ES_COVERAGE": 38,
+          "SCOPED_ES_SKIP": 10,
+          "SPAN_CHECK": 48,
+          "SUPPLEMENT": 1
+        },
+        "sse": {
+          "firstCount": 19,
+          "firstP95ms": 2480,
+          "medianMs": 664.0,
+          "p95ms": 938,
+          "passed": 23,
+          "passedIn500ms": 1,
+          "total": 24
+        },
+        "total": 48
+      }
+    }
+  },
+  "paired": {
+    "caller": {
+      "LITERAL -> LITERAL": {
+        "after": {
+          "firstCount": 51,
+          "firstP95ms": 116,
+          "medianMs": 82.5,
+          "p95ms": 179,
+          "passed": 176,
+          "passedIn500ms": 173,
+          "total": 176
+        },
+        "before": {
+          "firstCount": 51,
+          "firstP95ms": 470,
+          "medianMs": 307.5,
+          "p95ms": 480,
+          "passed": 176,
+          "passedIn500ms": 172,
+          "total": 176
+        },
+        "faster": 172,
+        "gained": [],
+        "medianSavedMs": 219.0,
+        "regressed": []
+      },
+      "SCOPE -> SCOPE": {
+        "after": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 87.0,
+          "p95ms": 129,
+          "passed": 30,
+          "passedIn500ms": 29,
+          "total": 30
+        },
+        "before": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 67.5,
+          "p95ms": 36121,
+          "passed": 30,
+          "passedIn500ms": 28,
+          "total": 30
+        },
+        "faster": 7,
+        "gained": [],
+        "medianSavedMs": -14.0,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> LITERAL": {
+        "after": {
+          "firstCount": 67,
+          "firstP95ms": 119,
+          "medianMs": 99,
+          "p95ms": 135,
+          "passed": 89,
+          "passedIn500ms": 87,
+          "total": 89
+        },
+        "before": {
+          "firstCount": 67,
+          "firstP95ms": 961,
+          "medianMs": 721,
+          "p95ms": 1075,
+          "passed": 89,
+          "passedIn500ms": 0,
+          "total": 89
+        },
+        "faster": 87,
+        "gained": [],
+        "medianSavedMs": 633,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> SEMANTIC_MATCHED": {
+        "after": {
+          "firstCount": 2,
+          "firstP95ms": 704,
+          "medianMs": 686,
+          "p95ms": 32639,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "before": {
+          "firstCount": 2,
+          "firstP95ms": 805,
+          "medianMs": 802,
+          "p95ms": 36781,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "faster": 4,
+        "gained": [],
+        "medianSavedMs": 136,
+        "regressed": []
+      }
+    },
+    "legacy": {
+      "LITERAL -> LITERAL": {
+        "after": {
+          "firstCount": 51,
+          "firstP95ms": 97,
+          "medianMs": 71.0,
+          "p95ms": 107,
+          "passed": 176,
+          "passedIn500ms": 176,
+          "total": 176
+        },
+        "before": {
+          "firstCount": 51,
+          "firstP95ms": 481,
+          "medianMs": 301.5,
+          "p95ms": 480,
+          "passed": 176,
+          "passedIn500ms": 174,
+          "total": 176
+        },
+        "faster": 176,
+        "gained": [],
+        "medianSavedMs": 227.5,
+        "regressed": []
+      },
+      "SCOPE -> SCOPE": {
+        "after": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 68.5,
+          "p95ms": 92,
+          "passed": 30,
+          "passedIn500ms": 30,
+          "total": 30
+        },
+        "before": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 63.0,
+          "p95ms": 97,
+          "passed": 30,
+          "passedIn500ms": 30,
+          "total": 30
+        },
+        "faster": 10,
+        "gained": [],
+        "medianSavedMs": -5.0,
+        "regressed": []
+      },
+      "SEMANTIC_INCOMPLETE -> LITERAL": {
+        "after": {
+          "firstCount": 1,
+          "firstP95ms": 63,
+          "medianMs": 84,
+          "p95ms": 84,
+          "passed": 1,
+          "passedIn500ms": 1,
+          "total": 1
+        },
+        "before": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 431,
+          "p95ms": 431,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 1
+        },
+        "faster": 1,
+        "gained": [
+          [
+            "R187",
+            "default",
+            true
+          ]
+        ],
+        "medianSavedMs": 347,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> LITERAL": {
+        "after": {
+          "firstCount": 66,
+          "firstP95ms": 86,
+          "medianMs": 74.5,
+          "p95ms": 96,
+          "passed": 88,
+          "passedIn500ms": 88,
+          "total": 88
+        },
+        "before": {
+          "firstCount": 66,
+          "firstP95ms": 1063,
+          "medianMs": 754.5,
+          "p95ms": 1062,
+          "passed": 88,
+          "passedIn500ms": 0,
+          "total": 88
+        },
+        "faster": 88,
+        "gained": [],
+        "medianSavedMs": 681.0,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> SEMANTIC_MATCHED": {
+        "after": {
+          "firstCount": 2,
+          "firstP95ms": 647,
+          "medianMs": 702,
+          "p95ms": 1177,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "before": {
+          "firstCount": 2,
+          "firstP95ms": 1088,
+          "medianMs": 855,
+          "p95ms": 1316,
+          "passed": 5,
+          "passedIn500ms": 0,
+          "total": 5
+        },
+        "faster": 4,
+        "gained": [],
+        "medianSavedMs": 74,
+        "regressed": []
+      }
+    },
+    "locked": {
+      "SEMANTIC_INCOMPLETE -> SEMANTIC_INCOMPLETE": {
+        "after": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 533,
+          "p95ms": 915,
+          "passed": 17,
+          "passedIn500ms": 4,
+          "total": 17
+        },
+        "before": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 506,
+          "p95ms": 1002,
+          "passed": 17,
+          "passedIn500ms": 8,
+          "total": 17
+        },
+        "faster": 8,
+        "gained": [],
+        "medianSavedMs": -8,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> SEMANTIC_INCOMPLETE": {
+        "after": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 611,
+          "p95ms": 647,
+          "passed": 3,
+          "passedIn500ms": 1,
+          "total": 3
+        },
+        "before": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 2005,
+          "p95ms": 3030,
+          "passed": 0,
+          "passedIn500ms": 0,
+          "total": 3
+        },
+        "faster": 3,
+        "gained": [
+          [
+            "X04",
+            "ADVANCED",
+            false
+          ],
+          [
+            "X28",
+            "ADVANCED",
+            true
+          ],
+          [
+            "X28",
+            "RERAG",
+            false
+          ]
+        ],
+        "medianSavedMs": 1549,
+        "regressed": []
+      },
+      "SEMANTIC_MATCHED -> SEMANTIC_MATCHED": {
+        "after": {
+          "firstCount": 38,
+          "firstP95ms": 3033,
+          "medianMs": 1578.0,
+          "p95ms": 2907,
+          "passed": 72,
+          "passedIn500ms": 0,
+          "total": 76
+        },
+        "before": {
+          "firstCount": 38,
+          "firstP95ms": 3285,
+          "medianMs": 1593.5,
+          "p95ms": 2824,
+          "passed": 72,
+          "passedIn500ms": 0,
+          "total": 76
+        },
+        "faster": 44,
+        "gained": [],
+        "medianSavedMs": 45.5,
+        "regressed": []
+      }
+    }
+  },
+  "sensitivity": {
+    "before": {
+      "ADVANCED": {
+        "abstained": {
+          "firstCount": 1,
+          "firstP95ms": 2088,
+          "medianMs": 2086,
+          "p95ms": 2878,
+          "passed": 1,
+          "passedIn500ms": 0,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 15,
+          "firstP95ms": 4467,
+          "medianMs": 1798.5,
+          "p95ms": 2981,
+          "passed": 38,
+          "passedIn500ms": 5,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 14,
+          "firstP95ms": 4467,
+          "medianMs": 1752,
+          "p95ms": 3011,
+          "passed": 37,
+          "passedIn500ms": 5,
+          "total": 39
+        }
+      },
+      "RERAG": {
+        "abstained": {
+          "firstCount": 7,
+          "firstP95ms": 966,
+          "medianMs": 671,
+          "p95ms": 1039,
+          "passed": 1,
+          "passedIn500ms": 0,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 18,
+          "firstP95ms": 966,
+          "medianMs": 617.0,
+          "p95ms": 984,
+          "passed": 39,
+          "passedIn500ms": 10,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 11,
+          "firstP95ms": 767,
+          "medianMs": 605,
+          "p95ms": 791,
+          "passed": 38,
+          "passedIn500ms": 10,
+          "total": 39
+        }
+      }
+    },
+    "stable": {
+      "ADVANCED": {
+        "abstained": {
+          "firstCount": 1,
+          "firstP95ms": 2345,
+          "medianMs": 1683,
+          "p95ms": 2427,
+          "passed": 3,
+          "passedIn500ms": 1,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 17,
+          "firstP95ms": 3423,
+          "medianMs": 1653.0,
+          "p95ms": 2571,
+          "passed": 42,
+          "passedIn500ms": 6,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 16,
+          "firstP95ms": 3423,
+          "medianMs": 1640,
+          "p95ms": 3325,
+          "passed": 39,
+          "passedIn500ms": 5,
+          "total": 39
+        }
+      },
+      "RERAG": {
+        "abstained": {
+          "firstCount": 6,
+          "firstP95ms": 816,
+          "medianMs": 647,
+          "p95ms": 836,
+          "passed": 1,
+          "passedIn500ms": 0,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 17,
+          "firstP95ms": 816,
+          "medianMs": 664.5,
+          "p95ms": 842,
+          "passed": 40,
+          "passedIn500ms": 4,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 11,
+          "firstP95ms": 761,
+          "medianMs": 667,
+          "p95ms": 890,
+          "passed": 39,
+          "passedIn500ms": 4,
+          "total": 39
+        }
+      }
+    },
+    "v522": {
+      "ADVANCED": {
+        "abstained": {
+          "firstCount": 1,
+          "firstP95ms": 1803,
+          "medianMs": 1814,
+          "p95ms": 2674,
+          "passed": 3,
+          "passedIn500ms": 2,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 17,
+          "firstP95ms": 2569,
+          "medianMs": 1593.0,
+          "p95ms": 2578,
+          "passed": 42,
+          "passedIn500ms": 6,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 16,
+          "firstP95ms": 2569,
+          "medianMs": 1575,
+          "p95ms": 2578,
+          "passed": 39,
+          "passedIn500ms": 4,
+          "total": 39
+        }
+      },
+      "RERAG": {
+        "abstained": {
+          "firstCount": 4,
+          "firstP95ms": 705,
+          "medianMs": 574,
+          "p95ms": 716,
+          "passed": 4,
+          "passedIn500ms": 1,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 15,
+          "firstP95ms": 728,
+          "medianMs": 579.5,
+          "p95ms": 729,
+          "passed": 43,
+          "passedIn500ms": 9,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 11,
+          "firstP95ms": 728,
+          "medianMs": 585,
+          "p95ms": 737,
+          "passed": 39,
+          "passedIn500ms": 8,
+          "total": 39
+        }
+      }
+    },
+    "v523": {
+      "ADVANCED": {
+        "abstained": {
+          "firstCount": 0,
+          "firstP95ms": null,
+          "medianMs": 606,
+          "p95ms": 2782,
+          "passed": 1,
+          "passedIn500ms": 0,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 15,
+          "firstP95ms": 2895,
+          "medianMs": 1563.0,
+          "p95ms": 2782,
+          "passed": 31,
+          "passedIn500ms": 0,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 15,
+          "firstP95ms": 2895,
+          "medianMs": 1619,
+          "p95ms": 2790,
+          "passed": 30,
+          "passedIn500ms": 0,
+          "total": 39
+        }
+      },
+      "RERAG": {
+        "abstained": {
+          "firstCount": 4,
+          "firstP95ms": 883,
+          "medianMs": 570,
+          "p95ms": 893,
+          "passed": 2,
+          "passedIn500ms": 0,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 15,
+          "firstP95ms": 1052,
+          "medianMs": 596.5,
+          "p95ms": 893,
+          "passed": 34,
+          "passedIn500ms": 2,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 11,
+          "firstP95ms": 1052,
+          "medianMs": 607,
+          "p95ms": 943,
+          "passed": 32,
+          "passedIn500ms": 2,
+          "total": 39
+        }
+      }
+    },
+    "v525": {
+      "ADVANCED": {
+        "abstained": {
+          "firstCount": 2,
+          "firstP95ms": 2113,
+          "medianMs": 696,
+          "p95ms": 2420,
+          "passed": 6,
+          "passedIn500ms": 3,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 18,
+          "firstP95ms": 2884,
+          "medianMs": 1624.5,
+          "p95ms": 2732,
+          "passed": 45,
+          "passedIn500ms": 12,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 16,
+          "firstP95ms": 2884,
+          "medianMs": 1643,
+          "p95ms": 2752,
+          "passed": 39,
+          "passedIn500ms": 9,
+          "total": 39
+        }
+      },
+      "RERAG": {
+        "abstained": {
+          "firstCount": 1,
+          "firstP95ms": 568,
+          "medianMs": 560,
+          "p95ms": 841,
+          "passed": 6,
+          "passedIn500ms": 3,
+          "total": 9
+        },
+        "reviewed": {
+          "firstCount": 12,
+          "firstP95ms": 657,
+          "medianMs": 583.0,
+          "p95ms": 783,
+          "passed": 45,
+          "passedIn500ms": 9,
+          "total": 48
+        },
+        "unchanged": {
+          "firstCount": 11,
+          "firstP95ms": 657,
+          "medianMs": 584,
+          "p95ms": 783,
+          "passed": 39,
+          "passedIn500ms": 6,
+          "total": 39
+        }
+      }
+    }
+  },
+  "transfer": {
+    "ADVANCED": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 9,
+      "firstP95ms": 2206,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 1598,
+        "p95ms": 2478,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 9
+      },
+      "medianMs": 1811.5,
+      "p95ms": 2478,
+      "passed": 18,
+      "passedIn500ms": 0,
+      "routes": {
+        "CLAIM_AUDIT": 18,
+        "GENERATE": 18,
+        "INTENT_LITERAL": 8,
+        "INTENT_SEMANTIC_MATCHED": 10,
+        "RANK_MATCH": 18,
+        "SCOPED_ES_DYNAMIC": 18,
+        "SPAN_CHECK": 18
+      },
+      "sse": {
+        "firstCount": 9,
+        "firstP95ms": 2206,
+        "medianMs": 1814,
+        "p95ms": 2216,
+        "passed": 9,
+        "passedIn500ms": 0,
+        "total": 9
+      },
+      "total": 18
+    },
+    "RERAG": {
+      "cached": 0,
+      "failed": [],
+      "firstCount": 9,
+      "firstP95ms": 864,
+      "json": {
+        "firstCount": 0,
+        "firstP95ms": null,
+        "medianMs": 618,
+        "p95ms": 891,
+        "passed": 9,
+        "passedIn500ms": 3,
+        "total": 9
+      },
+      "medianMs": 564.5,
+      "p95ms": 891,
+      "passed": 18,
+      "passedIn500ms": 8,
+      "routes": {
+        "INTENT_LITERAL": 8,
+        "INTENT_SEMANTIC_MATCHED": 10,
+        "SCOPED_ES_COVERAGE": 10,
+        "SCOPED_ES_DIRECT": 8,
+        "SPAN_CHECK": 18
+      },
+      "sse": {
+        "firstCount": 9,
+        "firstP95ms": 864,
+        "medianMs": 94,
+        "p95ms": 877,
+        "passed": 9,
+        "passedIn500ms": 5,
+        "total": 9
+      },
+      "total": 18
+    }
+  }
+}

@@ -27,12 +27,12 @@ class GroundedGenerationTest {
         assertEquals(hits,GroundedGeneration.verify(answer,hits,hits,required).citations());
     }
 
-    @Test void onlyVerbatimChineseQuantityRepetitionsOnTheSameCitationAreAccepted() {
+    @Test void onlyGroundedChineseQuantitiesOnTheSameCitationAreAccepted() {
         String answer="两小时内回电，依据为「登记后两小时内回电」[e1]。无法保证二十分钟内恢复，依据为「链路稳定二十分钟后销障」[e2]。";
         assertTrue(GroundedGeneration.verify(answer,hits,hits,required).verified());
         for (var wrong:List.of("二十分钟","两个月","三小时","十二小时","两天"))
             assertFalse(GroundedGeneration.verify(answer.replaceFirst("两小时",wrong),hits,hits,required).verified());
-        assertEquals("二十分钟",AnswerVerifier.checkedRepetitions("二十分钟","一百二十分钟"));
+        assertEquals("二十分钟",GroundedQuantities.mask("二十分钟","一百二十分钟"));
     }
 
     @ParameterizedTest

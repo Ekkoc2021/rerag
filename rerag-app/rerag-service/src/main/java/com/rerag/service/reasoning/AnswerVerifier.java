@@ -336,18 +336,6 @@ final class AnswerVerifier {
                 ? Optional.of("answer declared no citations") : Optional.empty();
     }
 
-    /**
-     * For the approved-excerpt path only. Compare complete quantity tokens (including the unit)
-     * within one validated citation. A substring such as 二十分钟 in 一百二十分钟 is not a match.
-     * Keep unmatched tokens intact so the standard checks reject them.
-     */
-    static String checkedRepetitions(String explanation,String literal) {
-        var tokens=new HashSet<String>();
-        CHINESE_NUMERAL_QUANTITY.matcher(literal).results().forEach(token->tokens.add(token.group()));
-        return CHINESE_NUMERAL_QUANTITY.matcher(explanation)
-                .replaceAll(token->tokens.contains(token.group()) ? "所引数量" : Matcher.quoteReplacement(token.group()));
-    }
-
     private Optional<String> contentProblem(String normalizedAnswer) {
         if (containsNonAsciiDecimalDigit(normalizedAnswer)) {
             return Optional.of("answer contains a non-ASCII decimal digit");

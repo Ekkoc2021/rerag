@@ -1,0 +1,24 @@
+{"id": "V06", "scene": "营业厅", "doc": "hold52-014", "question": "微澜数据加油站里谁有权限发放权益？", "fields": ["发放权限"], "expected": ["仅单位管理员可以发放权益"], "unsupported": false}
+{"id": "V01", "scene": "营业厅", "doc": "hold52-013", "question": "竹湾语音畅聊每天最多可以通话几分钟？", "fields": ["通话时长"], "expected": ["每日可拨打四十五分钟"], "unsupported": false}
+{"id": "V16", "scene": "宽带装维", "doc": "hold52-016", "question": "洛水终端退库需要准备哪些退库材料，复核权限要怎么申请？", "fields": ["退库材料", "复核权限怎么申请"], "expected": ["需要提交设备序列号清单"], "unsupported": true}
+{"id": "V08", "scene": "营业厅", "doc": "hold52-014", "question": "微澜数据加油站什么时候结算，我这个月已经用了多少流量？", "fields": ["结算时间", "我这个月已经用了多少流量"], "expected": ["每月末日结算"], "unsupported": true}
+{"id": "V23", "scene": "网络运维", "doc": "hold52-018", "question": "云箔流量清洗每小时最多能发起几次清洗，谁能解除清洗策略，以及复盘要在多长时间内完成？", "fields": ["清洗限额", "解除授权", "复盘时限"], "expected": ["每小时最多发起三次清洗", "只有安全调度员可解除策略", "次日内提交复盘报告"], "unsupported": false}
+{"id": "V12", "scene": "宽带装维", "doc": "hold52-015", "question": "竹林户线巡检每个点位需要用多少分钟？", "fields": ["每个点位要用多少分钟"], "expected": [], "unsupported": true}
+{"id": "V07", "scene": "营业厅", "doc": "hold52-014", "question": "微澜数据加油站每个月包含多少流量，谁有权限发放权益，多久生效？", "fields": ["省内额度", "发放权限", "生效时间"], "expected": ["每月赠送25GB省内流量", "仅单位管理员可以发放权益", "申请通过当天生效"], "unsupported": false}
+{"id": "V20", "scene": "网络运维", "doc": "hold52-017", "question": "桐岭机房旁站每天最少得安排几次？", "fields": ["每天最少安排几次旁站"], "expected": [], "unsupported": true}
+{"id": "V19", "scene": "网络运维", "doc": "hold52-017", "question": "关于桐岭机房旁站，每次至少多少分钟、谁能结束旁站任务、要向谁汇报，分别是怎样规定的？", "fields": ["旁站时长", "结束权限", "汇报对象"], "expected": ["每次旁站不得少于四十分钟", "只能由当班负责人结束任务", "汇报给动力值班室"], "unsupported": false}
+{"id": "V11", "scene": "宽带装维", "doc": "hold52-015", "question": "竹林户线巡检每天最多能巡检多少个点位、巡检单由谁可以签发、留档有什么要求？", "fields": ["巡检配额", "签发资格", "留档要求"], "expected": ["每日最多巡检十八个点位", "仅片区主管可签发巡检单", "保留端口与标签合影"], "unsupported": false}
+{"id": "V04", "scene": "营业厅", "doc": "hold52-013", "question": "竹湾语音畅聊每天最多能拨几通电话？", "fields": ["每天最多能拨几通电话"], "expected": [], "unsupported": true}
+{"id": "V10", "scene": "宽带装维", "doc": "hold52-015", "question": "竹林户线巡检的巡检单由谁可以签发？", "fields": ["签发资格"], "expected": ["仅片区主管可签发巡检单"], "unsupported": false}
+{"id": "V17", "scene": "网络运维", "doc": "hold52-017", "question": "桐岭机房旁站每次至少要做多少分钟？", "fields": ["旁站时长"], "expected": ["每次旁站不得少于四十分钟"], "unsupported": false}
+{"id": "V24", "scene": "网络运维", "doc": "hold52-018", "question": "云箔流量清洗的记录要保存多久，以及本小时已经发起了多少次清洗？", "fields": ["留存期限", "本小时已经发起多少次清洗"], "expected": ["清洗日志保留九十天"], "unsupported": true}
+{"id": "V21", "scene": "网络运维", "doc": "hold52-018", "question": "云箔流量清洗里，每小时最多能发起几次清洗？", "fields": ["清洗限额"], "expected": ["每小时最多发起三次清洗"], "unsupported": false}
+{"id": "V13", "scene": "宽带装维", "doc": "hold52-016", "question": "洛水终端退库一次最多能退多少台终端？", "fields": ["批次上限"], "expected": ["每批最多退六台终端"], "unsupported": false}
+{"id": "V14", "scene": "宽带装维", "doc": "hold52-016", "question": "洛水终端退库的退库单由谁有权复核？", "fields": ["复核岗位"], "expected": ["仅库房值班员有权复核退库单"], "unsupported": false}
+{"id": "V18", "scene": "网络运维", "doc": "hold52-017", "question": "桐岭机房旁站的任务，谁有权限把它结束？", "fields": ["结束权限"], "expected": ["只能由当班负责人结束任务"], "unsupported": false}
+{"id": "V02", "scene": "营业厅", "doc": "hold52-013", "question": "竹湾语音畅聊谁可以关闭亲情功能？", "fields": ["关闭资格"], "expected": ["只有主卡机主可关闭亲情功能"], "unsupported": false}
+{"id": "V05", "scene": "营业厅", "doc": "hold52-014", "question": "微澜数据加油站每个月包含多少流量？", "fields": ["省内额度"], "expected": ["每月赠送25GB省内流量"], "unsupported": false}
+{"id": "V15", "scene": "宽带装维", "doc": "hold52-016", "question": "洛水终端退库一次最多能退多少台终端，谁有权复核退库单，入库时限是多久？", "fields": ["批次上限", "复核岗位", "入库时限"], "expected": ["每批最多退六台终端", "仅库房值班员有权复核退库单", "复核后两个工作日内入库"], "unsupported": false}
+{"id": "V03", "scene": "营业厅", "doc": "hold52-013", "question": "竹湾语音畅聊每天最多可以通话几分钟，谁可以关闭亲情功能，超时收费标准是什么？", "fields": ["通话时长", "关闭资格", "超时收费标准"], "expected": ["每日可拨打四十五分钟", "只有主卡机主可关闭亲情功能", "超出部分每分钟收取两角"], "unsupported": false}
+{"id": "V22", "scene": "网络运维", "doc": "hold52-018", "question": "云箔流量清洗中，哪些人可以解除清洗策略？", "fields": ["解除授权"], "expected": ["只有安全调度员可解除策略"], "unsupported": false}
+{"id": "V09", "scene": "宽带装维", "doc": "hold52-015", "question": "竹林户线巡检每天最多能巡检多少个点位？", "fields": ["巡检配额"], "expected": ["每日最多巡检十八个点位"], "unsupported": false}

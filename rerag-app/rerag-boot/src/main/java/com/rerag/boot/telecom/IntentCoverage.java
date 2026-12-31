@@ -8,7 +8,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /** Resolve question fragments to local evidence ordinals. Model text never becomes an answer. */
 public final class IntentCoverage {
-    enum State { MATCHED, INCOMPLETE, UNAVAILABLE }
+    enum State { MATCHED, INCOMPLETE, MEASURE_MISMATCH, UNAVAILABLE }
     record Plan(State state, Set<String> fields) {
         static Plan stop(State state) { return new Plan(state,Set.of()); }
     }
@@ -29,6 +29,10 @@ public final class IntentCoverage {
             本身就是可回答的问题，两个片段均标 ASK 并指向同一条相关依据，即使答案是否定的也不用 MISSING。
             询问另外一种没有提供的事实或价格时才用 MISSING 和空数组，complete=false。不可用近似事项代替。
             对每个子问先确定需要回答的关系和答案类型，核对资料中的主体、动作、对象和结果是否能填入该空缺。
+            先独立检查每个请求的对象、操作和计量口径，包含多个要求的问句也不能跳过这一检查。
+            资料只说明规则时无法得知实际已发生的数值。总时长、操作次数、物品数量和金额不能互相推算。
+            区分有权操作的角色、取得权限的流程以及通过审核的条件。不能通过拼接相关字段来推测缺失的条件。
+            若某项关系或单位不对应，必须返回 MISSING 和 complete=false，不允许用另一种额度回答。
             只匹配主题名或字段名远远不够。询问渠道、位置、经办人时，资料必须直接给出该关系的值。
             例如只有办理要求不能推断办理地点，只有提交义务不能推断接收人，关系不对一律 MISSING。
             注意区分费用和期限、处理动作和处理完成标准。资料描述的观察时长不能充当恢复承诺。
@@ -88,10 +92,15 @@ public final class IntentCoverage {
             if ("CONTEXT".equals(part.kind()) && part.ids().isEmpty()) continue;
             if (!"ASK".equals(part.kind()) || part.ids().isEmpty()
                     || part.ids().size()!=new HashSet<>(part.ids()).size()) return Plan.stop(State.UNAVAILABLE);
+            var support = new ArrayList<String>();
             for (Integer id:part.ids()) {
                 if (id==null || id<1 || id>targets.size()) return Plan.stop(State.UNAVAILABLE);
-                selected.add(targets.get(id-1).field());
+                var target = targets.get(id-1);
+                support.add(target.statement());
+                selected.add(target.field());
             }
+            if (RequestedMeasure.contradicts(fragments.get(i).text(), support))
+                return Plan.stop(State.MEASURE_MISMATCH);
         }
         if (selected.isEmpty() || selected.size()>6) return Plan.stop(State.INCOMPLETE);
         return new Plan(State.MATCHED,Set.copyOf(selected));

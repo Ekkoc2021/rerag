@@ -43,7 +43,7 @@ public final class GroundedGeneration implements AnswerGenerator {
     /**
      * A literal is exempt from re-parsing only after byte-for-byte matching the entire required
      * value on its own citation. All model-authored words still go through the ordinary verifier.
-     * No arbitrary Chinese-to-Arabic conversion, global exception or borrowed evidence.
+     * Bounded integer and quota comparisons are local to this source, never pooled.
      */
     AnswerVerifier.Verification verify(String text,List<EvidenceHit> declared,List<EvidenceHit> eligible) {
         return verify(text,declared,eligible,required);
@@ -65,8 +65,12 @@ public final class GroundedGeneration implements AnswerGenerator {
                     || !matcher.group(2).equals(required.get(hit)) || !hit.text().contains(matcher.group(2)))
                 return failed;
             String literal=matcher.group(2);
-            outside.append(AnswerVerifier.checkedRepetitions(matcher.group(1),literal)).append("「原文」")
-                    .append(AnswerVerifier.checkedRepetitions(matcher.group(3),literal))
+            String before = GroundedQuantities.mask(matcher.group(1),literal);
+            String after = GroundedQuantities.mask(matcher.group(3),literal);
+            if (GroundedQuantities.differentPeriod(before,literal) || GroundedQuantities.differentPeriod(after,literal)
+                    || GroundedQuantities.unverified(before) || GroundedQuantities.unverified(after))
+                return AnswerVerifier.Verification.failed("answer contains a Chinese numeral quantity");
+            outside.append(before).append("「原文」").append(after)
                     .append('[').append(matcher.group(4)).append("]。");
             offset=matcher.end();
         }

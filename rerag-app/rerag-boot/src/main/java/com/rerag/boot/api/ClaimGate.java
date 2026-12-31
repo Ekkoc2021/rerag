@@ -70,7 +70,7 @@ final class ClaimGate {
         return true;
     }
 
-    private static ReasoningResult block(ReasoningResult answer,String reason) {
+    static ReasoningResult block(ReasoningResult answer,String reason) {
         return new ReasoningResult(ReasoningOutcome.REFUSED,RefusalReason.VERIFICATION_FAILED,reason,
                 answer.rounds(),answer.subQuestions(),answer.assessments(),List.of(),null,answer.answer(),
                 answer.degraded(),answer.degradationReason());

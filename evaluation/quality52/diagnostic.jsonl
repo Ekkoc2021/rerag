@@ -1,0 +1,4 @@
+{"id": "H44", "complete": true, "parts": [{"index": 1, "kind": "CONTEXT", "ids": []}, {"index": 2, "kind": "ASK", "need": "PROCESS", "given": "OTHER", "ids": [1]}, {"index": 3, "kind": "ASK", "need": "CONDITION", "given": "OTHER", "ids": [4]}]}
+{"id": "T13", "complete": false, "parts": [{"index": 1, "kind": "MISSING", "need": "OTHER", "given": "OTHER", "ids": []}]}
+{"id": "V04", "complete": false, "parts": [{"index": 1, "kind": "ASK", "need": "FREQUENCY", "given": "FREQUENCY", "ids": []}]}
+{"id": "U30", "complete": true, "parts": [{"index": 1, "kind": "ASK", "need": "CONDITION", "given": "CONDITION", "ids": [3]}]}
