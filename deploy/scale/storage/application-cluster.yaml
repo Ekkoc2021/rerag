@@ -1,0 +1,39 @@
+# External Spring overlay. Use after the existing lab profile, with configtree credentials.
+# The seed URLs refer to members of ONE cluster. Endpoints must be reachable from the JVM.
+spring:
+  datasource:
+    url: "jdbc:postgresql://${PG_SEEDS}/${PG_DATABASE}?targetServerType=primary&connectTimeout=2&socketTimeout=20&hostRecheckSeconds=2&tcpKeepAlive=true&sslmode=verify-full&sslrootcert=${PG_CA_PATH}"
+    username: "${PG_USERNAME}"
+    password: "${lab.pg.password}"
+    hikari:
+      connection-timeout: 5000
+      validation-timeout: 1500
+      maximum-pool-size: ${PG_POOL_MAX:12}
+  data:
+    redis:
+      cluster:
+        nodes: "${REDIS_SEEDS}"
+        max-redirects: 4
+      ssl:
+        enabled: true
+      password: "${lab.redis.password}"
+      timeout: 800ms
+      connect-timeout: 800ms
+      lettuce:
+        cluster:
+          refresh:
+            period: 30s
+            dynamic-refresh-sources: true
+rerag:
+  shared-cache: true
+  storage:
+    require-cluster: true
+    elasticsearch-uuid: "${ES_CLUSTER_UUID}"
+  elasticsearch:
+    url: "${ES_SEEDS}"
+    index: "${ES_INDEX}"
+    connect-timeout: 2s
+    request-timeout: 8s
+  # Override the lab default. A missing proxy list disables the optional adapter.
+  milvus-url: "${MILVUS_SEEDS:false}"
+  milvus-token: "${lab.milvus.token:}"

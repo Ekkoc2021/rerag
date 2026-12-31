@@ -1,0 +1,13 @@
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.773 s -- in com.rerag.service.retrieval.es.ElasticsearchEvidenceIndexHttpTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.517 s -- in com.rerag.service.retrieval.es.ElasticsearchHybridSearchHttpTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.164 s -- in com.rerag.service.retrieval.es.ElasticsearchHybridWriteHttpTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.789 s -- in com.rerag.service.retrieval.es.ElasticsearchPropertiesTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.490 s -- in com.rerag.service.retrieval.es.ElasticsearchRetrievalConfigTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.328 s -- in com.rerag.service.retrieval.es.StorageFailoverTest
+[INFO] Tests run: 81, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.588 s -- in com.rerag.boot.api.MilvusFailoverTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.938 s -- in com.rerag.boot.storage.StorageTopologyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  44.833 s
+[INFO] Finished at: 2027-01-01T05:15:07+08:00

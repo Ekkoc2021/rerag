@@ -238,7 +238,9 @@ public final class ElasticsearchEvidenceIndex
         request.put("size", maximum + 1);
         request.put("track_total_hits", maximum + 1);
         request.putObject("_source").putArray("excludes").add("vector");
-        var response = executeSearch(request);
+        // This optional fast path deliberately returns empty on an incomplete response
+        // so the caller can still perform a fresh, fully checked search.
+        var response = rawSearch(request);
         var total = response.at("/hits/total");
         if (response.path("timed_out").asBoolean(true) || response.at("/_shards/failed").asInt(-1) != 0
                 || !"eq".equals(total.path("relation").asText()) || total.path("value").asInt(-1) > maximum) {
@@ -352,10 +354,21 @@ public final class ElasticsearchEvidenceIndex
         return true;
     }
 
-    private JsonNode executeSearch(ObjectNode body) {
+    private JsonNode rawSearch(ObjectNode body) {
         client.ensureIndex();
         return client.sendForJson("POST", "/" + client.indexPath() + "/_search",
                 client.writeJson(body), JSON, "search");
+    }
+
+    private JsonNode executeSearch(ObjectNode body) {
+        var result = rawSearch(body);
+        // HTTP 200 can still be a partial search. Missing a shard can silently hide
+        // a withdrawal or conflicting policy. Never publish or cache that evidence.
+        if (result == null || result.path("timed_out").asBoolean()
+                || result.path("_shards").path("failed").asInt() > 0) {
+            throw new RetrievalUnavailableException("Incomplete Elasticsearch search", null);
+        }
+        return result;
     }
 
     private List<EvidenceHit> applyReranker(EvidenceQuery query,

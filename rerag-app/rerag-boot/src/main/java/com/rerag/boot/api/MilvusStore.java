@@ -4,6 +4,7 @@ import com.rerag.service.cache.KnowledgeEpoch;
 import com.rerag.service.retrieval.*;
 import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex;
 import com.rerag.service.retrieval.es.ElasticsearchProperties;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.*;
 import org.springframework.beans.factory.ObjectProvider;
@@ -11,10 +12,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -24,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 @Profile("lab")
 @ConditionalOnProperty(name="rerag.milvus-url")
 public class MilvusStore {
-    private final RestClient client;
+    private final StorageHttp client;
     private final EmbeddingProvider embeddings;
     private final ElasticsearchEvidenceIndex es;
     private final JdbcTemplate db;
@@ -34,17 +33,15 @@ public class MilvusStore {
 
     public MilvusStore(@Value("${rerag.milvus-url}") String url, ElasticsearchProperties config,
                        EmbeddingProvider embeddings, ObjectProvider<Reranker> reranker, JdbcTemplate db,
-                       KnowledgeEpoch epoch, ObjectMapper json) {
+                       KnowledgeEpoch epoch, ObjectMapper json,
+                       @Value("${rerag.milvus-token:}") String token) {
         this.embeddings = embeddings;
         this.es = new ElasticsearchEvidenceIndex(config, embeddings, reranker.getIfAvailable());
         this.dimension = config.embeddingDimensions();
         this.db = db;
         this.epoch = epoch;
         this.json = json;
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofSeconds(35));
-        client = RestClient.builder().requestFactory(factory).baseUrl(url + "/v2/vectordb").build();
+        client = new StorageHttp(url, Duration.ofSeconds(3), token.isBlank() ? null : "Bearer " + token);
         db.execute("""
             create table if not exists vector_release (
               collection text primary key, epoch bigint not null, total int not null,
@@ -65,11 +62,20 @@ public class MilvusStore {
     private JsonNode call(String path, String collection, Map<String,?> args) {
         Map<String,Object> body = new LinkedHashMap<>(args);
         body.put("collectionName",collection);
-        var response = client.post().uri("/" + path).body(body).retrieve().body(JsonNode.class);
-        if (response == null || response.path("code").asInt(-1) != 0) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Vector operation failed: " + path);
+        boolean read = "entities/search".equals(path) || "entities/query".equals(path);
+        try {
+            var response = client.send("POST", "/v2/vectordb/" + path, json.writeValueAsString(body),
+                    "application/json", Duration.ofSeconds(35), read);
+            if (response.statusCode() == 200) {
+                var decoded = json.readTree(response.body());
+                if (decoded != null && decoded.path("code").asInt(-1) == 0) return decoded.path("data");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | tools.jackson.core.JacksonException unavailable) {
+            // Keep provider payloads, endpoint details and credentials out of error responses.
         }
-        return response.path("data");
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Vector operation failed: " + path);
     }
 
     @PostMapping("/api/v1/platform/vectors")

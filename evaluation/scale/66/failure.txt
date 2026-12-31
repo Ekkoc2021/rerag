@@ -1,0 +1,8 @@
+[ERROR] Tests run: 28, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 2.103 s <<< FAILURE! -- in com.rerag.service.retrieval.es.ElasticsearchEvidenceIndexHttpTest
+[ERROR] com.rerag.service.retrieval.es.ElasticsearchEvidenceIndexHttpTest.exactLookupRequiresCompleteScopedResults -- Time elapsed: 0.037 s <<< ERROR!
+com.rerag.service.retrieval.RetrievalUnavailableException: Incomplete Elasticsearch search
+	at com.rerag.service.retrieval.es.ElasticsearchEvidenceIndexHttpTest.exactLookupRequiresCompleteScopedResults(ElasticsearchEvidenceIndexHttpTest.java:77)
+[INFO] Running com.rerag.service.retrieval.es.StorageFailoverTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.260 s -- in com.rerag.service.retrieval.es.StorageFailoverTest
+[ERROR]   ElasticsearchEvidenceIndexHttpTest.exactLookupRequiresCompleteScopedResults:77 ? RetrievalUnavailable Incomplete Elasticsearch search
+[ERROR] Tests run: 81, Failures: 0, Errors: 1, Skipped: 0

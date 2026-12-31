@@ -1,0 +1,12 @@
+Source: deploy/scale/redis-drill.sh on the Docker mini host.
+Internal network only. Standalone lab cache remains untouched.
+First run: exit 1. WAIT and SET ran on different connections and the readiness loop
+could match the original owner before failure detection. A read blocked until unpause.
+Corrected: WAIT on SET connection, compare owners, bound read timeout and clean up.
+
+[OK] All 16384 slots covered.
+before: masters=3 replicas=3 replicated=1 slot=3389 value=66
+after: original primary paused, promoted replica returned value=66
+cluster_state:ok
+cluster_slots_ok:16384
+cluster_slots_fail:0

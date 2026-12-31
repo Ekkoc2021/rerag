@@ -4,14 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rerag.service.retrieval.RetrievalUnavailableException;
+import com.rerag.service.retrieval.StorageHttp;
 import java.io.IOException;
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.Objects;
 
@@ -28,24 +25,56 @@ public final class ElasticsearchClient {
     private static final String JSON = "application/json";
 
     private final ElasticsearchProperties properties;
-    private final String baseUrl;
-    private final String authorization;
-    private final HttpClient httpClient;
+    private final StorageHttp transport;
     private final ObjectMapper mapper = new ObjectMapper();
     private volatile boolean indexEnsured;
 
     ElasticsearchClient(ElasticsearchProperties properties) {
         this.properties = Objects.requireNonNull(properties, "properties");
-        this.baseUrl = normalizeBaseUrl(properties.url());
-        this.authorization = authorizationHeader(properties);
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(properties.connectTimeout())
-                .version(HttpClient.Version.HTTP_1_1)
-                .build();
+        this.transport = new StorageHttp(properties.url(), properties.connectTimeout(),
+                authorizationHeader(properties));
     }
 
     String index() {
         return properties.index();
+    }
+
+    /** Optional deployment gate. Probe each pinned seed directly, without failover. */
+    public static void verifyCluster(ElasticsearchProperties config, String expectedId) {
+        var seeds = StorageHttp.endpoints(config.url());
+        if (seeds.size() < 2 || expectedId == null || expectedId.isBlank() || "_na_".equals(expectedId)) {
+            throw new IllegalArgumentException("Provide two ES seeds and a pinned cluster UUID");
+        }
+        var mapper = new ObjectMapper();
+        for (String seed : seeds) {
+            try (var probe = new StorageHttp(seed, config.connectTimeout(), authorizationHeader(config))) {
+                var root = probe.send("GET", "/", null, null, config.requestTimeout(), false);
+                if (root.statusCode() != 200
+                        || !expectedId.equals(mapper.readTree(root.body()).path("cluster_uuid").asText()))
+                    throw new IllegalStateException("ES seed does not match the configured cluster");
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("ES topology check interrupted");
+            } catch (IOException unavailable) {
+                throw new IllegalStateException("ES topology check failed");
+            }
+        }
+        try (var probe = new StorageHttp(seeds.getFirst(), config.connectTimeout(), authorizationHeader(config))) {
+            String path = "/_cluster/health/" + encodeSegment(config.index());
+            var response = probe.send("GET", path, null, null, config.requestTimeout(), false);
+            var health = mapper.readTree(response.body());
+            if (response.statusCode() != 200 || health == null || !"green".equals(health.path("status").asText())
+                    || health.path("number_of_data_nodes").asInt() < 2
+                    || health.path("active_primary_shards").asInt() < 1
+                    || health.path("active_shards").asInt() < 2 * health.path("active_primary_shards").asInt()) {
+                throw new IllegalStateException("ES index requires active primary and replica shards");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("ES index check interrupted");
+        } catch (IOException unavailable) {
+            throw new IllegalStateException("ES index check failed");
+        }
     }
 
     ElasticsearchProperties properties() {
@@ -211,22 +240,13 @@ public final class ElasticsearchClient {
 
     HttpResponse<String> sendRaw(String method, String path, String body,
                                  String contentType, String operation) {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
-                .timeout(properties.requestTimeout())
-                .header("Accept", JSON);
-        if (authorization != null) {
-            builder.header("Authorization", authorization);
-        }
-        if (body == null) {
-            builder.method(method, HttpRequest.BodyPublishers.noBody());
-        } else {
-            builder.header("Content-Type", contentType);
-            builder.method(method, HttpRequest.BodyPublishers.ofString(body,
-                    StandardCharsets.UTF_8));
-        }
+        // Index setup handles "already exists" explicitly. Never replay a bulk or
+        // document write after losing a response: the first write may have committed.
+        boolean safe = "GET".equals(method)
+                || ("POST".equals(method) && (path.endsWith("/_search") || path.endsWith("/_mget")))
+                || ("PUT".equals(method) && path.equals("/" + indexPath()));
         try {
-            return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString(
-                    StandardCharsets.UTF_8));
+            return transport.send(method, path, body, contentType, properties.requestTimeout(), safe);
         } catch (InterruptedException failure) {
             Thread.currentThread().interrupt();
             throw new RetrievalUnavailableException(
@@ -239,26 +259,6 @@ public final class ElasticsearchClient {
 
     private static boolean isSuccess(int status) {
         return status >= 200 && status < 300;
-    }
-
-    private static String normalizeBaseUrl(String url) {
-        String normalized = url.strip();
-        while (normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        URI uri;
-        try {
-            uri = URI.create(normalized);
-        } catch (IllegalArgumentException failure) {
-            throw new IllegalArgumentException("rerag.elasticsearch.url is not a valid URI", failure);
-        }
-        String scheme = uri.getScheme();
-        if (uri.getHost() == null || scheme == null
-                || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
-            throw new IllegalArgumentException(
-                    "rerag.elasticsearch.url must be an http(s) URL");
-        }
-        return normalized;
     }
 
     private static String authorizationHeader(ElasticsearchProperties properties) {
