@@ -177,3 +177,17 @@ test('all 48 decision combinations stop on missing permission, source or conflic
     assert.equal(stages.some(s=>s.name==='生成说明'), allowed && ready && !conflict && generated && kind!=='order')
   }
 })
+import { exactSet, assess as circuitScore, readEvents } from '../circuit.ts'
+test('circuit diagnosis distinguishes fact, document version, correct refusal and broken stream', () => {
+  assert.equal(exactSet([1,0],[0,1]),true)
+  assert.equal(exactSet([0],[0,1]),false)
+  const a={outcome:'ANSWER_READY',answer:'三十分钟[1]',citations:[{chunkId:'x:33',documentVersion:1,text:'三十分钟'}]}
+  const s='event: delta\ndata: '+JSON.stringify({text:a.answer})+'\n\nevent: final\ndata: '+JSON.stringify({answer:a})+'\n\n'
+  assert.equal(circuitScore(readEvents(s),'x',['三十分钟']),true)
+  assert.throws(()=>readEvents(s.replace('delta','status')))
+  assert.throws(()=>readEvents(''))
+  a.citations[0].documentVersion=2
+  assert.equal(circuitScore(a,'x',['三十分钟']),false)
+  assert.equal(circuitScore(a,'x',[]),false)
+  assert.equal(circuitScore({outcome:'REFUSED',refusalReason:'NO_EVIDENCE',citations:[]},'x',[]),true)
+})

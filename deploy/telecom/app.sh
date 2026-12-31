@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 sha256sum -c app.sha256
-sudo -n bash -s -- "$PWD" "${HOLDOUT51:-0}" "${HOLDOUT52:-0}" <<'SH'
+sudo -n bash -s -- "$PWD" "${HOLDOUT51:-0}" "${HOLDOUT52:-0}" "${LINE59:-0}" <<'SH'
 set -euo pipefail
 jar="$1/rerag-boot-0.1.0-SNAPSHOT.jar"
 cd /opt/rerag-demo
@@ -27,6 +27,9 @@ elif [[ "$3" == confirm ]]; then
   manuals+=$(printf 'hold52-%03d@1,' {1..18})
 elif [[ "$3" == locked ]]; then
   manuals+=$(printf 'hold52-%03d@1,' {1..30})
+fi
+if [[ "$4" == 1 ]]; then
+  manuals+=$(printf 'line59-%03d@1,' {1..3})
 fi
 docker compose --env-file images.env -p rerag-demo -f compose.demo.yaml run -d --no-deps --name "$name" \
   --label rerag.phase=telecom -p 127.0.0.1:18095:8080 \
