@@ -25,6 +25,8 @@ import tools.jackson.databind.ObjectMapper;
 public class IngestionQueue {
     @org.springframework.beans.factory.annotation.Value("${rerag.role:combined}")
     private String role = "combined";
+    @org.springframework.beans.factory.annotation.Value("${rerag.ingestion.kafka.bootstrap:}")
+    private String broker = "";
     private final JdbcTemplate db;
     private final DocumentCatalogService catalog;
     private final EmbeddingProvider embedding;
@@ -49,6 +51,9 @@ public class IngestionQueue {
             """);
         db.execute("create index if not exists lab_ingestion_status on ingestion_job(state,created)");
         db.execute("create index if not exists ingestion_due on ingestion_job(available) where state in ('QUEUED','RUNNING')");
+        // The job itself is the transactional outbox. No second write on submission.
+        db.execute("alter table ingestion_job add column if not exists publish_after timestamptz default now()");
+        db.execute("create index if not exists ingestion_signal on ingestion_job(publish_after) where state='QUEUED' and attempts=0 and publish_after is not null");
     }
 
     @PostMapping
@@ -92,7 +97,7 @@ public class IngestionQueue {
     @PostMapping("/{id}/retry")
     public Map<String,Boolean> retry(@RequestHeader("X-User-Id") String actor, @PathVariable UUID id) {
         int n = db.update("""
-            update ingestion_job set state='QUEUED', attempts=0, available=now(), updated=now(), error=null
+            update ingestion_job set state='QUEUED', attempts=0, available=now(), updated=now(), error=null, publish_after=now()
             where id=? and state='FAILED' and space=any(?)
             """, id, grants.current(actor).access().publicationSpaces().toArray(String[]::new));
         if (n!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -106,25 +111,33 @@ public class IngestionQueue {
             update ingestion_job set state='FAILED',error='LEASE_EXPIRED',updated=now()
              where state='RUNNING' and available < now() and attempts>=3
             """);
+        claim(null);
+    }
+
+    boolean claim(UUID signal) {
         UUID lease = UUID.randomUUID();
+        // Only the initial delivery waits for Kafka. Expired claims and retries use the DB clock.
+        String filter = signal != null ? " and id=? " : broker.isBlank() ? ""
+                : " and (attempts>0 or updated < now()-interval '45 seconds') ";
+        Object[] params = signal == null ? new Object[]{lease} : new Object[]{signal, lease};
         var tasks = db.queryForList("""
             with picked as (
               select id from ingestion_job where state in ('RUNNING','QUEUED')
-              and available<=now() and attempts<3 order by available,created
+              and available<=now() and attempts<3 %s order by available,created
               for update skip locked limit 1)
             update ingestion_job j set state='RUNNING', attempts=attempts+1,
                 lease=?, available=now()+interval '10 minutes', updated=now()
             from picked where picked.id=j.id
             returning j.id,actor,space,strategy,payload::text as body
-            """,lease);
-        if (tasks.isEmpty()) return;
+            """.formatted(filter), params);
+        if (tasks.isEmpty()) return false;
         var job = tasks.getFirst();
         if (!canPublish((String) job.get("actor"), (String) job.get("space"))) {
             db.update("""
                     update ingestion_job set state='FAILED',error='ACCESS_REVOKED',lease=null,updated=now()
                     where id=? and lease=?
                     """, job.get("id"), lease);
-            return;
+            return true;
         }
         try {
             var doc = mapper.readValue((String)job.get("body"),DocumentUploadRequest.class);
@@ -141,5 +154,6 @@ public class IngestionQueue {
                 where id=? and lease=?
                 """,error.getClass().getSimpleName(),job.get("id"),lease);
         }
+        return true;
     }
 }

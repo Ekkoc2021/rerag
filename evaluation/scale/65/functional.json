@@ -1,0 +1,30 @@
+{
+  "jar": "f022f632295c5cf962d25146486e06fed0775a84ee085ad76f939bfc9b45c3e6",
+  "results": [
+    {
+      "test": "accepted once",
+      "status": 202,
+      "conflict": 409,
+      "ok": true
+    },
+    {
+      "test": "processed",
+      "states": [
+        "QUEUED",
+        "RUNNING",
+        "DONE"
+      ],
+      "attempts": 1,
+      "error": null,
+      "ok": true
+    },
+    {
+      "test": "broker",
+      "counters": [
+        "rerag_ingestion_bus_total{event=\"sent\"} 1.0",
+        "rerag_ingestion_bus_total{event=\"claimed\"} 1.0"
+      ],
+      "ok": true
+    }
+  ]
+}
