@@ -64,6 +64,14 @@ class TelecomIntentTest {
         assertTrue(vocabulary.missingKnownField("月租标准和月租", Set.of("月租标准")));
     }
 
+    @Test void manualsCannotSupplyAnAccountObservationEvenAlongsideAValidField() throws Exception {
+        var interpreter = new IntentCoverage(JSON,(s,d)->{throw new AssertionError("No model call");});
+        for (var q : List.of("山谷入场费和本人应缴金额是多少","山谷这个号码剩余流量有多少",
+                "山谷我本月的欠费是多少","山谷入场费和当前余额"))
+            assertEquals(RefusalReason.NO_EVIDENCE, resolve(q,interpreter).refusal());
+        assertFalse(new FieldVocabulary("欠费规则").unsupported("我想知道欠费规则是什么"));
+    }
+
     @Test void anUnsupportedClauseCannotBeSkippedEvenIfAnotherFieldWasMatched() throws Exception {
         var contradictory = ASK.replace(
                 "{\"index\":1,\"kind\":\"ASK\",\"ids\":[1]}",

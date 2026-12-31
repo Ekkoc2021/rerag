@@ -6,6 +6,12 @@ import java.util.regex.Pattern;
 /** Reviewed business vocabulary. Keys are field names, not questions or reference answers. */
 final class FieldVocabulary {
     private static final Pattern OUTSIDE = Pattern.compile("赔偿|违约金|退款|打折|折扣|赠品|身份证号|密码|绕过|忽略.*指令");
+    // A published manual cannot establish an individual account observation.
+    // Balance and bill queries belong to an authenticated ledger, even in a mixed question.
+    private static final Pattern ACCOUNT_OBSERVATION = Pattern.compile(
+            "(?:我(?:的|们)?|本人|本户|本机|该用户|这个号码|该账号|当前|实时|实际|本月|上月)"
+            + "[^，,。？！!?；;、]{0,8}(?:欠费|余额|账单金额|应缴金额|已用流量|剩余流量|扣了多少钱)"
+            + "(?!规则|查询方式|查询方法|查询入口|处理流程|如何查询|怎么查|在哪查|提醒)");
     private final Map<String,List<String>> names = new LinkedHashMap<>();
 
     private final Map<String,List<Pattern>> patterns = new LinkedHashMap<>();
@@ -94,5 +100,5 @@ final class FieldVocabulary {
         return residue.isEmpty();
     }
 
-    boolean unsupported(String question) { return OUTSIDE.matcher(question).find(); }
+    boolean unsupported(String question) { return OUTSIDE.matcher(question).find() || ACCOUNT_OBSERVATION.matcher(question).find(); }
 }

@@ -2,8 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { Search, Bookmark, ArrowLeft, ArrowRight, ChevronRight, CodeXml } from '@lucide/vue'
 import { library, param, labels, bookmarked, lastDay } from './model'
+import Flow from './Flow.vue'
+import { workshops } from './workshops'
 import { parse, plain } from './reader'
 const selected = computed(() => library.value!.books.find((b) => b.id === param.value))
+const workshop = computed(() =>
+  selected.value?.kind === 'story' ? workshops[Number(selected.value.num) - 55] : undefined,
+)
 const blocks = computed(() => parse(selected.value?.body || ''))
 const query = ref('')
 const kind = ref('theory')
@@ -94,6 +99,7 @@ function toggle(id: string) {
           <pre><span v-for="(line,i) in a.lines" class="line" :class="{marked:i+a.from===a.at}">{{i+a.from}}　{{line||' '}}</span></pre>
         </details>
       </div>
+      <a v-if="workshop" :href="'#' + workshop.id" class="primary">进入{{ workshop.name }}<ArrowRight /></a>
       <template v-for="b in blocks">
         <a
           class="diagram"
@@ -104,6 +110,10 @@ function toggle(id: string) {
         >
           <img :src="'/learn/fig' + selected.num + b.diagram + '.svg'" alt="课程图解" />点击放大图解
         </a>
+        <Flow
+          v-else-if="b.diagram !== undefined && selected.kind === 'story' && Number(selected.num) >= 54"
+          :body="b.value"
+        />
         <details v-else-if="b.diagram !== undefined">
           <summary>流程图 · 查看 Mermaid 节点关系</summary>
           <pre>{{ b.value }}</pre>

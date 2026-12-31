@@ -97,6 +97,7 @@ function persist<T>(key: string, defaultValue: T) {
 }
 export const done = persist<number[]>('done', [])
 export const notes = persist<Record<number, string>>('notes', {})
+export const oralScores = persist<Record<string, number>>('oral', {})
 export const scores = persist<Record<string, number>>('assessment', {})
 export const lastDay = persist('last', 1)
 export const bookmarked = persist<string[]>('bookmarks', [])
@@ -141,6 +142,7 @@ export function exportProgress() {
     done: done.value,
     notes: notes.value,
     scores: scores.value,
+    oralScores: oralScores.value,
     bookmarks: bookmarked.value,
   })
 }

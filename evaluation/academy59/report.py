@@ -28,6 +28,28 @@ def keys(rows):
     return {(r['id'], r['sse'], r.get('strategy')) for r in rows}
 
 
+def regression():
+    cases = {case['id']:case for case in load(OLD/'blind52.jsonl')}
+    compare = load(OLD/'blind-v525.jsonl')
+    for path in [OLD/'blind-v525.jsonl', HERE/'x-after.jsonl', HERE/'x-final.jsonl', HERE/'x-release.jsonl']:
+        rows = load(path)
+        assert len(rows)==len(keys(rows))==96 and keys(rows)==keys(compare)
+        for row in rows:
+            case = cases[row['id']]
+            assert row['trace'] and row['ms'] >= 0
+            if case['unsupported']:
+                ok = row['reason']=='NO_EVIDENCE' and row['outcome']=='REFUSED' and not row['text'] and not row['refs']
+            else:
+                assert len(row['found'])==len(row['said'])==len(case['expected'])>0
+                ok = (row['outcome']=='ANSWER_READY' and all(row['found']) and all(row['said'])
+                      and all(r.startswith(case['doc']+':') for r in row['refs']))
+            assert ok == row['ok']
+        for strategy in ('RERAG','ADVANCED'):
+            sample = [r for r in rows if r['strategy']==strategy]
+            assert len(sample)==48
+            print(path.name,strategy,sum(r['ok'] for r in sample),'P95',sorted(r['ms'] for r in sample)[45])
+
+
 def report():
     old, paced = load(OLD/'caller-v525.jsonl'), load(HERE/'paced.jsonl')
     assert len(old)==len(paced)==len(keys(old))==300 and keys(old)==keys(paced)
@@ -57,6 +79,9 @@ def report():
 
 
 if __name__=='__main__':
+    if not __debug__:
+        sys.exit('Run with assertions enabled')
+    regression()
     output=json.dumps(report(),ensure_ascii=False,indent=2)+'\n'
     if sys.argv[1:]==['--write']:
         TARGET.write_bytes(output.encode())

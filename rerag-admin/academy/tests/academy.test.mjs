@@ -164,65 +164,125 @@ test('personal practice fails on TODO, keeps existing work and invalidates stale
   assert.equal(state(), '待验证')
 })
 test('the route covers all numbered story lessons including new releases', () => {
-  const ids = new Set(days.flatMap(d => [d.story, ...d.further]))
-  assert.deepEqual([...ids].sort(), l.books.filter(b => b.kind === 'story').map(b => b.num).sort())
+  const ids = new Set(days.flatMap((d) => [d.story, ...d.further]))
+  assert.deepEqual(
+    [...ids].sort(),
+    l.books
+      .filter((b) => b.kind === 'story')
+      .map((b) => b.num)
+      .sort(),
+  )
 })
 import { design, requirements } from '../design.ts'
 test('all 48 decision combinations stop on missing permission, source or conflict', () => {
-  for (const { kind } of requirements) for (let mask = 0; mask < 16; mask++) {
-    const [allowed, ready, conflict, generated] = [1, 2, 4, 8].map(x => !!(mask & x))
-    const stages = design(kind, allowed, ready, conflict, generated)
-    assert.equal(stages.at(-1).name === '交付', allowed && ready && !conflict)
-    if (!allowed) assert.equal(stages.length, 1)
-    assert.equal(stages.some(s=>s.name==='生成说明'), allowed && ready && !conflict && generated && kind!=='order')
-  }
+  for (const { kind } of requirements)
+    for (let mask = 0; mask < 16; mask++) {
+      const [allowed, ready, conflict, generated] = [1, 2, 4, 8].map((x) => !!(mask & x))
+      const stages = design(kind, allowed, ready, conflict, generated)
+      assert.equal(stages.at(-1).name === '交付', allowed && ready && !conflict)
+      if (!allowed) assert.equal(stages.length, 1)
+      assert.equal(
+        stages.some((s) => s.name === '生成说明'),
+        allowed && ready && !conflict && generated && kind !== 'order',
+      )
+    }
 })
 import { exactSet, assess as circuitScore, readEvents } from '../circuit.ts'
 test('circuit diagnosis distinguishes fact, document version, correct refusal and broken stream', () => {
-  assert.equal(exactSet([1,0],[0,1]),true)
-  assert.equal(exactSet([0],[0,1]),false)
-  const a={outcome:'ANSWER_READY',answer:'三十分钟[1]',citations:[{chunkId:'x:33',documentVersion:1,text:'三十分钟'}]}
-  const s='event: delta\ndata: '+JSON.stringify({text:a.answer})+'\n\nevent: final\ndata: '+JSON.stringify({answer:a})+'\n\n'
-  assert.equal(circuitScore(readEvents(s),'x',['三十分钟']),true)
-  assert.throws(()=>readEvents(s.replace('delta','status')))
-  assert.throws(()=>readEvents(''))
-  a.citations[0].documentVersion=2
-  assert.equal(circuitScore(a,'x',['三十分钟']),false)
-  assert.equal(circuitScore(a,'x',[]),false)
-  assert.equal(circuitScore({outcome:'REFUSED',refusalReason:'NO_EVIDENCE',citations:[]},'x',[]),true)
+  assert.equal(exactSet([1, 0], [0, 1]), true)
+  assert.equal(exactSet([0], [0, 1]), false)
+  const a = {
+    outcome: 'ANSWER_READY',
+    answer: '三十分钟[1]',
+    citations: [{ chunkId: 'x:33', documentVersion: 1, text: '三十分钟' }],
+  }
+  const s =
+    'event: delta\ndata: ' +
+    JSON.stringify({ text: a.answer }) +
+    '\n\nevent: final\ndata: ' +
+    JSON.stringify({ answer: a }) +
+    '\n\n'
+  assert.equal(circuitScore(readEvents(s), 'x', ['三十分钟']), true)
+  assert.throws(() => readEvents(s.replace('delta', 'status')))
+  assert.throws(() => readEvents(''))
+  a.citations[0].documentVersion = 2
+  assert.equal(circuitScore(a, 'x', ['三十分钟']), false)
+  assert.equal(circuitScore(a, 'x', []), false)
+  assert.equal(
+    circuitScore({ outcome: 'REFUSED', refusalReason: 'NO_EVIDENCE', citations: [] }, 'x', []),
+    true,
+  )
 })
 test('the guided walk resolves ten distinct real statements', () => {
-  assert.equal(new Set(l.walk.map(x => x.file+':'+x.at)).size,10)
-  for(const p of l.walk) assert.ok(p.lines[p.at-p.from].trim() && p.ask && p.note)
+  assert.equal(new Set(l.walk.map((x) => x.file + ':' + x.at)).size, 10)
+  for (const p of l.walk) assert.ok(p.lines[p.at - p.from].trim() && p.ask && p.note)
 })
 import { decide } from '../policy.ts'
-test('all 2048 workshop combinations require every distinct authorized relation',()=>{
-  for(let q=0;q<32;q++) for(let c=0;c<64;c++){
-    const selected=(bits,n)=>Array.from({length:n},(_,i)=>i).filter(i=>bits&(1<<i))
-    const needed=selected(q,5)
-    const ok=q!==0 && needed.every(i=>[!!(c&1)!==!!(c&32),!!(c&16),false,!!(c&8),false][i])
-    assert.equal(decide(needed,selected(c,6)).pass,ok)
-  }
+test('all 2048 workshop combinations require every distinct authorized relation', () => {
+  for (let q = 0; q < 32; q++)
+    for (let c = 0; c < 64; c++) {
+      const selected = (bits, n) => Array.from({ length: n }, (_, i) => i).filter((i) => bits & (1 << i))
+      const needed = selected(q, 5)
+      const ok =
+        q !== 0 && needed.every((i) => [!!(c & 1) !== !!(c & 32), !!(c & 16), false, !!(c & 8), false][i])
+      assert.equal(decide(needed, selected(c, 6)).pass, ok)
+    }
 })
 import { drills } from '../incident.ts'
 import { quotaError, recoverLive } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
-test('each incident has two receipts with the same id and a verifiable first check',()=>{
-  const report=JSON.parse(readFileSync(join(root,'rerag-admin/academy/incidents.json'),'utf8'))
-  for(const task of drills){
-    const rows=report.cards[task.id]
+test('each incident has two receipts with the same id and a verifiable first check', () => {
+  const report = JSON.parse(readFileSync(join(root, 'rerag-admin/academy/incidents.json'), 'utf8'))
+  for (const task of drills) {
+    const rows = report.cards[task.id]
     assert.ok(task.options[task.right])
-    assert.equal(rows.length,2)
-    assert.ok(rows.every(r=>r.id===task.id && r.trace))
-    assert.notEqual(rows[0].trace,rows[1].trace)
+    assert.equal(rows.length, 2)
+    assert.ok(rows.every((r) => r.id === task.id && r.trace))
+    assert.notEqual(rows[0].trace, rows[1].trace)
   }
 })
-test('the stream does not replay a quota denial or silently wait',async()=>{
-  assert.equal(quotaError('0').retrySeconds,1)
-  assert.equal(quotaError('NaN').retrySeconds,2)
-  let calls=0
-  await assert.rejects(()=>recoverLive({conversationId:'one',requestId:'one'},null,async()=>{
-    calls++
-    throw quotaError('17')
-  },()=>{}),/17 秒/)
-  assert.equal(calls,1)
+test('the stream does not replay a quota denial or silently wait', async () => {
+  assert.equal(quotaError('0').retrySeconds, 1)
+  assert.equal(quotaError('NaN').retrySeconds, 2)
+  let calls = 0
+  await assert.rejects(
+    () =>
+      recoverLive(
+        { conversationId: 'one', requestId: 'one' },
+        null,
+        async () => {
+          calls++
+          throw quotaError('17')
+        },
+        () => {},
+      ),
+    /17 秒/,
+  )
+  assert.equal(calls, 1)
+})
+import { bank, defenses, draw, timeLeft } from '../defense.ts'
+test('blind exam samples without replacement, preserves answer keys, stops at deadline', () => {
+  const pool = [...bank(l.questions), ...defenses]
+  const copy = draw(pool, 200, () => 0.25)
+  assert.equal(new Set(copy.map((q) => q.id)).size, 156)
+  assert.equal(draw(defenses, 1).length, 1)
+  for (const r of copy) {
+    assert.ok(r.follow && r.answer && r.reference && r.exam.reason)
+    assert.equal(r.exam.choices.filter((v) => v === r.exam.correct).length, 1)
+  }
+  assert.equal(timeLeft(3000, 1999), 2)
+  assert.equal(timeLeft(3000, 2000), 1)
+  assert.equal(timeLeft(3000, 3010), 0)
+})
+import { flow } from '../flow.ts'
+test('each of the seven workshop diagrams is traversable and has a terminal', () => {
+  for (let i = 54; i <= 60; i++) {
+    const book = l.books.find((b) => b.id === 'story' + i)
+    const diagram = parse(book.body).find((b) => b.diagram === 0)
+    const graph = flow(diagram.value)
+    assert.ok(graph, book.id)
+    const reached = new Set([graph.start])
+    for (const id of reached) for (const edge of graph.edges.get(id) || []) reached.add(edge.to)
+    assert.equal(reached.size, graph.nodes.size)
+    assert.ok(reached.size > graph.edges.size)
+  }
 })

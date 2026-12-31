@@ -33,12 +33,14 @@ def audit(name):
 
 
 if __name__ == '__main__':
+    if not __debug__:
+        sys.exit('Run with assertions enabled')
     for line in (ROOT/'freeze.sha256').read_text().splitlines():
         digest, name = line.split()
         if name.endswith(('.json','.py')):
             assert digest == hashlib.sha256((ROOT/name).read_bytes()).hexdigest(), name
-    sets = {name: audit(name) for name in ('before','after') if (ROOT/f'{name}.jsonl').exists()}
-    assert 'before' in sets and len(corpus()) == 3
+    sets = {name: audit(name) for name in ('before','after','final','release') if (ROOT/f'{name}.jsonl').exists()}
+    assert len(sets) == 4 and len(corpus()) == 3
     output = json.dumps(sets, ensure_ascii=False, separators=(',', ':'))+'\n'
     if sys.argv[1:] == ['--write']:
         TARGET.write_bytes(output.encode())
