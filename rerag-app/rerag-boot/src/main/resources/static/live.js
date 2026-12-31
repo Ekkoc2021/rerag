@@ -106,3 +106,9 @@ export async function readLive(response, onEvent) {
     await reader.cancel().catch(() => {})
   }
 }
+// Interactive callers should see the wait, not silently sleep and retry a user action.
+export function quotaError(value) {
+  const seconds = /^\d{1,5}$/.test(value || '') ? Math.max(1, Number(value)) : 2
+  return Object.assign(Error('本次请求已限流，请等待 '+seconds+' 秒后手动重试。'),
+    {status:429, retrySeconds:seconds})
+}

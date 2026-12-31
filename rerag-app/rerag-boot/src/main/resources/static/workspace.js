@@ -1,4 +1,4 @@
-import {readLive, recoverLive, modes, summary, stageLabel} from './live.js';
+import {quotaError, readLive, recoverLive, modes, summary, stageLabel} from './live.js';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
 const paths = {
@@ -198,10 +198,11 @@ async function api(path,body,options=false,signal=null,live=null) {
     throw Object.assign(Error('连接中断或请求超时。请检查网络和后端服务。'),{transport:true});
    }
    if(!response.ok){
+     if(response.status===429) throw quotaError(response.headers.get('Retry-After'));
      if(response.status===401){
        if(signedIn&&!local)endSession();
        token='';online=false;status('failed',local?'登录已失效':'请登录')}
-     throw Object.assign(Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',429:'请求较多，请稍后再试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status),{status:response.status});
+     throw Object.assign(Error(({400:'请检查问题内容和检索设置。',401:local?'学习者身份失效，请重新启动工作台。':'账号或令牌无效，请重新登录。',403:'当前身份没有访问权限。',404:'没有找到这条记录。',409:'知识版本或请求状态发生变化，请刷新后重试。',502:'无法连接小主机，请重新启动工作台。',503:'服务暂时不可用，请检查模型或向量版本。'})[response.status]||'请求未完成，HTTP '+response.status),{status:response.status});
    }
    return response;
  };
@@ -625,8 +626,22 @@ $('q').onkeydown=e=>{
   e.preventDefault();if(!busy)$('composer').requestSubmit();
  }
 };
+let resumeAt = 0;
+function waitForAdmission(button,seconds) {
+  resumeAt = Date.now()+seconds*1000;
+  const label = button.textContent;
+  const refresh = () => {
+    const left = Math.ceil((resumeAt-Date.now())/1000);
+    button.disabled = left>0;
+    button.textContent = left>0 ? left+' 秒后重试' : label;
+    if (left>0) setTimeout(refresh, 500);
+    else if (!left && !busy) $('send').disabled=false;
+  };
+  refresh();
+}
 async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
  if(busy||!ready())return;
+ if(Date.now()<resumeAt){ $('q').focus();return }
  if(!question){$('q').focus();return}
  busy=true;historyGeneration++;
  $('depth').disabled=true;
@@ -678,15 +693,18 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
     pending.remove();row.remove();
     const warning=node('div','warning',controller.signal.aborted?'已停止显示。提交完成的回答可在会话中查看。 ':err.message+' ');
     const failedId=current;
-    warning.append(btn('重试',()=>{
+    const retry=btn('重试',()=>{
       if(current===failedId&&!busy)ask(question,live&&live.mode!==$('depth').value?crypto.randomUUID():requestId,warning);
-    },'secondary','rotate'));
+    },'secondary','rotate');
+    warning.append(retry);
     log.append(warning);scrollEnd();
+    if(err.retrySeconds)waitForAdmission(retry,err.retrySeconds);
     if(!$('q').value)fill(question);
     if(!previous&&!current)$('viewTitle').textContent='未连接';
  }finally{
     clearInterval(tick);busy=false;$('depth').disabled=false;
-    $('send').disabled=$('strategy').disabled=$('settings').disabled=$('new').disabled=false;
+    $('send').disabled=Date.now()<resumeAt;
+    $('strategy').disabled=$('settings').disabled=$('new').disabled=false;
  }
 }
 $('composer').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};

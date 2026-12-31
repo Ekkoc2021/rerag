@@ -32,6 +32,19 @@ const record = computed(() => sessions[version.value].find(r =>
   r.id === key.value && r.sse === stream.value && r.strategy === strategy.value)!)
 const result = ref('')
 const pending = ref(false)
+const remaining = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+function throttle(header: string | null) {
+  const seconds = /^\d{1,5}$/.test(header || '') ? Math.max(1, Number(header)) : 2
+  const until = Date.now() + seconds * 1000
+  remaining.value = seconds
+  clearInterval(timer)
+  timer = setInterval(() => {
+    remaining.value = Math.max(0, Math.ceil((until-Date.now())/1000))
+    if (!remaining.value) clearInterval(timer)
+  },500)
+}
+onUnmounted(()=>clearInterval(timer))
 let active: AbortController | undefined
 function clear() {
   active?.abort()
@@ -44,7 +57,7 @@ watch([scene, number, advanced, stream, version], clear)
 onUnmounted(clear)
 
 async function run() {
-  if (pending.value) return
+  if (pending.value || remaining.value) return
   const controller = active = new AbortController()
   pending.value = true
   result.value = ''
@@ -55,6 +68,8 @@ async function run() {
       body: JSON.stringify({question:item.value[0], dimensions:{}}),
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(90000)])
     })
+    if (active !== controller) return
+    if (res.status === 429) throttle(res.headers.get("Retry-After"))
     if (!res.ok) throw Error('HTTP ' + res.status + (res.status === 429 ? '，请按限流窗口稍后再试' : '，请检查课程服务'))
     const r: Answer = stream.value ? readEvents(await res.text()) : await res.json()
     if (active !== controller) return
@@ -106,7 +121,7 @@ async function run() {
     <p v-if="status?.offline">当前为离线回放。联机验证需要在课程库发布三份专线手册。</p>
     <template v-else>
       <p>先按本课讲义核对手册版本。现场按原文严格比对，缺少手册时不能据此判定拒答正确。</p>
-      <button class="primary" @click="pending ? clear() : run()">{{ pending?'停止请求':'发送真实请求' }}</button>
+      <button class="primary" :disabled="remaining>0" @click="pending ? clear() : run()">{{ remaining ? remaining+' 秒后可重试' : pending?'停止请求':'发送真实请求' }}</button>
       <pre v-if="result" aria-live="polite">{{ result }}</pre>
     </template>
   </section>

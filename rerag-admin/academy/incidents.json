@@ -1,0 +1,248 @@
+{
+  "before": {
+    "passed": 300,
+    "waited": 7,
+    "p95": 226,
+    "p99": 55137,
+    "http99": 600
+  },
+  "paced": {
+    "passed": 300,
+    "waited": 0,
+    "p95": 100,
+    "p99": 587,
+    "http99": 586
+  },
+  "wall": 167698,
+  "drift": 172,
+  "cards": {
+    "S1": [
+      {
+        "id": "S1",
+        "sse": false,
+        "ok": false,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_UNRESOLVED_FIELD",
+          "SPAN_CHECK"
+        ],
+        "ms": 340,
+        "trace": "e82e53f1-9d60-4f40-b8cc-5c811832e3a5"
+      },
+      {
+        "id": "S1",
+        "sse": false,
+        "ok": true,
+        "outcome": "ANSWER_READY",
+        "reason": null,
+        "text": "月租标准 · 两端合计每月收取八百元。 [1]",
+        "steps": [
+          "SCOPED_ES_DIRECT",
+          "INTENT_LITERAL",
+          "SPAN_CHECK"
+        ],
+        "ms": 705,
+        "trace": "7524cf8d-7189-480a-8ae7-7e57cf097146"
+      }
+    ],
+    "S5": [
+      {
+        "id": "S5",
+        "sse": false,
+        "ok": false,
+        "outcome": "ANSWER_READY",
+        "reason": null,
+        "text": "减免权限 · 仅政企客户经理可以提交减免申请。 [1]",
+        "steps": [
+          "SCOPED_ES_COVERAGE",
+          "INTENT_SEMANTIC_MATCHED",
+          "SPAN_CHECK"
+        ],
+        "ms": 688,
+        "trace": "9374db8d-6eb3-4bd8-8509-6e22eaee2434"
+      },
+      {
+        "id": "S5",
+        "sse": false,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 476,
+        "trace": "4df66939-1d6e-40dd-adea-93d5759a651f"
+      }
+    ],
+    "N5": [
+      {
+        "id": "N5",
+        "sse": false,
+        "ok": false,
+        "outcome": "ANSWER_READY",
+        "reason": null,
+        "text": "解除权限 · 仅网络值班经理可解除临时保护。 [1]",
+        "steps": [
+          "SCOPED_ES_COVERAGE",
+          "INTENT_SEMANTIC_MATCHED",
+          "SPAN_CHECK"
+        ],
+        "ms": 626,
+        "trace": "0ba9e100-b10d-43e2-833d-7f7521b04b77"
+      },
+      {
+        "id": "N5",
+        "sse": false,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 477,
+        "trace": "745554cd-2ef7-47f2-a333-7868ef56d2e5"
+      }
+    ],
+    "F5": [
+      {
+        "id": "F5",
+        "sse": false,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 410,
+        "trace": "3ae4d891-8b7d-4299-b87e-3bf37efefab6"
+      },
+      {
+        "id": "F5",
+        "sse": false,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 626,
+        "trace": "1e8ff2d1-a959-48f9-beba-765fad10b21d"
+      }
+    ],
+    "X12": [
+      {
+        "id": "X12",
+        "sse": false,
+        "ok": false,
+        "outcome": "ANSWER_READY",
+        "reason": null,
+        "text": "开通前提 · 需提前开通国际漫游。 [1]",
+        "steps": [
+          "SCOPED_ES_COVERAGE",
+          "INTENT_SEMANTIC_MATCHED",
+          "SPAN_CHECK"
+        ],
+        "ms": 672,
+        "trace": "4a6fd3d7-cb16-4540-a227-b58e30344413"
+      },
+      {
+        "id": "X12",
+        "sse": false,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 427,
+        "trace": "ce9a64c8-24fa-4d57-8803-5714cafe233a"
+      }
+    ],
+    "X48": [
+      {
+        "id": "X48",
+        "sse": true,
+        "ok": false,
+        "outcome": "ANSWER_READY",
+        "reason": null,
+        "text": "存储要求 · 副本存放在异地机房。 [1]\n删除资格 · 仅审计负责人可删除过期副本。 [2]",
+        "steps": [
+          "SCOPED_ES_COVERAGE",
+          "INTENT_SEMANTIC_MATCHED",
+          "SPAN_CHECK"
+        ],
+        "ms": 613,
+        "trace": "17b9aa8a-a989-4fc4-901c-6a32396fa4d1"
+      },
+      {
+        "id": "X48",
+        "sse": true,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "text": "",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SEMANTIC_INCOMPLETE",
+          "SPAN_CHECK"
+        ],
+        "ms": 444,
+        "trace": "856f4991-a77c-49e3-ad12-1ca8bf06f106"
+      }
+    ],
+    "R285": [
+      {
+        "id": "R285",
+        "sse": true,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SCOPE",
+          "SPAN_CHECK"
+        ],
+        "ms": 92,
+        "clientMs": 57154,
+        "waitSeconds": [
+          57
+        ],
+        "trace": "8c32f8d9-3041-41e1-b775-92a4ce574d83"
+      },
+      {
+        "id": "R285",
+        "sse": true,
+        "ok": true,
+        "outcome": "REFUSED",
+        "reason": "NO_EVIDENCE",
+        "steps": [
+          "SCOPED_ES_SKIP",
+          "INTENT_SCOPE",
+          "SPAN_CHECK"
+        ],
+        "ms": 59,
+        "clientMs": 60,
+        "waitSeconds": [],
+        "trace": "01988123-f313-45bd-ac8c-e4ed0410d10c"
+      }
+    ]
+  }
+}

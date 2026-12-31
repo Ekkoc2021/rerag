@@ -123,6 +123,8 @@ const server = http.createServer(async (req, res) => {
             res.writeHead(200, {'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no'});
             return await pipeline(upstream.body, res);
         }
+        const retry = upstream.headers.get('retry-after');
+        if (upstream.status === 429 && /^\d{1,5}$/.test(retry || '')) res.setHeader('Retry-After', retry);
         const steps = upstream.headers.get('x-rerag-steps');
         if (steps) res.setHeader('X-Rerag-Steps',steps);
         return finish(upstream.status,await upstream.text(),'application/json');

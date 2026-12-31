@@ -204,3 +204,25 @@ test('all 2048 workshop combinations require every distinct authorized relation'
     assert.equal(decide(needed,selected(c,6)).pass,ok)
   }
 })
+import { drills } from '../incident.ts'
+import { quotaError, recoverLive } from '../../../rerag-app/rerag-boot/src/main/resources/static/live.js'
+test('each incident has two receipts with the same id and a verifiable first check',()=>{
+  const report=JSON.parse(readFileSync(join(root,'rerag-admin/academy/incidents.json'),'utf8'))
+  for(const task of drills){
+    const rows=report.cards[task.id]
+    assert.ok(task.options[task.right])
+    assert.equal(rows.length,2)
+    assert.ok(rows.every(r=>r.id===task.id && r.trace))
+    assert.notEqual(rows[0].trace,rows[1].trace)
+  }
+})
+test('the stream does not replay a quota denial or silently wait',async()=>{
+  assert.equal(quotaError('0').retrySeconds,1)
+  assert.equal(quotaError('NaN').retrySeconds,2)
+  let calls=0
+  await assert.rejects(()=>recoverLive({conversationId:'one',requestId:'one'},null,async()=>{
+    calls++
+    throw quotaError('17')
+  },()=>{}),/17 秒/)
+  assert.equal(calls,1)
+})
