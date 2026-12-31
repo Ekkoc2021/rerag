@@ -1,0 +1,6 @@
+{"scene": "shop", "sse": false, "ms": 32323, "steps": "RETRIEVE,RETRIEVE,GENERATE,CLAIM_AUDIT", "outcome": "ANSWER_READY", "reason": null, "cached": false, "citations": 2, "mentions": true, "text": "每月10GB国内流量[1]。月租29元[2]。"}
+{"scene": "shop", "sse": true, "ms": 3329, "steps": ["RETRIEVE", "RETRIEVE", "GENERATE", "CLAIM_AUDIT"], "outcome": "ANSWER_READY", "reason": null, "cached": false, "citations": 2, "mentions": true, "text": "每月10GB国内流量[1]。月租29元[2]。"}
+{"scene": "field", "sse": false, "ms": 2726, "steps": "RETRIEVE,GENERATE", "outcome": "REFUSED", "reason": "VERIFICATION_FAILED", "cached": false, "citations": 0, "mentions": false, "text": ""}
+{"scene": "field", "sse": true, "ms": 2453, "steps": ["RETRIEVE", "GENERATE"], "outcome": "REFUSED", "reason": "VERIFICATION_FAILED", "cached": false, "citations": 0, "mentions": false, "text": ""}
+{"scene": "network", "sse": false, "ms": 3436, "steps": "RETRIEVE,RETRIEVE,GENERATE", "outcome": "REFUSED", "reason": "VERIFICATION_FAILED", "cached": false, "citations": 0, "mentions": false, "text": ""}
+{"scene": "network", "sse": true, "ms": 2896, "steps": ["RETRIEVE", "RETRIEVE", "GENERATE"], "outcome": "REFUSED", "reason": "VERIFICATION_FAILED", "cached": false, "citations": 0, "mentions": false, "text": ""}

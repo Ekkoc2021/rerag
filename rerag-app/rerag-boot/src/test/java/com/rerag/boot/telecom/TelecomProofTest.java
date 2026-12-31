@@ -14,10 +14,56 @@ class TelecomProofTest {
                 null,null,TrustLevel.OFFICIAL)).orElseThrow();
     }
 
+    @Test void optionalWordsMayNotJoinSeparateQuestions() {
+        var words=new FieldVocabulary("回电时限/多久*回电/多长时间*打电话");
+        assertTrue(words.asksFor("多长时间师傅给我打电话","回电时限"));
+        assertFalse(words.asksFor("装机要多久？我要自己回电吗","回电时限"));
+        assertFalse(words.asksFor("多久123456789回电","回电时限"));
+        assertThrows(IllegalArgumentException.class,()->new FieldVocabulary("回电时限/多*久*回电"));
+    }
+
     @Test void canonicalNamesMayBeAliasesInAnotherDomain() {
         var vocabulary = new FieldVocabulary("取证要求/取什么证据\n留存材料/取证要求\n费用/价格");
         assertFalse(vocabulary.missingKnownField("取证要求",Set.of("留存材料")));
         assertTrue(vocabulary.missingKnownField("取证要求和费用",Set.of("留存材料")));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "月租,每月29元,生效时间,下月生效",
+        "回电时限,三小时内回电,撤单方式,联系专席",
+        "通知班组,骨干班,销障条件,观察一小时"
+    })
+    void onlyRecoverAnOmissionWhenSecondSourceStillExists(String first, String value,
+                                                          String second, String detail) throws Exception {
+        var selection=mock(EvidenceSelection.class);
+        var resolver=new ArticleResolver(selection);
+        var query=new EvidenceQuery(new EvidenceQuery.Request("北山"+first+"和"+second,Map.of(),Instant.now(),5),
+                Set.of("course"));
+        var articles=List.of(article(first,value),article(second,detail));
+        var all=articles.stream().map(Article::source).toList();
+        var incomplete=all.subList(0,1);
+        when(selection.select(query,all,3)).thenReturn(new EvidenceSelection.Selection(all,"BASE"));
+        when(selection.select(query,incomplete,3)).thenReturn(new EvidenceSelection.Selection(incomplete,"BASE"));
+
+        var reference=resolver.select(query,"北山",articles,all);
+        var recovered=resolver.select(query,"北山",articles,incomplete);
+        var removed=resolver.select(query,"北山",articles.subList(0,1),incomplete);
+
+        assertEquals(0,reference.supplemented());
+        assertEquals(1,recovered.supplemented());
+        assertEquals(reference.result().answer(),recovered.result().answer());
+        // Public markers refer to stable chunk order, independent of retrieval order.
+        var citations=recovered.result().citations();
+        assertEquals(reference.result().citations(),citations);
+        assertEquals(2,citations.size());
+        assertEquals(Set.copyOf(all),Set.copyOf(citations));
+        for (var item:articles) {
+            int marker=citations.indexOf(item.source())+1;
+            assertTrue(recovered.result().answer().contains(item.value()+" [e"+marker+"]"));
+        }
+        assertEquals(RefusalReason.NO_EVIDENCE,removed.result().refusalReason());
+        assertTrue(removed.result().citations().isEmpty());
     }
 
     @Test void missingFieldSupplementAndConflicts() throws Exception {

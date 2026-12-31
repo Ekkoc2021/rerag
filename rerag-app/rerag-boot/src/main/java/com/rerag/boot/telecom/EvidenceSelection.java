@@ -1,5 +1,6 @@
 package com.rerag.boot.telecom;
 
+import com.rerag.boot.quality.RankRegistry;
 import com.rerag.service.retrieval.*;
 import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex;
 import com.rerag.service.retrieval.es.ElasticsearchEvidenceIndex.Rankings;
@@ -23,6 +24,8 @@ public final class EvidenceSelection {
     public record Candidate(EvidenceHit hit, double[] vector, double relevance, String required) {}
     public record Selection(List<EvidenceHit> hits, String mode) {}
     private static final int WIDTH = 10;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private RankRegistry registry;
     private final TelecomEncoder encoder;
     private final Mode mode;
     private final Semaphore slots = new Semaphore(3);
@@ -34,7 +37,11 @@ public final class EvidenceSelection {
         this.mode = mode;
     }
 
-    public String revision() { return "selection-v1/" + mode; }
+    private RankRegistry.Arm ranker() {
+        return registry==null || mode!=Mode.COVERAGE ? RankRegistry.OFF : registry.current();
+    }
+
+    public String revision() { return "selection-v2/" + mode + "/" + ranker().key(); }
     public boolean enabled(EvidenceQuery q) { return mode!=Mode.BASE && q.useHeadings(); }
 
     public Rankings search(ElasticsearchEvidenceIndex index, EvidenceQuery query) {
@@ -112,7 +119,16 @@ public final class EvidenceSelection {
                 pool.add(new Candidate(hit,vector,score,required));
             }
         }
-        return new Selection(pick(pool,limit,mode),mode.name());
+        var base=pick(pool,limit,mode);
+        var arm=ranker();
+        if (!arm.enabled()) return new Selection(base,mode.name());
+        var adjusted=pool.stream().map(c -> new Candidate(c.hit(),c.vector(),
+                c.relevance()+arm.adjustment(question,c.hit().text()),c.required())).toList();
+        var alternative=pick(adjusted,limit,mode);
+        boolean changed=!alternative.equals(base);
+        registry.observe(arm,changed);
+        return new Selection(arm.active()?alternative:base,
+                mode.name()+"_"+arm.name()+(changed?"_CHANGED":"_SAME"));
     }
 
     static List<EvidenceHit> pick(List<Candidate> input, int limit, Mode mode) {

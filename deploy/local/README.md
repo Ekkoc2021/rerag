@@ -51,6 +51,7 @@ Spring Boot 从工作目录读取 `config/application.properties`，默认启用
 - 移动仓库或更换同级配置后，在仓库根目录执行 `node --input-type=module -e "import {configure} from './scripts/local/config.mjs'; configure()"` 重新生成应用配置。若指定了 `RERAG_LOCAL_MODEL_CONFIG`，脚本会使用该路径。
 
 [prepare.mjs](../../scripts/local/prepare.mjs) 仅供首次创建独立环境使用，当前电脑无需执行。首次初始化需要已确认的 SSH 主机指纹、授权的 sudo、现有数据源及本地私有目录权限。它会生成独立账号，在小主机上创建开发容器和索引，并配置来源地址限制。已有环境请保留原凭据，避免重复克隆或交给其他开发机共用。
+
 ### 第 49 阶段 · 从首页联查
 
 使用上面的独立开发库和已配好编码、调度地址的 lab 配置。在项目根目录执行 `node --input-type=module -e "import {configure} from './scripts/local/config.mjs'; configure()"` 合并教学资料生效版本，再用新打包的 JAR 执行 `node rerag-admin/tests/telecom-ui.mjs --publish`。该命令需要本地测试浏览器和已安装的管理端依赖。只给本地开发库补入缺少的合成文档，已存在的 ID 直接跳过。它会临时使用 18096 并在结束时退出，日常用 IDEA 启动原来的 ReragApplication 即可。

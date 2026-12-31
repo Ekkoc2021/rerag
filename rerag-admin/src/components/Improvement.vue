@@ -6,6 +6,7 @@ import { time } from '../domain'
 import { causes, canRelease, type Improvement } from '../feedback'
 import { active, download, pct, statusNames, type Run, type Dataset } from '../quality'
 import type { Published } from '../agents'
+import RankModels from './RankModels.vue'
 import Progress from './Progress.vue'
 import Modal from './Modal.vue'
 defineProps<{ mode: 'data' | 'deploy' }>()
@@ -358,6 +359,7 @@ const rollbackTask = computed(() => data.value?.runs.find((r) => r.id === curren
       <button :disabled="busy || !reason" class="primary">确认变更</button>
     </form>
   </Modal>
+  <RankModels v-if="data && mode === 'deploy'" :datasets="available" />
 </template>
 <style scoped>
 .improvement .hint {

@@ -42,7 +42,7 @@ def send(route, data, actor="learner", headers=None):
                         result = item
                     if event=="stage":
                         steps.append(item.get("stage",""))
-                    if event=="error":
+                    if event in ("error","fault"):
                         return {"error":item.get("status","SSE_ERROR")},{},round((time.monotonic()-start)*1000)
                 if result is None or ''.join(deltas)!=(result["answer"].get("answer") or ""):
                     raise ValueError("Invalid stream")

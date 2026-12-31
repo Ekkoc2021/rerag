@@ -60,7 +60,8 @@ public final class ArticleResolver {
             return Optional.empty();
         String q = request.question();
         var query = new EvidenceQuery(new EvidenceQuery.Request(q,scope.dimensions(),scope.asOf(),32),
-                scope.grantedSpaces());
+                // Restrict even multi-space administrators to the approved course corpus.
+                Set.of("course"));
         var initial = index.articles(query,null);
         var subjects = initial.stream().filter(h -> registered(h,scope)).map(Article::from)
                 .flatMap(Optional::stream).map(Article::subject).filter(q::contains).distinct().toList();

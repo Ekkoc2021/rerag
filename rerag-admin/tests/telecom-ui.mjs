@@ -114,6 +114,11 @@ try{
  assert.match(await page.locator('.tel .proof').innerText(),/H1-1/)
  await page.setViewportSize({width:390,height:840})
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ await page.goto(base+'/admin/index.html#feedback')
+ await page.getByRole('button',{name:'评测与灰度'}).click()
+ await page.locator('.ranking .readings').waitFor()
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ console.log('PASS ranker monitoring / 390px')
  assert.deepEqual(problems,[])
  console.log('PASS learner 3 scenes + dispatch / curator ranking, stats & timeout / 390px')
 } finally {

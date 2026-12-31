@@ -192,7 +192,7 @@ public final class ManagedPipeline {
 
     static String replayKey(Strategy strategy, Expansion expansion, Backend backend, String agent) {
         if (agent != null) return agent;
-        // Preserve the legacy fingerprint for default requests already stored in conversations.
+        // Preserve the existing fingerprint for default requests already stored in conversations.
         if (strategy == Strategy.RERAG && expansion == Expansion.NONE && backend == Backend.ELASTICSEARCH)
             return "";
         return "options/" + strategy + "/" + expansion + "/" + backend;
@@ -205,7 +205,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v49/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v50.1/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();

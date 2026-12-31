@@ -2,6 +2,8 @@
 
 **本机开发**　当前电脑在 IDEA 用 JDK 21 直接运行 [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java)，工作目录选仓库根目录。打开[问答前台](http://127.0.0.1:18080/)或[管理后台](http://127.0.0.1:18080/admin/index.html)。Java 直接连接小主机 192.168.1.8，无需隧道。[登录令牌和本机配置](deploy/local/README.md)。
 
+**第 46 至 50 阶段**　从首页直接问“海棠宽带城区报修多久回电，当前工单 F100 进度如何？”。默认 RERAG 和 ES 可联查已登记的教学手册、业务库和调度服务。管理端从“反馈 → 评测与灰度”进入反馈排序器。参阅[五阶段学习目录](docs/learn/README.md)、[双入口评测与失败清单](evaluation/mainline/README.md)和[独立开发库准备](deploy/local/README.md)。
+
 **学习中心**　已启动 IDEA 后端时，双击 [start-idea.cmd](start-idea.cmd) 加载[学习中心](http://127.0.0.1:18180/learn/)。需要脚本同时启动 Java 时，改用 [start.cmd](start.cmd)。首次构建需要 Node 22.13+ 和 npm。已安装依赖时可运行 `.\start.cmd --offline` 离线学习。没有本机开发环境标记时，start.cmd 的在线模式使用原来的 SSH 试点入口。
 
 [新手第一课](docs/learn/42-从第一天到独立调试RAG.md) · [60 天路线](http://127.0.0.1:18180/learn/#route) · [真实调试实验](http://127.0.0.1:18180/learn/#lab) · [验证记录与失败案例](evaluation/lab/reports/s41/README.md)。在线实验只查询课程库，业务案例来自合成题和历史试点。下面的阶段入口供复测旧版本使用。

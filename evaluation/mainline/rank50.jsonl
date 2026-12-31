@@ -1,0 +1,27 @@
+{"step": "forbidden", "value": 403}
+{"step": "withdrawn", "value": 409}
+{"step": "trained", "value": {"id": "5319dea3-98d3-4728-901c-444de9a53930", "dataset": "d2392c5d-ad93-4713-a5b7-aaf44be0aee5", "report": {"groups": 5, "baseline": 4, "random": 3, "hard": 4, "regressions": 0, "weights": {"recall": 0.7739846745953445, "phrase": 0.1044576489617884, "precision": -0.9945420029479952, "density": -0.85803662591006}}, "ceiling": 0, "current": true}}
+{"step": "unsafe", "value": 409}
+{"step": "shadow", "value": {"revision": 1, "id": "5319dea3-98d3-4728-901c-444de9a53930", "percent": 0}}
+{"step": "stale-revision", "value": 409}
+{"step": "shadow-path", "value": {"id": "R094", "sse": false, "steps": "SCOPED_ES_COVERAGE_SHADOW_SAME,SPAN_CHECK", "ms": 521, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "shadow-path", "value": {"id": "R259", "sse": true, "steps": ["SCOPED_ES_COVERAGE_SHADOW_SAME", "SPAN_CHECK"], "ms": 277, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "shadow-path", "value": {"id": "R224", "sse": false, "steps": "SCOPED_ES_COVERAGE_SHADOW_SAME,SPAN_CHECK", "ms": 200, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "shadow-path", "value": {"id": "R254", "sse": true, "steps": ["SCOPED_ES_COVERAGE_SHADOW_SAME", "SPAN_CHECK"], "ms": 233, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "shadow-path", "value": {"id": "R274", "sse": false, "steps": "SCOPED_ES_COVERAGE_SHADOW_SAME,SPAN_CHECK", "ms": 216, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "shadow-path", "value": {"id": "R299", "sse": true, "steps": ["SCOPED_ES_COVERAGE_SHADOW_SAME", "SPAN_CHECK"], "ms": 234, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R094", "sse": false, "steps": "SCOPED_ES_BASE,SPAN_CHECK", "ms": 65, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R259", "sse": true, "steps": ["SCOPED_ES_BASE", "SPAN_CHECK"], "ms": 71, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R224", "sse": false, "steps": "SCOPED_ES_BASE,SPAN_CHECK", "ms": 66, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R254", "sse": true, "steps": ["SCOPED_ES_BASE", "SPAN_CHECK"], "ms": 70, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R274", "sse": false, "steps": "SCOPED_ES_BASE,SPAN_CHECK", "ms": 67, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-path", "value": {"id": "R299", "sse": true, "steps": ["SCOPED_ES_BASE", "SPAN_CHECK"], "ms": 68, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "preview-denied", "value": 403}
+{"step": "counters", "value": {"shadows": 6, "served": 0, "changed": 0, "unavailable": 0}}
+{"step": "rollback", "value": {"revision": 2, "id": null, "percent": 0}}
+{"step": "restored", "value": {"id": "R094", "sse": false, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 177, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "restored", "value": {"id": "R259", "sse": true, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 197, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "restored", "value": {"id": "R224", "sse": false, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 189, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "restored", "value": {"id": "R254", "sse": true, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 201, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "restored", "value": {"id": "R274", "sse": false, "steps": "SCOPED_ES_COVERAGE,SPAN_CHECK", "ms": 210, "error": null, "outcome": "ANSWER_READY", "cached": false}}
+{"step": "restored", "value": {"id": "R299", "sse": true, "steps": ["SCOPED_ES_COVERAGE", "SPAN_CHECK"], "ms": 243, "error": null, "outcome": "ANSWER_READY", "cached": false}}
