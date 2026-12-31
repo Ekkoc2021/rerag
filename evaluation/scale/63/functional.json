@@ -1,0 +1,22 @@
+{
+  "jar": "81ab3b431559cd993dae8f5d729a12caf5fb94196de6c783f6982932c5d5ef6a",
+  "results": [
+    {
+      "test": "resume on peer",
+      "cursor": 8,
+      "received": 4,
+      "status": 200,
+      "ok": true
+    },
+    {
+      "test": "changed body",
+      "status": 404,
+      "ok": true
+    },
+    {
+      "test": "changed mode",
+      "status": 404,
+      "ok": true
+    }
+  ]
+}

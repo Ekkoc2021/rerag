@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
-/** Keep the authenticated servlet scope and LabAccess capacity permit for the entire SSE exchange. */
+/** Model work stays in the authorized servlet scope. A separate permit follows async delivery. */
 @RestController
 @RequestMapping("/api/v1/answers")
 @Profile("lab")
@@ -32,10 +32,13 @@ public final class LiveAnswerController {
     private final ObjectMapper json;
     private final JdbcTemplate db;
     private final TenantDirectory directory;
+    private final LiveReplay replay;
+    private final Semaphore deliveries = new Semaphore(24);
 
     public LiveAnswerController(AnswerService service, ManagedPipeline pipeline, StreamingChat provider,
                                 ObjectMapper json, JdbcTemplate db, TenantDirectory directory,
-                                LiveLeases leases, LiveReceipts receipts) {
+                                LiveLeases leases, LiveReceipts receipts, LiveReplay replay) {
+        this.replay = replay;
         this.leases = leases;
         this.receipts = receipts;
         this.service = service;
@@ -64,14 +67,38 @@ public final class LiveAnswerController {
                        @RequestHeader(value="X-Rerag-Mode",defaultValue="FAST") LiveTurn.Mode mode,
                        @Valid @RequestBody AnswerRequest body, HttpServletRequest req, HttpServletResponse res)
             throws IOException {
-        var tenant = directory.current(actor).tenant();
+        if (!deliveries.tryAcquire()) {
+            res.setHeader("Retry-After", "1");
+            res.setStatus(429);
+            return;
+        }
+        var delivery = new LiveDelivery(deliveries);
+        try {
+            exchange(actor, mode, body, req, res, delivery);
+        } finally {
+            delivery.releaseIfSynchronous();
+        }
+    }
+
+    private void exchange(String actor, LiveTurn.Mode mode, AnswerRequest body, HttpServletRequest req,
+                          HttpServletResponse res, LiveDelivery delivery) throws IOException {
+        var user = directory.current(actor);
+        var tenant = user.tenant();
         var turn = new LiveTurn(mode, actor, provider, json, res.getOutputStream());
         req.setAttribute(LiveTurn.class.getName(), turn);
-        pipeline.variant(); // Authorize & pin the agent/strategy before committing HTTP status.
+        String variant = pipeline.variant(); // Authorize & pin the strategy before committing HTTP status.
+        var scope = replay.scope(user, body, variant, pipeline.liveBusiness(body.question()));
         res.setContentType("text/event-stream;charset=UTF-8");
         res.setHeader("Cache-Control","no-store, no-transform");
         res.setHeader("X-Accel-Buffering","no");
         res.setHeader("X-Rerag-Node", leases.node);
+        String seen = req.getHeader("Last-Event-ID");
+        String prior = req.getHeader("X-Rerag-Turn");
+        if (seen != null || prior != null) {
+            byte[] suffix = replay.resume(scope, prior, seen);
+            delivery.send(req, res, suffix);
+            return;
+        }
         String operation = LiveLeases.operation(body);
         while (!leases.acquire(turn, tenant, operation)) {
             // On reconnect, the previous JVM may still be winding down or its lease may
@@ -96,7 +123,8 @@ public final class LiveAnswerController {
                 turn.start();
                 AnswerResponse response = admittedAnswer(actor, body, turn);
                 response = pipeline.deliver(actor,body,response);
-                turn.release(response);
+                turn.release(response, frames -> replay.save(scope, turn.id, frames),
+                        bytes -> delivery.send(req, res, bytes));
                 outcome = response.outcome();
             } catch (CancellationException cancelled) {
                 outcome = "CANCELLED";

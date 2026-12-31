@@ -1,0 +1,24 @@
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.21 s -- in com.rerag.boot.api.LiveDeliveryTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.664 s -- in com.rerag.boot.api.LiveReliabilityTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.475 s -- in com.rerag.boot.api.LiveSocketTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in com.rerag.boot.api.LiveTurnTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.166 s -- in com.rerag.boot.api.ReconciliationTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2027-01-01T05:07:18+08:00
+✔ SSE 跨字节分片保留中文、补充字符以及引用顺序 (35.2546ms)
+✔ 缺少放行阶段、截断、重复终帧、正文不一致均报错 (27.4355ms)
+✔ 拒答无需正文，错误不显示上游内部文案 (6.31ms)
+✔ 已验证的断点续传只拼接缺失事件，最终核对完整答案，正文不进入请求头 (370.4059ms)
+✔ 流在可信正文前中断，带原编号只恢复一次 (724.4139ms)
+✔ 已显示正文、非幂等、已停止及业务错误不会触发自动重放 (6.2298ms)
+✔ 恢复等待期间停止不会再发一次请求 (365.1765ms)
+✔ 复核细节仅细化已有阶段，不能绕过正式的发布事件 (10.3571ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1674.3554

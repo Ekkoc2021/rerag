@@ -3,6 +3,8 @@ package com.rerag.boot.api;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.AsyncEvent;
+import jakarta.servlet.AsyncListener;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -55,9 +57,46 @@ final class TrafficMetrics extends OncePerRequestFilter {
             chain.doFilter(req, res);
             result = classify(res.getStatus());
         } finally {
+            var completion = new Completion(count, lane, timer, result);
+            try {
+                if (req.isAsyncStarted()) req.getAsyncContext().addListener(completion);
+                else completion.finish();
+            } catch (IllegalStateException alreadyCompleted) {
+                completion.finish();
+            }
+        }
+    }
+
+    private final class Completion implements AsyncListener {
+        private final AtomicInteger count;
+        private final String lane;
+        private final Timer.Sample timer;
+        private String result;
+
+        Completion(AtomicInteger count, String lane, Timer.Sample timer, String result) {
+            this.count = count;
+            this.lane = lane;
+            this.timer = timer;
+            this.result = result;
+        }
+
+        public void onStartAsync(AsyncEvent e) { e.getAsyncContext().addListener(this); }
+        public void onTimeout(AsyncEvent e) { failed(); }
+        public void onError(AsyncEvent e) { failed(); }
+        public void onComplete(AsyncEvent e) { finish(); }
+
+        private synchronized void failed() {
+            if (result != null) result = "error";
+            finish();
+        }
+
+        synchronized void finish() {
+            if (result == null) return;
+            String outcome = result;
+            result = null;
             count.decrementAndGet();
             timer.stop(Timer.builder("rerag.traffic.duration")
-                    .tags("lane", lane, "result", result)
+                    .tags("lane", lane, "result", outcome)
                     .serviceLevelObjectives(Duration.ofMillis(100), Duration.ofMillis(500),
                             Duration.ofSeconds(1), Duration.ofSeconds(3), Duration.ofSeconds(10),
                             Duration.ofSeconds(30)).register(meters));

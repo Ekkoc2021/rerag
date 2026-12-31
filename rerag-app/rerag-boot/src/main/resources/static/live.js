@@ -27,7 +27,7 @@ export function summary(stats) {
 }
 
 // Only a broken transport can be replayed. The caller closes over a frozen request and
-// credentials. A semantic fault, deliberate cancellation or delivered text must never retry.
+// credentials. After a verified delta, retry only with a server-advertised, exclusive cursor.
 export async function recoverLive(body, signal, issue, onEvent) {
   let visible = false
   const event = (name, data) => {
@@ -38,32 +38,40 @@ export async function recoverLive(body, signal, issue, onEvent) {
     return await issue(event)
   } catch (e) {
     const broken = e?.transport || [502,503,504].includes(e?.status)
-    if (!broken || visible || signal?.aborted || !body?.conversationId || !body?.requestId) throw e
+    if (!broken || (visible && !e.cursor) || signal?.aborted || !body?.conversationId || !body?.requestId) throw e
     onEvent('stage',{stage:'recovering',ms:0})
     await new Promise(resolve => setTimeout(resolve, 350))
     signal?.throwIfAborted()
-    const result = await issue(event)
+    const result = await issue(event, e.cursor)
     return {...result, stats:{...result.stats, recovered:true}}
   }
 }
 
-export async function readLive(response, onEvent) {
+export function resumeHeaders(cursor) {
+  return cursor ? {'Last-Event-ID':String(cursor.seq), 'X-Rerag-Turn':cursor.turn} : {}
+}
+
+export async function readLive(response, onEvent, cursor) {
   if (!response.headers.get('content-type')?.startsWith('text/event-stream') || !response.body)
     throw Error('当前服务没有开启流式回答')
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = '', seq = 0, text = '', opened = false, verified = false, final = null
+  let buffer = '', seq = cursor?.seq ?? 0, text = cursor?.text ?? '', opened = !!cursor, verified = !!cursor, final = null
+  let turn = '', resumable = false
   // Give the browser a paint opportunity between verified frames, even if a proxy
   // coalesced them. Keep this presentation budget separate from model timing.
   let paintUntil = 0
   const invalid = () => Error('回答流不完整，请重试')
+  const interrupted = () => Object.assign(invalid(), {
+    transport:true, cursor:resumable && text && !final ? {seq, turn, text} : undefined
+  })
   try {
     for (;;) {
       const {value, done} = await reader.read().catch(error => {
         if (error.name === 'AbortError') throw error
-        throw Object.assign(invalid(),{transport:true})
+        throw interrupted()
       })
       if (done) {
-        if (!final) throw Object.assign(invalid(),{transport:true})
+        if (!final) throw interrupted()
         if (buffer) throw invalid()
         return final
       }
@@ -82,9 +90,15 @@ export async function readLive(response, onEvent) {
           throw Error(({400:'请核对输入和检索选项',403:'当前身份没有权限',404:'会话已失效',
             429:'排队超时，请稍后重试',409:'请求编号与原问题不一致，请重新提问'})[data.status] || '本次生成未完成，请重试')
         }
-        if (name === 'open' && !opened && data.id) opened = true
+        if (name === 'open' && !opened && data.id) {
+          opened = true
+          turn = data.id
+        }
         else if (!opened) throw invalid()
-        else if (name === 'stage' && Object.hasOwn(stageLabel, data.stage)) verified = data.stage === 'publish'
+        else if (name === 'stage' && Object.hasOwn(stageLabel, data.stage)) {
+          verified = data.stage === 'publish'
+          resumable = verified && data.resume === true
+        }
         else if (name === 'delta' && verified && typeof data.text === 'string') text += data.text
         else if (name === 'final') {
           if (!data.answer || !data.stats || text !== (data.answer.answer ?? '') ||

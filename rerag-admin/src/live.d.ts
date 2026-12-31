@@ -25,17 +25,23 @@ declare module '*/static/live.js' {
     providerChunks: number
   }
   export type EventData = { id: string; stage: string; ms: number; text: string }
+  export type ResumeCursor = { seq: number; turn: string; text: string }
+  export function resumeHeaders(cursor?: ResumeCursor): Record<string, string>
   export const modes: Record<Mode, string>
   export const stageLabel: Record<string, string>
   export function summary(stats: Stats): string
   export function recoverLive<T>(
     body: object,
     signal: AbortSignal,
-    issue: (event: (name: string, data: EventData) => void) => Promise<{ answer: T; stats: Stats }>,
+    issue: (
+      event: (name: string, data: EventData) => void,
+      cursor?: ResumeCursor,
+    ) => Promise<{ answer: T; stats: Stats }>,
     callback: (name: string, data: EventData) => void,
   ): Promise<{ answer: T; stats: Stats }>
   export function readLive<T>(
     response: Response,
     callback: (name: string, data: EventData) => void,
+    cursor?: ResumeCursor,
   ): Promise<{ answer: T; stats: Stats }>
 }

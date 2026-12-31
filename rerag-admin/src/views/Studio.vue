@@ -11,6 +11,7 @@ import { reasons } from '../feedback'
 import {
   readLive,
   recoverLive,
+  resumeHeaders,
   stageLabel,
   modes as intensity,
   summary,
@@ -174,12 +175,12 @@ async function streamAnswer(headers: Record<string, string>, payload: object) {
     const result = await recoverLive<Answer>(
       payload,
       guard.signal,
-      (event) =>
+      (event, cursor) =>
         request<{ answer: Answer; stats: Stats }>('answers/stream', {
-          headers: { ...headers, Accept: 'text/event-stream', 'X-Rerag-Mode': selected },
+          headers: { ...headers, ...resumeHeaders(cursor), Accept: 'text/event-stream', 'X-Rerag-Mode': selected },
           body: payload,
           signal: guard.signal,
-          stream: (response) => readLive<Answer>(response, event),
+          stream: (response) => readLive<Answer>(response, event, cursor),
         }),
       (name, data) => {
         if (data.stage === 'recovering') streamId = ''

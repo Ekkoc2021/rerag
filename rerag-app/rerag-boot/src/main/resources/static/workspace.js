@@ -1,4 +1,4 @@
-import {quotaError, readLive, recoverLive, modes, summary, stageLabel} from './live.js';
+import {quotaError, readLive, recoverLive, resumeHeaders, modes, summary, stageLabel} from './live.js';
 const $ = id => document.getElementById(id);
 const local = document.querySelector('[name="rerag-access"]').content === 'local';
 const paths = {
@@ -188,10 +188,10 @@ async function api(path,body,options=false,signal=null,live=null) {
    headers.Accept='text/event-stream';
    headers['X-Rerag-Mode']=live.mode;
  }
- const send=async()=>{
+ const send=async(cursor)=>{
    let response;
    try {
-    response=await fetch('./api/v1/'+path,{method:body?'POST':'GET',headers,
+    response=await fetch('./api/v1/'+path,{method:body?'POST':'GET',headers:{...headers,...resumeHeaders(cursor)},
       cache:'no-store',redirect:'error',body:body&&JSON.stringify(body),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(155000)]):AbortSignal.timeout(155000)});
    } catch {
     if(signal?.aborted) throw Error('已停止等待。服务端可能仍在处理本次请求。');
@@ -207,7 +207,7 @@ async function api(path,body,options=false,signal=null,live=null) {
    return response;
  };
  if(live){
-   const result=await recoverLive(body,signal,async(event)=>readLive(await send(),event),live.event);
+   const result=await recoverLive(body,signal,async(event,cursor)=>readLive(await send(cursor),event,cursor),live.event);
    return {...result.answer,live:result.stats};
  }
  const response=await send();

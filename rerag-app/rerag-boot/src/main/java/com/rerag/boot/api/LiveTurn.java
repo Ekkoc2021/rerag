@@ -232,19 +232,33 @@ final class LiveTurn implements AutoCloseable {
     }
 
     void release(AnswerResponse response) {
+        try {
+            release(response, ignored -> false, data -> {
+                sink.write(data);
+                sink.flush();
+            });
+        } catch (IOException gone) {
+            disconnect();
+            throw new CancellationException("Peer disconnected");
+        }
+    }
+
+    @FunctionalInterface
+    interface Publisher { void send(byte[] data) throws IOException; }
+
+    void release(AnswerResponse response, java.util.function.Predicate<LivePublication> persist,
+                 Publisher publisher) throws IOException {
         commit();
         if ("ANSWER_READY".equals(response.outcome())) {
-            String answer = response.answer();
-            if (answer == null || answer.isBlank() || response.citations().isEmpty())
-                throw new IllegalStateException("Missing verified evidence");
-            stage("publish");
-            for (int pos = 0; pos < answer.length();) {
-                int end = Math.min(pos + 6, answer.length());
-                if (Character.isHighSurrogate(answer.charAt(end - 1)) && end < answer.length()) end++;
-                if (pos == 0) firstDelta = millis();
-                event("delta", Map.of("text", answer.substring(pos, end)));
-                pos = end;
-            }
+            // commit() stops heartbeat emission, so the next id belongs to the publish marker.
+            firstDelta = millis();
+            var frames = LivePublication.verified(json, events + 2, response,
+                    Map.of("answer", response, "stats", stats(), "steps", decisions));
+            boolean resume = response.messageId() != null && persist.test(frames);
+            event("stage", Map.of("stage", "publish", "ms", millis(), "resume", resume));
+            publisher.send(frames.bytes());
+            close();
+            return;
         }
         synchronized (this) {
             event("final", Map.of("answer", response, "stats", stats(), "steps", decisions));

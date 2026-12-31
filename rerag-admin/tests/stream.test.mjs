@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   readLive,
   recoverLive,
+  resumeHeaders,
   summary,
 } from '../../rerag-app/rerag-boot/src/main/resources/static/live.js'
 
@@ -61,6 +62,32 @@ test('拒答无需正文，错误不显示上游内部文案', async () => {
 })
 
 const request = { conversationId: 'room-1', requestId: 'id-1' }
+
+test('已验证的断点续传只拼接缺失事件，最终核对完整答案，正文不进入请求头', async () => {
+  const seen = []
+  const resumed = await recoverLive(
+    request,
+    undefined,
+    (event, cursor) => {
+      if (!cursor)
+        return readLive(frames(open, ['stage', { stage: 'publish', resume: true }], delta), event)
+      assert.deepEqual(resumeHeaders(cursor), { 'Last-Event-ID': '3', 'X-Rerag-Turn': 'id' })
+      const answer = { ...final[1].answer, answer: delta[1].text + '后半句' }
+      const suffix =
+        'id: 4\nevent: delta\ndata: {"text":"后半句"}\n\n' +
+        'id: 5\nevent: final\ndata: ' + JSON.stringify({ answer, stats: {} }) + '\n\n'
+      return readLive(
+        new Response(suffix, { headers: { 'Content-Type': 'text/event-stream' } }),
+        event,
+        cursor,
+      )
+    },
+    (name, data) => { if (name === 'delta') seen.push(data.text) },
+  )
+  assert.equal(resumed.stats.recovered, true)
+  assert.deepEqual(seen, [delta[1].text, '后半句'])
+  await assert.rejects(readLive(frames(open, publish, delta, final), () => {}, { seq: 3, text: '旧' }))
+})
 
 test('流在可信正文前中断，带原编号只恢复一次', async () => {
   let calls = 0

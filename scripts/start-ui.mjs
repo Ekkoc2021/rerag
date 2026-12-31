@@ -105,6 +105,12 @@ const server = http.createServer(async (req, res) => {
         if (streaming) {
             headers.Accept = 'text/event-stream';
             headers['X-Rerag-Mode'] = req.headers['x-rerag-mode'] || 'FAST';
+            if ('last-event-id' in req.headers || 'x-rerag-turn' in req.headers) {
+                if (!/^[1-9][0-9]{0,8}$/.test(req.headers['last-event-id']) ||
+                    !/^[a-f0-9-]{36}$/i.test(req.headers['x-rerag-turn'])) return finish(400);
+                headers['Last-Event-ID'] = req.headers['last-event-id'];
+                headers['X-Rerag-Turn'] = req.headers['x-rerag-turn'];
+            }
         }
         if (streaming || path === '/api/v1/answers') {
             if (req.headers['x-rerag-rollout'] === 'feedback') headers['X-Rerag-Rollout']='feedback';
