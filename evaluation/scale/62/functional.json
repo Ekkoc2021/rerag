@@ -1,0 +1,28 @@
+{
+  "jar": "f4a268251a947c43af06ce96db5656e5db00afe9d9b10bbeec53045fcb6da502",
+  "results": [
+    {
+      "port": 18662,
+      "status": 200,
+      "retry": 0,
+      "ok": true
+    },
+    {
+      "port": 18672,
+      "status": 200,
+      "retry": 0,
+      "ok": true
+    },
+    {
+      "port": 18662,
+      "status": 429,
+      "retry": 59,
+      "ok": true
+    },
+    {
+      "test": "cancel lane still accessible",
+      "status": 404,
+      "ok": true
+    }
+  ]
+}

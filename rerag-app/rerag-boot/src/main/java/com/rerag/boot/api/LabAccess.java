@@ -30,6 +30,8 @@ public final class LabAccess extends OncePerRequestFilter {
     private String bootstrapFile = "/run/secrets/lab.users";
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private LiveQuota quota;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private SharedAdmission admission;
     @org.springframework.beans.factory.annotation.Value("${rerag.telecom.url:}")
     private String telecomUrl = "";
     private final TenantDirectory directory;
@@ -159,7 +161,14 @@ public final class LabAccess extends OncePerRequestFilter {
                 return;
             }
             boolean control = path.equals("/api/v1/answers/cancel");
-            int retry = quota == null ? localLimit(actor) : quota.retryAfter(session.tenant(),actor,control);
+            boolean answer = path.equals("/api/v1/answers") || path.equals("/api/v1/answers/stream");
+            int retry = answer && admission != null ? admission.retryAfter(session.tenant(), actor)
+                    : quota == null ? localLimit(actor) : quota.retryAfter(session.tenant(),actor,control);
+            if (retry < 0) {
+                res.setHeader("Retry-After","2");
+                res.setStatus(503);
+                return;
+            }
             if (retry > 0 || (!control && !(permit = slots.tryAcquire()))) {
                 res.setHeader("Retry-After", Integer.toString(Math.max(1,retry)));
                 res.setStatus(429);
