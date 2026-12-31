@@ -1,0 +1,24 @@
+{"id": "T04", "scene": "营业厅", "doc": "hold51-016", "question": "春汀夜间畅享最多能有多少家庭成员共享？", "fields": ["家庭成员共享人数"], "expected": [], "unsupported": true}
+{"id": "T02", "scene": "营业厅", "doc": "hold51-016", "question": "春汀夜间畅享在哪些时段能用，额度有没有限制？", "fields": ["适用时段", "额度限制"], "expected": ["每晚十一点至次日七点", "每月限用30GB夜间流量"], "unsupported": false}
+{"id": "T21", "scene": "网络运维", "doc": "hold51-021", "question": "金橙边缘节点过热这个情况，要满足什么条件才能解除？", "fields": ["解除条件"], "expected": ["温度降至三十度以下并保持半小时"], "unsupported": false}
+{"id": "T15", "scene": "宽带装维", "doc": "hold51-019", "question": "翠岭上行异常的工单附件、测试时段和取样终端分别是什么情况？", "fields": ["工单附件", "测试时段", "取样终端"], "expected": ["附上原始测速截图", "避开晚间忙时", "使用装维专用笔记本"], "unsupported": false}
+{"id": "T11", "scene": "宽带装维", "doc": "hold51-018", "question": "望舒弱电箱整改能不能先问一下断电这块谁批准？另外，做完的记录怎么留，箱子里还要留出多少散热空间？", "fields": ["断电授权", "完工记录", "散热留空"], "expected": ["必须先取得住户同意", "上传整改前后对照图", "箱体顶部至少留空五厘米"], "unsupported": false}
+{"id": "T08", "scene": "营业厅", "doc": "hold51-017", "question": "浮光通信代缴每次最少要交多少，用信用卡交的话积分按什么比例给？", "fields": ["单笔门槛", "信用卡积分比例"], "expected": ["每笔不得少于20元"], "unsupported": true}
+{"id": "T07", "scene": "营业厅", "doc": "hold51-017", "question": "浮光通信代缴一天最多能交多少，票据算谁的，哪些人能办？", "fields": ["日累计额度", "票据归属", "支持对象"], "expected": ["每天最多代缴500元", "发票开给被代缴号码的机主", "仅支持本省后付费号码"], "unsupported": false}
+{"id": "T24", "scene": "网络运维", "doc": "hold51-021", "question": "金橙边缘节点过热涉及的设备采购批次是哪个？", "fields": ["设备采购批次"], "expected": [], "unsupported": true}
+{"id": "T12", "scene": "宽带装维", "doc": "hold51-018", "question": "望舒弱电箱整改后，箱体本身保修多久？", "fields": ["箱体保修年限"], "expected": [], "unsupported": true}
+{"id": "T03", "scene": "营业厅", "doc": "hold51-016", "question": "春汀夜间畅享的跨日计量怎么算，额度有没有限制，用超了会怎么样？", "fields": ["跨日计量", "额度限制", "超限动作"], "expected": ["跨日按实际使用时刻计量", "每月限用30GB夜间流量", "额度耗尽后暂停夜间加速"], "unsupported": false}
+{"id": "T06", "scene": "营业厅", "doc": "hold51-017", "question": "浮光通信代缴每次最少要交多少，交完的票据算谁的？", "fields": ["单笔门槛", "票据归属"], "expected": ["每笔不得少于20元", "发票开给被代缴号码的机主"], "unsupported": false}
+{"id": "T17", "scene": "网络运维", "doc": "hold51-020", "question": "泠河光缆割接的备用资源怎么安排？", "fields": ["备用资源"], "expected": ["提前预留两对备用纤芯"], "unsupported": false}
+{"id": "T20", "scene": "网络运维", "doc": "hold51-020", "question": "泠河光缆割接的施工队结算单价是多少？", "fields": ["施工队结算单价"], "expected": [], "unsupported": true}
+{"id": "T13", "scene": "宽带装维", "doc": "hold51-019", "question": "翠岭上行异常的工单附件在哪里能看到？", "fields": ["工单附件"], "expected": ["附上原始测速截图"], "unsupported": false}
+{"id": "T16", "scene": "宽带装维", "doc": "hold51-019", "question": "翠岭上行异常的取样次数是多少，套餐升档费用是多少？", "fields": ["取样次数", "套餐升档费用"], "expected": ["连续测量三次上传速率"], "unsupported": true}
+{"id": "T22", "scene": "网络运维", "doc": "hold51-021", "question": "金橙边缘节点过热的时候，先该做什么，负载要迁到哪里去？", "fields": ["优先动作", "负载迁移目标"], "expected": ["先确认冷通道风机运转", "将非实时业务迁到北区资源池"], "unsupported": false}
+{"id": "T01", "scene": "营业厅", "doc": "hold51-016", "question": "春汀夜间畅享的跨日计量是怎么算的？", "fields": ["跨日计量"], "expected": ["跨日按实际使用时刻计量"], "unsupported": false}
+{"id": "T23", "scene": "网络运维", "doc": "hold51-021", "question": "金橙边缘节点过热要满足什么条件才能解除，负载迁到什么目标，触发门限是多少？", "fields": ["解除条件", "负载迁移目标", "触发门限"], "expected": ["温度降至三十度以下并保持半小时", "将非实时业务迁到北区资源池", "进风温度连续十分钟超过三十五度"], "unsupported": false}
+{"id": "T09", "scene": "宽带装维", "doc": "hold51-018", "question": "望舒弱电箱整改的时候，断电这块需要谁点头同意？", "fields": ["断电授权"], "expected": ["必须先取得住户同意"], "unsupported": false}
+{"id": "T19", "scene": "网络运维", "doc": "hold51-020", "question": "泠河光缆割接的备用资源怎么安排，结束后怎么确认，回切的线是什么？", "fields": ["备用资源", "结束确认", "回切门槛"], "expected": ["提前预留两对备用纤芯", "收到双端业务确认后结束", "中断超过八分钟立即回切"], "unsupported": false}
+{"id": "T14", "scene": "宽带装维", "doc": "hold51-019", "question": "翠岭上行异常里取样次数是多少，测试时段是什么时候？", "fields": ["取样次数", "测试时段"], "expected": ["连续测量三次上传速率", "避开晚间忙时"], "unsupported": false}
+{"id": "T05", "scene": "营业厅", "doc": "hold51-017", "question": "浮光通信代缴一天最多能交多少？", "fields": ["日累计额度"], "expected": ["每天最多代缴500元"], "unsupported": false}
+{"id": "T18", "scene": "网络运维", "doc": "hold51-020", "question": "泠河光缆割接开始前需要什么许可，结束后怎么确认？", "fields": ["开工许可", "结束确认"], "expected": ["由传输调度岗确认开工", "收到双端业务确认后结束"], "unsupported": false}
+{"id": "T10", "scene": "宽带装维", "doc": "hold51-018", "question": "望舒弱电箱整改时，供电那块要怎么隔开才稳妥？还有，整改完的记录怎么留？", "fields": ["供电隔离", "完工记录"], "expected": ["强弱电使用不同线槽", "上传整改前后对照图"], "unsupported": false}

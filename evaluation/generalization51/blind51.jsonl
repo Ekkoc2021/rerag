@@ -1,0 +1,60 @@
+{"id": "B24", "scene": "宽带装维", "doc": "hold51-006", "question": "松涛光纤入户的师傅个人电话能给我一下吗？", "fields": ["师傅个人电话"], "expected": [], "unsupported": true}
+{"id": "B40", "scene": "宽带装维", "doc": "hold51-010", "question": "南栀光猫迁改升级到千兆，每个月要收多少钱？", "fields": ["升级千兆的月费"], "expected": [], "unsupported": true}
+{"id": "B47", "scene": "网络运维", "doc": "hold51-012", "question": "云渡时钟失锁的观察周期、告警分级和同步源选择分别是怎么规定的？", "fields": ["观察周期", "告警分级", "同步源选择"], "expected": ["重新锁定后观察四十分钟", "按二级事件受理", "临时切到备用时钟源"], "unsupported": false}
+{"id": "B02", "scene": "营业厅", "doc": "hold51-001", "question": "星槐副卡共享流量用超了怎么收费，一张主卡最多能加几个成员？", "fields": ["超额资费", "成员上限"], "expected": ["超出部分每GB加收3元", "最多绑定两张副卡"], "unsupported": false}
+{"id": "B10", "scene": "营业厅", "doc": "hold51-003", "question": "橘洲电子发票是通过什么方式发到我这边的，抬头写错了要按什么流程改？", "fields": ["投递媒介", "抬头更正流程"], "expected": ["发往预留邮箱", "先冲红再重新申请"], "unsupported": false}
+{"id": "B06", "scene": "营业厅", "doc": "hold51-002", "question": "我想了解霁云携号转入，什么情况不能办，还有授权码能用多久？", "fields": ["资格限制", "授权码寿命"], "expected": ["号码需实名满半年", "授权码一小时内有效"], "unsupported": false}
+{"id": "B46", "scene": "网络运维", "doc": "hold51-012", "question": "云渡时钟失锁时有哪些禁止动作，告警分级是怎么分的？", "fields": ["禁止动作", "告警分级"], "expected": ["禁止同时重启两块时钟板", "按二级事件受理"], "unsupported": false}
+{"id": "B31", "scene": "宽带装维", "doc": "hold51-008", "question": "玉兰多房间覆盖的主节点装在哪、需要布多少个点，以及验收时看哪些房间？", "fields": ["主节点位置", "布点数量", "验收房间"], "expected": ["主节点靠近入户光猫", "每层至少部署两个节点", "逐一测试卧室和书房"], "unsupported": false}
+{"id": "B58", "scene": "网络运维", "doc": "hold51-015", "question": "石桥信令超时这边先该怎么做，最后结案靠什么依据？", "fields": ["第一步操作", "结案依据"], "expected": ["先核对网元同步状态", "双向呼叫测试通过方可结案"], "unsupported": false}
+{"id": "B41", "scene": "网络运维", "doc": "hold51-011", "question": "苍山隧道误码这事儿，达到多少算触发启动？", "fields": ["启动阈值"], "expected": ["连续三次采样超限后启动排查"], "unsupported": false}
+{"id": "B03", "scene": "营业厅", "doc": "hold51-001", "question": "星槐副卡共享改套餐哪天生效，最多能加几个成员，共享的额度是多少？", "fields": ["变更生效日", "成员上限", "共享配额"], "expected": ["调整后次月首日执行", "最多绑定两张副卡", "每月可共享15GB国内流量"], "unsupported": false}
+{"id": "B13", "scene": "营业厅", "doc": "hold51-004", "question": "杉谷家庭账号的主账户都有哪些权限？", "fields": ["主账户权限"], "expected": ["仅主账户可以移除成员"], "unsupported": false}
+{"id": "B28", "scene": "宽带装维", "doc": "hold51-007", "question": "棕榈路由器租赁的押金标准是什么，跨省寄回地址是哪里？", "fields": ["押金标准", "跨省寄回地址"], "expected": ["每台收取押金150元"], "unsupported": true}
+{"id": "B23", "scene": "宽带装维", "doc": "hold51-006", "question": "松涛光纤入户完工后会提供收工凭据吗，走线路径怎么安排的，穿墙许可需要办吗？", "fields": ["收工凭据", "走线路径", "穿墙许可"], "expected": ["上传光功率测试照片", "沿现有弱电管道布线", "取得物业书面同意后才能钻孔"], "unsupported": false}
+{"id": "B21", "scene": "宽带装维", "doc": "hold51-006", "question": "松涛光纤入户完工后有没有给收工凭据？", "fields": ["收工凭据"], "expected": ["上传光功率测试照片"], "unsupported": false}
+{"id": "B20", "scene": "营业厅", "doc": "hold51-005", "question": "映荷流量结转里语音通话分钟数是怎么算的？", "fields": ["语音分钟数"], "expected": [], "unsupported": true}
+{"id": "B25", "scene": "宽带装维", "doc": "hold51-007", "question": "棕榈路由器租赁的返还期限是多久？", "fields": ["返还期限"], "expected": ["终止服务后七天内归还"], "unsupported": false}
+{"id": "B22", "scene": "宽带装维", "doc": "hold51-006", "question": "松涛光纤入户装的时候预留长度多少、走线路径怎么走？", "fields": ["预留长度", "走线路径"], "expected": ["户内预留两米光纤", "沿现有弱电管道布线"], "unsupported": false}
+{"id": "B34", "scene": "宽带装维", "doc": "hold51-009", "question": "栖霞楼道分纤在熔接上有什么限制，完成后要跟谁交接？", "fields": ["熔接限制", "交接对象"], "expected": ["禁止在居民门口熔接", "完工交给小区网格员"], "unsupported": false}
+{"id": "B27", "scene": "宽带装维", "doc": "hold51-007", "question": "棕榈路由器租赁的返还期限是多久，设备遗失怎么处理，附件清单有哪些？", "fields": ["返还期限", "遗失处理", "附件清单"], "expected": ["终止服务后七天内归还", "设备遗失转资产岗核价", "主机和电源适配器一并交回"], "unsupported": false}
+{"id": "B50", "scene": "网络运维", "doc": "hold51-013", "question": "墨池出口限流要满足什么条件才能撤掉，以及策略审批人是谁？", "fields": ["撤除条件", "策略审批人"], "expected": ["利用率连续十分钟低于七成后撤除", "需要值班调度长批准"], "unsupported": false}
+{"id": "B60", "scene": "网络运维", "doc": "hold51-015", "question": "石桥信令超时涉及的硬件备件现在库存还有多少？", "fields": ["硬件备件库存"], "expected": [], "unsupported": true}
+{"id": "B57", "scene": "网络运维", "doc": "hold51-015", "question": "石桥信令超时这个情况，抓包一般要抓多长时间？", "fields": ["抓包时长"], "expected": ["连续抓取五分钟信令"], "unsupported": false}
+{"id": "B51", "scene": "网络运维", "doc": "hold51-013", "question": "墨池出口限流的触发条件是什么，策略审批人是谁，哪些业务可以豁免？", "fields": ["触发条件", "策略审批人", "豁免业务"], "expected": ["出口利用率连续五分钟超过九成", "需要值班调度长批准", "应急语音业务免限流"], "unsupported": false}
+{"id": "B52", "scene": "网络运维", "doc": "hold51-013", "question": "墨池出口限流对客户的赔付标准是什么？", "fields": ["客户赔付标准"], "expected": [], "unsupported": true}
+{"id": "B56", "scene": "网络运维", "doc": "hold51-014", "question": "星港边缘缓存的操作窗口是什么时候，服务器保修期限是多久？", "fields": ["操作窗口", "服务器保修期限"], "expected": ["每日凌晨三点至四点"], "unsupported": true}
+{"id": "B53", "scene": "网络运维", "doc": "hold51-014", "question": "星港边缘缓存这次要清退哪些范围？", "fields": ["清退范围"], "expected": ["仅清理过期的媒体对象"], "unsupported": false}
+{"id": "B09", "scene": "营业厅", "doc": "hold51-003", "question": "橘洲电子发票可以查到哪个时间段内的记录？", "fields": ["可追溯区间"], "expected": ["只支持最近六个月账单"], "unsupported": false}
+{"id": "B45", "scene": "网络运维", "doc": "hold51-012", "question": "云渡时钟失锁的观察周期是多久？", "fields": ["观察周期"], "expected": ["重新锁定后观察四十分钟"], "unsupported": false}
+{"id": "B44", "scene": "网络运维", "doc": "hold51-011", "question": "苍山隧道误码这块，机房值班电话是多少？", "fields": ["机房值班电话"], "expected": [], "unsupported": true}
+{"id": "B04", "scene": "营业厅", "doc": "hold51-001", "question": "星槐副卡共享到境外漫游时怎么收费？", "fields": ["境外漫游费"], "expected": [], "unsupported": true}
+{"id": "B07", "scene": "营业厅", "doc": "hold51-002", "question": "做霁云携号转入时，原卡什么时候失效、授权码能用多长时间，以及可以去哪些服务网点办？", "fields": ["原卡失效节点", "授权码寿命", "服务网点"], "expected": ["割接完成后原卡停用", "授权码一小时内有效", "仅由市中心旗舰厅办理"], "unsupported": false}
+{"id": "B14", "scene": "营业厅", "doc": "hold51-004", "question": "杉谷家庭账号加入需要什么资格，退组要等多久？", "fields": ["入组资格", "退组等待期"], "expected": ["仅限本地实名号码", "加入满三十天方可退出"], "unsupported": false}
+{"id": "B18", "scene": "营业厅", "doc": "hold51-005", "question": "映荷流量结转用的时候先扣哪部分流量，剩下没用的流量到什么时候就不能再用？", "fields": ["消耗次序", "失效节点"], "expected": ["优先消耗结转部分", "结转流量次月底清零"], "unsupported": false}
+{"id": "B11", "scene": "营业厅", "doc": "hold51-003", "question": "橘洲电子发票能查哪个时间段的记录，抬头写错了怎么改，从哪里开？", "fields": ["可追溯区间", "抬头更正流程", "开具路径"], "expected": ["只支持最近六个月账单", "先冲红再重新申请", "登录账务专区申请"], "unsupported": false}
+{"id": "B15", "scene": "营业厅", "doc": "hold51-004", "question": "杉谷家庭账号的主账户有哪些权限，退组要等多久，扣款按什么顺序来？", "fields": ["主账户权限", "退组等待期", "扣款顺位"], "expected": ["仅主账户可以移除成员", "加入满三十天方可退出", "优先扣减家庭余额"], "unsupported": false}
+{"id": "B43", "scene": "网络运维", "doc": "hold51-011", "question": "苍山隧道误码的启动阈值是多少？临时绕行怎么走？第一步先查什么？", "fields": ["启动阈值", "临时绕行", "首项检查"], "expected": ["连续三次采样超限后启动排查", "切换至西侧备用路径", "先检查收端光功率"], "unsupported": false}
+{"id": "B05", "scene": "营业厅", "doc": "hold51-002", "question": "办霁云携号转入的话，原来的卡具体什么时候会失效？", "fields": ["原卡失效节点"], "expected": ["割接完成后原卡停用"], "unsupported": false}
+{"id": "B30", "scene": "宽带装维", "doc": "hold51-008", "question": "玉兰多房间覆盖对回程有什么要求，需要布多少个点？", "fields": ["回程要求", "布点数量"], "expected": ["优先采用有线回程", "每层至少部署两个节点"], "unsupported": false}
+{"id": "B16", "scene": "营业厅", "doc": "hold51-004", "question": "杉谷家庭账号加入需要什么资格，国际长途每分钟多少钱？", "fields": ["入组资格", "国际长途单价"], "expected": ["仅限本地实名号码"], "unsupported": true}
+{"id": "B29", "scene": "宽带装维", "doc": "hold51-008", "question": "玉兰多房间覆盖的主节点一般装在哪？", "fields": ["主节点位置"], "expected": ["主节点靠近入户光猫"], "unsupported": false}
+{"id": "B38", "scene": "宽带装维", "doc": "hold51-010", "question": "南栀光猫迁改的话，上门安装要由谁来签收？另外得提前多久预约？", "fields": ["签收主体", "预约提前量"], "expected": ["必须由户主本人签收", "至少提前两个工作日预约"], "unsupported": false}
+{"id": "B39", "scene": "宽带装维", "doc": "hold51-010", "question": "我想了解南栀光猫迁改时旧机该怎么处置、得提前多久预约，以及恢复的顺序是怎样的？", "fields": ["旧机处置", "预约提前量", "恢复顺序"], "expected": ["旧机由装维员带回库房", "至少提前两个工作日预约", "先恢复上网再验证语音"], "unsupported": false}
+{"id": "B12", "scene": "营业厅", "doc": "hold51-003", "question": "橘洲电子发票的纸质发票快递费是多少？", "fields": ["纸质发票快递费"], "expected": [], "unsupported": true}
+{"id": "B17", "scene": "营业厅", "doc": "hold51-005", "question": "映荷流量结转这个业务里，能留到下个月接着用的流量有多少？", "fields": ["可结转额度"], "expected": ["最多保留12GB套餐内流量"], "unsupported": false}
+{"id": "B37", "scene": "宽带装维", "doc": "hold51-010", "question": "请问南栀光猫迁改后，旧的那个光猫要怎么处理？", "fields": ["旧机处置"], "expected": ["旧机由装维员带回库房"], "unsupported": false}
+{"id": "B48", "scene": "网络运维", "doc": "hold51-012", "question": "云渡时钟失锁有哪些禁止动作，板卡采购单价是多少？", "fields": ["禁止动作", "板卡采购单价"], "expected": ["禁止同时重启两块时钟板"], "unsupported": true}
+{"id": "B35", "scene": "宽带装维", "doc": "hold51-009", "question": "栖霞楼道分纤的施工时间是几点到几点，完事交给谁，标签上写什么内容？", "fields": ["施工时段", "交接对象", "标签内容"], "expected": ["仅工作日上午允许施工", "完工交给小区网格员", "标注楼层和端口编号"], "unsupported": false}
+{"id": "B26", "scene": "宽带装维", "doc": "hold51-007", "question": "棕榈路由器租赁的押金标准是什么，设备遗失怎么处理？", "fields": ["押金标准", "遗失处理"], "expected": ["每台收取押金150元", "设备遗失转资产岗核价"], "unsupported": false}
+{"id": "B19", "scene": "营业厅", "doc": "hold51-005", "question": "映荷流量结转能留下多少流量到下个月，这些流量什么时候作废，哪些流量不参与结转？", "fields": ["可结转额度", "失效节点", "排除范围"], "expected": ["最多保留12GB套餐内流量", "结转流量次月底清零", "赠送的流量不能结转"], "unsupported": false}
+{"id": "B42", "scene": "网络运维", "doc": "hold51-011", "question": "苍山隧道误码要什么情况才算解除了？另外临时绕行是怎么安排的？", "fields": ["解除标准", "临时绕行"], "expected": ["连续四次采样正常后解除告警", "切换至西侧备用路径"], "unsupported": false}
+{"id": "B59", "scene": "网络运维", "doc": "hold51-015", "question": "石桥信令超时抓包要抓多久、结案依据是什么，还有需要联动哪些岗位？", "fields": ["抓包时长", "结案依据", "联动岗位"], "expected": ["连续抓取五分钟信令", "双向呼叫测试通过方可结案", "通知核心网信令岗"], "unsupported": false}
+{"id": "B54", "scene": "网络运维", "doc": "hold51-014", "question": "星港边缘缓存的操作窗口是什么时候，需要留存哪些材料？", "fields": ["操作窗口", "留档材料"], "expected": ["每日凌晨三点至四点", "归档清理前后的命中率曲线"], "unsupported": false}
+{"id": "B33", "scene": "宽带装维", "doc": "hold51-009", "question": "栖霞楼道分纤一般安排在什么时间施工？", "fields": ["施工时段"], "expected": ["仅工作日上午允许施工"], "unsupported": false}
+{"id": "B36", "scene": "宽带装维", "doc": "hold51-009", "question": "栖霞楼道分纤对熔接有什么限制，晚上施工有没有补贴？", "fields": ["熔接限制", "夜间施工补贴"], "expected": ["禁止在居民门口熔接"], "unsupported": true}
+{"id": "B01", "scene": "营业厅", "doc": "hold51-001", "question": "星槐副卡共享改完之后什么时候开始算数？", "fields": ["变更生效日"], "expected": ["调整后次月首日执行"], "unsupported": false}
+{"id": "B08", "scene": "营业厅", "doc": "hold51-002", "question": "霁云携号转入有什么资格限制，异地办理的话邮费怎么收？", "fields": ["资格限制", "异地邮费"], "expected": ["号码需实名满半年"], "unsupported": true}
+{"id": "B49", "scene": "网络运维", "doc": "hold51-013", "question": "墨池出口限流在什么情况下会触发？", "fields": ["触发条件"], "expected": ["出口利用率连续五分钟超过九成"], "unsupported": false}
+{"id": "B55", "scene": "网络运维", "doc": "hold51-014", "question": "星港边缘缓存的清退范围包括哪些，要留哪些材料，回滚依据是什么？", "fields": ["清退范围", "留档材料", "回滚依据"], "expected": ["仅清理过期的媒体对象", "归档清理前后的命中率曲线", "命中率下降超过十个百分点时回滚"], "unsupported": false}
+{"id": "B32", "scene": "宽带装维", "doc": "hold51-008", "question": "玉兰多房间覆盖有没有月度折扣？", "fields": ["月度折扣"], "expected": [], "unsupported": true}

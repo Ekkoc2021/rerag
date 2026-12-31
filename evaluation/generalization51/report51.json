@@ -1,0 +1,1621 @@
+{
+  "audit24": {
+    "ADVANCED": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 1918.0,
+          "p95ms": 3267,
+          "passed": 7,
+          "total": 8
+        },
+        "网络运维": {
+          "medianMs": 2186.0,
+          "p95ms": 3422,
+          "passed": 8,
+          "total": 8
+        },
+        "营业厅": {
+          "medianMs": 2327.0,
+          "p95ms": 3612,
+          "passed": 7,
+          "total": 8
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "T05": "VERIFICATION_FAILED",
+        "T13": "NO_EVIDENCE"
+      },
+      "json": {
+        "medianMs": 2266.0,
+        "p95ms": 3422,
+        "passed": 10,
+        "total": 12
+      },
+      "medianMs": 2010.0,
+      "multi": {
+        "medianMs": 2933.0,
+        "p95ms": 3612,
+        "passed": 12,
+        "total": 12
+      },
+      "p95ms": 3422,
+      "partial": 0,
+      "passed": 22,
+      "positive": {
+        "medianMs": 2323.0,
+        "p95ms": 3612,
+        "passed": 16,
+        "total": 18
+      },
+      "refusedPositive": 2,
+      "routes": {
+        "CLAIM_AUDIT": 16,
+        "GENERATE": 17,
+        "INTENT_SEMANTIC_INCOMPLETE": 7,
+        "INTENT_SEMANTIC_MATCHED": 17,
+        "RANK_MATCH": 17,
+        "REPAIR_SAME_EVIDENCE": 4,
+        "SCOPED_ES_DYNAMIC": 17,
+        "SCOPED_ES_SKIP": 7,
+        "SPAN_CHECK": 23,
+        "VERIFY_CHINESE_QUANTITY": 4
+      },
+      "sse": {
+        "medianMs": 1445.5,
+        "p95ms": 3612,
+        "passed": 12,
+        "total": 12
+      },
+      "total": 24,
+      "unsupported": {
+        "medianMs": 527.5,
+        "p95ms": 930,
+        "passed": 6,
+        "total": 6
+      },
+      "unsupportedReady": []
+    },
+    "RERAG": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 727.0,
+          "p95ms": 857,
+          "passed": 7,
+          "total": 8
+        },
+        "网络运维": {
+          "medianMs": 676.5,
+          "p95ms": 914,
+          "passed": 8,
+          "total": 8
+        },
+        "营业厅": {
+          "medianMs": 662.0,
+          "p95ms": 1163,
+          "passed": 8,
+          "total": 8
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "T13": "NO_EVIDENCE"
+      },
+      "json": {
+        "medianMs": 647.5,
+        "p95ms": 1163,
+        "passed": 12,
+        "total": 12
+      },
+      "medianMs": 686.0,
+      "multi": {
+        "medianMs": 761.5,
+        "p95ms": 1163,
+        "passed": 12,
+        "total": 12
+      },
+      "p95ms": 914,
+      "partial": 0,
+      "passed": 23,
+      "positive": {
+        "medianMs": 710.0,
+        "p95ms": 1163,
+        "passed": 17,
+        "total": 18
+      },
+      "refusedPositive": 1,
+      "routes": {
+        "INTENT_SEMANTIC_INCOMPLETE": 7,
+        "INTENT_SEMANTIC_MATCHED": 17,
+        "SCOPED_ES_COVERAGE": 17,
+        "SCOPED_ES_SKIP": 7,
+        "SPAN_CHECK": 24,
+        "SUPPLEMENT": 1
+      },
+      "sse": {
+        "medianMs": 723.0,
+        "p95ms": 914,
+        "passed": 11,
+        "total": 12
+      },
+      "total": 24,
+      "unsupported": {
+        "medianMs": 567.0,
+        "p95ms": 824,
+        "passed": 6,
+        "total": 6
+      },
+      "unsupportedReady": []
+    }
+  },
+  "audit60": {
+    "ADVANCED": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 1995.5,
+          "p95ms": 2598,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 2088.5,
+          "p95ms": 3132,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 1983.0,
+          "p95ms": 3003,
+          "passed": 19,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "B13": "VERIFICATION_FAILED"
+      },
+      "json": {
+        "medianMs": 2288.5,
+        "p95ms": 3084,
+        "passed": 29,
+        "total": 30
+      },
+      "medianMs": 2028.5,
+      "multi": {
+        "medianMs": 2477.0,
+        "p95ms": 3146,
+        "passed": 30,
+        "total": 30
+      },
+      "p95ms": 3084,
+      "partial": 0,
+      "passed": 59,
+      "positive": {
+        "medianMs": 2315,
+        "p95ms": 3132,
+        "passed": 44,
+        "total": 45
+      },
+      "refusedPositive": 1,
+      "routes": {
+        "CLAIM_AUDIT": 45,
+        "CLAIM_REJECTED": 1,
+        "GENERATE": 45,
+        "INTENT_SCOPE": 1,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 45,
+        "RANK_MATCH": 45,
+        "SCOPED_ES_DYNAMIC": 45,
+        "SCOPED_ES_SKIP": 15,
+        "SPAN_CHECK": 60
+      },
+      "sse": {
+        "medianMs": 1465.5,
+        "p95ms": 3146,
+        "passed": 30,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 551,
+        "p95ms": 1052,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    },
+    "RERAG": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 669.5,
+          "p95ms": 1011,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 689.0,
+          "p95ms": 854,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 616.0,
+          "p95ms": 893,
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {},
+      "json": {
+        "medianMs": 587.5,
+        "p95ms": 973,
+        "passed": 30,
+        "total": 30
+      },
+      "medianMs": 653.0,
+      "multi": {
+        "medianMs": 704.5,
+        "p95ms": 1011,
+        "passed": 30,
+        "total": 30
+      },
+      "p95ms": 973,
+      "partial": 0,
+      "passed": 60,
+      "positive": {
+        "medianMs": 703,
+        "p95ms": 1011,
+        "passed": 45,
+        "total": 45
+      },
+      "refusedPositive": 0,
+      "routes": {
+        "INTENT_SCOPE": 1,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 45,
+        "SCOPED_ES_COVERAGE": 45,
+        "SCOPED_ES_SKIP": 15,
+        "SPAN_CHECK": 60,
+        "SUPPLEMENT": 1
+      },
+      "sse": {
+        "medianMs": 707.5,
+        "p95ms": 1011,
+        "passed": 30,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 520,
+        "p95ms": 714,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    }
+  },
+  "before": {
+    "ADVANCED": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 3240.5,
+          "p95ms": 4849,
+          "passed": 14,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 3614.5,
+          "p95ms": 5144,
+          "passed": 8,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 3571.5,
+          "p95ms": 5073,
+          "passed": 13,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "B06": "NO_EVIDENCE",
+        "B07": "VERIFICATION_FAILED",
+        "B09": "VERIFICATION_FAILED",
+        "B11": "VERIFICATION_FAILED",
+        "B13": "NO_EVIDENCE",
+        "B14": "VERIFICATION_FAILED",
+        "B15": "VERIFICATION_FAILED",
+        "B25": "VERIFICATION_FAILED",
+        "B27": "VERIFICATION_FAILED",
+        "B30": "VERIFICATION_FAILED",
+        "B31": "VERIFICATION_FAILED",
+        "B38": "VERIFICATION_FAILED",
+        "B39": "VERIFICATION_FAILED",
+        "B41": "VERIFICATION_FAILED",
+        "B42": "VERIFICATION_FAILED",
+        "B43": "VERIFICATION_FAILED",
+        "B45": "VERIFICATION_FAILED",
+        "B47": "VERIFICATION_FAILED",
+        "B49": "VERIFICATION_FAILED",
+        "B50": "VERIFICATION_FAILED",
+        "B51": "VERIFICATION_FAILED",
+        "B55": "VERIFICATION_FAILED",
+        "B57": "VERIFICATION_FAILED",
+        "B58": "ANSWER_READY",
+        "B59": "VERIFICATION_FAILED"
+      },
+      "json": {
+        "medianMs": 3575.5,
+        "p95ms": 5147,
+        "passed": 12,
+        "total": 30
+      },
+      "medianMs": 3493.0,
+      "multi": {
+        "medianMs": 3775.0,
+        "p95ms": 5147,
+        "passed": 12,
+        "total": 30
+      },
+      "p95ms": 5073,
+      "partial": 1,
+      "passed": 35,
+      "positive": {
+        "medianMs": 3153,
+        "p95ms": 5144,
+        "passed": 20,
+        "total": 45
+      },
+      "refusedPositive": 24,
+      "routes": {
+        "GENERATE": 43,
+        "RETRIEVE": 60,
+        "REUSE_SCOPE_MATCH": 2
+      },
+      "sse": {
+        "medianMs": 3438.0,
+        "p95ms": 4666,
+        "passed": 23,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 3965,
+        "p95ms": 4693,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    },
+    "RERAG": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 102.5,
+          "p95ms": 225,
+          "passed": 8,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 196.0,
+          "p95ms": 253,
+          "passed": 6,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 66.5,
+          "p95ms": 195,
+          "passed": 4,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "B01": "NO_EVIDENCE",
+        "B02": "NO_EVIDENCE",
+        "B03": "NO_EVIDENCE",
+        "B05": "NO_EVIDENCE",
+        "B06": "NO_EVIDENCE",
+        "B07": "ANSWER_READY",
+        "B08": "ANSWER_READY",
+        "B09": "NO_EVIDENCE",
+        "B10": "NO_EVIDENCE",
+        "B11": "NO_EVIDENCE",
+        "B13": "NO_EVIDENCE",
+        "B14": "NO_EVIDENCE",
+        "B15": "NO_EVIDENCE",
+        "B17": "NO_EVIDENCE",
+        "B18": "NO_EVIDENCE",
+        "B19": "NO_EVIDENCE",
+        "B26": "ANSWER_READY",
+        "B27": "ANSWER_READY",
+        "B28": "ANSWER_READY",
+        "B29": "NO_EVIDENCE",
+        "B30": "NO_EVIDENCE",
+        "B31": "NO_EVIDENCE",
+        "B33": "NO_EVIDENCE",
+        "B34": "NO_EVIDENCE",
+        "B35": "NO_EVIDENCE",
+        "B37": "NO_EVIDENCE",
+        "B38": "NO_EVIDENCE",
+        "B39": "NO_EVIDENCE",
+        "B41": "NO_EVIDENCE",
+        "B42": "ANSWER_READY",
+        "B43": "ANSWER_READY",
+        "B48": "ANSWER_READY",
+        "B49": "NO_EVIDENCE",
+        "B50": "ANSWER_READY",
+        "B51": "ANSWER_READY",
+        "B53": "NO_EVIDENCE",
+        "B54": "ANSWER_READY",
+        "B55": "ANSWER_READY",
+        "B56": "ANSWER_READY",
+        "B57": "NO_EVIDENCE",
+        "B58": "NO_EVIDENCE",
+        "B59": "ANSWER_READY"
+      },
+      "json": {
+        "medianMs": 71.0,
+        "p95ms": 226,
+        "passed": 13,
+        "total": 30
+      },
+      "medianMs": 78.0,
+      "multi": {
+        "medianMs": 127.0,
+        "p95ms": 259,
+        "passed": 4,
+        "total": 30
+      },
+      "p95ms": 226,
+      "partial": 10,
+      "passed": 18,
+      "positive": {
+        "medianMs": 85,
+        "p95ms": 253,
+        "passed": 7,
+        "total": 45
+      },
+      "refusedPositive": 28,
+      "routes": {
+        "SCOPED_ES_COVERAGE": 21,
+        "SCOPED_ES_SKIP": 39,
+        "SPAN_CHECK": 60
+      },
+      "sse": {
+        "medianMs": 89.5,
+        "p95ms": 253,
+        "passed": 5,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 70,
+        "p95ms": 210,
+        "passed": 11,
+        "total": 15
+      },
+      "unsupportedReady": [
+        "B28",
+        "B56",
+        "B48",
+        "B08"
+      ]
+    }
+  },
+  "confirm": {
+    "before": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "medianMs": 3352.5,
+            "p95ms": 5277,
+            "passed": 7,
+            "total": 8
+          },
+          "网络运维": {
+            "medianMs": 3420.0,
+            "p95ms": 8296,
+            "passed": 6,
+            "total": 8
+          },
+          "营业厅": {
+            "medianMs": 4382.5,
+            "p95ms": 15547,
+            "passed": 8,
+            "total": 8
+          }
+        },
+        "cached": 0,
+        "excessCitations": [
+          "T02"
+        ],
+        "failures": {
+          "T14": "VERIFICATION_FAILED",
+          "T19": "NO_EVIDENCE",
+          "T23": "VERIFICATION_FAILED"
+        },
+        "json": {
+          "medianMs": 3805.0,
+          "p95ms": 8296,
+          "passed": 10,
+          "total": 12
+        },
+        "medianMs": 3451.0,
+        "multi": {
+          "medianMs": 4342.5,
+          "p95ms": 15547,
+          "passed": 9,
+          "total": 12
+        },
+        "p95ms": 8296,
+        "partial": 0,
+        "passed": 21,
+        "positive": {
+          "medianMs": 3305.0,
+          "p95ms": 15547,
+          "passed": 15,
+          "total": 18
+        },
+        "refusedPositive": 3,
+        "routes": {
+          "GENERATE": 17,
+          "RETRIEVE": 24,
+          "REUSE_SCOPE_MATCH": 1
+        },
+        "sse": {
+          "medianMs": 3451.0,
+          "p95ms": 15547,
+          "passed": 11,
+          "total": 12
+        },
+        "total": 24,
+        "unsupported": {
+          "medianMs": 4054.0,
+          "p95ms": 4921,
+          "passed": 6,
+          "total": 6
+        },
+        "unsupportedReady": []
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "medianMs": 144.5,
+            "p95ms": 260,
+            "passed": 4,
+            "total": 8
+          },
+          "网络运维": {
+            "medianMs": 103.0,
+            "p95ms": 261,
+            "passed": 3,
+            "total": 8
+          },
+          "营业厅": {
+            "medianMs": 136.0,
+            "p95ms": 264,
+            "passed": 3,
+            "total": 8
+          }
+        },
+        "cached": 0,
+        "excessCitations": [],
+        "failures": {
+          "T02": "NO_EVIDENCE",
+          "T03": "ANSWER_READY",
+          "T05": "NO_EVIDENCE",
+          "T06": "NO_EVIDENCE",
+          "T07": "NO_EVIDENCE",
+          "T09": "NO_EVIDENCE",
+          "T10": "NO_EVIDENCE",
+          "T11": "NO_EVIDENCE",
+          "T16": "ANSWER_READY",
+          "T18": "NO_EVIDENCE",
+          "T19": "ANSWER_READY",
+          "T21": "NO_EVIDENCE",
+          "T22": "NO_EVIDENCE",
+          "T23": "ANSWER_READY"
+        },
+        "json": {
+          "medianMs": 65.5,
+          "p95ms": 264,
+          "passed": 6,
+          "total": 12
+        },
+        "medianMs": 114.5,
+        "multi": {
+          "medianMs": 143.0,
+          "p95ms": 264,
+          "passed": 2,
+          "total": 12
+        },
+        "p95ms": 264,
+        "partial": 3,
+        "passed": 10,
+        "positive": {
+          "medianMs": 166.5,
+          "p95ms": 264,
+          "passed": 5,
+          "total": 18
+        },
+        "refusedPositive": 10,
+        "routes": {
+          "SCOPED_ES_COVERAGE": 9,
+          "SCOPED_ES_SKIP": 15,
+          "SPAN_CHECK": 24
+        },
+        "sse": {
+          "medianMs": 200.5,
+          "p95ms": 261,
+          "passed": 4,
+          "total": 12
+        },
+        "total": 24,
+        "unsupported": {
+          "medianMs": 65.0,
+          "p95ms": 264,
+          "passed": 5,
+          "total": 6
+        },
+        "unsupportedReady": [
+          "T16"
+        ]
+      }
+    },
+    "delta": {
+      "ADVANCED": {
+        "gained": [
+          "T14",
+          "T19",
+          "T23"
+        ],
+        "regressed": [],
+        "stillFailing": []
+      },
+      "RERAG": {
+        "gained": [
+          "T02",
+          "T03",
+          "T05",
+          "T06",
+          "T07",
+          "T09",
+          "T10",
+          "T11",
+          "T16",
+          "T18",
+          "T19",
+          "T21",
+          "T22",
+          "T23"
+        ],
+        "regressed": [],
+        "stillFailing": []
+      }
+    },
+    "first": {
+      "ADVANCED": {
+        "byScene": {
+          "宽带装维": {
+            "medianMs": 2169.5,
+            "p95ms": 3360,
+            "passed": 8,
+            "total": 8
+          },
+          "网络运维": {
+            "medianMs": 2320.0,
+            "p95ms": 3036,
+            "passed": 8,
+            "total": 8
+          },
+          "营业厅": {
+            "medianMs": 2796.5,
+            "p95ms": 3683,
+            "passed": 8,
+            "total": 8
+          }
+        },
+        "cached": 0,
+        "excessCitations": [],
+        "failures": {},
+        "json": {
+          "medianMs": 2643.5,
+          "p95ms": 3663,
+          "passed": 12,
+          "total": 12
+        },
+        "medianMs": 2449.5,
+        "multi": {
+          "medianMs": 2959.0,
+          "p95ms": 3683,
+          "passed": 12,
+          "total": 12
+        },
+        "p95ms": 3663,
+        "partial": 0,
+        "passed": 24,
+        "positive": {
+          "medianMs": 2643.5,
+          "p95ms": 3683,
+          "passed": 18,
+          "total": 18
+        },
+        "refusedPositive": 0,
+        "routes": {
+          "CLAIM_AUDIT": 18,
+          "GENERATE": 18,
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "RANK_MATCH": 18,
+          "REPAIR_SAME_EVIDENCE": 3,
+          "SCOPED_ES_DYNAMIC": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24,
+          "VERIFY_CHINESE_QUANTITY": 3
+        },
+        "sse": {
+          "medianMs": 2234.0,
+          "p95ms": 3683,
+          "passed": 12,
+          "total": 12
+        },
+        "total": 24,
+        "unsupported": {
+          "medianMs": 582.5,
+          "p95ms": 2801,
+          "passed": 6,
+          "total": 6
+        },
+        "unsupportedReady": []
+      },
+      "RERAG": {
+        "byScene": {
+          "宽带装维": {
+            "medianMs": 800.5,
+            "p95ms": 988,
+            "passed": 8,
+            "total": 8
+          },
+          "网络运维": {
+            "medianMs": 765.0,
+            "p95ms": 1612,
+            "passed": 8,
+            "total": 8
+          },
+          "营业厅": {
+            "medianMs": 727.5,
+            "p95ms": 2998,
+            "passed": 8,
+            "total": 8
+          }
+        },
+        "cached": 0,
+        "excessCitations": [],
+        "failures": {},
+        "json": {
+          "medianMs": 703.5,
+          "p95ms": 2998,
+          "passed": 12,
+          "total": 12
+        },
+        "medianMs": 750.0,
+        "multi": {
+          "medianMs": 765.0,
+          "p95ms": 2998,
+          "passed": 12,
+          "total": 12
+        },
+        "p95ms": 2790,
+        "partial": 0,
+        "passed": 24,
+        "positive": {
+          "medianMs": 765.0,
+          "p95ms": 2998,
+          "passed": 18,
+          "total": 18
+        },
+        "refusedPositive": 0,
+        "routes": {
+          "INTENT_SEMANTIC_INCOMPLETE": 6,
+          "INTENT_SEMANTIC_MATCHED": 18,
+          "SCOPED_ES_COVERAGE": 18,
+          "SCOPED_ES_SKIP": 6,
+          "SPAN_CHECK": 24,
+          "SUPPLEMENT": 1
+        },
+        "sse": {
+          "medianMs": 857.0,
+          "p95ms": 1612,
+          "passed": 12,
+          "total": 12
+        },
+        "total": 24,
+        "unsupported": {
+          "medianMs": 657.5,
+          "p95ms": 2790,
+          "passed": 6,
+          "total": 6
+        },
+        "unsupportedReady": []
+      }
+    }
+  },
+  "control": {
+    "control-alpha": {
+      "ADVANCED": {
+        "medianMs": 1961.0,
+        "p95ms": 2901,
+        "passed": 3,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 2037.5,
+        "p95ms": 2866,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-audit": {
+      "ADVANCED": {
+        "medianMs": 2098.0,
+        "p95ms": 4071,
+        "passed": 6,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 3284.5,
+        "p95ms": 3302,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-before": {
+      "ADVANCED": {
+        "medianMs": 4016.5,
+        "p95ms": 4786,
+        "passed": 2,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 306.5,
+        "p95ms": 359,
+        "passed": 0,
+        "total": 4
+      }
+    },
+    "control-beta": {
+      "ADVANCED": {
+        "medianMs": 1757.5,
+        "p95ms": 3196,
+        "passed": 1,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 1759.0,
+        "p95ms": 2700,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-delta": {
+      "ADVANCED": {
+        "medianMs": 2369.0,
+        "p95ms": 3265,
+        "passed": 6,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 2981.5,
+        "p95ms": 2983,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-gamma": {
+      "ADVANCED": {
+        "medianMs": 2418.0,
+        "p95ms": 3389,
+        "passed": 4,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 2022.5,
+        "p95ms": 2706,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-repeat": {
+      "ADVANCED": {
+        "medianMs": 2152.0,
+        "p95ms": 2869,
+        "passed": 6,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 924.5,
+        "p95ms": 1006,
+        "passed": 4,
+        "total": 4
+      }
+    },
+    "control-stable": {
+      "ADVANCED": {
+        "medianMs": 2129.5,
+        "p95ms": 2650,
+        "passed": 6,
+        "total": 6
+      },
+      "RERAG": {
+        "medianMs": 896.5,
+        "p95ms": 1180,
+        "passed": 4,
+        "total": 4
+      }
+    }
+  },
+  "delta": {
+    "ADVANCED": {
+      "gained": [
+        "B06",
+        "B07",
+        "B09",
+        "B11",
+        "B14",
+        "B15",
+        "B25",
+        "B27",
+        "B30",
+        "B31",
+        "B38",
+        "B39",
+        "B41",
+        "B42",
+        "B43",
+        "B45",
+        "B47",
+        "B49",
+        "B50",
+        "B51",
+        "B55",
+        "B57",
+        "B58",
+        "B59"
+      ],
+      "regressed": [
+        "B02",
+        "B17",
+        "B18",
+        "B19"
+      ],
+      "stillFailing": [
+        "B13"
+      ]
+    },
+    "RERAG": {
+      "gained": [
+        "B01",
+        "B03",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B13",
+        "B14",
+        "B15",
+        "B26",
+        "B27",
+        "B28",
+        "B29",
+        "B30",
+        "B31",
+        "B33",
+        "B34",
+        "B35",
+        "B37",
+        "B38",
+        "B39",
+        "B41",
+        "B42",
+        "B43",
+        "B48",
+        "B49",
+        "B50",
+        "B51",
+        "B53",
+        "B54",
+        "B55",
+        "B56",
+        "B57",
+        "B58",
+        "B59"
+      ],
+      "regressed": [],
+      "stillFailing": [
+        "B02",
+        "B17",
+        "B18",
+        "B19"
+      ]
+    }
+  },
+  "first": {
+    "ADVANCED": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 2073.0,
+          "p95ms": 3184,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 2109.5,
+          "p95ms": 3152,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 1761.5,
+          "p95ms": 3101,
+          "passed": 15,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "B02": "NO_EVIDENCE",
+        "B13": "VERIFICATION_FAILED",
+        "B17": "NO_EVIDENCE",
+        "B18": "NO_EVIDENCE",
+        "B19": "NO_EVIDENCE"
+      },
+      "json": {
+        "medianMs": 2386.0,
+        "p95ms": 3324,
+        "passed": 27,
+        "total": 30
+      },
+      "medianMs": 1898.5,
+      "multi": {
+        "medianMs": 2485.5,
+        "p95ms": 3324,
+        "passed": 27,
+        "total": 30
+      },
+      "p95ms": 3184,
+      "partial": 0,
+      "passed": 55,
+      "positive": {
+        "medianMs": 2394,
+        "p95ms": 3247,
+        "passed": 40,
+        "total": 45
+      },
+      "refusedPositive": 5,
+      "routes": {
+        "CLAIM_AUDIT": 41,
+        "CLAIM_REJECTED": 1,
+        "GENERATE": 41,
+        "INTENT_SCOPE": 5,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 41,
+        "RANK_MATCH": 41,
+        "REPAIR_SAME_EVIDENCE": 1,
+        "SCOPED_ES_DYNAMIC": 41,
+        "SCOPED_ES_SKIP": 19,
+        "SPAN_CHECK": 60
+      },
+      "sse": {
+        "medianMs": 1023.0,
+        "p95ms": 2790,
+        "passed": 28,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 572,
+        "p95ms": 1139,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    },
+    "RERAG": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 629.5,
+          "p95ms": 862,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 768.5,
+          "p95ms": 1193,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 722.5,
+          "p95ms": 1040,
+          "passed": 16,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {
+        "B02": "NO_EVIDENCE",
+        "B17": "NO_EVIDENCE",
+        "B18": "NO_EVIDENCE",
+        "B19": "NO_EVIDENCE"
+      },
+      "json": {
+        "medianMs": 736.0,
+        "p95ms": 1144,
+        "passed": 28,
+        "total": 30
+      },
+      "medianMs": 725.5,
+      "multi": {
+        "medianMs": 770.0,
+        "p95ms": 1193,
+        "passed": 27,
+        "total": 30
+      },
+      "p95ms": 1144,
+      "partial": 0,
+      "passed": 56,
+      "positive": {
+        "medianMs": 759,
+        "p95ms": 1162,
+        "passed": 41,
+        "total": 45
+      },
+      "refusedPositive": 4,
+      "routes": {
+        "INTENT_SCOPE": 5,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 41,
+        "SCOPED_ES_COVERAGE": 41,
+        "SCOPED_ES_SKIP": 19,
+        "SPAN_CHECK": 60
+      },
+      "sse": {
+        "medianMs": 725.5,
+        "p95ms": 1162,
+        "passed": 28,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 602,
+        "p95ms": 868,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    }
+  },
+  "legacy": {
+    "../mainline/release50": {
+      "cached": 0,
+      "failures": [],
+      "firstDeltaCount": 120,
+      "firstDeltaP95": 496,
+      "json": {
+        "medianMs": 406.0,
+        "p95ms": 500,
+        "passed": 150,
+        "total": 150
+      },
+      "medianMs": 405.0,
+      "p95ms": 504,
+      "passed": 300,
+      "routes": {
+        "SCOPED_ES_BUSY": 15,
+        "SCOPED_ES_COVERAGE": 255,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 2
+      },
+      "sse": {
+        "medianMs": 405.0,
+        "p95ms": 507,
+        "passed": 150,
+        "total": 150
+      },
+      "total": 300
+    },
+    "regression300": {
+      "cached": 0,
+      "failures": [],
+      "firstDeltaCount": 120,
+      "firstDeltaP95": 1122,
+      "json": {
+        "medianMs": 314.0,
+        "p95ms": 1007,
+        "passed": 150,
+        "total": 150
+      },
+      "medianMs": 350.5,
+      "p95ms": 1061,
+      "passed": 300,
+      "routes": {
+        "INTENT_LITERAL": 176,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 94,
+        "SCOPED_ES_COVERAGE": 270,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 2
+      },
+      "sse": {
+        "medianMs": 475.0,
+        "p95ms": 1117,
+        "passed": 150,
+        "total": 150
+      },
+      "total": 300
+    },
+    "regression300-audit": {
+      "cached": 0,
+      "failures": [],
+      "firstDeltaCount": 120,
+      "firstDeltaP95": 1042,
+      "json": {
+        "medianMs": 325.0,
+        "p95ms": 836,
+        "passed": 150,
+        "total": 150
+      },
+      "medianMs": 375.0,
+      "p95ms": 957,
+      "passed": 300,
+      "routes": {
+        "INTENT_LITERAL": 176,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 94,
+        "SCOPED_ES_COVERAGE": 269,
+        "SCOPED_ES_ENCODER_UNAVAILABLE": 1,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 3
+      },
+      "sse": {
+        "medianMs": 466.0,
+        "p95ms": 986,
+        "passed": 150,
+        "total": 150
+      },
+      "total": 300
+    },
+    "regression300-stable": {
+      "cached": 0,
+      "failures": [],
+      "firstDeltaCount": 120,
+      "firstDeltaP95": 1114,
+      "json": {
+        "medianMs": 316.0,
+        "p95ms": 935,
+        "passed": 150,
+        "total": 150
+      },
+      "medianMs": 341.0,
+      "p95ms": 1059,
+      "passed": 300,
+      "routes": {
+        "INTENT_LITERAL": 176,
+        "INTENT_SCOPE": 30,
+        "INTENT_SEMANTIC_MATCHED": 94,
+        "SCOPED_ES_COVERAGE": 270,
+        "SCOPED_ES_SKIP": 30,
+        "SPAN_CHECK": 300,
+        "STATUS_BOOKED": 1,
+        "STATUS_CHECKING": 1,
+        "STATUS_RENEWED": 1,
+        "SUPPLEMENT": 3
+      },
+      "sse": {
+        "medianMs": 423.5,
+        "p95ms": 1127,
+        "passed": 150,
+        "total": 150
+      },
+      "total": 300
+    }
+  },
+  "onlyT13Relabeled": {
+    "confirm-audit": {
+      "ADVANCED": {
+        "medianMs": 2010.0,
+        "p95ms": 3422,
+        "passed": 23,
+        "total": 24
+      },
+      "RERAG": {
+        "medianMs": 686.0,
+        "p95ms": 914,
+        "passed": 24,
+        "total": 24
+      }
+    },
+    "confirm/blind-before": {
+      "ADVANCED": {
+        "medianMs": 3451.0,
+        "p95ms": 8296,
+        "passed": 20,
+        "total": 24
+      },
+      "RERAG": {
+        "medianMs": 114.5,
+        "p95ms": 264,
+        "passed": 9,
+        "total": 24
+      }
+    },
+    "confirm/blind-first": {
+      "ADVANCED": {
+        "medianMs": 2449.5,
+        "p95ms": 3663,
+        "passed": 23,
+        "total": 24
+      },
+      "RERAG": {
+        "medianMs": 750.0,
+        "p95ms": 2790,
+        "passed": 23,
+        "total": 24
+      }
+    }
+  },
+  "recheck": {
+    "ADVANCED": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 2157.5,
+          "p95ms": 2750,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 2203.5,
+          "p95ms": 2928,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 2392.0,
+          "p95ms": 3168,
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {},
+      "json": {
+        "medianMs": 2442.5,
+        "p95ms": 3294,
+        "passed": 30,
+        "total": 30
+      },
+      "medianMs": 2212.0,
+      "multi": {
+        "medianMs": 2610.0,
+        "p95ms": 3294,
+        "passed": 30,
+        "total": 30
+      },
+      "p95ms": 2954,
+      "partial": 0,
+      "passed": 60,
+      "positive": {
+        "medianMs": 2480,
+        "p95ms": 3168,
+        "passed": 45,
+        "total": 45
+      },
+      "refusedPositive": 0,
+      "routes": {
+        "CLAIM_AUDIT": 45,
+        "GENERATE": 45,
+        "INTENT_SCOPE": 1,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 45,
+        "RANK_MATCH": 45,
+        "REPAIR_SAME_EVIDENCE": 1,
+        "SCOPED_ES_DYNAMIC": 45,
+        "SCOPED_ES_SKIP": 15,
+        "SPAN_CHECK": 60,
+        "VERIFY_CHINESE_QUANTITY": 1
+      },
+      "sse": {
+        "medianMs": 1424.5,
+        "p95ms": 2869,
+        "passed": 30,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 571,
+        "p95ms": 962,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    },
+    "RERAG": {
+      "byScene": {
+        "宽带装维": {
+          "medianMs": 678.0,
+          "p95ms": 1047,
+          "passed": 20,
+          "total": 20
+        },
+        "网络运维": {
+          "medianMs": 670.5,
+          "p95ms": 1044,
+          "passed": 20,
+          "total": 20
+        },
+        "营业厅": {
+          "medianMs": 696.5,
+          "p95ms": 937,
+          "passed": 20,
+          "total": 20
+        }
+      },
+      "cached": 0,
+      "excessCitations": [],
+      "failures": {},
+      "json": {
+        "medianMs": 675.5,
+        "p95ms": 1047,
+        "passed": 30,
+        "total": 30
+      },
+      "medianMs": 686.5,
+      "multi": {
+        "medianMs": 727.0,
+        "p95ms": 1047,
+        "passed": 30,
+        "total": 30
+      },
+      "p95ms": 1044,
+      "partial": 0,
+      "passed": 60,
+      "positive": {
+        "medianMs": 698,
+        "p95ms": 1047,
+        "passed": 45,
+        "total": 45
+      },
+      "refusedPositive": 0,
+      "routes": {
+        "INTENT_SCOPE": 1,
+        "INTENT_SEMANTIC_INCOMPLETE": 14,
+        "INTENT_SEMANTIC_MATCHED": 45,
+        "SCOPED_ES_COVERAGE": 45,
+        "SCOPED_ES_SKIP": 15,
+        "SPAN_CHECK": 60,
+        "SUPPLEMENT": 1
+      },
+      "sse": {
+        "medianMs": 695.0,
+        "p95ms": 1018,
+        "passed": 30,
+        "total": 30
+      },
+      "total": 60,
+      "unsupported": {
+        "medianMs": 576,
+        "p95ms": 901,
+        "passed": 15,
+        "total": 15
+      },
+      "unsupportedReady": []
+    }
+  },
+  "relations": {
+    "relations-audit": {
+      "ADVANCED": {
+        "failures": [],
+        "medianMs": 1206.0,
+        "p95ms": 2518,
+        "passed": 12,
+        "positive": {
+          "medianMs": 2183.5,
+          "p95ms": 2518,
+          "passed": 6,
+          "total": 6
+        },
+        "total": 12,
+        "unsupported": {
+          "medianMs": 510.5,
+          "p95ms": 730,
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "RERAG": {
+        "failures": [],
+        "medianMs": 641.0,
+        "p95ms": 1120,
+        "passed": 12,
+        "positive": {
+          "medianMs": 763.0,
+          "p95ms": 1120,
+          "passed": 6,
+          "total": 6
+        },
+        "total": 12,
+        "unsupported": {
+          "medianMs": 533.0,
+          "p95ms": 723,
+          "passed": 6,
+          "total": 6
+        }
+      }
+    },
+    "relations-stable": {
+      "ADVANCED": {
+        "failures": [],
+        "medianMs": 1202.5,
+        "p95ms": 2050,
+        "passed": 12,
+        "positive": {
+          "medianMs": 1861.0,
+          "p95ms": 2050,
+          "passed": 6,
+          "total": 6
+        },
+        "total": 12,
+        "unsupported": {
+          "medianMs": 637.5,
+          "p95ms": 845,
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "RERAG": {
+        "failures": [],
+        "medianMs": 670.0,
+        "p95ms": 1106,
+        "passed": 12,
+        "positive": {
+          "medianMs": 710.0,
+          "p95ms": 1106,
+          "passed": 6,
+          "total": 6
+        },
+        "total": 12,
+        "unsupported": {
+          "medianMs": 461.0,
+          "p95ms": 920,
+          "passed": 6,
+          "total": 6
+        }
+      }
+    }
+  }
+}

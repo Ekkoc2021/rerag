@@ -37,11 +37,37 @@ final class FieldVocabulary {
 
     // Explicitly named fields beyond the current record must never silently disappear.
     boolean missingKnownField(String question,Set<String> actual) {
+        return missingKnownField(question,actual,List.of());
+    }
+
+    // A global field name can be the topic of a different manual. Only a complete semantic
+    // interpretation may use this distinction, never an isolated explicit list of fields.
+    boolean missingKnownField(String question, Set<String> actual, List<Article> interpretedScope) {
         for (String canonical : names.keySet()) {
-            if (question.contains(canonical) && actual.stream().noneMatch(field ->
-                    names.getOrDefault(field,List.of(field)).contains(canonical))) return true;
+            if (!question.contains(canonical) || actual.stream().anyMatch(field ->
+                    names.getOrDefault(field,List.of(field)).contains(canonical))) continue;
+            boolean topic=interpretedScope.stream().anyMatch(a ->
+                    a.subject().contains(canonical) || a.value().contains(canonical));
+            if (!topic) return true;
+            var explicit=new HashSet<>(actual);
+            explicit.add(canonical);
+            for (var part:IntentCoverage.split(question)) {
+                if (part.contains(canonical) && fullyNamed(part,explicit)) return true;
+            }
         }
         return false;
+    }
+
+    // A single match does not prove the rest of the question is covered. Only consume
+    // literal field names and grammatical scaffolding; ambiguous gaps require interpretation.
+    boolean fullyNamed(String question,Set<String> fields) {
+        if (fields.isEmpty()) return false;
+        String residue=question;
+        var explicit=fields.stream().flatMap(k->names.getOrDefault(k,List.of(k)).stream())
+                .filter(s->!s.contains("*")).sorted(Comparator.comparingInt(String::length).reversed()).toList();
+        for (var term:explicit) residue=residue.replace(term,"");
+        residue=residue.replaceAll("请|问|查询|一下|想|了解|确认|同时|分别|关于|核对|是什么|以及|和|的|[\\p{P}\\s]","");
+        return residue.isEmpty();
     }
 
     boolean unsupported(String question) { return OUTSIDE.matcher(question).find(); }

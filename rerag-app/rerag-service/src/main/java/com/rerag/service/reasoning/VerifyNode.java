@@ -14,6 +14,14 @@ import java.util.Map;
  * copy of the answer.
  */
 final class VerifyNode implements NodeAction {
+    private final GroundedGeneration grounded;
+
+    VerifyNode() { this(null); }
+
+    VerifyNode(AnswerGenerator generator) {
+        this.grounded=generator instanceof GroundedGeneration quoted ? quoted : null;
+    }
+
 
     @Override
     public Map<String, Object> apply(OverAllState state) {
@@ -27,7 +35,8 @@ final class VerifyNode implements NodeAction {
         boolean course = state.value(ReasoningStateKeys.SCOPE, RequestScope.class)
                 .map(RequestScope::courseOnly).orElse(false);
         AnswerVerifier.Verification verification =
-                AnswerVerifier.verify(draft, declared, eligible, course);
+                grounded==null ? AnswerVerifier.verify(draft, declared, eligible, course)
+                        : grounded.verify(draft,declared,eligible);
         if (!verification.verified()) {
             return Map.of(
                     ReasoningStateKeys.VERIFICATION_FAILED, true,
@@ -45,7 +54,7 @@ final class VerifyNode implements NodeAction {
                     ReasoningStateKeys.REFUSAL_DETAIL, "configuration assignment not supported");
         }
         return Map.of(
-                ReasoningStateKeys.ANSWER, draft,
+                ReasoningStateKeys.ANSWER, grounded==null ? draft : GroundedGeneration.render(draft),
                 ReasoningStateKeys.ANSWER_DRAFT, "",
                 ReasoningStateKeys.CITATIONS, verification.citations());
     }

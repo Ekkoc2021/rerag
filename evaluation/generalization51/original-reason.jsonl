@@ -1,0 +1,3 @@
+{"id": "C1", "ms": 5945, "outcome": "ANSWER_READY", "steps": ["RETRIEVE", "RETRIEVE", "GENERATE", "CLAIM_AUDIT"], "verified": "NONE", "cached": false, "trace": "2e593e62-0ad5-45a0-8f29-a9b8a7bbed3a"}
+{"id": "C2", "ms": 3012, "outcome": "REFUSED", "steps": ["RETRIEVE", "GENERATE"], "verified": "CHINESE_QUANTITY", "cached": false, "trace": "4a250986-acc0-4fdb-83d3-efa7c4f38728"}
+{"id": "C3", "ms": 4606, "outcome": "REFUSED", "steps": ["RETRIEVE", "RETRIEVE", "RETRIEVE", "RETRIEVE"], "verified": "NONE", "cached": false, "trace": "cb64f8bc-77b2-4d30-9afa-1f75bc9a4512"}

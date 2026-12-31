@@ -112,6 +112,13 @@ public final class ExperimentPolicy {
                 assessor instanceof LlmEvidenceAssessor, progress);
     }
 
+    /** The registered-evidence graph uses the serving reranker and records the actual first ranking. */
+    void beginGroundedPlan() {
+        if (effective!=Strategy.ADVANCED || expansion!=Expansion.NONE || serving || calls!=0)
+            throw new IllegalStateException("Expected a fresh ADVANCED policy");
+        serving=true;
+    }
+
     public boolean dynamicFusion() { return effective == Strategy.ADVANCED; }
 
     private String choose(String instruction, String data, Set<String> choices, String fallback) {

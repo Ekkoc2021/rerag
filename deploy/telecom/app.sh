@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 sha256sum -c app.sha256
-sudo -n bash -s -- "$PWD" <<'SH'
+sudo -n bash -s -- "$PWD" "${HOLDOUT51:-0}" <<'SH'
 set -euo pipefail
 jar="$1/rerag-boot-0.1.0-SNAPSHOT.jar"
 cd /opt/rerag-demo
@@ -16,6 +16,11 @@ fi
 chmod 444 "$jar"
 # Only the synthetic multi-topic releases. Other documents keep strict conflict detection.
 manuals=$(printf 'main46-%03d@1,' {1..60})
+if [[ "$2" == 1 ]]; then
+  manuals+=$(printf 'hold51-%03d@1,' {1..15})
+elif [[ "$2" == confirm ]]; then
+  manuals+=$(printf 'hold51-%03d@1,' {1..21})
+fi
 docker compose --env-file images.env -p rerag-demo -f compose.demo.yaml run -d --no-deps --name "$name" \
   --label rerag.phase=telecom -p 127.0.0.1:18095:8080 \
   -e RERAG_MULTI_TOPIC_VERSIONS="${manuals%,}" \

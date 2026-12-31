@@ -6,6 +6,7 @@ import com.rerag.boot.governance.AgentRegistry;
 import com.rerag.boot.graph.GraphRetrieval;
 import com.rerag.service.reasoning.*;
 import com.rerag.boot.telecom.ArticleResolver;
+import com.rerag.boot.telecom.IntentCoverage;
 import com.rerag.boot.telecom.TicketTool;
 import com.rerag.service.reasoning.ExperimentPolicy.*;
 import com.rerag.service.retrieval.*;
@@ -205,7 +206,7 @@ public final class ManagedPipeline {
 
     String variant() {
         var choice = selection();
-        return "v50.1/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
+        return "v51.6/" + (refinement == null ? "plain" : refinement.revision()) + "/" + choice.strategy() + "/" + choice.expansion() + "/" + choice.backend()
                 + (supportsExact(choice) ? "/exact-v1" : "")
                 + (usesGraph(choice) ? "/g" + graph.revision() : "")
                 + (choice.binding() == null ? "" : "/agent/" + choice.binding().ref()) + liveVariant();
@@ -245,10 +246,69 @@ public final class ManagedPipeline {
         return supportsExact(choice) ? graph.exact(request, usesGraph(choice)) : Optional.empty();
     }
 
-    private Optional<ArticleResolver.Proof> article(Selection choice, ReasoningRequest request) {
-        if (articles==null || choice.strategy()!=Strategy.RERAG || choice.expansion()!=Expansion.NONE
-                || choice.backend()!=Backend.ELASTICSEARCH) return Optional.empty();
-        return articles.resolve(index,request);
+    /** One execution path for synchronous, SSE and offline quality jobs. */
+    private Optional<Trial> manual(Selection choice, ReasoningRequest request, ChatClient model,
+                                   ChatClient author, LiveTurn live) {
+        boolean advanced=choice.strategy()==Strategy.ADVANCED;
+        if (articles==null || (!advanced && choice.strategy()!=Strategy.RERAG)
+                || choice.expansion()!=Expansion.NONE || choice.backend()!=Backend.ELASTICSEARCH)
+            return Optional.empty();
+        boolean status=TicketTool.requested(request.question());
+        // Never send a work order reference to intent interpretation or generation.
+        if (advanced && status) return Optional.empty();
+        IntentCoverage interpreter=status ? null : new IntentCoverage(json,
+                (system,data)->model.prompt().system(system).user(data).call().content());
+        var scoped=articles.resolve(index,request,interpreter,advanced);
+        if (scoped.isEmpty()) return Optional.empty();
+        var proof=scoped.get();
+        var steps=new java.util.ArrayList<String>();
+        steps.add("SCOPED_ES_"+proof.ranking());
+        steps.add("INTENT_"+proof.interpretation());
+        if (proof.supplemented()>0) steps.add("SUPPLEMENT");
+        if (!advanced || proof.refusal()!=null) {
+            steps.add("SPAN_CHECK");
+            return Optional.of(new Trial(proof.result(),proof.candidates(),List.copyOf(steps)));
+        }
+
+        // This branch remains generative. It cannot publish an extracted substitute on model failure.
+        var original=request.scope();
+        var restricted=new RequestScope(original.dimensions(),original.allowedDimensions(),original.asOf(),
+                java.util.Set.of("course"),original.multiTopicVersions());
+        var scopedRequest=new ReasoningRequest(request.question(),restricted);
+        var facts=proof.claims().stream().map(c->new GroundedGeneration.Requirement(
+                c.field(),c.value().replaceFirst("。$",""),c.source())).toList();
+        var search=policy(choice,model,null);
+        java.util.function.Consumer<String> progress=stage->{
+            if (stage.equals("generate")) steps.add("GENERATE");
+            if (live!=null) live.stage(stage);
+        };
+        var writer=generator(choice.binding(),author,null);
+        long started=System.nanoTime();
+        ReasoningResult generated=GroundedGeneration.answer(scopedRequest,proof.subject(),facts,search,
+                writer,progress,steps::add,false);
+        var result=reviewManual(request,generated,model,steps);
+        boolean repairable=result.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE
+                || (result.refusalReason()==RefusalReason.VERIFICATION_FAILED
+                    && !"CLAIM_UNAVAILABLE".equals(result.refusalDetail()));
+        if (repairable && System.nanoTime()-started<12_000_000_000L && (live==null || live.available()>5000)) {
+            steps.add("REPAIR_SAME_EVIDENCE");
+            var retry=GroundedGeneration.answer(scopedRequest,proof.subject(),facts,search,writer,progress,steps::add,true);
+            result=reviewManual(request,retry,model,steps);
+        }
+        return Optional.of(new Trial(result,search.firstRanking(),List.copyOf(steps)));
+    }
+
+    private ReasoningResult reviewManual(ReasoningRequest request,ReasoningResult generated,ChatClient model,
+                                         List<String> steps) {
+        if (generated.refusalReason()==RefusalReason.VERIFICATION_FAILED)
+            steps.add("VERIFY_"+ReasoningGraph.verification(generated));
+        if (generated.refusalReason()==RefusalReason.GENERATION_UNAVAILABLE) steps.add("INVALID_DRAFT");
+        if (generated.outcome()!=ReasoningOutcome.ANSWER_READY) return generated;
+        steps.add("SPAN_CHECK");
+        var checked=ClaimGate.verify(request,generated,model,json);
+        steps.add("CLAIM_AUDIT");
+        if (checked.refusalReason()!=null) steps.add("CLAIM_REJECTED");
+        return checked;
     }
 
     private static final String EXACT = "VERIFIED_RELATIONS";
@@ -256,34 +316,6 @@ public final class ManagedPipeline {
     ReasoningResult answer(ReasoningRequest request, String traceId, String actor) {
         var choice = selection();
         long start = System.nanoTime();
-        var article = article(choice,request);
-        if (article.isPresent()) {
-            var proof = article.get();
-            capture().record(request.question(),proof.candidates());
-            var actions = new java.util.ArrayList<Decision>();
-            actions.add(new Decision("SCOPED_ES_"+proof.ranking(),"",proof.candidates().size(),false,"FIELDS"));
-            if (proof.supplemented()>0)
-                actions.add(new Decision("SUPPLEMENT","",proof.supplemented(),false,"FIELDS"));
-            actions.add(new Decision("SPAN_CHECK","",proof.claims().size(),false,"FIELDS"));
-            var checked = proof.result();
-            if (LiveTurn.current()!=null) {
-                LiveTurn.current().stage("verify");
-                LiveTurn.current().verification(ReasoningGraph.verification(checked));
-            }
-            return record(traceId,actor,start,checked,actions);
-        }
-        if (liveBusiness(request.question())) {
-            // Never forward ticket numbers to a language model or invent progress from a manual.
-            return record(traceId,actor,start,ArticleResolver.refused(RefusalReason.NO_EVIDENCE),
-                    List.of(new Decision("STATUS_ONLY","",0,false,"N/A")));
-        }
-        var exact = lookup(choice, request);
-        if (exact.isPresent()) {
-            var proof = exact.get();
-            capture().record(request.question(),proof.path());
-            return record(traceId, actor, start, proof.inspection().result(),
-                    List.of(new Decision(EXACT, "", proof.path().size(), false, "EXACT")));
-        }
         var live = LiveTurn.current();
         var attempt = new Attempt(live == null ? null : new ModelControl.Observer() {
             @Override public LiveTurn accounting() { return live; }
@@ -300,6 +332,30 @@ public final class ManagedPipeline {
             @Override public LiveTurn generation() { return live; }
             @Override public void fallback() { attempt.fallback(); }
         });
+        var trial=manual(choice,request,model,author,live);
+        if (trial.isPresent()) {
+            var run=trial.get();
+            capture().record(request.question(),run.ranking());
+            var actions=run.steps().stream().map(step -> new Decision(step,"",run.ranking().size(),false,"N/A")).toList();
+            var checked=attempt.finish(run.result());
+            if (live!=null) {
+                if (!run.steps().contains("GENERATE")) live.stage("verify");
+                live.verification(ReasoningGraph.verification(checked));
+            }
+            return record(traceId,actor,start,checked,actions);
+        }
+        if (liveBusiness(request.question())) {
+            // Never forward ticket numbers to a language model or invent progress from a manual.
+            return record(traceId,actor,start,ArticleResolver.refused(RefusalReason.NO_EVIDENCE),
+                    List.of(new Decision("STATUS_ONLY","",0,false,"N/A")));
+        }
+        var exact = lookup(choice, request);
+        if (exact.isPresent()) {
+            var proof = exact.get();
+            capture().record(request.question(),proof.path());
+            return record(traceId, actor, start, proof.inspection().result(),
+                    List.of(new Decision(EXACT, "", proof.path().size(), false, "EXACT")));
+        }
         var generator = generator(choice.binding(), author, guidance);
         java.util.function.Consumer<String> progress = live == null ? ignored -> {} : live::stage;
         // Keep definition lookup and paired assessment consistent with evaluated agents.
@@ -345,18 +401,18 @@ public final class ManagedPipeline {
     public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
-        var article = article(choice,request);
-        if (article.isPresent()) {
-            var proof = article.get();
-            return new Trial(proof.result(),proof.candidates(),List.of("SCOPED_ES_"+proof.ranking(),"SPAN_CHECK"));
+        var attempt = new Attempt(observer);
+        ChatClient scoped = clients.measured(attempt);
+        var trial=manual(choice,request,scoped,scoped,null);
+        if (trial.isPresent()) {
+            var run=trial.get();
+            return new Trial(attempt.finish(run.result()),run.ranking(),run.steps());
         }
         var exact = lookup(choice, request);
         if (exact.isPresent()) {
             var proof = exact.get();
             return new Trial(proof.inspection().result(), proof.path(), List.of(EXACT));
         }
-        var attempt = new Attempt(observer);
-        ChatClient scoped = clients.measured(attempt);
         var guidance = choice.backend().graph() ? new GraphGuidance() : null;
         var policy = policy(choice, scoped, guidance);
         var result = policy.answer(request, new LlmQueryPlanner(scoped, outline),
@@ -365,7 +421,7 @@ public final class ManagedPipeline {
         return new Trial(attempt.finish(result), policy.firstRanking(), policy.decisions().stream().map(Decision::action).toList());
     }
 
-    private AnswerGenerator generator(Binding binding, ChatClient client, GraphGuidance guidance) {
+    private LlmAnswerGenerator generator(Binding binding, ChatClient client, GraphGuidance guidance) {
         if (binding == null) return new LlmAnswerGenerator(client, null, "", java.util.Set.of(), ignored -> false, guidance);
         return new LlmAnswerGenerator(client, binding.model().options(), binding.instruction(),
                 agents.reportedNames(binding.model().model()), SecondaryChat::trusted, guidance);

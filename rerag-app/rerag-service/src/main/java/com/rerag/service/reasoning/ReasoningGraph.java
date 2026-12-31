@@ -103,7 +103,7 @@ public final class ReasoningGraph {
                     .addNode(RETRIEVE, node_async(report(progress, RETRIEVE, new RetrieveNode(retriever))))
                     .addNode(REFLECT, node_async(report(progress, REFLECT, new ReflectNode(assessor, parallelPair))))
                     .addNode(GENERATE, node_async(report(progress, GENERATE, new GenerateNode(answerGenerator))))
-                    .addNode(VERIFY, node_async(report(progress, VERIFY, new VerifyNode())))
+                    .addNode(VERIFY, node_async(report(progress, VERIFY, new VerifyNode(answerGenerator))))
                     .addNode(FINALIZE, node_async(report(progress, FINALIZE, new FinalizeNode())))
                     .addEdge(START, ANALYZE)
                     .addConditionalEdges(ANALYZE,

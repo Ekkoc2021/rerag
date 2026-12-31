@@ -29,3 +29,9 @@
 - 默认采用 COVERAGE。通过 rerag.evidence.mode 切换为 BASE 仅停用候选增强。要关掉专门的条款抽取，可从多主题清单移除本次手册。禁用整个编码服务配置将关闭增强与字段抽取。旧课程文档保留原有版本设定。关闭工作流前先结束在途会话，修改配置后重启并用新的请求号对照。
 - PostgreSQL 中 feedback_rank_models 按租户和训练版本去重。feedback_rank_releases 记录每次发布的人、时间和修订号。与旧的助手版本灰度独立。回退到老包前先在反馈页面恢复原排序，核实最新记录的 id 为空且 percent 为 0，保留历史表。手册取证与状态交付不会依赖反馈模型上线。
 - 受限环境使用前要审核数据库迁移、模型数据权限和观察指标。当前只在 primary 教学试点实测。配置改动没有替真实生产网络完成容量、限流、数据脱敏、故障域隔离或跨副本监控验收。
+
+## 第 51 阶段的独立验证资料
+
+- 日常启动方式不变。lab 启用运营商服务后，普通与流式问答在 Elasticsearch、无扩展、已登记的多主题手册上支持 RERAG 语义拆解和 ADVANCED 逐项生成。口语问题会增加一次模型请求，启用前应确认该模型允许接收问题及请求人有权查看的手册原句。权限和版本登记要分别核验。
+- [验证步骤与归档](../../evaluation/generalization51/README.md)使用额外两批合成手册。默认 `bash app.sh` 只登记原有 60 个版本。`HOLDOUT51=1 bash app.sh` 共 75 个版本，`HOLDOUT51=confirm bash app.sh` 共 81 个版本。这些参数只影响临时容器的版本清单，不负责导入文档。先准备对应的发布记录、构建和 app.sha256。
+- 发现误拒上升先看 INTENT_SEMANTIC_INCOMPLETE、INTENT_UNRESOLVED_FIELD 和 CLAIM_REJECTED。模型资源不足要区分 REFLECTION_UNAVAILABLE 和 GENERATION_UNAVAILABLE。若需整体回滚，停止临时实例后用保留的上一版 JAR 和匹配摘要重启，版本清单保持原样，用新会话验证 H18 和 C2。当前登记版本的手册仍保留在原教学库。关闭 HOLDOUT51 仅改变可登记的资料，不能回滚程序。

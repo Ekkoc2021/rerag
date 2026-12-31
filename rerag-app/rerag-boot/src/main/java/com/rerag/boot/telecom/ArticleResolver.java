@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name="rerag.telecom.url")
 public final class ArticleResolver {
     public record Proof(String subject, List<EvidenceHit> candidates, List<Article> claims,
-                        RefusalReason refusal, String ranking, int supplemented) {
+                        RefusalReason refusal, String ranking, int supplemented, String interpretation) {
         public ReasoningResult result() {
             if (refusal!=null) return refused(refusal);
             var facts = claims.stream().map(Article::source).distinct()
@@ -37,8 +37,9 @@ public final class ArticleResolver {
     }
 
     public static ReasoningResult refused(RefusalReason reason) {
+        boolean unavailable=reason==RefusalReason.REFLECTION_UNAVAILABLE;
         return new ReasoningResult(ReasoningOutcome.REFUSED,reason,null,1,List.of(),List.of(),List.of(),
-                null,null,false,null);
+                null,null,unavailable,unavailable?"REFLECTION_UNAVAILABLE":null);
     }
 
     private final EvidenceSelection selector;
@@ -54,7 +55,8 @@ public final class ArticleResolver {
         return scope.multiTopicVersions().contains(hit.chunkId().split(":",2)[0]+"@"+hit.documentVersion());
     }
 
-    public Optional<Proof> resolve(ElasticsearchEvidenceIndex index,ReasoningRequest request) {
+    public Optional<Proof> resolve(ElasticsearchEvidenceIndex index, ReasoningRequest request,
+                                   IntentCoverage interpreter, boolean advanced) {
         var scope = request.scope();
         if (scope.multiTopicVersions().isEmpty() || !scope.grantedSpaces().contains("course"))
             return Optional.empty();
@@ -74,31 +76,56 @@ public final class ArticleResolver {
                 .filter(a -> a.subject().equals(subject)).toList();
         if (articles.isEmpty() || articles.stream().anyMatch(a -> !registered(a.source(),scope)))
             return Optional.of(stop(subject,RefusalReason.NO_EVIDENCE));
-        return Optional.of(select(query,subject,articles,initial));
+        return Optional.of(select(query,subject,articles,initial,interpreter,advanced));
     }
 
     private static Proof stop(String subject,RefusalReason why) {
-        return new Proof(subject,List.of(),List.of(),why,"SKIP",0);
+        return new Proof(subject,List.of(),List.of(),why,"SKIP",0,"SCOPE");
     }
 
     Proof select(EvidenceQuery query,String subject,List<Article> all,List<EvidenceHit> initial) {
+        return select(query,subject,all,initial,null,false);
+    }
+
+    Proof select(EvidenceQuery query,String subject,List<Article> all,List<EvidenceHit> initial,
+                 IntentCoverage interpreter, boolean advanced) {
         String q = query.request().question().replace(subject,"");
         if (vocabulary.unsupported(q)) return stop(subject,RefusalReason.NO_EVIDENCE);
+        var fields=new LinkedHashSet<String>();
+        for (Article item:all) if (vocabulary.asksFor(q,item.field())) fields.add(item.field());
+        String decision="LITERAL";
+        boolean semantic=interpreter!=null && !vocabulary.fullyNamed(q,fields);
+        if (semantic) {
+            var plan=interpreter.resolve(query.request().question(),all);
+            decision="SEMANTIC_"+plan.state();
+            if (plan.state()!=IntentCoverage.State.MATCHED) {
+                var why=plan.state()==IntentCoverage.State.INCOMPLETE
+                        ? RefusalReason.NO_EVIDENCE : RefusalReason.REFLECTION_UNAVAILABLE;
+                return new Proof(subject,List.of(),List.of(),why,"SKIP",0,decision);
+            }
+            // Preserve explicit fields even when a model focuses on just one of the sub-questions.
+            fields.addAll(plan.fields());
+        }
         Map<String,Article> needed = new LinkedHashMap<>();
         for (var item : all) {
-            if (!vocabulary.asksFor(q,item.field())) continue;
+            if (!fields.contains(item.field())) continue;
             Article previous = needed.putIfAbsent(item.field(),item);
             if (previous!=null && !previous.value().equals(item.value()))
                 return stop(subject,RefusalReason.CONFLICT);
         }
-        if (needed.isEmpty() || vocabulary.missingKnownField(q,needed.keySet()))
-            return stop(subject,RefusalReason.NO_EVIDENCE);
+        if (needed.isEmpty() || vocabulary.missingKnownField(q,needed.keySet(),semantic ? all : List.of()))
+            return new Proof(subject,List.of(),List.of(),RefusalReason.NO_EVIDENCE,"SKIP",0,"UNRESOLVED_FIELD");
+        if (needed.size()>6 || needed.values().stream().anyMatch(a -> a.field().isBlank()
+                || a.value().codePoints().noneMatch(Character::isLetterOrDigit)
+                || a.value().matches("(?s).*[「」\\[\\]].*")))
+            return stop(subject,RefusalReason.CONFLICT);
         var authorized = all.stream().map(Article::source).toList();
         var pool = initial.stream().filter(authorized::contains).limit(10).toList();
         // Rank first, then repair gaps only from the independently scoped same-subject query.
+        if (advanced) return new Proof(subject,pool,List.copyOf(needed.values()),null,"DYNAMIC",0,decision);
         var top = selector.select(query,pool,3);
         var claims = List.copyOf(needed.values());
         int missing = (int)claims.stream().filter(a -> !top.hits().contains(a.source())).count();
-        return new Proof(subject,pool,claims,null,top.mode(),missing);
+        return new Proof(subject,pool,claims,null,top.mode(),missing,decision);
     }
 }
