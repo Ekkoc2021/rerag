@@ -214,25 +214,19 @@ public final class AnswerService {
         String traceId = UUID.randomUUID().toString();
         ReasoningRequest reasoningRequest =
                 requestMapper.toReasoningRequest(request, grantedSpaces);
-        Optional<CacheKey> cacheKey = cacheKey(reasoningRequest);
-        if (cacheKey.isPresent()) {
-            Optional<CachedAnswer> cached = answerCache.get(cacheKey.get());
-            if (cached.isPresent()) {
-                AnswerResponse response =
-                        responseMapper.toCachedResponse(cached.get(), traceId);
-                Duration duration = elapsedSince(startedAtNanos);
-                saveTrace(traceId, identity, reasoningRequest.scope().grantedSpaces(),
-                        reasoningRequest, response, duration);
-                metrics.answerRecorded(response);
-                metrics.answerDuration(duration);
-                return response;
+        Optional<CacheKey> key = cacheKey(reasoningRequest, request.asOf());
+        AnswerResponse response;
+        try (var lookup = AnswerLookup.open(answerCache, key)) {
+            if (lookup.hit().isPresent()) {
+                response = responseMapper.toCachedResponse(lookup.hit().get(), traceId);
+            } else {
+                ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
+                response = responseMapper.toResponse(result, traceId);
+                LiveTurn.beforeCommit();
+                if (key.isPresent() && cacheable(result)) {
+                    lookup.publish().accept(toCachedAnswer(response), cacheProperties.ttl());
+                }
             }
-        }
-        ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);
-        AnswerResponse response = responseMapper.toResponse(result, traceId);
-        LiveTurn.beforeCommit();
-        if (cacheKey.isPresent() && cacheable(result)) {
-            answerCache.put(cacheKey.get(), toCachedAnswer(response), cacheProperties.ttl());
         }
         Duration duration = elapsedSince(startedAtNanos);
         saveTrace(traceId, identity, reasoningRequest.scope().grantedSpaces(), reasoningRequest,
@@ -477,10 +471,18 @@ public final class AnswerService {
         }
     }
 
-    private Optional<CacheKey> cacheKey(ReasoningRequest request) {
+    private Optional<CacheKey> cacheKey(ReasoningRequest request, String requestedAsOf) {
         if (managed!=null && managed.liveBusiness(request.question())) return Optional.empty();
         if (answerCache == null || knowledgeEpoch == null) {
             return Optional.empty();
+        }
+        // Explicit snapshots of the public course have no product dimensions. Do not
+        // broaden the rule to account data, open scopes, or an implicit wall-clock time.
+        if (request.scope().dimensions().isEmpty()) {
+            if (managed == null || requestedAsOf == null || requestedAsOf.isBlank()
+                    || !request.scope().grantedSpaces().equals(Set.of("course"))) return Optional.empty();
+            return Optional.of(new CacheKey(request.question(), List.of("course"), Map.of(),
+                    request.scope().asOf(), knowledgeEpoch.current(), pipelineVersion()));
         }
         return CacheKey.from(request, knowledgeEpoch.current(),
                 pipelineVersion());
