@@ -286,17 +286,17 @@ java docs/backend28/OperatorLab.java all
 <i>33</i></code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L193">AnswerService.answer · 193</a><br><button aria-expanded="false" aria-controls="source-01-2">查看附近源码</button></td>
-<td>记下 grantedSpaces。单轮进入 216，219 是否命中决定会不会到 231 的 executeGraph。</td>
+<td>记下 grantedSpaces。单轮进入 answerSingleTurn，观察 lookup.hit() 是否命中，再看是否执行 executeGraph。</td>
 </tr><tr id="source-01-2" hidden><td colspan="2"><pre aria-label="AnswerService.answer · 193"><code><i>189</i>    Set&lt;String&gt; grantedSpaces = userGrantResolver.resolve(identity)
 <i>190</i>            .filter(spaces -&gt; !spaces.isEmpty())
 <i>191</i>            .orElseThrow(() -&gt; new UserNotAuthorizedException(
 <i>192</i>                    "The request identity has no granted knowledge spaces"));
 <mark><i>193</i>    if (hasConversation(request) &amp;&amp; contextProperties.enabled()) {</mark>
-<i>194</i>        return answerInConversation(identity, grantedSpaces, request, startedAtNanos);
-<i>195</i>    }
-<i>196</i>    return answerSingleTurn(identity, grantedSpaces, request, startedAtNanos);
-<i>197</i>} catch (UserNotAuthorizedException failure) {
-<i>198</i>    metrics.unauthorized();</code></pre></td></tr>
+<i>194</i>        // The conversation rewriter can call a model before its cache lookup.
+<i>195</i>        return LiveTurn.compute(() -&gt; answerInConversation(identity, grantedSpaces, request, startedAtNanos));
+<i>196</i>    }
+<i>197</i>    return answerSingleTurn(identity, grantedSpaces, request, startedAtNanos);
+<i>198</i>} catch (UserNotAuthorizedException failure) {</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ManagedPipeline.java#L351">ManagedPipeline.answer · 351</a><br><button aria-expanded="false" aria-controls="source-01-3">查看附近源码</button></td>
 <td>lab 开启时看 choice 与 binding。先看 manual 是否接管登记手册，再跟到工单保护、精确关系或通用策略。</td>
@@ -307,7 +307,7 @@ java docs/backend28/OperatorLab.java all
 <mark><i>351</i>var trial=manual(choice,request,model,author,live);</mark>
 <i>352</i>if (trial.isPresent()) {
 <i>353</i>    var run=trial.get();
-<i>354</i>    capture().record(request.question(),run.ranking());
+<i>354</i>    capture().record(TicketTool.withoutReference(request.question()),run.candidates());
 <i>355</i>    var actions=run.steps().stream().map(step -&gt; new Decision(step,"",run.ranking().size(),false,"N/A")).toList();
 <i>356</i>    var checked=attempt.finish(run.result());</code></pre></td></tr>
 <tr>
@@ -325,7 +325,7 @@ java docs/backend28/OperatorLab.java all
 <i>241</i>}</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/reasoning/FinalizeNode.java#L85">FinalizeNode.decide · 85</a><br><button aria-expanded="false" aria-controls="source-01-5">查看附近源码</button></td>
-<td>逆向追结果的拒答原因，再回 AnswerService 第 237 行对齐 traceId。</td>
+<td>逆向追结果的拒答原因，再回 AnswerService 的 saveTrace 对齐 traceId。</td>
 </tr><tr id="source-01-5" hidden><td colspan="2"><pre aria-label="FinalizeNode.decide · 85"><code><i>81</i>                                  boolean generationUnavailable, boolean generationRefused,
 <i>82</i>                                  boolean verificationFailed, String answer,
 <i>83</i>                                  String answerDraft, List&lt;EvidenceHit&gt; citations,
@@ -564,18 +564,18 @@ java Practice03.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L508">ElasticsearchEvidenceIndex.embedAllForWrite · 508</a><br><button aria-expanded="false" aria-controls="source-04-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L521">ElasticsearchEvidenceIndex.embedAllForWrite · 521</a><br><button aria-expanded="false" aria-controls="source-04-1">查看附近源码</button></td>
 <td>看 texts 和 chunkIds 如何同步追加，空白子段不参与。</td>
-</tr><tr id="source-04-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 508"><code><i>504</i>private Map&lt;String, float[]&gt; embedAllForWrite(List&lt;IndexedChunk&gt; chunks) {
-<i>505</i>    List&lt;String&gt; texts = new ArrayList&lt;&gt;();
-<i>506</i>    List&lt;String&gt; chunkIds = new ArrayList&lt;&gt;();
-<i>507</i>    for (IndexedChunk chunk : chunks) {
-<mark><i>508</i>        String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());</mark>
-<i>509</i>        if (text != null &amp;&amp; !text.isBlank()) {
-<i>510</i>            chunkIds.add(chunk.hit().chunkId());
-<i>511</i>            texts.add(text);
-<i>512</i>        }
-<i>513</i>    }</code></pre></td></tr>
+</tr><tr id="source-04-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 521"><code><i>517</i>private Map&lt;String, float[]&gt; embedAllForWrite(List&lt;IndexedChunk&gt; chunks) {
+<i>518</i>    List&lt;String&gt; texts = new ArrayList&lt;&gt;();
+<i>519</i>    List&lt;String&gt; chunkIds = new ArrayList&lt;&gt;();
+<i>520</i>    for (IndexedChunk chunk : chunks) {
+<mark><i>521</i>        String text = com.rerag.service.ingest.ChunkStrategy.embeddingInput(chunk.hit().chunkId(), chunk.hit().text());</mark>
+<i>522</i>        if (text != null &amp;&amp; !text.isBlank()) {
+<i>523</i>            chunkIds.add(chunk.hit().chunkId());
+<i>524</i>            texts.add(text);
+<i>525</i>        }
+<i>526</i>    }</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/SpringAiEmbeddingProvider.java#L31">SpringAiEmbeddingProvider.embedAll · 31</a><br><button aria-expanded="false" aria-controls="source-04-2">查看附近源码</button></td>
 <td>调模型适配器的测试时看切批起止。第 46 行核对每批数量。</td>
@@ -590,35 +590,35 @@ java Practice03.java
 <i>35</i>
 <i>36</i>private List&lt;float[]&gt; embedBatch(List&lt;String&gt; validated) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L535">ElasticsearchEvidenceIndex.embedAllForWrite · 535</a><br><button aria-expanded="false" aria-controls="source-04-3">查看附近源码</button></td>
-<td>按位置匹配。第 504 行比较 expected 和 vector.length。</td>
-</tr><tr id="source-04-3" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 535"><code><i>531</i>                + " vectors for " + texts.size() + " chunks", null);
-<i>532</i>    }
-<i>533</i>    Map&lt;String, float[]&gt; result = new HashMap&lt;&gt;();
-<i>534</i>    for (int index = 0; index &lt; texts.size(); index++) {
-<mark><i>535</i>        result.put(chunkIds.get(index), validateVector(embeddings.get(index)));</mark>
-<i>536</i>    }
-<i>537</i>    return result;
-<i>538</i>}
-<i>539</i>
-<i>540</i>private float[] validateVector(float[] vector) {</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L548">ElasticsearchEvidenceIndex.embedAllForWrite · 548</a><br><button aria-expanded="false" aria-controls="source-04-3">查看附近源码</button></td>
+<td>按位置匹配。进入 validateVector 比较 expected 和 vector.length。</td>
+</tr><tr id="source-04-3" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.embedAllForWrite · 548"><code><i>544</i>                + " vectors for " + texts.size() + " chunks", null);
+<i>545</i>    }
+<i>546</i>    Map&lt;String, float[]&gt; result = new HashMap&lt;&gt;();
+<i>547</i>    for (int index = 0; index &lt; texts.size(); index++) {
+<mark><i>548</i>        result.put(chunkIds.get(index), validateVector(embeddings.get(index)));</mark>
+<i>549</i>    }
+<i>550</i>    return result;
+<i>551</i>}
+<i>552</i>
+<i>553</i>private float[] validateVector(float[] vector) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L330">ElasticsearchEvidenceIndex.vectorHits · 330</a><br><button aria-expanded="false" aria-controls="source-04-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L332">ElasticsearchEvidenceIndex.vectorHits · 332</a><br><button aria-expanded="false" aria-controls="source-04-4">查看附近源码</button></td>
 <td>读路径单独调 embed，观察异常或非法向量到 291、294 时怎样退出。</td>
-</tr><tr id="source-04-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.vectorHits · 330"><code><i>326</i>    return null;
-<i>327</i>}
-<i>328</i>float[] vector;
-<i>329</i>try {
-<mark><i>330</i>    vector = provider.embed(query.request().question());</mark>
-<i>331</i>} catch (RuntimeException failure) {
-<i>332</i>    return null;
-<i>333</i>}
-<i>334</i>if (!isUsableQueryVector(vector)) {
-<i>335</i>    return null;</code></pre></td></tr>
+</tr><tr id="source-04-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.vectorHits · 332"><code><i>328</i>    return null;
+<i>329</i>}
+<i>330</i>float[] vector;
+<i>331</i>try {
+<mark><i>332</i>    vector = provider.embed(query.request().question());</mark>
+<i>333</i>} catch (RuntimeException failure) {
+<i>334</i>    return null;
+<i>335</i>}
+<i>336</i>if (!isUsableQueryVector(vector)) {
+<i>337</i>    return null;</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/es/ElasticsearchHybridWriteHttpTest.java">ElasticsearchHybridWriteHttpTest</a>，右键 <code>dimensionMismatchOnPublishThrowsTypedFailureBeforeAnyIndexOrDocumentRequest</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　本地把维度配置为 2，模型替身对 first price 只返回 [1]。应见一次批量嵌入，零次发往 ES 的请求。在临时用例里改为 [1,0]，原来的维度异常断言就不再成立。这里验证的是写前拦截，不依赖真实供应商在线。</p>
-<p>这个测试用可控的提供者制造维度不符。断点放第 505 行，确认错误发生在索引请求之前。再单跑 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/SpringAiEmbeddingProviderTest.java">Spring AI 适配器测试</a> 观察真正的分批代码。写入失败阻止污染索引，在线问答遇到嵌入失败则允许走词法。第 298 行发起的 kNN 搜索异常不在同一个 catch 内。</p>
+<p>这个测试用可控的提供者制造维度不符。断点放在 validateVector 抛维度错误处，确认错误发生在索引请求之前。再单跑 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/SpringAiEmbeddingProviderTest.java">Spring AI 适配器测试</a> 观察真正的分批代码。写入失败阻止污染索引，在线问答遇到嵌入失败则允许走词法。executeSearch(knnRequest) 发起的 kNN 搜索异常不在同一个 catch 内。</p>
 <p>本轮 10 道 rank 的 vector 都为 true，包括不能答的 N01。它只表示向量路可用。换模型即使维度相同也应重嵌入，平行建索引，用同一题集比召回、延迟和缺证据拒答，切别名后保留回滚入口。</p>
 <h2>自己写一遍</h2>
 <pre><code class="language-shell">java docs/backend28/OperatorLab.java init 04
@@ -648,73 +648,73 @@ java Practice04.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L85">MilvusStore.publish · 85</a><br><button aria-expanded="false" aria-controls="source-05-1">查看附近源码</button></td>
-<td>记录 generation。每页 64 条，观察 after 游标，94 行检查插入数量。</td>
-</tr><tr id="source-05-1" hidden><td colspan="2"><pre aria-label="MilvusStore.publish · 85"><code><i>81</i>int count = 0;
-<i>82</i>String after = "";
-<i>83</i>try {
-<i>84</i>    while (true) {
-<mark><i>85</i>        var page = es.vectorPage(after,64);</mark>
-<i>86</i>        if (page.isEmpty()) break;
-<i>87</i>        var rows = new ArrayList&lt;Map&lt;String,Object&gt;&gt;();
-<i>88</i>        for (var row : page) {
-<i>89</i>            var entry = new HashMap&lt;&gt;(row);
-<i>90</i>            entry.put("id", ++count);</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L91">MilvusStore.publish · 91</a><br><button aria-expanded="false" aria-controls="source-05-1">查看附近源码</button></td>
+<td>记录 generation。每页 64 条，观察 after 游标，根据 insertCount 检查插入数量。</td>
+</tr><tr id="source-05-1" hidden><td colspan="2"><pre aria-label="MilvusStore.publish · 91"><code><i>87</i>int count = 0;
+<i>88</i>String after = "";
+<i>89</i>try {
+<i>90</i>    while (true) {
+<mark><i>91</i>        var page = es.vectorPage(after,64);</mark>
+<i>92</i>        if (page.isEmpty()) break;
+<i>93</i>        var rows = new ArrayList&lt;Map&lt;String,Object&gt;&gt;();
+<i>94</i>        for (var row : page) {
+<i>95</i>            var entry = new HashMap&lt;&gt;(row);
+<i>96</i>            entry.put("id", ++count);</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L101">MilvusStore.publish · 101</a><br><button aria-expanded="false" aria-controls="source-05-2">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L107">MilvusStore.publish · 107</a><br><button aria-expanded="false" aria-controls="source-05-2">查看附近源码</button></td>
 <td>进入 SQL 前看 count 和集合计数。活动标记与新记录在同一条语句切换。</td>
-</tr><tr id="source-05-2" hidden><td colspan="2"><pre aria-label="MilvusStore.publish · 101"><code><i>97</i>if (epoch.current() != generation || count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
-<i>98</i>var check = call("entities/query",collection,Map.of("filter","id &gt; 0",
-<i>99</i>        "consistencyLevel","Strong","outputFields",List.of("count(*)")));
-<i>100</i>if (check.path(0).path("count(*)").asInt(-1) != count) throw new IllegalStateException("Count mismatch");
-<mark><i>101</i>db.update("""</mark>
-<i>102</i>    with prior as (update vector_release set active=false where active returning collection)
-<i>103</i>    insert into vector_release(collection,epoch,total,active)
-<i>104</i>    select ?,?,?,true from (select count(*) from prior) p
-<i>105</i>    """,collection,generation,count);
-<i>106</i>return Map.of("collection",collection,"epoch",generation,"count",count);</code></pre></td></tr>
+</tr><tr id="source-05-2" hidden><td colspan="2"><pre aria-label="MilvusStore.publish · 107"><code><i>103</i>if (epoch.current() != generation || count == 0) throw new ResponseStatusException(HttpStatus.CONFLICT);
+<i>104</i>var check = call("entities/query",collection,Map.of("filter","id &gt; 0",
+<i>105</i>        "consistencyLevel","Strong","outputFields",List.of("count(*)")));
+<i>106</i>if (check.path(0).path("count(*)").asInt(-1) != count) throw new IllegalStateException("Count mismatch");
+<mark><i>107</i>db.update("""</mark>
+<i>108</i>    with prior as (update vector_release set active=false where active returning collection)
+<i>109</i>    insert into vector_release(collection,epoch,total,active)
+<i>110</i>    select ?,?,?,true from (select count(*) from prior) p
+<i>111</i>    """,collection,generation,count);
+<i>112</i>return Map.of("collection",collection,"epoch",generation,"count",count);</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L120">MilvusStore.search · 120</a><br><button aria-expanded="false" aria-controls="source-05-3">查看附近源码</button></td>
-<td>找不到当前代发布就 503。查看 121 的空间条件及可选文档条件，最多取 100 个候选。</td>
-</tr><tr id="source-05-3" hidden><td colspan="2"><pre aria-label="MilvusStore.search · 120"><code><i>116</i>ElasticsearchEvidenceIndex.Rankings search(EvidenceQuery query, ElasticsearchEvidenceIndex index) {
-<i>117</i>    if (query.grantedSpaces().isEmpty()) return empty();
-<i>118</i>    long generation = epoch.current();
-<i>119</i>    var releases = db.queryForList("select collection from vector_release where active and epoch=?",String.class,generation);
-<mark><i>120</i>    if (releases.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Refresh vector release");</mark>
-<i>121</i>    String filter = "space in " + json.writeValueAsString(query.grantedSpaces());
-<i>122</i>    if (query.documentId()!=null) filter += " and doc == " + json.writeValueAsString(query.documentId());
-<i>123</i>    var data = call("entities/search",releases.getFirst(), Map.of("data",List.of(embeddings.embed(query.request().question())),
-<i>124</i>            "consistencyLevel","Strong","limit",100,"filter",filter,"outputFields",List.of("chunk","rev")));
-<i>125</i>    var ids = new LinkedHashMap&lt;String,Long&gt;();</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java#L126">MilvusStore.search · 126</a><br><button aria-expanded="false" aria-controls="source-05-3">查看附近源码</button></td>
+<td>找不到当前代发布就 503。查看 filter 中的空间条件及可选文档条件，最多取 100 个候选。</td>
+</tr><tr id="source-05-3" hidden><td colspan="2"><pre aria-label="MilvusStore.search · 126"><code><i>122</i>ElasticsearchEvidenceIndex.Rankings search(EvidenceQuery query, ElasticsearchEvidenceIndex index) {
+<i>123</i>    if (query.grantedSpaces().isEmpty()) return empty();
+<i>124</i>    long generation = epoch.current();
+<i>125</i>    var releases = db.queryForList("select collection from vector_release where active and epoch=?",String.class,generation);
+<mark><i>126</i>    if (releases.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Refresh vector release");</mark>
+<i>127</i>    String filter = "space in " + json.writeValueAsString(query.grantedSpaces());
+<i>128</i>    if (query.documentId()!=null) filter += " and doc == " + json.writeValueAsString(query.documentId());
+<i>129</i>    var data = call("entities/search",releases.getFirst(), Map.of("data",List.of(embeddings.embed(query.request().question())),
+<i>130</i>            "consistencyLevel","Strong","limit",100,"filter",filter,"outputFields",List.of("chunk","rev")));
+<i>131</i>    var ids = new LinkedHashMap&lt;String,Long&gt;();</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L276">ElasticsearchEvidenceIndex.hydrate · 276</a><br><button aria-expanded="false" aria-controls="source-05-4">查看附近源码</button></td>
-<td>检查 versions 与命中文档版本。再回 MilvusStore 第 128 行确认查询期间没换代。</td>
-</tr><tr id="source-05-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.hydrate · 276"><code><i>272</i>    var ids = filter.addObject().putObject("terms").putArray("chunkId");
-<i>273</i>    versions.keySet().forEach(ids::add);
-<i>274</i>    Map&lt;String,EvidenceHit&gt; accepted = new HashMap&lt;&gt;();
-<i>275</i>    for (var hit : parseSearchHits(query,executeSearch(request))) {
-<mark><i>276</i>        if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);</mark>
-<i>277</i>    }
-<i>278</i>    var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
-<i>279</i>    return limit(applyReranker(query, hits), query.request().limit());
-<i>280</i>}
-<i>281</i></code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L278">ElasticsearchEvidenceIndex.hydrate · 278</a><br><button aria-expanded="false" aria-controls="source-05-4">查看附近源码</button></td>
+<td>检查 versions 与命中文档版本。再回 MilvusStore.search 的代次复查处确认查询期间没换代。</td>
+</tr><tr id="source-05-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.hydrate · 278"><code><i>274</i>    var ids = filter.addObject().putObject("terms").putArray("chunkId");
+<i>275</i>    versions.keySet().forEach(ids::add);
+<i>276</i>    Map&lt;String,EvidenceHit&gt; accepted = new HashMap&lt;&gt;();
+<i>277</i>    for (var hit : parseSearchHits(query,executeSearch(request))) {
+<mark><i>278</i>        if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);</mark>
+<i>279</i>    }
+<i>280</i>    var hits = versions.keySet().stream().map(accepted::get).filter(Objects::nonNull).toList();
+<i>281</i>    return limit(applyReranker(query, hits), query.request().limit());
+<i>282</i>}
+<i>283</i></code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/OperationsStatus.java#L48">OperationsStatus.scan · 48</a><br><button aria-expanded="false" aria-controls="source-05-5">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/OperationsStatus.java#L50">OperationsStatus.scan · 50</a><br><button aria-expanded="false" aria-controls="source-05-5">查看附近源码</button></td>
 <td>独立的监控调用。没有向量组件时仍能继续采样。</td>
-</tr><tr id="source-05-5" hidden><td colspan="2"><pre aria-label="OperationsStatus.scan · 48"><code><i>44</i>    signal("JOB_FAILURE",db.queryForObject("select exists(select 1 from ingestion_job where state='FAILED')",Boolean.class));
-<i>45</i>    signal("HTTP_ERROR",db.queryForObject("select count(*)&gt;=3 from lab_audit where created&gt;now()-interval '5 minutes' and status&gt;=500",Boolean.class));
-<i>46</i>    signal("MODEL_ERROR",db.queryForObject("select count(*)&gt;=3 from chat_usage where created&gt;now()-interval '5 minutes' and not ok",Boolean.class));
-<i>47</i>    // Only the optional projection owns vector_release. An ES-only lab must still sample quality.
-<mark><i>48</i>    signal("VECTOR_BEHIND", vectors.map(MilvusStore::behind).orElse(false));</mark>
-<i>49</i>    signal("QUALITY_DRIFT",pulse.sample().alert());
-<i>50</i>}
-<i>51</i>
-<i>52</i>private void signal(String category,boolean alert) {
-<i>53</i>    if (alert) db.update("""</code></pre></td></tr>
+</tr><tr id="source-05-5" hidden><td colspan="2"><pre aria-label="OperationsStatus.scan · 50"><code><i>46</i>    signal("JOB_FAILURE",db.queryForObject("select exists(select 1 from ingestion_job where state='FAILED')",Boolean.class));
+<i>47</i>    signal("HTTP_ERROR",db.queryForObject("select count(*)&gt;=3 from lab_audit where created&gt;now()-interval '5 minutes' and status&gt;=500",Boolean.class));
+<i>48</i>    signal("MODEL_ERROR",db.queryForObject("select count(*)&gt;=3 from chat_usage where created&gt;now()-interval '5 minutes' and not ok",Boolean.class));
+<i>49</i>    // Only the optional projection owns vector_release. An ES-only lab must still sample quality.
+<mark><i>50</i>    signal("VECTOR_BEHIND", vectors.map(MilvusStore::behind).orElse(false));</mark>
+<i>51</i>    signal("QUALITY_DRIFT",pulse.sample().alert());
+<i>52</i>}
+<i>53</i>
+<i>54</i>private void signal(String category,boolean alert) {
+<i>55</i>    if (alert) db.update("""</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/OperationsStatusTest.java">OperationsStatusTest</a>，右键 <code>reportsActiveReleaseAndRaisesLagWhenMilvusIsEnabled</code> 选择 Debug。</p>
-<p><strong>停下来先预测</strong>　监控替身给出 epoch=42、total=71 和 behind=true。验证写入 VECTOR_BEHIND 告警，同时仍调用质量采样。把 behind 改为 false，再看第 59 行走解除告警的更新。71 是模拟集合行数，不是机房记录数。</p>
+<p><strong>停下来先预测</strong>　监控替身给出 epoch=42、total=71 和 behind=true。验证写入 VECTOR_BEHIND 告警，同时仍调用质量采样。把 behind 改为 false，再看 signal 走解除告警的更新。71 是模拟集合行数，不是机房记录数。</p>
 <p>此单测模拟发布落后，只覆盖告警。另跑第一个用例检查无 Milvus 的部署。前四个断点需启用 Milvus 的隔离 lab 并发布向量，勿对共享环境执行重建。只想理解近邻可先读<a href="../../evaluation/lab/reports/s18/ann-index-first.jsonl">逐次命中</a>，找 exact 有而 found 缺的 ID。早期试验 loaded 已到、indexedRows 仍为 0，所以要分别检查索引和加载状态。</p>
 <p>取舍上，单 ES 路径少一份副本。独立向量库便于单独调索引和扩容，增加发布窗口、监控与回查成本。这轮主服务 rank 走 ES，不能拿它证明 Milvus 在线收益。</p>
 <h2>自己写一遍</h2>
@@ -829,18 +829,18 @@ java Practice06.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L306">ElasticsearchEvidenceIndex.searchHybrid · 306</a><br><button aria-expanded="false" aria-controls="source-07-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L308">ElasticsearchEvidenceIndex.searchHybrid · 308</a><br><button aria-expanded="false" aria-controls="source-07-1">查看附近源码</button></td>
 <td>看 legs 里有几路。没有向量时只带词法列表。</td>
-</tr><tr id="source-07-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.searchHybrid · 306"><code><i>302</i>ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
-<i>303</i>List&lt;EvidenceHit&gt; bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
-<i>304</i>List&lt;List&lt;EvidenceHit&gt;&gt; legs = new ArrayList&lt;&gt;();
-<i>305</i>legs.add(bm25Hits);
-<mark><i>306</i>List&lt;EvidenceHit&gt; vectorHits = vectorHits(query);</mark>
-<i>307</i>if (vectorHits != null) {
-<i>308</i>    legs.add(vectorHits);
-<i>309</i>}
-<i>310</i>List&lt;EvidenceHit&gt; fused = RrfFusion.fuse(legs, properties.rrfK());
-<i>311</i>List&lt;EvidenceHit&gt; ranked = applyReranker(query, fused);</code></pre></td></tr>
+</tr><tr id="source-07-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.searchHybrid · 308"><code><i>304</i>ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
+<i>305</i>List&lt;EvidenceHit&gt; bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
+<i>306</i>List&lt;List&lt;EvidenceHit&gt;&gt; legs = new ArrayList&lt;&gt;();
+<i>307</i>legs.add(bm25Hits);
+<mark><i>308</i>List&lt;EvidenceHit&gt; vectorHits = vectorHits(query);</mark>
+<i>309</i>if (vectorHits != null) {
+<i>310</i>    legs.add(vectorHits);
+<i>311</i>}
+<i>312</i>List&lt;EvidenceHit&gt; fused = RrfFusion.fuse(legs, properties.rrfK());
+<i>313</i>List&lt;EvidenceHit&gt; ranked = applyReranker(query, fused);</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java#L35">RrfFusion.fuse · 35</a><br><button aria-expanded="false" aria-controls="source-07-2">查看附近源码</button></td>
 <td>同一路反复出现的 ID 走 continue，下一名次没有因此被挤掉。</td>
@@ -869,7 +869,7 @@ java Practice06.java
 <i>46</i>        .thenComparing(scored -&gt; scored.hit.chunkId()));</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/RrfFusion.java#L45">RrfFusion.fuse · 45</a><br><button aria-expanded="false" aria-controls="source-07-4">查看附近源码</button></td>
-<td>同分按 chunkId 升序。另看 ElasticsearchEvidenceIndex 第 142 行，动态模式能改走加权逻辑。</td>
+<td>同分按 chunkId 升序。另看 ElasticsearchEvidenceIndex 里的 ExperimentPolicy.weighted，动态模式能改走加权逻辑。</td>
 </tr><tr id="source-07-4" hidden><td colspan="2"><pre aria-label="RrfFusion.fuse · 45"><code><i>41</i>            scored.add(1.0 / (k + rank));
 <i>42</i>        }
 <i>43</i>    }
@@ -913,18 +913,18 @@ java Practice07.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L370">ElasticsearchEvidenceIndex.applyReranker · 370</a><br><button aria-expanded="false" aria-controls="source-08-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L383">ElasticsearchEvidenceIndex.applyReranker · 383</a><br><button aria-expanded="false" aria-controls="source-08-1">查看附近源码</button></td>
 <td>记录 fused.size、rerankLimit 和请求 limit。先算预期返回数。</td>
-</tr><tr id="source-08-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.applyReranker · 370"><code><i>366</i>    return fused;
-<i>367</i>}
-<i>368</i>int rerankLimit = properties.rerankLimit() == null
-<i>369</i>        ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
-<mark><i>370</i>List&lt;EvidenceHit&gt; candidates = List.copyOf(fused.subList(0, rerankLimit));</mark>
-<i>371</i>try {
-<i>372</i>    List&lt;EvidenceHit&gt; reranked = current.rerank(query, candidates);
-<i>373</i>    return validateReranked(reranked, candidates, request.limit());
-<i>374</i>} catch (RuntimeException failure) {
-<i>375</i>    return fused;</code></pre></td></tr>
+</tr><tr id="source-08-1" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.applyReranker · 383"><code><i>379</i>    return fused;
+<i>380</i>}
+<i>381</i>int rerankLimit = properties.rerankLimit() == null
+<i>382</i>        ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
+<mark><i>383</i>List&lt;EvidenceHit&gt; candidates = List.copyOf(fused.subList(0, rerankLimit));</mark>
+<i>384</i>try {
+<i>385</i>    List&lt;EvidenceHit&gt; reranked = current.rerank(query, candidates);
+<i>386</i>    return validateReranked(reranked, candidates, request.limit());
+<i>387</i>} catch (RuntimeException failure) {
+<i>388</i>    return fused;</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/HttpReranker.java#L137">HttpReranker.parseResponse · 137</a><br><button aria-expanded="false" aria-controls="source-08-2">查看附近源码</button></td>
 <td>有分数时 152 排序，全无分数时保留顺序，混合格式或重复下标抛错。</td>
@@ -952,18 +952,18 @@ java Practice07.java
 <i>164</i>
 <i>165</i>private static Ranked parseResult(JsonNode result, int candidateCount, int position) {</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L395">ElasticsearchEvidenceIndex.validateReranked · 395</a><br><button aria-expanded="false" aria-controls="source-08-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java#L408">ElasticsearchEvidenceIndex.validateReranked · 408</a><br><button aria-expanded="false" aria-controls="source-08-4">查看附近源码</button></td>
 <td>比对完整对象和 ID。遇到异常返回 334 的 fused，诊断另看 147 的状态。</td>
-</tr><tr id="source-08-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.validateReranked · 395"><code><i>391</i>for (EvidenceHit hit : reranked) {
-<i>392</i>    if (hit == null) {
-<i>393</i>        throw new IllegalArgumentException("Reranker returned a null hit");
-<i>394</i>    }
-<mark><i>395</i>    EvidenceHit canonical = byId.get(hit.chunkId());</mark>
-<i>396</i>    if (canonical == null || !canonical.equals(hit)) {
-<i>397</i>        throw new IllegalArgumentException(
-<i>398</i>                "Reranker returned an unknown or altered hit");
-<i>399</i>    }
-<i>400</i>    if (!seen.add(hit.chunkId())) {</code></pre></td></tr>
+</tr><tr id="source-08-4" hidden><td colspan="2"><pre aria-label="ElasticsearchEvidenceIndex.validateReranked · 408"><code><i>404</i>for (EvidenceHit hit : reranked) {
+<i>405</i>    if (hit == null) {
+<i>406</i>        throw new IllegalArgumentException("Reranker returned a null hit");
+<i>407</i>    }
+<mark><i>408</i>    EvidenceHit canonical = byId.get(hit.chunkId());</mark>
+<i>409</i>    if (canonical == null || !canonical.equals(hit)) {
+<i>410</i>        throw new IllegalArgumentException(
+<i>411</i>                "Reranker returned an unknown or altered hit");
+<i>412</i>    }
+<i>413</i>    if (!seen.add(hit.chunkId())) {</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/retrieval/HttpRerankerTest.java">HttpRerankerTest</a>，右键 <code>sortsByRelevanceScoreWhenResponseIsUnsortedAndHonorsLimit</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　替身按下标 1、2、0 返回 0.2、0.8、0.5。先在草稿纸写出三者的原始候选名 b、c、a。排序并截取 2 个应得到 c、a。若拿到 b、c，优先检查是否在排序前提前截断。</p>
@@ -1093,31 +1093,31 @@ java Practice09.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L255">AnswerService.answerInConversation · 255</a><br><button aria-expanded="false" aria-controls="source-10-1">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L251">AnswerService.answerInConversation · 251</a><br><button aria-expanded="false" aria-controls="source-10-1">查看附近源码</button></td>
 <td>看会话归属和活动状态，未命中到 257。</td>
-</tr><tr id="source-10-1" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 255"><code><i>251</i>// Validate question syntax before loading the conversation or running any rewriter.
-<i>252</i>AnswerRequestMapper.validateQuestionSyntax(request.question());
-<i>253</i>String conversationId = normalizeOptionalId(request.conversationId(), "conversationId");
-<i>254</i>String requestId = normalizeOptionalId(request.requestId(), "requestId");
-<mark><i>255</i>Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)</mark>
-<i>256</i>        .filter(value -&gt; value.status() == ConversationStatus.ACTIVE)
-<i>257</i>        .filter(value -&gt; userGrantResolver.permitsHistory(identity, value.createdAt()))
-<i>258</i>        .orElseThrow(ConversationNotFoundException::new);
-<i>259</i>// Ownership, question syntax and merged dimension validation all happen before idempotent
-<i>260</i>// replay so a bad retry is rejected instead of returning an unrelated old answer.</code></pre></td></tr>
+</tr><tr id="source-10-1" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 251"><code><i>247</i>// Validate question syntax before loading the conversation or running any rewriter.
+<i>248</i>AnswerRequestMapper.validateQuestionSyntax(request.question());
+<i>249</i>String conversationId = normalizeOptionalId(request.conversationId(), "conversationId");
+<i>250</i>String requestId = normalizeOptionalId(request.requestId(), "requestId");
+<mark><i>251</i>Conversation conversation = conversationStore.findByIdAndOwner(conversationId, identity)</mark>
+<i>252</i>        .filter(value -&gt; value.status() == ConversationStatus.ACTIVE)
+<i>253</i>        .filter(value -&gt; userGrantResolver.permitsHistory(identity, value.createdAt()))
+<i>254</i>        .orElseThrow(ConversationNotFoundException::new);
+<i>255</i>// Ownership, question syntax and merged dimension validation all happen before idempotent
+<i>256</i>// replay so a bad retry is rejected instead of returning an unrelated old answer.</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L269">AnswerService.answerInConversation · 269</a><br><button aria-expanded="false" aria-controls="source-10-2">查看附近源码</button></td>
-<td>对比请求摘要。相同进入 271，修改问题但复用 ID 到 269。</td>
-</tr><tr id="source-10-2" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 269"><code><i>265</i>if (requestId != null) {
-<i>266</i>    Optional&lt;ConversationMessage&gt; completed = conversationStore
-<i>267</i>            .findByIdempotent(conversationId, requestId);
-<i>268</i>    if (completed.isPresent()) {
-<mark><i>269</i>        if (!requestHash.equals(completed.get().requestHash())) {</mark>
-<i>270</i>            throw new RequestIdConflictException();
-<i>271</i>        }
-<i>272</i>        return replayCompleted(traceId, conversationId, completed.get(), startedAtNanos);
-<i>273</i>    }
-<i>274</i>}</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L265">AnswerService.answerInConversation · 265</a><br><button aria-expanded="false" aria-controls="source-10-2">查看附近源码</button></td>
+<td>对比请求摘要。相同调用 replayCompleted，修改问题但复用 ID 进入冲突分支。</td>
+</tr><tr id="source-10-2" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 265"><code><i>261</i>if (requestId != null) {
+<i>262</i>    Optional&lt;ConversationMessage&gt; completed = conversationStore
+<i>263</i>            .findByIdempotent(conversationId, requestId);
+<i>264</i>    if (completed.isPresent()) {
+<mark><i>265</i>        if (!requestHash.equals(completed.get().requestHash())) {</mark>
+<i>266</i>            throw new RequestIdConflictException();
+<i>267</i>        }
+<i>268</i>        return replayCompleted(traceId, conversationId, completed.get(), startedAtNanos);
+<i>269</i>    }
+<i>270</i>}</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/context/ContextAssembler.java#L116">ContextAssembler.selectRecent · 116</a><br><button aria-expanded="false" aria-controls="source-10-3">查看附近源码</button></td>
 <td>看 used、tokens、sourceBudget，超限执行 break。必须是未重放的新轮次。</td>
@@ -1132,31 +1132,31 @@ java Practice09.java
 <i>120</i>    used += tokens;
 <i>121</i>}</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L283">AnswerService.answerInConversation · 283</a><br><button aria-expanded="false" aria-controls="source-10-4">查看附近源码</button></td>
-<td>比较原话、独立问题和 scope。286 行还有会话 ID 和上下文指纹。</td>
-</tr><tr id="source-10-4" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 283"><code><i>279</i>if (rewritten.degraded()) {
-<i>280</i>    metrics.contextRewriteFailure();
-<i>281</i>}
-<i>282</i>ReasoningRequest reasoningRequest =
-<mark><i>283</i>        new ReasoningRequest(rewritten.standaloneQuestion(), baseRequest.scope());</mark>
-<i>284</i>boolean contextDegraded = loaded.bundle().degraded();
-<i>285</i>boolean rewriteDegraded = rewritten.degraded();
-<i>286</i>boolean degradedRequest = contextDegraded || rewriteDegraded;
-<i>287</i>boolean cachingAllowed = !liveBusiness &amp;&amp; (contextProperties.cacheDegradedResults() || !degradedRequest);
-<i>288</i>Optional&lt;CacheKey&gt; cacheKey = cachingAllowed</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L279">AnswerService.answerInConversation · 279</a><br><button aria-expanded="false" aria-controls="source-10-4">查看附近源码</button></td>
+<td>比较原话、独立问题和 scope。构建 conversationCacheKey 时还会带上会话 ID 和上下文指纹。</td>
+</tr><tr id="source-10-4" hidden><td colspan="2"><pre aria-label="AnswerService.answerInConversation · 279"><code><i>275</i>if (rewritten.degraded()) {
+<i>276</i>    metrics.contextRewriteFailure();
+<i>277</i>}
+<i>278</i>ReasoningRequest reasoningRequest =
+<mark><i>279</i>        new ReasoningRequest(rewritten.standaloneQuestion(), baseRequest.scope());</mark>
+<i>280</i>boolean contextDegraded = loaded.bundle().degraded();
+<i>281</i>boolean rewriteDegraded = rewritten.degraded();
+<i>282</i>boolean degradedRequest = contextDegraded || rewriteDegraded;
+<i>283</i>boolean cachingAllowed = !liveBusiness &amp;&amp; (managed==null || !managed.liveBusiness(reasoningRequest.question())) &amp;&amp; (contextProperties.cacheDegradedResults() || !degradedRequest);
+<i>284</i>Optional&lt;CacheKey&gt; cacheKey = cachingAllowed</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L429">AnswerService.replayCompleted · 429</a><br><button aria-expanded="false" aria-controls="source-10-5">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L425">AnswerService.replayCompleted · 425</a><br><button aria-expanded="false" aria-controls="source-10-5">查看附近源码</button></td>
 <td>看是否保留已有 traceId，别把它当成重新推理。</td>
-</tr><tr id="source-10-5" hidden><td colspan="2"><pre aria-label="AnswerService.replayCompleted · 429"><code><i>425</i>private AnswerResponse replayCompleted(String traceId, String conversationId,
-<i>426</i>                                       ConversationMessage assistantMessage,
-<i>427</i>                                       long startedAtNanos) {
-<i>428</i>    if (managed != null) managed.noteReplay();
-<mark><i>429</i>    String effectiveTraceId = assistantMessage.traceId() == null</mark>
-<i>430</i>            ? traceId : assistantMessage.traceId();
-<i>431</i>    String rewritten = null;
-<i>432</i>    if (traceStore != null) {
-<i>433</i>        try {
-<i>434</i>            rewritten = traceStore.find(effectiveTraceId)</code></pre></td></tr>
+</tr><tr id="source-10-5" hidden><td colspan="2"><pre aria-label="AnswerService.replayCompleted · 425"><code><i>421</i>private AnswerResponse replayCompleted(String traceId, String conversationId,
+<i>422</i>                                       ConversationMessage assistantMessage,
+<i>423</i>                                       long startedAtNanos) {
+<i>424</i>    if (managed != null) managed.noteReplay();
+<mark><i>425</i>    String effectiveTraceId = assistantMessage.traceId() == null</mark>
+<i>426</i>            ? traceId : assistantMessage.traceId();
+<i>427</i>    String rewritten = null;
+<i>428</i>    if (traceStore != null) {
+<i>429</i>        try {
+<i>430</i>            rewritten = traceStore.find(effectiveTraceId)</code></pre></td></tr>
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-boot/src/test/java/com/rerag/boot/api/AnswerServiceConversationTest.java">AnswerServiceConversationTest</a>，右键 <code>validatesRequestDimensionsAndInheritsThenMergesOverConversationValues</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　单测借用差旅场景以隔离会话逻辑。第一轮写入 Tbilisi 和 gold，第二轮不传维度，第三轮只把城市覆盖成 Batumi。依次比较 lastDimensions。把这两个字段换成坐席的地区与渠道，就能理解为什么只改地区时还会沿用原渠道。</p>
@@ -1568,7 +1568,7 @@ java Practice14.java
 <p>坐席说“政策已经改了，为什么还报 25？”先查请求的 asOf。B04 是历史查询，25 是正确结果。再查 conversationId 和 requestId，可能是同一轮重放。再看答案缓存键、ES 可搜索版本和可选投影。只清 Redis 容易把真正的版本问题藏起来。</p>
 <p><strong>缓存键是一组复用前提</strong>　同一句话在不同渠道、授权空间或时点可能有不同答案。键里还要带知识代际、流水线版本，会话再加会话 ID 与上下文指纹。项目对授权顺序和维度顺序做规范化。全局代际就像批次号。知识更新时递增一次，旧批次仍可留在 Redis 等待过期，读请求已经不会使用旧键。摘要只用于稳定定位，不能把它当访问控制。</p>
 <p>相比逐个找出依赖某文档的问题，全局失效容易验证，代价是无关题也会冷启动。TTL 适合限制资源占用，单靠 TTL 无法消除新规刚生效时的旧读。</p>
-<figure><svg id="flow15" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 559px;" viewBox="0.5 0 559 848" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#flow15{font-family:Microsoft YaHei,sans-serif;font-size:16px;fill:#153945;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#flow15 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#flow15 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#flow15 .error-icon{fill:#e5edf7;}#flow15 .error-text{fill:#1a1208;stroke:#1a1208;}#flow15 .edge-thickness-normal{stroke-width:1px;}#flow15 .edge-thickness-thick{stroke-width:3.5px;}#flow15 .edge-pattern-solid{stroke-dasharray:0;}#flow15 .edge-thickness-invisible{stroke-width:0;fill:none;}#flow15 .edge-pattern-dashed{stroke-dasharray:3;}#flow15 .edge-pattern-dotted{stroke-dasharray:2;}#flow15 .marker{fill:#50747a;stroke:#50747a;}#flow15 .marker.cross{stroke:#50747a;}#flow15 svg{font-family:Microsoft YaHei,sans-serif;font-size:16px;}#flow15 p{margin:0;}#flow15 .label{font-family:Microsoft YaHei,sans-serif;color:#153945;}#flow15 .cluster-label text{fill:#1a1208;}#flow15 .cluster-label span{color:#1a1208;}#flow15 .cluster-label span p{background-color:transparent;}#flow15 .label text,#flow15 span{fill:#153945;color:#153945;}#flow15 .node rect,#flow15 .node circle,#flow15 .node ellipse,#flow15 .node polygon,#flow15 .node path{fill:#e5f4f0;stroke:#28887d;stroke-width:1px;}#flow15 .rough-node .label text,#flow15 .node .label text,#flow15 .image-shape .label,#flow15 .icon-shape .label{text-anchor:middle;}#flow15 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#flow15 .rough-node .label,#flow15 .node .label,#flow15 .image-shape .label,#flow15 .icon-shape .label{text-align:center;}#flow15 .node.clickable{cursor:pointer;}#flow15 .root .anchor path{fill:#50747a!important;stroke-width:0;stroke:#50747a;}#flow15 .arrowheadPath{fill:#0b0b0b;}#flow15 .edgePath .path{stroke:#50747a;stroke-width:2.0px;}#flow15 .flowchart-link{stroke:#50747a;fill:none;}#flow15 .edgeLabel{background-color:#ffffff;text-align:center;}#flow15 .edgeLabel p{background-color:#ffffff;}#flow15 .edgeLabel rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#flow15 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#flow15 .cluster rect{fill:#e5edf7;stroke:hsl(213.3333333333, 12.9411764706%, 83.3333333333%);stroke-width:1px;}#flow15 .cluster text{fill:#1a1208;}#flow15 .cluster span{color:#1a1208;}#flow15 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Microsoft YaHei,sans-serif;font-size:12px;background:#e5edf7;border:1px solid hsl(213.3333333333, 12.9411764706%, 83.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}#flow15 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#153945;}#flow15 rect.text{fill:none;stroke-width:0;}#flow15 .icon-shape,#flow15 .image-shape{background-color:#ffffff;text-align:center;}#flow15 .icon-shape p,#flow15 .image-shape p{background-color:#ffffff;padding:2px;}#flow15 .icon-shape rect,#flow15 .image-shape rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#flow15 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#flow15 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#flow15 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="flow15_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="flow15_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="flow15_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M186,62L186,64.833C186,67.667,186,73.333,186,78.333C186,83.333,186,87.667,186,89.833L186,92" id="L_A_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_B_0" data-points="W3sieCI6MTg2LCJ5Ijo2Mn0seyJ4IjoxODYsInkiOjc5fSx7IngiOjE4NiwieSI6OTZ9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M186,150L186,152.833C186,155.667,186,161.333,186,166.333C186,171.333,186,175.667,186,177.833L186,180" id="L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MTg2LCJ5IjoxNTB9LHsieCI6MTg2LCJ5IjoxNjd9LHsieCI6MTg2LCJ5IjoxODR9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M148.308,344.308L141.424,355.507C134.539,366.706,120.769,389.103,113.885,404.551C107,420,107,428.5,107,432.75L107,437" id="L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MTQ4LjMwODQzMzczNDkzOTc3LCJ5IjozNDQuMzA4NDMzNzM0OTM5NzR9LHsieCI6MTA3LCJ5Ijo0MTEuNX0seyJ4IjoxMDcsInkiOjQ0MX1d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M223.692,344.308L230.576,355.507C237.461,366.706,251.231,389.103,258.115,404.551C265,420,265,428.5,265,432.75L265,437" id="L_C_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_E_0" data-points="W3sieCI6MjIzLjY5MTU2NjI2NTA2MDIzLCJ5IjozNDQuMzA4NDMzNzM0OTM5NzR9LHsieCI6MjY1LCJ5Ijo0MTEuNX0seyJ4IjoyNjUsInkiOjQ0MX1d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M107,495L107,497.833C107,500.667,107,506.333,107,511.333C107,516.333,107,520.667,107,522.833L107,525" id="L_D_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_F_0" data-points="W3sieCI6MTA3LCJ5Ijo0OTV9LHsieCI6MTA3LCJ5Ijo1MTJ9LHsieCI6MTA3LCJ5Ijo1Mjl9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M107,727L107,731.917C107,736.833,107,746.667,107,755.833C107,765,107,773.5,107,777.75L107,782" id="L_F_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_G_0" data-points="W3sieCI6MTA3LCJ5Ijo3Mjd9LHsieCI6MTA3LCJ5Ijo3NTYuNX0seyJ4IjoxMDcsInkiOjc4Nn1d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M465.5,62L465.5,64.833C465.5,67.667,465.5,73.333,465.5,78.333C465.5,83.333,465.5,87.667,465.5,89.833L465.5,92" id="L_H_I_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_H_I_0" data-points="W3sieCI6NDY1LjUsInkiOjYyfSx7IngiOjQ2NS41LCJ5Ijo3OX0seyJ4Ijo0NjUuNSwieSI6OTZ9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M465.5,150L465.5,152.833C465.5,155.667,465.5,161.333,465.5,178.333C465.5,195.333,465.5,223.667,465.5,237.833L465.5,252" id="L_I_J_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I_J_0" data-points="W3sieCI6NDY1LjUsInkiOjE1MH0seyJ4Ijo0NjUuNSwieSI6MTY3fSx7IngiOjQ2NS41LCJ5IjoyNTZ9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M465.5,310L465.5,326.917C465.5,343.833,465.5,377.667,465.5,398.833C465.5,420,465.5,428.5,465.5,432.75L465.5,437" id="L_J_K_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_J_K_0" data-points="W3sieCI6NDY1LjUsInkiOjMxMH0seyJ4Ijo0NjUuNSwieSI6NDExLjV9LHsieCI6NDY1LjUsInkiOjQ0MX1d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_A_B_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel"><g class="label" data-id="L_B_C_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(107, 411.5)"><g class="label" data-id="L_C_D_0" transform="translate(-10.5, -12.5)"><g><rect class="background" style="" x="-2" y="-3" width="21" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">否</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(265, 411.5)"><g class="label" data-id="L_C_E_0" transform="translate(-43, -12.5)"><g><rect class="background" style="" x="-3" y="-3" width="86" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是且值有效</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_D_F_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(107, 756.5)"><g class="label" data-id="L_F_G_0" transform="translate(-11, -12.5)"><g><rect class="background" style="" x="-3" y="-3" width="22" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_H_I_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel"><g class="label" data-id="L_I_J_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel"><g class="label" data-id="L_J_K_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g></g><g class="nodes"><g class="node default" id="flowchart-A-0" transform="translate(186, 35)"><rect class="basic label-container" style="" x="-86" y="-27" width="172" height="54"></rect><g class="label" style="" transform="translate(-56, -12)"><rect></rect><foreignObject width="112" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>建立带代际的键</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-B-1" transform="translate(186, 123)"><rect class="basic label-container" style="" x="-68.8359375" y="-27" width="137.671875" height="54"></rect><g class="label" style="" transform="translate(-38.8359375, -12)"><rect></rect><foreignObject width="77.671875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Redis 读取</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-C-3" transform="translate(186, 283)"><polygon points="99,0 198,-99 99,-198 0,-99" class="label-container" transform="translate(-98.5, 99)"></polygon><g class="label" style="" transform="translate(-72, -12)"><rect></rect><foreignObject width="144" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>数据库代际仍相同吗</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-D-5" transform="translate(107, 468)"><rect class="basic label-container" style="" x="-62" y="-27" width="124" height="54"></rect><g class="label" style="" transform="translate(-32, -12)"><rect></rect><foreignObject width="64" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>重新计算</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-E-7" transform="translate(265, 468)"><rect class="basic label-container" style="" x="-46" y="-27" width="92" height="54"></rect><g class="label" style="" transform="translate(-16, -12)"><rect></rect><foreignObject width="32" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>复用</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-F-9" transform="translate(107, 628)"><polygon points="99,0 198,-99 99,-198 0,-99" class="label-container" transform="translate(-98.5, 99)"></polygon><g class="label" style="" transform="translate(-72, -12)"><rect></rect><foreignObject width="144" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>可缓存且代际未变吗</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-G-11" transform="translate(107, 813)"><rect class="basic label-container" style="" x="-72.1796875" y="-27" width="144.359375" height="54"></rect><g class="label" style="" transform="translate(-42.1796875, -12)"><rect></rect><foreignObject width="84.359375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>按 TTL 写入</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-H-12" transform="translate(465.5, 35)"><rect class="basic label-container" style="" x="-70" y="-27" width="140" height="54"></rect><g class="label" style="" transform="translate(-40, -12)"><rect></rect><foreignObject width="80" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>发布新片段</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-I-13" transform="translate(465.5, 123)"><rect class="basic label-container" style="" x="-62" y="-27" width="124" height="54"></rect><g class="label" style="" transform="translate(-32, -12)"><rect></rect><foreignObject width="64" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>推进代际</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-J-14" transform="translate(465.5, 283)"><rect class="basic label-container" style="" x="-70" y="-27" width="140" height="54"></rect><g class="label" style="" transform="translate(-40, -12)"><rect></rect><foreignObject width="80" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>撤旧与刷新</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-K-16" transform="translate(465.5, 468)"><rect class="basic label-container" style="" x="-86" y="-27" width="172" height="54"></rect><g class="label" style="" transform="translate(-56, -12)"><rect></rect><foreignObject width="112" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>满足条件再推进</p></span></div></foreignObject></g></g></g></g></g></svg></figure>
+<figure><svg id="flow15" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 588.8359375px;" viewBox="0.5 0 588.8359375 1025" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#flow15{font-family:Microsoft YaHei,sans-serif;font-size:16px;fill:#153945;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#flow15 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#flow15 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#flow15 .error-icon{fill:#e5edf7;}#flow15 .error-text{fill:#1a1208;stroke:#1a1208;}#flow15 .edge-thickness-normal{stroke-width:1px;}#flow15 .edge-thickness-thick{stroke-width:3.5px;}#flow15 .edge-pattern-solid{stroke-dasharray:0;}#flow15 .edge-thickness-invisible{stroke-width:0;fill:none;}#flow15 .edge-pattern-dashed{stroke-dasharray:3;}#flow15 .edge-pattern-dotted{stroke-dasharray:2;}#flow15 .marker{fill:#50747a;stroke:#50747a;}#flow15 .marker.cross{stroke:#50747a;}#flow15 svg{font-family:Microsoft YaHei,sans-serif;font-size:16px;}#flow15 p{margin:0;}#flow15 .label{font-family:Microsoft YaHei,sans-serif;color:#153945;}#flow15 .cluster-label text{fill:#1a1208;}#flow15 .cluster-label span{color:#1a1208;}#flow15 .cluster-label span p{background-color:transparent;}#flow15 .label text,#flow15 span{fill:#153945;color:#153945;}#flow15 .node rect,#flow15 .node circle,#flow15 .node ellipse,#flow15 .node polygon,#flow15 .node path{fill:#e5f4f0;stroke:#28887d;stroke-width:1px;}#flow15 .rough-node .label text,#flow15 .node .label text,#flow15 .image-shape .label,#flow15 .icon-shape .label{text-anchor:middle;}#flow15 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#flow15 .rough-node .label,#flow15 .node .label,#flow15 .image-shape .label,#flow15 .icon-shape .label{text-align:center;}#flow15 .node.clickable{cursor:pointer;}#flow15 .root .anchor path{fill:#50747a!important;stroke-width:0;stroke:#50747a;}#flow15 .arrowheadPath{fill:#0b0b0b;}#flow15 .edgePath .path{stroke:#50747a;stroke-width:2.0px;}#flow15 .flowchart-link{stroke:#50747a;fill:none;}#flow15 .edgeLabel{background-color:#ffffff;text-align:center;}#flow15 .edgeLabel p{background-color:#ffffff;}#flow15 .edgeLabel rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#flow15 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#flow15 .cluster rect{fill:#e5edf7;stroke:hsl(213.3333333333, 12.9411764706%, 83.3333333333%);stroke-width:1px;}#flow15 .cluster text{fill:#1a1208;}#flow15 .cluster span{color:#1a1208;}#flow15 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Microsoft YaHei,sans-serif;font-size:12px;background:#e5edf7;border:1px solid hsl(213.3333333333, 12.9411764706%, 83.3333333333%);border-radius:2px;pointer-events:none;z-index:100;}#flow15 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#153945;}#flow15 rect.text{fill:none;stroke-width:0;}#flow15 .icon-shape,#flow15 .image-shape{background-color:#ffffff;text-align:center;}#flow15 .icon-shape p,#flow15 .image-shape p{background-color:#ffffff;padding:2px;}#flow15 .icon-shape rect,#flow15 .image-shape rect{opacity:0.5;background-color:#ffffff;fill:#ffffff;}#flow15 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#flow15 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#flow15 :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}</style><g><marker id="flow15_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="flow15_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="flow15_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="flow15_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M186,62L186,64.833C186,67.667,186,73.333,186,78.333C186,83.333,186,87.667,186,89.833L186,92" id="L_A_L_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_L_0" data-points="W3sieCI6MTg2LCJ5Ijo2Mn0seyJ4IjoxODYsInkiOjc5fSx7IngiOjE4NiwieSI6OTZ9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M213.53,186.47L221.844,195.975C230.159,205.48,246.789,224.49,255.103,238.245C263.418,252,263.418,260.5,263.418,264.75L263.418,269" id="L_L_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_L_B_0" data-points="W3sieCI6MjEzLjUyOTYyOTE5MzY0MzMzLCJ5IjoxODYuNDcwMzcwODA2MzU2Njd9LHsieCI6MjYzLjQxNzk2ODc1LCJ5IjoyNDMuNX0seyJ4IjoyNjMuNDE3OTY4NzUsInkiOjI3M31d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M158.47,186.47L150.156,195.975C141.841,205.48,125.211,224.49,116.897,243.412C108.582,262.333,108.582,281.167,108.582,297.917C108.582,314.667,108.582,329.333,114.511,345.55C120.439,361.766,132.296,379.533,138.225,388.416L144.154,397.299" id="L_L_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_L_C_0" data-points="W3sieCI6MTU4LjQ3MDM3MDgwNjM1NjY3LCJ5IjoxODYuNDcwMzcwODA2MzU2Njd9LHsieCI6MTA4LjU4MjAzMTI1LCJ5IjoyNDMuNX0seyJ4IjoxMDguNTgyMDMxMjUsInkiOjMwMH0seyJ4IjoxMDguNTgyMDMxMjUsInkiOjM0NH0seyJ4IjoxNDYuMzc0MDA3ODc2NDAxMSwieSI6NDAwLjYyNTk5MjEyMzU5ODl9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M263.418,327L263.418,329.833C263.418,332.667,263.418,338.333,257.489,350.05C251.561,361.766,239.704,379.533,233.775,388.416L227.846,397.299" id="L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MjYzLjQxNzk2ODc1LCJ5IjozMjd9LHsieCI6MjYzLjQxNzk2ODc1LCJ5IjozNDR9LHsieCI6MjI1LjYyNTk5MjEyMzU5ODksInkiOjQwMC42MjU5OTIxMjM1OTg5fV0=" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M148.308,521.308L141.424,532.507C134.539,543.706,120.769,566.103,113.885,581.551C107,597,107,605.5,107,609.75L107,614" id="L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MTQ4LjMwODQzMzczNDkzOTc3LCJ5Ijo1MjEuMzA4NDMzNzM0OTM5N30seyJ4IjoxMDcsInkiOjU4OC41fSx7IngiOjEwNywieSI6NjE4fV0=" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M223.692,521.308L230.576,532.507C237.461,543.706,251.231,566.103,258.115,581.551C265,597,265,605.5,265,609.75L265,614" id="L_C_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_E_0" data-points="W3sieCI6MjIzLjY5MTU2NjI2NTA2MDIzLCJ5Ijo1MjEuMzA4NDMzNzM0OTM5N30seyJ4IjoyNjUsInkiOjU4OC41fSx7IngiOjI2NSwieSI6NjE4fV0=" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M107,672L107,674.833C107,677.667,107,683.333,107,688.333C107,693.333,107,697.667,107,699.833L107,702" id="L_D_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_F_0" data-points="W3sieCI6MTA3LCJ5Ijo2NzJ9LHsieCI6MTA3LCJ5Ijo2ODl9LHsieCI6MTA3LCJ5Ijo3MDZ9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M107,904L107,908.917C107,913.833,107,923.667,107,932.833C107,942,107,950.5,107,954.75L107,959" id="L_F_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_G_0" data-points="W3sieCI6MTA3LCJ5Ijo5MDR9LHsieCI6MTA3LCJ5Ijo5MzMuNX0seyJ4IjoxMDcsInkiOjk2M31d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M495.336,62L495.336,64.833C495.336,67.667,495.336,73.333,495.336,83.667C495.336,94,495.336,109,495.336,116.5L495.336,124" id="L_H_I_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_H_I_0" data-points="W3sieCI6NDk1LjMzNTkzNzUsInkiOjYyfSx7IngiOjQ5NS4zMzU5Mzc1LCJ5Ijo3OX0seyJ4Ijo0OTUuMzM1OTM3NSwieSI6MTI4fV0=" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M495.336,182L495.336,192.25C495.336,202.5,495.336,223,495.336,237.5C495.336,252,495.336,260.5,495.336,264.75L495.336,269" id="L_I_J_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_I_J_0" data-points="W3sieCI6NDk1LjMzNTkzNzUsInkiOjE4Mn0seyJ4Ijo0OTUuMzM1OTM3NSwieSI6MjQzLjV9LHsieCI6NDk1LjMzNTkzNzUsInkiOjI3M31d" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path><path d="M495.336,327L495.336,329.833C495.336,332.667,495.336,338.333,495.336,355.333C495.336,372.333,495.336,400.667,495.336,414.833L495.336,429" id="L_J_K_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_J_K_0" data-points="W3sieCI6NDk1LjMzNTkzNzUsInkiOjMyN30seyJ4Ijo0OTUuMzM1OTM3NSwieSI6MzQ0fSx7IngiOjQ5NS4zMzU5Mzc1LCJ5Ijo0MzN9XQ==" marker-end="url(#flow15_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g><rect class="background" style="stroke: none"></rect></g><g class="edgeLabel"><g class="label" data-id="L_A_L_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(263.41796875, 243.5)"><g class="label" data-id="L_L_B_0" transform="translate(-10.5, -12.5)"><g><rect class="background" style="" x="-2" y="-3" width="21" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">否</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(108.58203125, 300)"><g class="label" data-id="L_L_C_0" transform="translate(-11, -12.5)"><g><rect class="background" style="" x="-3" y="-3" width="22" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_B_C_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(107, 588.5)"><g class="label" data-id="L_C_D_0" transform="translate(-10.5, -12.5)"><g><rect class="background" style="" x="-2" y="-3" width="21" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">否</tspan></tspan></text></g></g></g><g class="edgeLabel" transform="translate(265, 588.5)"><g class="label" data-id="L_C_E_0" transform="translate(-43, -12.5)"><g><rect class="background" style="" x="-3" y="-3" width="86" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是且值有效</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_D_F_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel" transform="translate(107, 933.5)"><g class="label" data-id="L_F_G_0" transform="translate(-11, -12.5)"><g><rect class="background" style="" x="-3" y="-3" width="22" height="25"></rect><text y="-10.1" style=""><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"><tspan font-style="normal" class="text-inner-tspan" font-weight="normal">是</tspan></tspan></text></g></g></g><g class="edgeLabel"><g class="label" data-id="L_H_I_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel"><g class="label" data-id="L_I_J_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g><g class="edgeLabel"><g class="label" data-id="L_J_K_0" transform="translate(0, 0)"><text y="-10.1"><tspan class="text-outer-tspan" x="0" y="-0.1em" dy="1.1em"></tspan></text></g></g></g><g class="nodes"><g class="node default" id="flowchart-A-0" transform="translate(186, 35)"><rect class="basic label-container" style="" x="-86" y="-27" width="172" height="54"></rect><g class="label" style="" transform="translate(-56, -12)"><rect></rect><foreignObject width="112" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>建立带代际的键</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-L-1" transform="translate(186, 155)"><polygon points="59,0 118,-59 59,-118 0,-59" class="label-container" transform="translate(-58.5, 59)"></polygon><g class="label" style="" transform="translate(-32, -12)"><rect></rect><foreignObject width="64" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>本机命中</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-B-3" transform="translate(263.41796875, 300)"><rect class="basic label-container" style="" x="-108.8359375" y="-27" width="217.671875" height="54"></rect><g class="label" style="" transform="translate(-78.8359375, -12)"><rect></rect><foreignObject width="157.671875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>单轮合并并读取 Redis</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-C-5" transform="translate(186, 460)"><polygon points="99,0 198,-99 99,-198 0,-99" class="label-container" transform="translate(-98.5, 99)"></polygon><g class="label" style="" transform="translate(-72, -12)"><rect></rect><foreignObject width="144" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>数据库代际仍相同吗</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-D-9" transform="translate(107, 645)"><rect class="basic label-container" style="" x="-62" y="-27" width="124" height="54"></rect><g class="label" style="" transform="translate(-32, -12)"><rect></rect><foreignObject width="64" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>重新计算</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-E-11" transform="translate(265, 645)"><rect class="basic label-container" style="" x="-46" y="-27" width="92" height="54"></rect><g class="label" style="" transform="translate(-16, -12)"><rect></rect><foreignObject width="32" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>复用</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-F-13" transform="translate(107, 805)"><polygon points="99,0 198,-99 99,-198 0,-99" class="label-container" transform="translate(-98.5, 99)"></polygon><g class="label" style="" transform="translate(-72, -12)"><rect></rect><foreignObject width="144" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>可缓存且代际未变吗</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-G-15" transform="translate(107, 990)"><rect class="basic label-container" style="" x="-72.1796875" y="-27" width="144.359375" height="54"></rect><g class="label" style="" transform="translate(-42.1796875, -12)"><rect></rect><foreignObject width="84.359375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>按 TTL 写入</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-H-16" transform="translate(495.3359375, 35)"><rect class="basic label-container" style="" x="-70" y="-27" width="140" height="54"></rect><g class="label" style="" transform="translate(-40, -12)"><rect></rect><foreignObject width="80" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>发布新片段</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-I-17" transform="translate(495.3359375, 155)"><rect class="basic label-container" style="" x="-62" y="-27" width="124" height="54"></rect><g class="label" style="" transform="translate(-32, -12)"><rect></rect><foreignObject width="64" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>推进代际</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-J-18" transform="translate(495.3359375, 300)"><rect class="basic label-container" style="" x="-70" y="-27" width="140" height="54"></rect><g class="label" style="" transform="translate(-40, -12)"><rect></rect><foreignObject width="80" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>撤旧与刷新</p></span></div></foreignObject></g></g><g class="node default" id="flowchart-K-20" transform="translate(495.3359375, 460)"><rect class="basic label-container" style="" x="-86" y="-27" width="172" height="54"></rect><g class="label" style="" transform="translate(-56, -12)"><rect></rect><foreignObject width="112" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>满足条件再推进</p></span></div></foreignObject></g></g></g></g></g></svg></figure>
 <h2>沿调用链打断点</h2>
 <table>
 <thead>
@@ -1591,44 +1591,44 @@ java Practice14.java
 <i>111</i>        scope.dimensions(), scope.asOf(), knowledgeEpoch, pipelineVersion,
 <i>112</i>        conversationId, contextFingerprint));</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java#L64">SharedAnswerCache.get · 64</a><br><button aria-expanded="false" aria-controls="source-15-2">查看附近源码</button></td>
-<td>展开命名空间和代际。第 69 行取到文本后再次核对数据库当前值。</td>
-</tr><tr id="source-15-2" hidden><td colspan="2"><pre aria-label="SharedAnswerCache.get · 64"><code><i>60</i>
-<i>61</i>public Optional&lt;CachedAnswer&gt; get(CacheKey key) {
-<i>62</i>    String text;
-<i>63</i>    try {
-<mark><i>64</i>        text = redis.opsForValue().get(namespace + key.knowledgeEpoch() + ":" + digest(key));</mark>
-<i>65</i>    } catch (RuntimeException unavailable) {
-<i>66</i>        errors.increment();
-<i>67</i>        return Optional.empty();
-<i>68</i>    }
-<i>69</i>    if (text == null || current() != key.knowledgeEpoch()) return Optional.empty();</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java#L127">SharedAnswerCache.lookup · 127</a><br><button aria-expanded="false" aria-controls="source-15-2">查看附近源码</button></td>
+<td>观察单轮请求的键。未命中跟进 claim，命中跟进 validated，核对数据库代次。多轮另走 get。</td>
+</tr><tr id="source-15-2" hidden><td colspan="2"><pre aria-label="SharedAnswerCache.lookup · 127"><code><i>123</i>    return promote(key, id, reply, started);
+<i>124</i>}
+<i>125</i>
+<i>126</i>AnswerLookup lookup(CacheKey key) {
+<mark><i>127</i>    String id = id(key);</mark>
+<i>128</i>    long started = System.nanoTime();
+<i>129</i>    while (true) {
+<i>130</i>        var value = local.get(id);
+<i>131</i>        if (value != null) return hitOrBypass(validated(key, value, "local_hit"));
+<i>132</i>        var latch = new CountDownLatch(1);</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L552">AnswerService.cacheable · 552</a><br><button aria-expanded="false" aria-controls="source-15-3">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L556">AnswerService.cacheable · 556</a><br><button aria-expanded="false" aria-controls="source-15-3">查看附近源码</button></td>
 <td>检查终态、降级、正文及引用。会话另有上下文降级策略。</td>
-</tr><tr id="source-15-3" hidden><td colspan="2"><pre aria-label="AnswerService.cacheable · 552"><code><i>548</i>    return trimmed.isEmpty() ? null : trimmed;
-<i>549</i>}
-<i>550</i>
-<i>551</i>private static boolean cacheable(ReasoningResult result) {
-<mark><i>552</i>    return result.outcome() == ReasoningOutcome.ANSWER_READY</mark>
-<i>553</i>            &amp;&amp; !result.degraded()
-<i>554</i>            &amp;&amp; result.answer() != null &amp;&amp; !result.answer().isBlank()
-<i>555</i>            &amp;&amp; !result.citations().isEmpty();
-<i>556</i>}
-<i>557</i></code></pre></td></tr>
+</tr><tr id="source-15-3" hidden><td colspan="2"><pre aria-label="AnswerService.cacheable · 556"><code><i>552</i>    return trimmed.isEmpty() ? null : trimmed;
+<i>553</i>}
+<i>554</i>
+<i>555</i>private static boolean cacheable(ReasoningResult result) {
+<mark><i>556</i>    return result.outcome() == ReasoningOutcome.ANSWER_READY</mark>
+<i>557</i>            &amp;&amp; !result.degraded()
+<i>558</i>            &amp;&amp; result.answer() != null &amp;&amp; !result.answer().isBlank()
+<i>559</i>            &amp;&amp; !result.citations().isEmpty();
+<i>560</i>}
+<i>561</i></code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java#L81">SharedAnswerCache.put · 81</a><br><button aria-expanded="false" aria-controls="source-15-4">查看附近源码</button></td>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java#L243">SharedAnswerCache.publish · 243</a><br><button aria-expanded="false" aria-controls="source-15-4">查看附近源码</button></td>
 <td>旧请求晚完成时先比较代际，再检查带过期时间的写入。</td>
-</tr><tr id="source-15-4" hidden><td colspan="2"><pre aria-label="SharedAnswerCache.put · 81"><code><i>77</i>    }
-<i>78</i>}
-<i>79</i>
-<i>80</i>public void put(CacheKey key, CachedAnswer answer, Duration ttl) {
-<mark><i>81</i>    if (ttl.isNegative() || ttl.isZero() || current()!=key.knowledgeEpoch()) return;</mark>
-<i>82</i>    try {
-<i>83</i>        String prefix = namespace + key.knowledgeEpoch() + ":";
-<i>84</i>        String id = digest(key);
-<i>85</i>        redis.opsForValue().set(prefix + id,json.writeValueAsString(answer),ttl);
-<i>86</i>        redis.opsForZSet().add(prefix + "live",id,System.currentTimeMillis() + ttl.toMillis());</code></pre></td></tr>
+</tr><tr id="source-15-4" hidden><td colspan="2"><pre aria-label="SharedAnswerCache.publish · 243"><code><i>239</i>    publish(key, id(key), "", answer, ttl);
+<i>240</i>}
+<i>241</i>
+<i>242</i>private void publish(CacheKey key, String id, String owner, CachedAnswer answer, Duration ttl) {
+<mark><i>243</i>    if (ttl.toMillis() &lt; 1 || current() != key.knowledgeEpoch()) return;</mark>
+<i>244</i>    long started = System.nanoTime();
+<i>245</i>    long millis = ttl.toMillis();
+<i>246</i>    try {
+<i>247</i>        Long written = redis.execute(PUBLISH, List.of(id, id + ":lease"), owner,
+<i>248</i>                json.writeValueAsString(answer), Long.toString(millis));</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java#L181">IngestService.publishSnapshot · 181</a><br><button aria-expanded="false" aria-controls="source-15-5">查看附近源码</button></td>
 <td>对照 190 的条件。新清单发布后推进一次，检索刷新成功时再推进。</td>
@@ -1645,7 +1645,7 @@ java Practice14.java
 </tbody></table>
 <p><strong>本地起点</strong>　打开 <a href="../../rerag-app/rerag-service/src/test/java/com/rerag/service/cache/AnswerCacheIngestInvalidationTest.java">AnswerCacheIngestInvalidationTest</a>，右键 <code>publishingAChangedVersionBumpsTheEpochAndInvalidatesCachedAnswers</code> 选择 Debug。</p>
 <p><strong>停下来先预测</strong>　内存用例先写有效期一小时的答案，确认可读，再发布 V1 的 30 GEL。观察代际从 0 到 1，旧键读不到，当前缓存大小为 0。内存版这一断言不能用来证明旧 Redis 键已被立刻物理删除。</p>
-<p>从内存实现验证变更后旧值不可复用。再运行 withdrawal 中途失败的用例，观察已经开始撤回时的保护。Redis 两个断点只在装配共享实现时可见。Redis get 异常会计数并返回空，第 69 行的数据库查询在 catch 外，不能把数据库故障也当作普通缓存未命中。</p>
+<p>从内存实现验证变更后旧值不可复用。再运行 withdrawal 中途失败的用例，观察已经开始撤回时的保护。Redis 两个断点只在装配共享实现时可见。缓存读取异常会计数，单轮可由本机合并计算。启用 Redis 限流时，入口可能先返回 503。validated 中的数据库查询在缓存读取的 catch 外，不能把数据库故障也当作普通缓存未命中。</p>
 <p><a href="../../evaluation/telecom/reports/patched/telecom27-repair.jsonl">机房补录轨迹</a>中 G02 初始约 20 ms 且 cached=true。补北桥资料后，南桥同题也变成未命中。G05 在 published 仍失败，提醒我们知识代际与图 revision 是两个状态。双检查可以缩短旧读窗口，不能承诺数据库、ES 和 Redis 的跨库事务。</p>
 <h2>自己写一遍</h2>
 <pre><code class="language-shell">java docs/backend28/OperatorLab.java init 15
@@ -1675,18 +1675,18 @@ java Practice15.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L139">LabAccess.doFilterInternal · 139</a><br><button aria-expanded="false" aria-controls="source-16-1">查看附近源码</button></td>
-<td>在 lab 看 active 与认证结果，不复制 header。第 102 行看路由权限。</td>
-</tr><tr id="source-16-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 139"><code><i>135</i>    res.setStatus(401);
-<i>136</i>    return;
-<i>137</i>}
-<i>138</i>var session = directory.session(actor);
-<mark><i>139</i>if (!session.access().active() || !authenticate(session, header)) {</mark>
-<i>140</i>    res.setStatus(401);
-<i>141</i>    return;
-<i>142</i>}
-<i>143</i>res.setHeader("Cache-Control", "no-store");
-<i>144</i>res.setHeader("X-Rerag-Feedback", "37");</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L147">LabAccess.doFilterInternal · 147</a><br><button aria-expanded="false" aria-controls="source-16-1">查看附近源码</button></td>
+<td>在 lab 看 active 与认证结果，不复制 header。到 AccessRoutes.allowed 看路由权限。</td>
+</tr><tr id="source-16-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 147"><code><i>143</i>    res.setStatus(401);
+<i>144</i>    return;
+<i>145</i>}
+<i>146</i>var session = directory.session(actor);
+<mark><i>147</i>if (!session.access().active() || !authenticate(session, header)) {</mark>
+<i>148</i>    res.setStatus(401);
+<i>149</i>    return;
+<i>150</i>}
+<i>151</i>res.setHeader("Cache-Control", "no-store");
+<i>152</i>res.setHeader("X-Rerag-Feedback", "37");</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java#L189">AnswerService.answer · 189</a><br><button aria-expanded="false" aria-controls="source-16-2">查看附近源码</button></td>
 <td>记录身份解析后的 grantedSpaces，空集合被拒绝。</td>
@@ -1699,7 +1699,7 @@ java Practice15.java
 <i>191</i>            .orElseThrow(() -&gt; new UserNotAuthorizedException(
 <i>192</i>                    "The request identity has no granted knowledge spaces"));
 <i>193</i>    if (hasConversation(request) &amp;&amp; contextProperties.enabled()) {
-<i>194</i>        return answerInConversation(identity, grantedSpaces, request, startedAtNanos);</code></pre></td></tr>
+<i>194</i>        // The conversation rewriter can call a model before its cache lookup.</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/DimensionScopeResolver.java#L52">DimensionScopeResolver.resolveScope · 52</a><br><button aria-expanded="false" aria-controls="source-16-3">查看附近源码</button></td>
 <td>比较 grantedSpaces 与 effective。未知维度在 45 先处理。</td>
@@ -1869,31 +1869,31 @@ java Practice17.java
 </tr>
 </thead>
 <tbody><tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L163">LabAccess.doFilterInternal · 163</a><br><button aria-expanded="false" aria-controls="source-18-1">查看附近源码</button></td>
-<td>看 actor 分钟窗口及入口许可，区分 429 与客户端未发。</td>
-</tr><tr id="source-18-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 163"><code><i>159</i>    return;
-<i>160</i>}
-<i>161</i>boolean control = path.equals("/api/v1/answers/cancel");
-<i>162</i>int retry = quota == null ? localLimit(actor) : quota.retryAfter(session.tenant(),actor,control);
-<mark><i>163</i>if (retry &gt; 0 || (!control &amp;&amp; !(permit = slots.tryAcquire()))) {</mark>
-<i>164</i>    res.setHeader("Retry-After", Integer.toString(Math.max(1,retry)));
-<i>165</i>    res.setStatus(429);
-<i>166</i>    return;
-<i>167</i>}
-<i>168</i>chain.doFilter(req,res);</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java#L178">LabAccess.doFilterInternal · 178</a><br><button aria-expanded="false" aria-controls="source-18-1">查看附近源码</button></td>
+<td>看 Redis 或数据库配额及本机入口许可，区分 429 与客户端未发。</td>
+</tr><tr id="source-18-1" hidden><td colspan="2"><pre aria-label="LabAccess.doFilterInternal · 178"><code><i>174</i>    res.setHeader("Retry-After","2");
+<i>175</i>    res.setStatus(503);
+<i>176</i>    return;
+<i>177</i>}
+<mark><i>178</i>if (retry &gt; 0 || (!control &amp;&amp; !(permit = slots.tryAcquire()))) {</mark>
+<i>179</i>    res.setHeader("Retry-After", Integer.toString(Math.max(1,retry)));
+<i>180</i>    res.setStatus(429);
+<i>181</i>    return;
+<i>182</i>}
+<i>183</i>chain.doFilter(req,res);</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java#L85">ModelControl.call · 85</a><br><button aria-expanded="false" aria-controls="source-18-2">查看附近源码</button></td>
-<td>模型侧有 8 个许可。看 ticket、external 和 99 的 finally，不能把许可数等同问答并发量。</td>
-</tr><tr id="source-18-2" hidden><td colspan="2"><pre aria-label="ModelControl.call · 85"><code><i>81</i>@Override public ChatOptions getDefaultOptions() { return delegate.getDefaultOptions(); }
-<i>82</i>@Override public ChatResponse call(Prompt prompt) { return call(prompt, null); }
-<i>83</i>
-<i>84</i>ChatResponse call(Prompt prompt, Observer observer) {
-<mark><i>85</i>    if (!permits.tryAcquire()) throw new IllegalStateException("Chat concurrency limit");</mark>
-<i>86</i>    try {
-<i>87</i>        boolean external = observer != null &amp;&amp; secondary != null &amp;&amp; secondary.enabled();
-<i>88</i>        long ticket = circuit.acquire();
-<i>89</i>        if (ticket &gt;= 0) {
-<i>90</i>            try {</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java#L108">ModelControl.call · 108</a><br><button aria-expanded="false" aria-controls="source-18-2">查看附近源码</button></td>
+<td>模型侧本地默认 8 个许可。看 ticket、external 和释放许可的 finally，不能把许可数等同问答并发量。</td>
+</tr><tr id="source-18-2" hidden><td colspan="2"><pre aria-label="ModelControl.call · 108"><code><i>104</i>    return call(prompt, observer, false);
+<i>105</i>}
+<i>106</i>
+<i>107</i>private ChatResponse call(Prompt prompt, Observer observer, boolean background) {
+<mark><i>108</i>    if (!permits.tryAcquire()) {</mark>
+<i>109</i>        meters.counter("rerag.model.local.rejected").increment();
+<i>110</i>        if (admission != null) throw new ModelAdmission.Denied("local");
+<i>111</i>        throw new IllegalStateException("Chat concurrency limit");
+<i>112</i>    }
+<i>113</i>    try {</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java#L26">ModelCircuit.acquire · 26</a><br><button aria-expanded="false" aria-controls="source-18-3">查看附近源码</button></td>
 <td>人工时钟越过冷却期后只有一个探测者进入 HALF_OPEN。</td>
@@ -1906,20 +1906,20 @@ java Practice17.java
 <i>28</i>    return generation;
 <i>29</i>}
 <i>30</i>
-<i>31</i>synchronized void finish(long ticket, boolean success) {</code></pre></td></tr>
+<i>31</i>// Admission refusal says nothing about provider health. Give a skipped half-open probe back.</code></pre></td></tr>
 <tr>
-<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java#L32">ModelCircuit.finish · 32</a><br><button aria-expanded="false" aria-controls="source-18-4">查看附近源码</button></td>
-<td>比较 ticket 与 generation。第 37 行看连续失败计数及探测失败。</td>
-</tr><tr id="source-18-4" hidden><td colspan="2"><pre aria-label="ModelCircuit.finish · 32"><code><i>28</i>    return generation;
-<i>29</i>}
-<i>30</i>
-<i>31</i>synchronized void finish(long ticket, boolean success) {
-<mark><i>32</i>    if (ticket &lt; 0 || ticket != generation) return;</mark>
-<i>33</i>    if (success) {
-<i>34</i>        failures = 0;
-<i>35</i>        if (state == State.HALF_OPEN) generation++;
-<i>36</i>        state = State.CLOSED;
-<i>37</i>    } else if (state == State.HALF_OPEN || ++failures &gt;= 4) {</code></pre></td></tr>
+<td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java#L40">ModelCircuit.finish · 40</a><br><button aria-expanded="false" aria-controls="source-18-4">查看附近源码</button></td>
+<td>比较 ticket 与 generation。跟进 finish 看连续失败计数及探测失败。</td>
+</tr><tr id="source-18-4" hidden><td colspan="2"><pre aria-label="ModelCircuit.finish · 40"><code><i>36</i>    }
+<i>37</i>}
+<i>38</i>
+<i>39</i>synchronized void finish(long ticket, boolean success) {
+<mark><i>40</i>    if (ticket &lt; 0 || ticket != generation) return;</mark>
+<i>41</i>    if (success) {
+<i>42</i>        failures = 0;
+<i>43</i>        if (state == State.HALF_OPEN) generation++;
+<i>44</i>        state = State.CLOSED;
+<i>45</i>    } else if (state == State.HALF_OPEN || ++failures &gt;= 4) {</code></pre></td></tr>
 <tr>
 <td><a href="../../rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/QualityPulse.java#L35">QualityPulse.sample · 35</a><br><button aria-expanded="false" aria-controls="source-18-5">查看附近源码</button></td>
 <td>看第 49 行 SQL 怎样取五分钟窗口非缓存 P95，回到 Window 第 16 行看告警条件。</td>

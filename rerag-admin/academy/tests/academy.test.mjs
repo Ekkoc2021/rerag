@@ -28,7 +28,13 @@ test('60 unique lessons, each linked to a case, theory, source, project and oral
 test('course diagrams and aligned source anchors point at non-empty lines', () => {
   const figures = diagrams()
   const anchors = l.books.flatMap((b) => b.anchors)
-  assert.equal(anchors.length, 86)
+  assert.equal(l.books.filter(b => b.kind === 'source').flatMap(b => b.anchors).length, 86)
+  const stack = l.books.filter(b => b.kind === 'stack')
+  assert.equal(stack.length, 18)
+  for (const b of stack) {
+    assert(b.anchors.length >= 2, b.title)
+    assert(b.body.includes('独立编码') && b.body.includes('追问'), b.title)
+  }
   for (const a of anchors) {
     const line = readFileSync(join(root, a.file), 'utf8').replaceAll('\r', '').split('\n')[a.at - 1]
     assert(line?.trim(), a.label)

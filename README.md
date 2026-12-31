@@ -1,5 +1,7 @@
 # ReRAG 源码阅读入口
 
+**第 70 阶段 · 后端与中间件实战**　[18 讲目录](docs/stack70/README.md) · [从 RocketMQ 到 Kafka](docs/stack70/08.md) · [消费者组与位点](docs/stack70/09.md) · [可靠交接与重试](docs/stack70/10.md)。已安装前端依赖时运行 `.\start.cmd --offline`，打开[分区实验](http://127.0.0.1:18180/learn/#books/stack08)。零基础先做[第一道报价](docs/learn/54-新手从第一道报价开始.md)。
+
 **第 60 至 69 阶段**　[本机双实例、Worker 与故障恢复](docs/learn/70-本机集群与故障复验.md) · [十章导航与真实验证](evaluation/scale/README.md) · [集群与容量面板](http://127.0.0.1:18080/admin/index.html#operations)。已有开发环境可执行 `start-scale.cmd`，与 IDEA 单实例二选一。需要 Kafka 时加 `--kafka`。结果是功能验证，未测极限容量。
 
 **第 53 至 59 阶段**　[七站学习与项目答辩](docs/learn/60-把专线项目讲明白并接受连续追问.md) · [对照数据和失败复盘](evaluation/academy59/README.md) · [直接进入专线实训](http://127.0.0.1:18180/learn/#line)

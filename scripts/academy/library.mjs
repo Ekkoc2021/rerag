@@ -105,7 +105,7 @@ export function library() {
   function add(kind, id, file) {
     const body = read("docs/" + file);
     const title = body.split("\n")[0].replace(/^#\s*(\d+\s*)?/, "");
-    const anchors = kind === "source" ? snippets(body) : [];
+    const anchors = kind === "source" || kind === "stack" ? snippets(body) : [];
     books.push({
       id: kind + id,
       kind,
@@ -120,6 +120,7 @@ export function library() {
     const id = id2(n);
     add("theory", id, "rag-lab/" + id + ".md");
     add("source", id, "backend28/" + id + ".md");
+    add("stack", id, "stack70/" + id + ".md");
   }
   for (const file of readdirSync(join(root, "docs/learn")).sort()) {
     if (/^\d\d-.*\.md$/.test(file))

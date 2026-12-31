@@ -165,6 +165,16 @@ onMounted(init)
             <a v-for="(w,i) in workshops" :key="w.id" :href="'#'+w.id"><component :is="w.icon" />
               <b>0{{ i+2 }}　{{ w.name }}</b><small>{{ w.skill }}</small></a>
           </div>
+          <div class="heading">
+            <h2>后端与中间件 · 18 讲</h2>
+            <a href="#books/stack" class="text">课程目录<ArrowRight /></a>
+          </div>
+          <div class="paths">
+            <a href="#books/stack01"><Compass /><b>01　后端全景</b><small>跟着一次报价，分清在线和后台任务。</small></a>
+            <a href="#books/stack05"><CodeXml /><b>05　Redis</b><small>同一个问题，换个渠道能用原答案吗？</small></a>
+            <a href="#books/stack08"><Map /><b>08　从 RocketMQ 到 Kafka</b><small>动手取消息、提交位点，模拟断电重读。</small></a>
+            <a href="#books/stack17"><Compass /><b>17　排障实训</b><small>跟踪任务号，定位积压和重试。</small></a>
+          </div>
           <div class="stats">
             <a href="#route"
               ><Map /><span

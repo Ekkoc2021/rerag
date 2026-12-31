@@ -107,7 +107,7 @@ export const passed = computed(
   () => Object.values(status.value?.practice || {}).filter((x) => x === '已通过').length,
 )
 export const showCase = ref<Case>()
-export const labels: Record<string, string> = { theory: '原理课', source: '源码课', story: '工程实战' }
+export const labels: Record<string, string> = { theory: '原理课', source: '源码课', stack: '后端与中间件', story: '工程实战' }
 export const error = ref('')
 async function read(path: string) {
   const response = await fetch('/learn/' + path, { cache: 'no-store' })

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Search, Bookmark, ArrowLeft, ArrowRight, ChevronRight, CodeXml } from '@lucide/vue'
 import { library, param, labels, bookmarked, lastDay } from './model'
 import Flow from './Flow.vue'
+import KafkaLab from './KafkaLab.vue'
 import { workshops } from './workshops'
 import { parse, plain } from './reader'
 const selected = computed(() => library.value!.books.find((b) => b.id === param.value))
@@ -10,6 +11,7 @@ const workshop = computed(() =>
   selected.value?.kind === 'story' ? workshops[Number(selected.value.num) - 55] : undefined,
 )
 const blocks = computed(() => parse(selected.value?.body || ''))
+const stack = computed(() => library.value!.books.filter((b) => b.kind === 'stack'))
 const query = ref('')
 const kind = ref('theory')
 const search = ref<HTMLInputElement>()
@@ -17,6 +19,10 @@ watch(
   param,
   (p) => {
     if (selected.value) kind.value = selected.value.kind
+    if (p === 'stack') {
+      query.value = ''
+      kind.value = 'stack'
+    }
     if (p === 'search') {
       kind.value = 'all'
       search.value?.focus()
@@ -43,8 +49,11 @@ function toggle(id: string) {
   <template v-if="!selected">
     <h1>课程资料</h1>
     <p>
-      18 讲原理、18 讲源码与
-      {{ library!.books.length - 36 }} 篇工程记录。工程课保留历史版本与失败样本，运行环境以启动页为准。
+      18 讲原理、18 讲源码、{{ stack.length }} 讲后端与中间件和
+      {{
+        library!.books.filter((b) => b.kind === 'story').length
+      }}
+      篇工程记录。工程课保留历史版本与失败样本，运行环境以启动页为准。
     </p>
     <label class="search"
       ><Search /><input
@@ -86,12 +95,15 @@ function toggle(id: string) {
     <article :key="selected.id">
       <small>{{ labels[selected.kind] }}　/　{{ selected.file }}</small>
       <h1>{{ selected.title }}</h1>
+      <KafkaLab v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" />
       <div v-if="selected.anchors.length" class="anchors">
         <div class="row">
           <h3>项目源码 · {{ selected.anchors.length }} 个断点</h3>
-          <a class="text" :href="'#code/' + selected.num">对应练习<ArrowRight /></a>
+          <a v-if="selected.kind === 'source'" class="text" :href="'#code/' + selected.num"
+            >对应练习<ArrowRight
+          /></a>
         </div>
-        <small>展开查看当前源码。前面是原课位置，箭头后是当前版本的断点行号。</small>
+        <small>展开查看当前源码，箭头后是断点行号。</small>
         <details v-for="a in selected.anchors">
           <summary><CodeXml /> {{ a.label }} → L{{ a.at }}</summary>
           <p>{{ a.note }}</p>
@@ -128,7 +140,22 @@ function toggle(id: string) {
         </div>
         <component v-else :is="b.kind">{{ b.value }}</component>
       </template>
-      <a class="text" href="#books">回到课程目录<ChevronRight /></a>
+      <div v-if="selected.kind === 'stack'" class="actions">
+        <a class="text" href="#books/stack">18 讲目录</a>
+        <a
+          v-if="stack[Number(selected.num) - 2]"
+          class="text"
+          :href="'#books/' + stack[Number(selected.num) - 2].id"
+          ><ArrowLeft />上一讲</a
+        >
+        <a
+          v-if="stack[Number(selected.num)]"
+          class="text"
+          :href="'#books/' + stack[Number(selected.num)].id"
+          >下一讲 · {{ stack[Number(selected.num)].title }}<ArrowRight
+        /></a>
+      </div>
+      <a v-else class="text" href="#books">回到课程目录<ChevronRight /></a>
     </article>
   </template>
 </template>

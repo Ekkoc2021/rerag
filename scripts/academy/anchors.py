@@ -11,12 +11,13 @@ TARGET = re.compile(r'\[([^]\n]+)\]\(\.\./\.\./(rerag-(?:app|parser)/[^)]+)#L(\d
 
 def collect():
     result = {}
-    for folder, count in [('backend28', 86), ('interview29', 30)]:
+    for folder, count in [('backend28', 86), ('interview29', 30), ('stack70', 60)]:
         found = 0
         for doc in sorted((ROOT / 'docs' / folder).glob('*.md')):
             for index, (label, path, number) in enumerate(TARGET.findall(doc.read_text('utf8'))):
                 line = int(number)
-                assert re.search(rf'(?:· |第 ){line}(?: 行)?$', label), label
+                if folder != 'stack70':
+                    assert re.search(rf'(?:· |第 ){line}(?: 行)?$', label), label
                 key = f'{folder}/{doc.name}/{index}'
                 statement = (ROOT / path).read_text('utf8').splitlines()[line - 1].strip()
                 assert statement, (label, path)

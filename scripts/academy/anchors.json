@@ -269,7 +269,7 @@
   ],
   "backend28/15.md/1": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
-    "text = redis.opsForValue().get(namespace + key.knowledgeEpoch() + \":\" + digest(key));"
+    "String id = id(key);"
   ],
   "backend28/15.md/2": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
@@ -277,7 +277,7 @@
   ],
   "backend28/15.md/3": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
-    "if (ttl.isNegative() || ttl.isZero() || current()!=key.knowledgeEpoch()) return;"
+    "if (ttl.toMillis() < 1 || current() != key.knowledgeEpoch()) return;"
   ],
   "backend28/15.md/4": [
     "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
@@ -329,7 +329,7 @@
   ],
   "backend28/18.md/1": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
-    "if (!permits.tryAcquire()) throw new IllegalStateException(\"Chat concurrency limit\");"
+    "if (!permits.tryAcquire()) {"
   ],
   "backend28/18.md/2": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
@@ -345,7 +345,7 @@
   ],
   "interview29/1.md/0": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
-    "ReasoningResult result = executeGraph(reasoningRequest, traceId, identity);"
+    "ReasoningResult result = LiveTurn.compute(() -> executeGraph(reasoningRequest, traceId, identity));"
   ],
   "interview29/1.md/1": [
     "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchQueryBuilder.java",
@@ -405,7 +405,7 @@
   ],
   "interview29/4.md/0": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
-    "if (text == null || current() != key.knowledgeEpoch()) return Optional.empty();"
+    "if (current() != key.knowledgeEpoch()) return Optional.empty();"
   ],
   "interview29/4.md/1": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
@@ -437,7 +437,7 @@
   ],
   "interview29/5.md/3": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
-    "if (!permits.tryAcquire()) throw new IllegalStateException(\"Chat concurrency limit\");"
+    "if (!permits.tryAcquire()) {"
   ],
   "interview29/5.md/4": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
@@ -462,5 +462,245 @@
   "interview29/6.md/4": [
     "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/QualityPulse.java",
     "db.update(\"\"\""
+  ],
+  "stack70/01.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "Set<String> grantedSpaces = userGrantResolver.resolve(identity)"
+  ],
+  "stack70/01.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = catalog.upload((String)job.get(\"actor\"),(String)job.get(\"space\"),doc,"
+  ],
+  "stack70/02.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerController.java",
+    "AnswerResponse response = answerService.answer(userId, request);"
+  ],
+  "stack70/02.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "Optional<CacheKey> key = cacheKey(reasoningRequest, request.asOf());"
+  ],
+  "stack70/02.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "ReasoningResult result = LiveTurn.compute(() -> executeGraph(reasoningRequest, traceId, identity));"
+  ],
+  "stack70/02.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "return managed == null ? reasoningGraph.run(request) : managed.answer(request, traceId, actor);"
+  ],
+  "stack70/03.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveAnswerController.java",
+    "byte[] suffix = replay.resume(scope, prior, seen);"
+  ],
+  "stack70/03.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveAnswerController.java",
+    "AnswerResponse response = service.answer(actor, body);"
+  ],
+  "stack70/03.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveTurn.java",
+    "var frames = LivePublication.verified(json, events + 2, response,"
+  ],
+  "stack70/04.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = db.queryForList(\"\"\""
+  ],
+  "stack70/04.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = catalog.upload((String)job.get(\"actor\"),(String)job.get(\"space\"),doc,"
+  ],
+  "stack70/04.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "knowledgeEpoch.bump();"
+  ],
+  "stack70/05.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "if (request.scope().dimensions().isEmpty()) {"
+  ],
+  "stack70/05.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "String id = id(key);"
+  ],
+  "stack70/05.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "String index = namespace + key.knowledgeEpoch() + \":live\";"
+  ],
+  "stack70/06.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "if (leader != null) {"
+  ],
+  "stack70/06.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "return redis.execute(LOOKUP, List.of(id, id + \":lease\"), owner);"
+  ],
+  "stack70/06.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "if (ttl.toMillis() < 1 || current() != key.knowledgeEpoch()) return;"
+  ],
+  "stack70/06.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/ingest/IngestService.java",
+    "knowledgeEpoch.bump();"
+  ],
+  "stack70/07.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "int retry = answer && admission != null ? admission.retryAfter(session.tenant(), actor)"
+  ],
+  "stack70/07.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAdmission.java",
+    "Long seconds = redis.execute(ACQUIRE, List.of(slot+\"actor:\"+actor, slot+\"tenant\"), (Object[]) limits);"
+  ],
+  "stack70/07.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "if (retry > 0 || (!control && !(permit = slots.tryAcquire()))) {"
+  ],
+  "stack70/08.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = db.queryForList(\"\"\""
+  ],
+  "stack70/08.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "sender.send(new ProducerRecord<>(topic, id.toString(), id.toString())).get(10, TimeUnit.SECONDS);"
+  ],
+  "stack70/08.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "else mark(queue.claim(id) ? \"claimed\" : \"ignored\");"
+  ],
+  "stack70/09.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "props.put(\"group.id\", group);"
+  ],
+  "stack70/09.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "var records = reader.poll(Duration.ofMillis(500));"
+  ],
+  "stack70/09.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "reader.commitSync(Duration.ofSeconds(5));"
+  ],
+  "stack70/10.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = db.queryForList(\"\"\""
+  ],
+  "stack70/10.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "props.put(\"acks\", \"all\");"
+  ],
+  "stack70/10.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var tasks = db.queryForList(\"\"\""
+  ],
+  "stack70/10.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = catalog.upload((String)job.get(\"actor\"),(String)job.get(\"space\"),doc,"
+  ],
+  "stack70/11.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "return result.getFirst();"
+  ],
+  "stack70/11.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var tasks = db.queryForList(\"\"\""
+  ],
+  "stack70/11.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var result = catalog.upload((String)job.get(\"actor\"),(String)job.get(\"space\"),doc,"
+  ],
+  "stack70/12.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> vectorHits = vectorHits(query);"
+  ],
+  "stack70/12.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/MilvusStore.java",
+    "if (releases.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,\"Refresh vector release\");"
+  ],
+  "stack70/12.md/2": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "if (Objects.equals(versions.get(hit.chunkId()), hit.documentVersion())) accepted.put(hit.chunkId(),hit);"
+  ],
+  "stack70/12.md/3": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));"
+  ],
+  "stack70/13.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "if (retry > 0 || (!control && !(permit = slots.tryAcquire()))) {"
+  ],
+  "stack70/13.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveTurn.java",
+    "if (!workers.tryAcquire(0, TimeUnit.MILLISECONDS)) {"
+  ],
+  "stack70/13.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveTurn.java",
+    "workers.release();"
+  ],
+  "stack70/13.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
+    "if (!permits.tryAcquire()) {"
+  ],
+  "stack70/14.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveAnswerController.java",
+    "while (!leases.acquire(turn, tenant, operation)) {"
+  ],
+  "stack70/14.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LiveAnswerController.java",
+    "byte[] suffix = replay.resume(scope, prior, seen);"
+  ],
+  "stack70/14.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/storage/StorageTopology.java",
+    "if (!Boolean.TRUE.equals(db.queryForObject(\"\"\""
+  ],
+  "stack70/14.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/storage/StorageTopology.java",
+    "try (var connection = redis.getClusterConnection()) {"
+  ],
+  "stack70/15.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelControl.java",
+    "long ticket = circuit.acquire();"
+  ],
+  "stack70/15.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelCircuit.java",
+    "if (ticket < 0 || ticket != generation) return;"
+  ],
+  "stack70/15.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelAdmission.java",
+    "tx.executeWithoutResult(status -> admit(account(provider), lane, tokens, id));"
+  ],
+  "stack70/15.md/3": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/ModelAdmission.java",
+    "tx.executeWithoutResult(status -> {"
+  ],
+  "stack70/16.md/0": [
+    "rerag-app/rerag-service/src/main/java/com/rerag/service/retrieval/es/ElasticsearchEvidenceIndex.java",
+    "List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));"
+  ],
+  "stack70/16.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "return result.outcome() == ReasoningOutcome.ANSWER_READY"
+  ],
+  "stack70/16.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/QualityPulse.java",
+    "coalesce(percentile_disc(.95) within group(order by duration_millis) filter(where not cached),0),"
+  ],
+  "stack70/17.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionQueue.java",
+    "var tasks = db.queryForList(\"\"\""
+  ],
+  "stack70/17.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "if (current() != key.knowledgeEpoch()) return Optional.empty();"
+  ],
+  "stack70/17.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/SharedAnswerCache.java",
+    "event(\"join_timeout\");"
+  ],
+  "stack70/18.md/0": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/LabAccess.java",
+    "int retry = answer && admission != null ? admission.retryAfter(session.tenant(), actor)"
+  ],
+  "stack70/18.md/1": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/AnswerService.java",
+    "ReasoningResult result = LiveTurn.compute(() -> executeGraph(reasoningRequest, traceId, identity));"
+  ],
+  "stack70/18.md/2": [
+    "rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/IngestionBridge.java",
+    "else mark(queue.claim(id) ? \"claimed\" : \"ignored\");"
   ]
 }

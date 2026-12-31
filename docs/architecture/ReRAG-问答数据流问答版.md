@@ -362,7 +362,7 @@ flowchart TD
 
 ### Q25：缓存、持久化和迁移需要注意什么？
 
-- 缓存键包含规范化问题、effectiveSpaces、排序后的 dimensions map、精确 `asOf`、知识版本、流水线版本；不同维度值不会互相命中；无维度 scope 不缓存（保持既有策略）。
+- 缓存键包含规范化问题、effectiveSpaces、排序后的 dimensions map、精确 `asOf`、知识版本、流水线版本；不同维度值不会互相命中；无维度 scope 一般跳过缓存。单轮托管管道仅在授权空间恰为 course、显式指定 asOf 时允许空维度快照。实时业务查询仍绕过共享答案。
 - `document_catalog` / `answer_trace` 用 `dimensions TEXT` 存储有序 JSON；`DocumentDetailResponse`、`TraceResponse` 只暴露 `dimensions` map，不再派生旧业务字段。
 - PostgreSQL 存量库需手动执行 `rerag-service/src/main/resources/db/migration-from-fixed-dimensions.sql`（脚本必须引用旧列完成回填并删除旧列，应用启动不自动迁移）；Elasticsearch 需重建/reindex 为新 `dimensions: flattened` 映射；旧缓存需清空。
 
