@@ -23,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/quality/monitor")
 @Profile("lab")
 public class QualityMonitor {
+    @Value("${rerag.role:combined}")
+    private String role = "combined";
     public record Change(@PositiveOrZero int previous, UUID template, @Min(15) @Max(10080) int minutes) {}
     public record Watch(int revision, String actor, UUID template, int minutes, Instant due, UUID last, String state) {}
     public record Event(int revision, String state, UUID run, Instant created) {}
@@ -123,7 +125,7 @@ public class QualityMonitor {
 
     @Scheduled(fixedDelay=15000, initialDelay=10000)
     void tick() {
-        if (!workers) return;
+        if (!workers || "api".equals(role)) return;
         try {
             store.write(() -> {
                 inspect(current());

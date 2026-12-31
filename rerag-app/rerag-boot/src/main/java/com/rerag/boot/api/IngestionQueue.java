@@ -23,6 +23,8 @@ import tools.jackson.databind.ObjectMapper;
 @EnableScheduling
 @RequestMapping("/api/v1/platform/jobs")
 public class IngestionQueue {
+    @org.springframework.beans.factory.annotation.Value("${rerag.role:combined}")
+    private String role = "combined";
     private final JdbcTemplate db;
     private final DocumentCatalogService catalog;
     private final EmbeddingProvider embedding;
@@ -99,6 +101,7 @@ public class IngestionQueue {
 
     @Scheduled(fixedDelayString="${rerag.worker-delay-ms:1500}")
     public void poll() {
+        if ("api".equals(role)) return;
         db.update("""
             update ingestion_job set state='FAILED',error='LEASE_EXPIRED',updated=now()
              where state='RUNNING' and available < now() and attempts>=3

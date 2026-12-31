@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
 @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
         name="rerag.quality.workers", havingValue="true", matchIfMissing=true)
 final class QualityWorker {
+    @org.springframework.beans.factory.annotation.Value("${rerag.role:combined}")
+    private String role = "combined";
     private final ExecutorService executor = Executors.newSingleThreadExecutor(Thread.ofVirtual().name("quality-run").factory());
     private final AtomicBoolean busy = new AtomicBoolean();
     private final QualityStore store;
@@ -44,6 +46,7 @@ final class QualityWorker {
 
     @Scheduled(fixedDelay=750, initialDelay=5000)
     void poll() {
+        if ("api".equals(role)) return;
         if (!busy.compareAndSet(false,true)) return;
         executor.execute(() -> {
             try {
