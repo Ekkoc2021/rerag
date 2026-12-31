@@ -34,6 +34,8 @@ public final class SecondaryChat {
     private final String key;
     private final String model;
     private final boolean failover;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelAdmission admission;
 
     public SecondaryChat(ObjectMapper json, @Value("${rerag.secondary.api-key:}") String key,
                          @Value("${rerag.secondary.model:qwen-plus}") String model,
@@ -53,8 +55,15 @@ public final class SecondaryChat {
     }
 
     public Reply grade(String system, String data) {
-        return send(List.of(Map.of("role","system","content",system), Map.of("role","user","content",data)),
-                160, true, 15000);
+        var messages = List.of(Map.of("role","system","content",system), Map.of("role","user","content",data));
+        if (admission == null) return send(messages, 160, true, 15000);
+        int output = admission.cap(160);
+        long tokens = ModelAdmission.text(system) + ModelAdmission.text(data) + output;
+        try (var slot = admission.reserve(ModelAdmission.Provider.SECONDARY, ModelAdmission.Lane.BACKGROUND, tokens)) {
+            var reply = send(messages, output, true, 15000);
+            slot.receipt(reply.input(), reply.output());
+            return reply;
+        }
     }
 
     static boolean trusted(ChatResponse response) {

@@ -28,6 +28,14 @@ final class ModelCircuit {
         return generation;
     }
 
+    // Admission refusal says nothing about provider health. Give a skipped half-open probe back.
+    synchronized void abandon(long ticket) {
+        if (ticket == generation && state == State.HALF_OPEN) {
+            generation++;
+            state = State.OPEN;
+        }
+    }
+
     synchronized void finish(long ticket, boolean success) {
         if (ticket < 0 || ticket != generation) return;
         if (success) {

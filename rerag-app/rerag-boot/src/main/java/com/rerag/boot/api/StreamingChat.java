@@ -36,6 +36,8 @@ final class StreamingChat {
     private final String key;
     private final String model;
     private final ObjectMapper json;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelAdmission admission;
     @Value("${rerag.live.primary-ms:14000}")
     private int primaryMs = 14000;
     @Value("${rerag.live.idle-ms:5500}")
@@ -94,6 +96,7 @@ final class StreamingChat {
         String selected = options == null || options.getModel() == null ? model : options.getModel();
         int budget = switch (mode) { case FAST -> 2048; case DEEP -> 2560; case MAX -> auditing(prompt) ? Math.clamp(maxOutput, 512, 8192) : 3072; };
         if (options != null && options.getMaxTokens() != null) budget = Math.min(budget, options.getMaxTokens());
+        if (admission != null) budget = admission.cap(budget);
         var messages = prompt.getInstructions().stream().map(m -> {
             var role = m.getMessageType().name().toLowerCase(Locale.ROOT);
             if (!Set.of("user","system").contains(role)) throw new IllegalArgumentException("Text only");
@@ -176,15 +179,31 @@ final class StreamingChat {
     }
 
     private ChatResponse attempt(Prompt prompt, LiveTurn turn, LiveTurn.Mode effort) {
+        turn.check();
+        var body = payload(prompt, effort);
+        var encoded = json.writeValueAsString(body);
+        var reading = new Reading();
+        var lane = turn.mode == LiveTurn.Mode.FAST ? ModelAdmission.Lane.ONLINE : ModelAdmission.Lane.DEEP;
+        long tokens = ModelAdmission.text(encoded) + (int) body.get("max_tokens");
+        try (var slot = admission == null ? null : admission.reserve(ModelAdmission.Provider.PRIMARY, lane, tokens)) {
+            try {
+                return send(encoded, turn, effort, reading, auditing(prompt));
+            } finally {
+                if (slot != null) slot.receipt(reading.input, reading.output);
+            }
+        }
+    }
+
+    private ChatResponse send(String encoded, LiveTurn turn, LiveTurn.Mode effort, Reading reading, boolean review) {
+        turn.check();
         long start = turn.millis();
         long budget = Math.min(turn.available(), Math.min(Math.max(500, primaryMs),
-                switch (effort) { case FAST -> 8500; case DEEP -> 18000; case MAX -> auditing(prompt) ? Math.clamp(maxMs, 500, 18000) : 18000; }));
+                switch (effort) { case FAST -> 8500; case DEEP -> 18000; case MAX -> review ? Math.clamp(maxMs, 500, 18000) : 18000; }));
         if (budget < 500) throw new BudgetExceeded();
         var request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofMillis(Math.min(6000, budget)))
                 .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
                 .header("Accept", "text/event-stream")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload(prompt, effort)))).build();
-        var reading = new Reading();
+                .POST(HttpRequest.BodyPublishers.ofString(encoded)).build();
         var keyId = turn.beginAttempt(effort.name());
         try {
             var pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream());

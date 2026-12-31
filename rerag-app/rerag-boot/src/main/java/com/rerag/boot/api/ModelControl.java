@@ -9,6 +9,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -18,11 +19,17 @@ public class ModelControl {
     /** Both live and scoped clients share admission control, circuit breaker and telemetry. */
     public record Clients(Controlled shared) {
         public ChatClient measured(Observer observer) {
+            return client(observer, false);
+        }
+        public ChatClient background(Observer observer) {
+            return client(observer, true);
+        }
+        private ChatClient client(Observer observer, boolean background) {
             return ChatClient.builder(new ChatModel() {
                 @Override public ChatOptions getOptions() { return shared.getOptions(); }
                 @Override public ChatResponse call(Prompt prompt) {
                     observer.beforeCall(prompt);
-                    return shared.call(prompt, observer);
+                    return shared.call(prompt, observer, background);
                 }
             }).build();
         }
@@ -45,13 +52,15 @@ public class ModelControl {
 
     @Bean
     public Clients clients(ChatModel model, JdbcTemplate db, MeterRegistry meters, SecondaryChat secondary,
+            ObjectProvider<ModelAdmission> admission,
+            @Value("${rerag.model-budget.local:8}") int local,
             @Value("${rerag.fallback-model:}") String fallback) {
         db.execute("""
             create table if not exists chat_usage (
              id bigserial primary key, created timestamptz default now(), model text not null,
              fallback boolean not null, ok boolean not null, ms bigint not null, input int, output int)
             """);
-        return new Clients(new Controlled(model,db,meters,fallback,secondary));
+        return new Clients(new Controlled(model,db,meters,fallback,secondary,admission.getIfAvailable(),local));
     }
 
     static final class Controlled implements ChatModel {
@@ -59,7 +68,8 @@ public class ModelControl {
         private final String fallback;
         private final JdbcTemplate db;
         private final MeterRegistry meters;
-        private final Semaphore permits = new Semaphore(8);
+        private final Semaphore permits;
+        private final ModelAdmission admission;
         private final ModelCircuit circuit = new ModelCircuit(System::nanoTime,Duration.ofSeconds(30));
         private final SecondaryChat secondary;
 
@@ -68,6 +78,15 @@ public class ModelControl {
         }
 
         Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback, SecondaryChat secondary) {
+            this(model, db, meters, fallback, secondary, null, 8);
+        }
+
+        Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback, SecondaryChat secondary,
+                   ModelAdmission admission, int local) {
+            if (local < 1) throw new IllegalArgumentException("Invalid local chat concurrency");
+            this.permits = new Semaphore(local);
+            this.admission = admission;
+            meters.gauge("rerag.model.local.active", permits, p -> local - p.availablePermits());
             this.secondary=secondary;
             delegate=model;
             this.db=db;
@@ -82,15 +101,26 @@ public class ModelControl {
         @Override public ChatResponse call(Prompt prompt) { return call(prompt, null); }
 
         ChatResponse call(Prompt prompt, Observer observer) {
-            if (!permits.tryAcquire()) throw new IllegalStateException("Chat concurrency limit");
+            return call(prompt, observer, false);
+        }
+
+        private ChatResponse call(Prompt prompt, Observer observer, boolean background) {
+            if (!permits.tryAcquire()) {
+                meters.counter("rerag.model.local.rejected").increment();
+                if (admission != null) throw new ModelAdmission.Denied("local");
+                throw new IllegalStateException("Chat concurrency limit");
+            }
             try {
                 boolean external = observer != null && secondary != null && secondary.enabled();
                 long ticket = circuit.acquire();
                 if (ticket >= 0) {
                     try {
-                        var response=invoke(prompt,false,false,observer);
+                        var response=invoke(prompt,false,false,observer,background);
                         circuit.finish(ticket,true);
                         return response;
+                    } catch (ModelAdmission.Denied limited) {
+                        circuit.abandon(ticket);
+                        throw limited;
                     } catch (RuntimeException primaryFailure) {
                         LiveTurn live = observer == null ? null : observer.generation();
                         if (live != null && live.stopped()) {
@@ -107,9 +137,9 @@ public class ModelControl {
                     if (!external && fallback.isBlank()) throw new IllegalStateException("Chat circuit open");
                 }
                 if (observer != null) observer.fallback();
-                if (external) return invoke(prompt,true,true,observer);
+                if (external) return invoke(prompt,true,true,observer,background);
                 var options = prompt.getOptions()==null ? delegate.getOptions().mutate() : prompt.getOptions().mutate();
-                return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer);
+                return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer,background);
             } finally {
                 permits.release();
             }
@@ -136,7 +166,31 @@ public class ModelControl {
             }
         }
 
-        private ChatResponse invoke(Prompt prompt, boolean backup, boolean external, Observer observer) {
+        private ChatResponse invoke(Prompt prompt, boolean backup, boolean external, Observer observer, boolean background) {
+            LiveTurn turn = observer == null ? null : observer.generation();
+            // StreamingChat reserves separately for each draft, audit and retry.
+            if (admission == null || (turn != null && !backup)) return dispatch(prompt, backup, external, observer);
+            if (turn == null && observer != null) turn = observer.accounting();
+            if (turn != null) turn.check();
+            var lane = background ? ModelAdmission.Lane.BACKGROUND :
+                    turn != null && turn.mode != LiveTurn.Mode.FAST ? ModelAdmission.Lane.DEEP : ModelAdmission.Lane.ONLINE;
+            var provider = external ? ModelAdmission.Provider.SECONDARY : ModelAdmission.Provider.PRIMARY;
+            var options = prompt.getOptions() == null ? delegate.getOptions() : prompt.getOptions();
+            int output = admission.cap(options == null ? null : options.getMaxTokens());
+            if (external) output = Math.min(2048, output);
+            var bounded = (options == null ? ChatOptions.builder() : options.mutate()).maxTokens(output).build();
+            var request = prompt.mutate().chatOptions(bounded).build();
+            // Allow for the secondary's extra citation instruction.
+            long tokens = ModelAdmission.input(request) + output + (external ? 1024 : 0);
+            try (var slot = admission.reserve(provider, lane, tokens)) {
+                var reply = dispatch(request, backup, external, observer);
+                var usage = reply.getMetadata() == null ? null : reply.getMetadata().getUsage();
+                if (usage != null) slot.receipt(usage.getPromptTokens(), usage.getCompletionTokens());
+                return reply;
+            }
+        }
+
+        private ChatResponse dispatch(Prompt prompt, boolean backup, boolean external, Observer observer) {
             long start=System.nanoTime();
             ChatResponse result=null;
             LiveTurn live = observer == null ? null : observer.generation();

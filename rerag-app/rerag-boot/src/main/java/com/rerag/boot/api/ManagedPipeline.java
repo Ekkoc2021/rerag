@@ -425,7 +425,7 @@ public final class ManagedPipeline {
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
         var attempt = new Attempt(observer);
-        ChatClient scoped = clients.measured(attempt);
+        ChatClient scoped = clients.background(attempt);
         var trial=manual(choice,request,scoped,scoped,null);
         if (trial.isPresent()) {
             var run=trial.get();

@@ -1,0 +1,54 @@
+{
+  "jar": "0bd50924c908ab78a88699d55274ef91ddb8bb05697674764c05a51167a43694",
+  "results": [
+    {
+      "id": "R201",
+      "stream": false,
+      "code": 200,
+      "ms": 3064,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "references": 1,
+      "cached": false
+    },
+    {
+      "id": "R038",
+      "stream": true,
+      "code": 200,
+      "ms": 10086,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "references": 1,
+      "cached": false
+    },
+    {
+      "id": "R126",
+      "stream": true,
+      "code": 200,
+      "ms": 1322,
+      "ok": true,
+      "outcome": "ANSWER_READY",
+      "references": 1,
+      "cached": false
+    },
+    {
+      "port": 18667,
+      "metrics": [
+        "rerag_model_admitted_total{lane=\"ONLINE\",provider=\"PRIMARY\"} 4.0",
+        "rerag_model_settled_total{outcome=\"complete\",provider=\"PRIMARY\"} 4.0"
+      ],
+      "ok": true
+    },
+    {
+      "port": 18677,
+      "metrics": [
+        "rerag_model_admitted_total{lane=\"ONLINE\",provider=\"PRIMARY\"} 2.0",
+        "rerag_model_admitted_total{lane=\"ONLINE\",provider=\"SECONDARY\"} 1.0",
+        "rerag_model_settled_total{outcome=\"complete\",provider=\"PRIMARY\"} 1.0",
+        "rerag_model_settled_total{outcome=\"complete\",provider=\"SECONDARY\"} 1.0",
+        "rerag_model_settled_total{outcome=\"missing\",provider=\"PRIMARY\"} 1.0"
+      ],
+      "ok": true
+    }
+  ]
+}
