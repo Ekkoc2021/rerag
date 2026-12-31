@@ -1,6 +1,7 @@
 // Build the course from reviewed repository inputs. URLs never become filesystem paths.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { walk } from "./walk.mjs";
 import { root } from "./runtime.mjs";
 import { exercise, ids } from "./worksheets.mjs";
 
@@ -126,6 +127,7 @@ export function library() {
   }
   return {
     books,
+    walk: walk(read),
     questions: questions(),
     cases: telecom(),
     exercises: ids.map(exercise),

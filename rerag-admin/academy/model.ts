@@ -52,6 +52,7 @@ export type Case = {
   rank?: { lexical: string[]; dense: string[]; fused: string[]; ranked: string[]; ms: number }
 }
 export interface Library {
+  walk: (Book["anchors"][number] & {ask:string})[]
   books: Book[]
   questions: Question[]
   cases: Case[]

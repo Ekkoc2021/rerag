@@ -32,6 +32,10 @@ public final class TicketTool {
                     question.matches("(?s).*(当前|进度|状态|查询|查一下).*"));
     }
 
+    public static String withoutReference(String question) {
+        return requested(question) ? REF.matcher(question).replaceAll("（编号已省略）") : question;
+    }
+
     static String reference(String question) {
         var match=REF.matcher(question);
         if (!match.find()) return "";

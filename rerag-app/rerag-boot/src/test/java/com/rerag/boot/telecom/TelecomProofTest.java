@@ -66,6 +66,22 @@ class TelecomProofTest {
         assertTrue(removed.result().citations().isEmpty());
     }
 
+    @Test void rankingIsTheSelectedOrderBeforeAnySupplement() throws Exception {
+        var service = mock(EvidenceSelection.class);
+        var query = new EvidenceQuery(new EvidenceQuery.Request("北山月租和合约期",Map.of(),Instant.now(),5),
+                Set.of("course"));
+        var one = article("月租","五元。");
+        var two = article("合约期","六月。");
+        var pool = List.of(one.source(),two.source());
+        var top = List.of(two.source());
+        when(service.select(query,pool,3)).thenReturn(new EvidenceSelection.Selection(top,"COVERAGE"));
+        var proof = new ArticleResolver(service).select(query,"北山",List.of(one,two),pool);
+        assertEquals(pool,proof.candidates());
+        assertEquals(top,proof.rankedHits());
+        assertEquals(1,proof.supplemented());
+        assertEquals(2,proof.result().citations().size());
+    }
+
     @Test void missingFieldSupplementAndConflicts() throws Exception {
         var service = mock(EvidenceSelection.class);
         var query = new EvidenceQuery(new EvidenceQuery.Request("北山月费和合约期",Map.of(),Instant.now(),5),

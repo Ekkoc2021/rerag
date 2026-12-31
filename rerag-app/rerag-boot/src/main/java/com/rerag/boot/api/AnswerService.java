@@ -272,7 +272,7 @@ public final class AnswerService {
                 return replayCompleted(traceId, conversationId, completed.get(), startedAtNanos);
             }
         }
-        ContextProviderResult loaded = loadContext(conversation, baseRequest.question());
+        ContextProviderResult loaded = loadContext(conversation, com.rerag.boot.telecom.TicketTool.withoutReference(baseRequest.question()));
         boolean liveBusiness = managed != null && managed.liveBusiness(baseRequest.question());
         RewrittenQuery rewritten = liveBusiness ? new RewrittenQuery(baseRequest.question(),"business",false)
                 : rewriteQuestion(baseRequest.question(), loaded.bundle());
@@ -284,7 +284,7 @@ public final class AnswerService {
         boolean contextDegraded = loaded.bundle().degraded();
         boolean rewriteDegraded = rewritten.degraded();
         boolean degradedRequest = contextDegraded || rewriteDegraded;
-        boolean cachingAllowed = !liveBusiness && (contextProperties.cacheDegradedResults() || !degradedRequest);
+        boolean cachingAllowed = !liveBusiness && (managed==null || !managed.liveBusiness(reasoningRequest.question())) && (contextProperties.cacheDegradedResults() || !degradedRequest);
         Optional<CacheKey> cacheKey = cachingAllowed
                 ? conversationCacheKey(reasoningRequest, conversationId,
                         loaded.bundle().contextFingerprint())
@@ -373,7 +373,7 @@ public final class AnswerService {
                                                     long startedAtNanos) {
         String originalQuestion = baseRequest.question();
         RequestScope scope = baseRequest.scope();
-        String userContent = ContextSanitizer.sanitizeMessage(originalQuestion);
+        String userContent = ContextSanitizer.sanitizeMessage(com.rerag.boot.telecom.TicketTool.withoutReference(originalQuestion));
         String assistantContent = baseResponse.answer() == null ? ""
                 : ContextSanitizer.sanitizeMessage(baseResponse.answer());
         ConversationMessageDraft userDraft = new ConversationMessageDraft(

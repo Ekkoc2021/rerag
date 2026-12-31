@@ -78,7 +78,9 @@ final class QualityWorker {
             boolean semantic = Boolean.TRUE.equals(store.spec(run.id()).semantic());
             long start = System.nanoTime();
             Result result;
-            try {
+            if (com.rerag.boot.telecom.TicketTool.requested(request.question())) {
+                result = QualityScoring.error(example, ref, elapsed(start), meter.snapshot(), "LIVE_STATUS_RESTRICTED");
+            } else try {
                 var trial = pipeline.evaluate(request, binding, meter);
                 result = QualityScoring.evaluate(example,ref,trial.result(),trial.ranking(),meter.snapshot(),
                         elapsed(start),trial.steps());

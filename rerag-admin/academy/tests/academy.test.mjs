@@ -191,3 +191,7 @@ test('circuit diagnosis distinguishes fact, document version, correct refusal an
   assert.equal(circuitScore(a,'x',[]),false)
   assert.equal(circuitScore({outcome:'REFUSED',refusalReason:'NO_EVIDENCE',citations:[]},'x',[]),true)
 })
+test('the guided walk resolves ten distinct real statements', () => {
+  assert.equal(new Set(l.walk.map(x => x.file+':'+x.at)).size,10)
+  for(const p of l.walk) assert.ok(p.lines[p.at-p.from].trim() && p.ask && p.note)
+})

@@ -17,7 +17,13 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name="rerag.telecom.url")
 public final class ArticleResolver {
     public record Proof(String subject, List<EvidenceHit> candidates, List<Article> claims,
-                        RefusalReason refusal, String ranking, int supplemented, String interpretation) {
+                        RefusalReason refusal, String ranking, int supplemented, String interpretation,
+                        List<EvidenceHit> rankedHits) {
+        private Proof(String subject, List<EvidenceHit> candidates, List<Article> claims,
+                      RefusalReason refusal, String ranking, int supplemented, String interpretation) {
+            this(subject,candidates,claims,refusal,ranking,supplemented,interpretation,candidates);
+        }
+
         public ReasoningResult result() {
             if (refusal!=null) return refused(refusal);
             var facts = claims.stream().map(Article::source).distinct()
@@ -131,6 +137,6 @@ public final class ArticleResolver {
             return new Proof(subject,pool,claims,null,"DIRECT",0,decision);
         var top = selector.select(query,pool,3);
         int missing = (int)claims.stream().filter(a -> !top.hits().contains(a.source())).count();
-        return new Proof(subject,pool,claims,null,top.mode(),missing,decision);
+        return new Proof(subject,pool,claims,null,top.mode(),missing,decision,List.copyOf(top.hits()));
     }
 }

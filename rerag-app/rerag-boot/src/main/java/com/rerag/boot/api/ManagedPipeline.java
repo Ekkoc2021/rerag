@@ -54,13 +54,13 @@ public final class ManagedPipeline {
     }
 
     boolean liveBusiness(String question) {
-        return tickets!=null && TicketTool.requested(question);
+        return TicketTool.requested(question);
     }
 
     // Re-read current authorization and lifecycle even on an idempotent retry.
     AnswerResponse deliver(String user, AnswerRequest request, AnswerResponse response) {
         snapshot(response);
-        if (!liveBusiness(request.question()) || request.asOf()!=null && !request.asOf().isBlank()
+        if (tickets==null || !liveBusiness(request.question()) || request.asOf()!=null && !request.asOf().isBlank()
                 || request.dimensions()!=null && !request.dimensions().isEmpty()
                 || response.refusalReason()!=null && !"NO_EVIDENCE".equals(response.refusalReason()))
             return response;
@@ -253,12 +253,13 @@ public final class ManagedPipeline {
         if (articles==null || (!advanced && choice.strategy()!=Strategy.RERAG)
                 || choice.expansion()!=Expansion.NONE || choice.backend()!=Backend.ELASTICSEARCH)
             return Optional.empty();
-        boolean status=TicketTool.requested(request.question());
+        boolean status=liveBusiness(request.question());
         // Never send a work order reference to intent interpretation or generation.
-        if (advanced && status) return Optional.empty();
+        if (status && (advanced || tickets==null)) return Optional.empty();
         IntentCoverage interpreter=status ? null : new IntentCoverage(json,
                 (system,data)->model.prompt().system(system).user(data).call().content());
-        var scoped=articles.resolve(index,request,interpreter,advanced);
+        var scoped=articles.resolve(index,status ? new ReasoningRequest(
+                TicketTool.withoutReference(request.question()),request.scope()) : request,interpreter,advanced);
         if (scoped.isEmpty()) return Optional.empty();
         var proof=scoped.get();
         var steps=new java.util.ArrayList<String>();
@@ -267,9 +268,8 @@ public final class ManagedPipeline {
         if (proof.supplemented()>0) steps.add("SUPPLEMENT");
         if (!advanced || proof.refusal()!=null) {
             steps.add("SPAN_CHECK");
-            return Optional.of(new Trial(proof.result(),proof.candidates(),List.copyOf(steps)));
+            return Optional.of(new Trial(proof.result(),proof.rankedHits(),List.copyOf(steps),proof.candidates()));
         }
-
         // This branch remains generative. It cannot publish an extracted substitute on model failure.
         var original=request.scope();
         var restricted=new RequestScope(original.dimensions(),original.allowedDimensions(),original.asOf(),
@@ -351,7 +351,7 @@ public final class ManagedPipeline {
         var trial=manual(choice,request,model,author,live);
         if (trial.isPresent()) {
             var run=trial.get();
-            capture().record(request.question(),run.ranking());
+            capture().record(TicketTool.withoutReference(request.question()),run.candidates());
             var actions=run.steps().stream().map(step -> new Decision(step,"",run.ranking().size(),false,"N/A")).toList();
             var checked=attempt.finish(run.result());
             if (live!=null) {
@@ -411,10 +411,17 @@ public final class ManagedPipeline {
         return result;
     }
 
-    public record Trial(ReasoningResult result, java.util.List<EvidenceHit> ranking, java.util.List<String> steps) {}
+    public record Trial(ReasoningResult result, java.util.List<EvidenceHit> ranking, java.util.List<String> steps,
+                        java.util.List<EvidenceHit> candidates) {
+        Trial(ReasoningResult result, List<EvidenceHit> ranking, List<String> steps) {
+            this(result,ranking,steps,ranking);
+        }
+    }
 
     /** Evaluate a checked immutable binding without a servlet, user chat history or answer cache. */
     public Trial evaluate(ReasoningRequest request, Binding binding, ModelControl.Observer observer) {
+        // No actor or live authorization in offline evaluation. Stop before generation or semantic judging.
+        if (liveBusiness(request.question())) throw new IllegalArgumentException("Live status requires actor authorization");
         var agent = binding.agent();
         var choice = new Selection(agent.strategy(), agent.expansion(), agent.backend(), binding);
         var attempt = new Attempt(observer);
@@ -422,7 +429,7 @@ public final class ManagedPipeline {
         var trial=manual(choice,request,scoped,scoped,null);
         if (trial.isPresent()) {
             var run=trial.get();
-            return new Trial(attempt.finish(run.result()),run.ranking(),run.steps());
+            return new Trial(attempt.finish(run.result()),run.ranking(),run.steps(),run.candidates());
         }
         var exact = lookup(choice, request);
         if (exact.isPresent()) {
