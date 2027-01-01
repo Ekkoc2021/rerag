@@ -6,6 +6,7 @@ import {parse} from './reader'
 const all=computed(()=>library.value!.field)
 const lesson=computed(()=>all.value.find(l=>l.id===param.value))
 const parts=computed(()=>all.value.filter(l=>l.id.startsWith('72-')))
+const kafkaRun=computed(()=>lesson.value?.id.startsWith('72-') ? library.value!.kafkaRuns.find(r=>r.id===lesson.value!.id.slice(3)):undefined)
 const index=computed(()=>all.value.findIndex(l=>l.id===lesson.value?.id))
 </script>
 <template>
@@ -34,6 +35,14 @@ const index=computed(()=>all.value.findIndex(l=>l.id===lesson.value?.id))
       <nav v-if="lesson.id==='72'" class="lab-links">
         <a v-for="x in parts" :href="'#field/'+x.id" :key="x.id"><code>{{x.id.slice(3)}}</code> {{x.title}}<ArrowRight/></a>
       </nav>
+      <div v-if="lesson.id==='72'" class="actions">
+        <a class="text" href="#books/stack08">用分区图预习</a>
+        <a class="text" href="#code/29">独立编码 · 提交位置</a>
+      </div>
+      <div v-if="kafkaRun" class="anchors">
+        <details><summary>先预测，再核对历史真机结果</summary><pre>{{kafkaRun.result}}</pre></details>
+        <details><summary>展开可运行的 Java 实验代码 · case {{Number(kafkaRun.id)}}</summary><pre>{{library!.kafkaCourse}}</pre></details>
+      </div>
       <template v-for="(b,i) in parse(lesson.body)" :key="i">
         <pre v-if="b.kind==='code'">{{b.value}}</pre>
         <div v-else-if="b.kind==='table'" class="scroll"><table><tr v-for="(r,j) in b.rows" :key="j"><component v-for="(v,k) in r" :key="k" :is="j?'td':'th'">{{v}}</component></tr></table></div>

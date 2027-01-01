@@ -74,6 +74,11 @@ async function check(width) {
       .waitFor()
     assert.ok((await page.locator('body').evaluate((el) => el.scrollWidth)) <= width + 1, id)
   }
+  await open('field/72', '从 RocketMQ 到 Kafka 的 15 个真机实验')
+  assert.equal(await page.locator('.lab-links a').count(), 15)
+  await page.locator('.lab-links a').nth(9).click()
+  await page.getByText('先预测，再核对历史真机结果').click()
+  await page.getByText("fetched=3 processed=1 unsafe=3 explicit=1",{exact:true}).waitFor()
   await page.goto(base + '#books/story54')
   const graph = page.locator('.tour')
   await graph.getByText(/查找同名套餐/).click()

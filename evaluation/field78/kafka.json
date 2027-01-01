@@ -1,0 +1,68 @@
+{
+  "kafka": "3.9.1",
+  "mode": "loopback-kraft",
+  "brokers": 3,
+  "killed": 3,
+  "rows": [
+    {
+      "id": "01",
+      "result": "topic=classroom-1 partitions=3 replicas=3 ISR=3"
+    },
+    {
+      "id": "02",
+      "result": "acks=all partition=2 offset=0 consumers=0"
+    },
+    {
+      "id": "03",
+      "result": "read=0 position=1 committed=absent -> 1"
+    },
+    {
+      "id": "04",
+      "result": "key=X7 p0 offsets=[0,1] explicit=p1 offset=0"
+    },
+    {
+      "id": "05",
+      "result": "partitionsByMember=[0, 1, 1, 1]"
+    },
+    {
+      "id": "06",
+      "result": "ingest first=0 observer first=0 both committed=1"
+    },
+    {
+      "id": "07",
+      "result": "latest=2 seek=1 commit=1 reopenWithEarliest=1"
+    },
+    {
+      "id": "08",
+      "result": "closeWithoutCommit=true offsets=[0,0] inMemoryWrites=1"
+    },
+    {
+      "id": "09",
+      "result": "two send calls same UUID offsets=[0,1] producerIdempotence=true"
+    },
+    {
+      "id": "10",
+      "result": "fetched=3 processed=1 unsafe=3 explicit=1"
+    },
+    {
+      "id": "11",
+      "result": "quarantined=1 next=1 sourcePositionRetained=true"
+    },
+    {
+      "id": "12",
+      "result": "lag=0 durableRetry=QUEUED -> DONE checkpoint=1"
+    },
+    {
+      "id": "13",
+      "result": "backlog=[30,0,0] afterBatch=25 afterDrain=0"
+    },
+    {
+      "id": "14",
+      "result": "two members=[1, 2] survivorBefore=1 afterLeave=3"
+    },
+    {
+      "id": "15",
+      "result": "leader=3 -> 1 ISR=2 beforeAndAfterReadable=true"
+    }
+  ]
+}

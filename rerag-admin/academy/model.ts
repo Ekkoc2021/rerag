@@ -53,6 +53,8 @@ export type Case = {
   rank?: { lexical: string[]; dense: string[]; fused: string[]; ranked: string[]; ms: number }
 }
 export interface Library {
+  kafkaCourse:string
+  kafkaRuns:{id:string;result:string}[]
   field: {id:string; title:string; body:string}[]
   walk: (Book["anchors"][number] & {ask:string})[]
   books: Book[]

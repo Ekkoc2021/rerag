@@ -150,6 +150,8 @@ export function library() {
   }
   return {
     books,
+    kafkaCourse: read("scripts/field78/KafkaCourse.java"),
+    kafkaRuns: JSON.parse(read("evaluation/field78/kafka.json")).rows,
     field: readdirSync(join(root, "docs/field78")).sort()
       .filter(name => /^7[1-8](-[0-9]{2})?\.md$/.test(name))
       .map(name => {
