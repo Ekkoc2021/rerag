@@ -1,6 +1,5 @@
 package com.rerag.boot.api;
 
-import java.util.concurrent.Semaphore;
 import java.time.Duration;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.ai.chat.client.ChatClient;
@@ -46,6 +45,8 @@ public class ModelControl {
 
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private ResourceRouter router;
+    @Value("${rerag.model-budget.queue:32}") private int backlog;
+    @Value("${rerag.model-budget.wait-ms:200}") private int waitMs;
 
     @Bean
     @Primary
@@ -63,7 +64,7 @@ public class ModelControl {
              id bigserial primary key, created timestamptz default now(), model text not null,
              fallback boolean not null, ok boolean not null, ms bigint not null, input int, output int)
             """);
-        var controlled = new Controlled(model,db,meters,fallback,secondary,admission.getIfAvailable(),local);
+        var controlled = new Controlled(model,db,meters,fallback,secondary,admission.getIfAvailable(),local,backlog,waitMs);
         controlled.router = router;
         return new Clients(controlled);
     }
@@ -74,7 +75,7 @@ public class ModelControl {
         private final String fallback;
         private final JdbcTemplate db;
         private final MeterRegistry meters;
-        private final Semaphore permits;
+        private final ModelGate gate;
         private final ModelAdmission admission;
         private final ModelCircuit circuit = new ModelCircuit(System::nanoTime,Duration.ofSeconds(30));
         private final SecondaryChat secondary;
@@ -89,10 +90,16 @@ public class ModelControl {
 
         Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback, SecondaryChat secondary,
                    ModelAdmission admission, int local) {
-            if (local < 1) throw new IllegalArgumentException("Invalid local chat concurrency");
-            this.permits = new Semaphore(local);
+            this(model,db,meters,fallback,secondary,admission,local,0,0);
+        }
+
+        Controlled(ChatModel model, JdbcTemplate db, MeterRegistry meters, String fallback, SecondaryChat secondary,
+                   ModelAdmission admission, int local, int backlog, int waitMs) {
+            gate = new ModelGate(local,backlog,waitMs);
             this.admission = admission;
-            meters.gauge("rerag.model.local.active", permits, p -> local - p.availablePermits());
+            meters.gauge("rerag.model.local.active",gate,ModelGate::active);
+            meters.gauge("rerag.model.local.limit",gate,ModelGate::limit);
+            meters.gauge("rerag.model.local.queued",gate,ModelGate::queued);
             this.secondary=secondary;
             delegate=model;
             this.db=db;
@@ -111,12 +118,27 @@ public class ModelControl {
         }
 
         private ChatResponse call(Prompt prompt, Observer observer, boolean background) {
-            if (!permits.tryAcquire()) {
+            var turn = observer == null ? null : observer.generation();
+            if (turn == null && observer != null) turn = observer.accounting();
+            if (!gate.enter(background,turn)) {
                 meters.counter("rerag.model.local.rejected").increment();
                 if (admission != null) throw new ModelAdmission.Denied("local");
                 throw new IllegalStateException("Chat concurrency limit");
             }
+            boolean ok = false, congested = false;
             try {
+                var result = admitted(prompt,observer,background);
+                ok = true;
+                return result;
+            } catch (ResourceHealth.Rejection failed) {
+                congested = failed.status == 429 || failed.status == 503;
+                throw failed;
+            } finally {
+                gate.leave(ok,congested);
+            }
+        }
+
+        private ChatResponse admitted(Prompt prompt, Observer observer, boolean background) {
                 if (router != null) return invoke(prompt,false,false,observer,background);
                 boolean external = observer != null && secondary != null && secondary.enabled();
                 long ticket = circuit.acquire();
@@ -147,9 +169,6 @@ public class ModelControl {
                 if (external) return invoke(prompt,true,true,observer,background);
                 var options = prompt.getOptions()==null ? delegate.getOptions().mutate() : prompt.getOptions().mutate();
                 return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer,background);
-            } finally {
-                permits.release();
-            }
         }
 
         private ChatResponse backup(Prompt prompt, LiveTurn turn, boolean external) {
