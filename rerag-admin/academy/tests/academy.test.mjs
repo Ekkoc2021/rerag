@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, mkdtempSync, writeFileSync, cpSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { useProjectTemp } from './project-temp.mjs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { days, phases } from '../plan.ts'
@@ -11,6 +11,7 @@ import { parse } from '../reader.ts'
 import { library, diagrams } from '../../../scripts/academy/library.mjs'
 import { exercise } from '../../../scripts/academy/worksheets.mjs'
 import { states, findJava, root } from '../../../scripts/academy/runtime.mjs'
+const scratch = useProjectTemp()
 const l = library()
 test('60 unique lessons, each linked to a case, theory, source, project and oral exam', () => {
   assert.equal(new Set(days.map((d) => d.title)).size, 60)
@@ -90,7 +91,7 @@ test('every starter has a TODO and a runnable independent solution', () => {
   assert.throws(() => exercise('../README'))
   const java = findJava()
   assert(java, 'Set RERAG_JAVA_HOME to JDK 21')
-  const folder = mkdtempSync(join(tmpdir(), 'rerag-workbook-'))
+  const folder = mkdtempSync(join(scratch, 'rerag-workbook-'))
   const paths = []
   for (const { id, starter, name, solution } of l.exercises) {
     assert(starter.includes('throw new UnsupportedOperationException("TODO'))
@@ -142,7 +143,7 @@ test('redacted pilot data can independently reproduce RRF and citation subsets',
 })
 
 test('personal practice fails on TODO, keeps existing work and invalidates stale PASS', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'rerag-exercise-'))
+  const folder = mkdtempSync(join(scratch, 'rerag-exercise-'))
   const cli = join(folder, 'scripts/academy/practice.mjs')
   cpSync(join(root, 'scripts/academy'), join(folder, 'scripts/academy'), { recursive: true })
   mkdirSync(join(folder, 'docs/backend28'), { recursive: true })

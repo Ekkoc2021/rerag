@@ -1,6 +1,7 @@
 // Local course check. --online opts into the dedicated development DB and three synthetic manuals.
 import { chromium } from 'playwright-core'
 import { checkGuide } from './cluster-guide.mjs'
+import { useProjectTemp } from './project-temp.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { openSync } from 'node:fs'
@@ -8,6 +9,7 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { root, available, findJava } from '../../../scripts/academy/runtime.mjs'
 import { configure } from '../../../scripts/local/config.mjs'
+useProjectTemp()
 const online = process.argv.includes('--online')
 const base = 'http://127.0.0.1:18180/learn/'
 const children = []

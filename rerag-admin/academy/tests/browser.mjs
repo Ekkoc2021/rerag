@@ -1,6 +1,8 @@
 // Real browser integration. Run from repository root with the online academy already running.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { useProjectTemp } from './project-temp.mjs'
+useProjectTemp()
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROME_PATH || 'D:/ProgramFile/other/Google/Chrome/Application/chrome.exe',
