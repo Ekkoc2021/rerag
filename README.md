@@ -1,6 +1,6 @@
 # ReRAG 源码阅读入口
 
-[从 RocketMQ 到 Kafka，图解一条消息](docs/field78/73.md) · [后端模型与学习路线](docs/field78/README.md) · [启动学习中心后进入实战](http://127.0.0.1:18180/learn/#field)
+[Kafka 三台 Broker 交互图](docs/field78/kafka-cluster.html) · [从 RocketMQ 到 Kafka，图解一条消息](docs/field78/73.md) · [后端模型与学习路线](docs/field78/README.md) · [启动学习中心后进入实战](http://127.0.0.1:18180/learn/#field)
 
 **第 70 阶段 · 后端与中间件实战**　[18 讲目录](docs/stack70/README.md) · [从 RocketMQ 到 Kafka](docs/stack70/08.md) · [消费者组与位点](docs/stack70/09.md) · [可靠交接与重试](docs/stack70/10.md)。已安装前端依赖时运行 `.\start.cmd --offline`，打开[分区实验](http://127.0.0.1:18180/learn/#books/stack08)。零基础先做[第一道报价](docs/learn/54-新手从第一道报价开始.md)。
 

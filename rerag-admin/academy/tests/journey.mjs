@@ -1,5 +1,6 @@
 // Local course check. --online opts into the dedicated development DB and three synthetic manuals.
 import { chromium } from 'playwright-core'
+import { checkGuide } from './cluster-guide.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { openSync } from 'node:fs'
@@ -77,7 +78,8 @@ async function check(width) {
   await open('field/72', '从 RocketMQ 到 Kafka 的 15 个关键问题')
   await page.locator('a[href="#field/73"]').first().click()
   await page.getByRole('heading', {name:'发一条，收一条，Kafka 里到底长什么样'}).waitFor()
-  await page.locator('figure').getByText('rerag.ingestion.v1',{exact:true}).waitFor()
+  const cluster = page.frameLocator('iframe[title="Kafka 三副本消息路径"]')
+  await cluster.locator('figure').getByText('rerag.ingestion.v1', { exact: true }).waitFor()
   await page.locator('a[href="#field/72"]').first().click()
   await page.locator('.lab-links a').first().waitFor()
   assert.equal(await page.locator('.lab-links a').count(), 15)
@@ -187,7 +189,10 @@ try {
     executablePath: process.env.CHROME_PATH || 'D:/ProgramFile/other/Google/Chrome/Application/chrome.exe',
     headless: true,
   })
-  for (const width of [1366, 390]) await check(width)
+  for (const width of [1366, 390, 320]) await checkGuide(browser, width, base)
+  if (!process.argv.includes('--guide')) {
+    for (const width of [1366, 390]) await check(width)
+  }
 } finally {
   await browser?.close()
   for (const child of children.reverse()) if (child.exitCode === null) child.kill()

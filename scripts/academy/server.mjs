@@ -60,6 +60,15 @@ export async function prepare(offline, local = false, idea = false) {
         );
       if (path === "/learn/library")
         return finish(200, content, "application/json");
+      if (path === "/learn/kafka-cluster.html") {
+        // One reviewed, script-free guide. Allow the same-origin reader to measure its height.
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; style-src 'unsafe-inline'; sandbox allow-same-origin",
+        );
+        const guide = join(root, "docs/field78/kafka-cluster.html");
+        return finish(200, await readFile(guide, "utf8"), "text/html");
+      }
       if (figures.has(path)) {
         res.setHeader(
           "Content-Security-Policy",

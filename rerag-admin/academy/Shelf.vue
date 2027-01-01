@@ -99,7 +99,12 @@ function toggle(id: string) {
         <a class="primary" :href="'#code/' + (20 + Number(selected.num))">动手写 Java · 第 {{20 + Number(selected.num)}} 题<ArrowRight /></a>
         <a class="text" href="#field">实战工作台<ArrowRight /></a>
       </div>
-      <a v-if="selected.kind==='stack' && ['08','09','10'].includes(selected.num)" href="#field/73" class="text">图解一条 Kafka 消息<ArrowRight/></a>
+      <div v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" class="actions">
+        <a href="#field/73" class="text">图解一条 Kafka 消息<ArrowRight /></a>
+        <a href="/learn/kafka-cluster.html" target="_blank" rel="noopener" class="text">
+          三台 Broker 与 RocketMQ 对照<ArrowRight />
+        </a>
+      </div>
       <KafkaLab v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" />
       <div v-if="selected.anchors.length" class="anchors">
         <div class="row">

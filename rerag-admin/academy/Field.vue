@@ -47,6 +47,9 @@ const index = computed(() => route.value.findIndex((l) => l.id === lesson.value?
         <KafkaRoute v-if="lesson.id === '73'" />
         <div v-if="lesson.id === '72'" class="actions">
           <a class="primary" href="#field/73">看一条消息的完整去向<ArrowRight /></a>
+          <a class="text" href="/learn/kafka-cluster.html" target="_blank" rel="noopener">
+            三台 Broker 与 RocketMQ 对照<ArrowRight />
+          </a>
           <a class="text" href="#books/stack08">看分区图</a>
         </div>
         <div v-if="kafkaRun" class="anchors">

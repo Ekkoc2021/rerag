@@ -18,7 +18,13 @@ try {
     assert.equal(result.status, 200)
     if (file === 'status') assert((await result.json()).offline)
   }
+  const guide = await fetch(home + '/learn/kafka-cluster.html')
+  assert.equal(guide.status, 200)
+  assert.match(guide.headers.get('content-security-policy'), /default-src 'none'/)
+  assert.match(guide.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  assert.match(await guide.text(), /rerag.ingestion.v1/)
   for (const route of [
+    '/learn/kafka-optional.md',
     '/api/v1/answers',
     '/api/v1/lab/study',
     '/admin/index.html',

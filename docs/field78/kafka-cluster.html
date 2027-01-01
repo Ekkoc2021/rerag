@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>一条消息在三台 Broker 上的旅程 · ReRAG 73</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #16323b;
+        --soft: #526973;
+        --line: #d6e2e3;
+        --sea: #086a60;
+        --mint: #e1f5ee;
+        --navy: #173743;
+        --gold: #f8cc76;
+        --paper: #fff;
+        --fog: #f1f6f6;
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: #f4f7f6;
+        color: var(--ink);
+        font:
+          16px/1.8 "Segoe UI",
+          "Microsoft YaHei",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 1040px;
+        margin: auto;
+        padding: 44px 28px 60px;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 40px);
+        line-height: 1.35;
+        letter-spacing: -0.03em;
+        margin: 10px 0;
+      }
+      h2 {
+        font-size: clamp(21px, 3vw, 27px);
+        line-height: 1.4;
+        margin-bottom: 14px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 16px 0 6px;
+      }
+      p + p {
+        margin-top: 12px;
+      }
+      a {
+        color: var(--sea);
+        text-underline-offset: 4px;
+      }
+      code,
+      .mono {
+        font:
+          0.93em/1.6 Consolas,
+          monospace;
+      }
+      .kicker {
+        font:
+          600 12px/1.6 Consolas,
+          monospace;
+        letter-spacing: 0.11em;
+        color: var(--sea);
+      }
+      .lead {
+        max-width: 850px;
+        color: var(--soft);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+        margin: 22px 0 32px;
+        font-size: 14px;
+      }
+      main > section {
+        margin-top: 30px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: clamp(18px, 4vw, 36px);
+        scroll-margin-top: 15px;
+      }
+      .chapter {
+        font:
+          600 13px/1.6 Consolas,
+          monospace;
+        color: var(--sea);
+        letter-spacing: 0.08em;
+        display: block;
+        margin-bottom: 9px;
+      }
+      #embed {
+        display: block;
+        height: 0;
+      }
+      #embed:target ~ main {
+        padding: 0;
+        margin: 0;
+        max-width: none;
+      }
+      body:has(#embed:target) {
+        background: var(--paper);
+      }
+      #embed:target ~ main > .full {
+        display: none;
+      }
+      .machine {
+        overflow: hidden;
+        border-radius: 18px;
+        background: var(--paper);
+        border: 1px solid #cddede;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .banner {
+        background: var(--navy);
+        color: white;
+        padding: 18px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .banner small {
+        display: block;
+        color: #b6d6d6;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+      .banner strong {
+        font:
+          600 clamp(16px, 3vw, 20px) / 1.5 Consolas,
+          monospace;
+      }
+      .banner b {
+        color: var(--gold);
+        font-weight: 500;
+      }
+      .machine fieldset {
+        padding: 0;
+        margin: 0;
+        border: 0;
+        min-width: 0;
+      }
+      .sr,
+      .steps input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: #edf4f3;
+        gap: 4px;
+        padding: 6px;
+      }
+      .steps label {
+        cursor: pointer;
+        border-radius: 8px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 2px;
+        min-height: 44px;
+        color: #395861;
+      }
+      .steps span {
+        font:
+          600 12px/1.5 Consolas,
+          monospace;
+      }
+      .steps label:has(:checked) {
+        background: var(--sea);
+        color: white;
+        font-weight: 600;
+        box-shadow: 0 2px 5px #15363816;
+      }
+      .steps label:has(:focus-visible) {
+        outline: 3px solid #bb6416;
+        outline-offset: -3px;
+      }
+      .stage {
+        padding: 18px 20px 0;
+      }
+      .stage .note {
+        display: none;
+      }
+      .machine:has(#write:checked) .writing,
+      .machine:has(#sync:checked) .syncing,
+      .machine:has(#read:checked) .reading,
+      .machine:has(#save:checked) .saving,
+      .machine:has(#fail:checked) .failing {
+        display: block;
+      }
+      .note h3 {
+        font-size: 17px;
+        margin: 0 0 4px;
+        line-height: 1.5;
+      }
+      .note p {
+        color: var(--soft);
+      }
+      .rack-map {
+        position: relative;
+        padding-top: 38px;
+      }
+      .arrows {
+        position: absolute;
+        inset: 0 0 auto;
+        width: 100%;
+        height: 38px;
+        fill: none;
+        stroke: var(--sea);
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .arrows > *:not(defs) {
+        display: none;
+      }
+      .racks {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(6px, 1.75vw, 18px);
+      }
+      .broker {
+        padding: 8px;
+        border: 1px solid #b9cccf;
+        border-bottom: 4px solid #b9cccf;
+        border-radius: 10px;
+        background: #ecf2f2;
+      }
+      .broker h4 {
+        margin: 0 0 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 0 3px;
+        font-size: 15px;
+      }
+      .broker h4:after {
+        content: "";
+        background: #098169;
+        border: 2px solid #bee5d8;
+        border-radius: 50%;
+        width: 7px;
+        height: 7px;
+        flex-shrink: 0;
+      }
+      .slot {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 10px;
+      }
+      .slot + .slot {
+        margin-top: 6px;
+      }
+      .role {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2px;
+        font:
+          13px/1.5 Consolas,
+          monospace;
+        color: #465d66;
+      }
+      .role em {
+        font-style: normal;
+      }
+      .role b {
+        color: #095e56;
+      }
+      .p2 {
+        background: var(--mint);
+        border-color: #85bdad;
+      }
+      .records {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 5px;
+        margin-top: 6px;
+        text-align: center;
+        font:
+          13px/2 Consolas,
+          monospace;
+      }
+      .records span {
+        background: white;
+        border-radius: 4px;
+        border: 1px solid #aecac5;
+      }
+      .records .record {
+        background: #ffdf9b;
+        border-color: #ecbc60;
+        font-weight: bold;
+        color: #67431b;
+      }
+      .pending,
+      .new-leader,
+      .offline {
+        display: none;
+      }
+      .machine:has(#write:checked) .copy .record,
+      .machine:has(#fail:checked) .b1 .initial,
+      .machine:has(#fail:checked) .b3 .role,
+      .machine:has(#fail:checked) .b3 .online {
+        display: none;
+      }
+      .machine:has(#write:checked) .copy .pending {
+        display: block;
+        border-style: dashed;
+        font:
+          12px/2.16 "Microsoft YaHei",
+          sans-serif;
+        color: var(--soft);
+      }
+      .machine:has(#fail:checked) .new-leader,
+      .machine:has(#fail:checked) .offline {
+        display: block;
+      }
+      .machine:has(#fail:checked) .b3,
+      .machine:has(#fail:checked) .b3 .slot {
+        border-style: dashed;
+        filter: grayscale(1);
+      }
+      .machine:has(#fail:checked) .b3 h4:after {
+        background: #8e9a9d;
+        border-color: #dae3e5;
+      }
+      .offline {
+        font:
+          13px/1.5 Consolas,
+          monospace;
+      }
+      .machine:has(#read:checked) .b3 .p2,
+      .machine:has(#fail:checked) .b1 .p2,
+      .machine:has(#write:checked) .b3 .p2 {
+        outline: 2px solid var(--sea);
+      }
+      .legend {
+        color: var(--soft);
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        gap: 4px 16px;
+        flex-wrap: wrap;
+        margin: 10px 0 16px;
+      }
+      .legend b {
+        color: #664613;
+        background: #ffdf9b;
+        border-radius: 4px;
+        padding: 1px 5px;
+      }
+      .positions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background: #f5f8f8;
+        border-top: 1px solid var(--line);
+      }
+      .positions > div {
+        padding: 13px 18px;
+      }
+      .positions > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .positions small {
+        font-size: 12px;
+        color: var(--soft);
+        display: block;
+      }
+      .positions strong {
+        display: block;
+        font:
+          600 16px/1.5 Consolas,
+          monospace;
+      }
+      .next {
+        display: none;
+      }
+      .machine:has(:is(#sync, #read, #save, #fail):checked) .water .next,
+      .machine:has(:is(#read, #save, #fail):checked) .local .next,
+      .machine:has(:is(#save, #fail):checked) .committed .next {
+        display: inline;
+        color: var(--sea);
+      }
+      .machine:has(:is(#sync, #read, #save, #fail):checked) .water .old,
+      .machine:has(:is(#read, #save, #fail):checked) .local .old,
+      .machine:has(:is(#save, #fail):checked) .committed .old {
+        display: none;
+      }
+      .scope {
+        padding: 12px 20px;
+        font-size: 13px;
+        color: var(--soft);
+        border-top: 1px solid var(--line);
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        margin: 18px 0;
+      }
+      .diagram {
+        padding: 20px;
+        background: var(--fog);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .diagram h3 {
+        margin: 0 0 12px;
+      }
+      .caption {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 12px;
+      }
+      .route {
+        display: flex;
+        align-items: stretch;
+        margin: 18px 0;
+        gap: 8px;
+      }
+      .route > div {
+        flex: 1;
+        min-width: 0;
+      }
+      .route i {
+        align-self: center;
+        font-style: normal;
+        color: var(--sea);
+      }
+      .route .box,
+      .flow > div {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 12px;
+        background: white;
+        font-size: 14px;
+      }
+      .route strong,
+      .flow strong {
+        font-size: 15px;
+        display: block;
+        margin-bottom: 3px;
+      }
+      .flow .selected,
+      .route .selected {
+        border-color: #89c7b9;
+        background: var(--mint);
+      }
+      .flow i {
+        display: block;
+        text-align: center;
+        color: var(--sea);
+        font-style: normal;
+        font-size: 15px;
+      }
+      .row {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+      }
+      .row code {
+        background: #e8eeee;
+        border-radius: 4px;
+        padding: 3px 8px;
+      }
+      .row .msg {
+        background: #ffdf9b;
+        color: #67431b;
+        font-weight: bold;
+      }
+      .callout {
+        padding: 14px 18px;
+        border-left: 3px solid var(--sea);
+        background: #eef8f5;
+        margin-top: 18px;
+        font-size: 15px;
+      }
+      footer {
+        padding: 26px 4px 0;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      footer a {
+        display: inline-block;
+        margin: 2px 14px 2px 0;
+      }
+      @media (max-width: 690px) {
+        main {
+          padding: 24px 12px 36px;
+        }
+        .stage {
+          padding: 14px 10px 0;
+        }
+        .scope,
+        .banner {
+          padding: 12px;
+        }
+        .duo {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        .route {
+          flex-direction: column;
+          gap: 4px;
+        }
+        .route i {
+          transform: rotate(90deg);
+        }
+        .positions > div {
+          padding: 10px;
+        }
+        .broker {
+          padding: 5px;
+        }
+        .slot {
+          padding: 5px;
+        }
+        .diagram {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 490px) {
+        .role,
+        .offline {
+          font-size: 11px;
+        }
+        .steps label {
+          flex-direction: column;
+          gap: 0;
+          font-size: 13px;
+          padding: 6px 0;
+        }
+        .steps span {
+          font-size: 11px;
+        }
+        .broker h4 {
+          font-size: 12px;
+          padding: 0;
+        }
+        .broker {
+          padding: 3px;
+        }
+        .slot {
+          padding: 5px 3px;
+        }
+        .records {
+          gap: 2px;
+          font-size: 11px;
+        }
+        .machine:has(#write:checked) .copy .pending {
+          font-size: 11px;
+          line-height: 2;
+        }
+        .positions > div {
+          padding: 9px 6px;
+        }
+        .positions small {
+          font-size: 11px;
+        }
+        .positions strong {
+          font-size: 14px;
+        }
+        .stage {
+          padding-inline: 8px;
+        }
+      }
+      @media (max-width: 336px) {
+        .role {
+          flex-direction: column;
+          line-height: 1.35;
+        }
+        .slot .offline {
+          text-align: center;
+          line-height: 1.35;
+          min-height: 30px;
+        }
+        .broker h4 .offline {
+          font: inherit;
+        }
+        .positions strong {
+          font-size: 12px;
+          display: flex;
+          flex-direction: column;
+        }
+        .positions strong span {
+          font-size: 15px;
+        }
+        .positions > div {
+          text-align: center;
+        }
+        .banner b {
+          font-size: 12px;
+        }
+        .records {
+          grid-template-columns: 1fr;
+        }
+        .broker h4:after {
+          display: none;
+        }
+        .broker h4 {
+          justify-content: center;
+        }
+      }
+      @media print {
+        main {
+          max-width: none;
+          padding: 0;
+        }
+        nav,
+        .steps,
+        .rack-map svg {
+          display: none;
+        }
+        .stage .note {
+          display: block !important;
+          margin-bottom: 12px;
+        }
+        .diagram,
+        .rack-map,
+        .positions {
+          break-inside: avoid;
+        }
+        .rack-map {
+          padding-top: 4px;
+        }
+        body {
+          background: white;
+          font-size: 11pt;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="embed"></div>
+    <main>
+      <header class="full">
+        <div class="kicker">RERAG　 /　 后端图解　 /　 73</div>
+        <h1>一条消息，三台 Broker</h1>
+        <p class="lead">
+          装维同事把光猫手册加入队列。正文留在 PostgreSQL，Kafka 收到的 Key 和 Value 都是任务编号
+          A。我们跟着 A 看它存在哪台机器上、谁来读，以及故障后从哪里继续。
+        </p>
+        <nav aria-label="本页目录">
+          <a href="#cluster">收发五步</a><a href="#storage">磁盘布局</a><a href="#consumer">消费定位</a
+          ><a href="#ha">副本与故障</a><a href="#rocket">对照 RocketMQ</a>
+        </nav>
+      </header>
+      <figure class="machine" id="cluster" aria-label="三台 Broker 上的九份分区副本">
+        <figcaption class="banner">
+          <div><small>KAFKA　 /　 业务主题</small><strong>rerag.ingestion.v1</strong></div>
+          <b>3 台 Broker　·　3 分区　·　每分区 3 副本</b>
+        </figcaption>
+        <fieldset>
+          <legend class="sr">查看消息 A 的五个时刻</legend>
+          <div class="steps">
+            <label><input type="radio" name="step" id="write" checked /><span>01</span>写入</label>
+            <label><input type="radio" name="step" id="sync" /><span>02</span>复制</label>
+            <label><input type="radio" name="step" id="read" /><span>03</span>消费</label>
+            <label><input type="radio" name="step" id="save" /><span>04</span>提交</label>
+            <label><input type="radio" name="step" id="fail" /><span>05</span>切主</label>
+          </div>
+          <div class="stage">
+            <div class="note writing">
+              <h3>生产者只向 Broker 3 写一次</h3>
+              <p>
+                任务号 A 选中 P2。元数据表明 P2 的 Leader 在 B3，生产者把消息发给它。假设已有记录写到
+                40，这次追加获得 41。另两台暂时还没复制，普通消费者看不到 A。
+              </p>
+            </div>
+            <div class="note syncing">
+              <h3>B1 和 B2 拉取同一条记录</h3>
+              <p>
+                箭头表示数据传输方向。两台跟随者分别向 B3 请求新记录，追加到自己的 P2
+                日志。假设三者一直在同步集合里，Leader 确认复制后高水位推进到 42，生产者收到成功回执。
+              </p>
+            </div>
+            <div class="note reading">
+              <h3>Worker 乙从 B3 读到 A</h3>
+              <p>
+                入库组把 P2 分给乙。乙从保存的位置 41 开始拉取，poll 交出这一条后，本地位置变成 42。乙用
+                Value 里的 A 回表领取任务。此刻若退出，接班人仍可能再读 41。
+              </p>
+            </div>
+            <div class="note saving">
+              <h3>乙提交 42，三台机器上的 41 都还在</h3>
+              <p>
+                假设手册已完成索引，任务表记为 DONE。乙向组协调器提交 42，进度存入
+                __consumer_offsets。组内换人后可从 42 继续，另一个消费组仍可读取保留中的 A。
+              </p>
+            </div>
+            <div class="note failing">
+              <h3>B3 离线，B1 接管 P2</h3>
+              <p>
+                假设控制器和组服务可用，B1 从同步副本中当选。B1 上原本就有
+                41，无需重新编号。客户端刷新路由，入库组继续等待 42。灰色格子是离线磁盘上的旧内容。
+              </p>
+            </div>
+            <div class="rack-map">
+              <svg aria-hidden="true" class="arrows">
+                <defs>
+                  <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M1 1L7 4L1 7" fill="none" stroke="#086a60" stroke-width="1.2" />
+                  </marker>
+                </defs>
+                <svg class="writing"><line x1="84%" y1="6" x2="84%" y2="33" marker-end="url(#tip)" /></svg>
+                <svg class="syncing">
+                  <line x1="84%" y1="33" x2="84%" y2="8" />
+                  <line x1="84%" y1="8" x2="16%" y2="8" />
+                  <line x1="16%" y1="8" x2="16%" y2="33" marker-end="url(#tip)" />
+                  <line x1="50%" y1="8" x2="50%" y2="33" marker-end="url(#tip)" />
+                </svg>
+                <svg class="reading"><line x1="84%" y1="33" x2="84%" y2="6" marker-end="url(#tip)" /></svg>
+                <svg class="failing"><line x1="16%" y1="6" x2="16%" y2="33" marker-end="url(#tip)" /></svg>
+              </svg>
+              <div class="racks">
+                <div class="broker b1 copy">
+                  <h4>Broker 1</h4>
+                  <div class="slot p2">
+                    <div class="role">
+                      <span>P2</span><em class="initial">Follower</em><b class="new-leader">Leader</b>
+                    </div>
+                    <div class="records">
+                      <span>40</span><span class="pending">待复制</span><span class="record">41·A</span>
+                    </div>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P0</span><b>Leader</b></div>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P1</span><em>Follower</em></div>
+                  </div>
+                </div>
+                <div class="broker b2 copy">
+                  <h4>Broker 2</h4>
+                  <div class="slot p2">
+                    <div class="role"><span>P2</span><em>Follower</em></div>
+                    <div class="records">
+                      <span>40</span><span class="pending">待复制</span><span class="record">41·A</span>
+                    </div>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P0</span><em>Follower</em></div>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P1</span><b>Leader</b></div>
+                  </div>
+                </div>
+                <div class="broker b3">
+                  <h4><span class="online">Broker 3</span><span class="offline">B3 离线</span></h4>
+                  <div class="slot p2">
+                    <div class="role"><span>P2</span><b>Leader</b></div>
+                    <span class="offline">P2</span>
+                    <div class="records"><span>40</span><span class="record">41·A</span></div>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P0</span><em>Follower</em></div>
+                    <span class="offline">P0</span>
+                  </div>
+                  <div class="slot">
+                    <div class="role"><span>P1</span><em>Follower</em></div>
+                    <span class="offline">P1</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="legend">
+              <span><b>41·A</b>　位置 41 的消息 A</span><span>Leader 主副本　·　Follower 跟随副本</span>
+            </div>
+          </div>
+          <div class="positions">
+            <div class="water">
+              <small>P2 可读边界</small
+              ><strong>HW <span class="old">41</span><span class="next">42</span></strong>
+            </div>
+            <div class="local">
+              <small>乙下次读取</small
+              ><strong>position <span class="old">41</span><span class="next">42</span></strong>
+            </div>
+            <div class="committed">
+              <small>组恢复起点</small
+              ><strong>committed <span class="old">41</span><span class="next">42</span></strong>
+            </div>
+          </div>
+          <div class="scope">
+            教学假设为三副本，acks=all，最小同步副本数为 2。高水位 HW 是可读范围的右边界，HW 为 42 时可读到
+            41。本项目的 kafka-lab.sh 只创建单副本。
+          </div>
+        </fieldset>
+      </figure>
+      <section class="full" id="storage">
+        <span class="chapter">01　 /　 STORAGE</span>
+        <h2>为什么有九份分区，却只写出三份 A？</h2>
+        <p>
+          Broker 是运行 Kafka 的服务进程。假设每台服务器上各有一个这样的进程。先竖着看上图。每台机器上有
+          P0、P1、P2 各一份，三台一共九份。再横着只看 P2。A 属于这一条日志，P2
+          的三份副本在不同机器上保存相同的记录和位置。P0 和 P1 都没有接收 A。副本数已经包括 Leader。
+        </p>
+        <h3>从文件名找到消息本身</h3>
+        <div class="route">
+          <div class="box"><strong>① 业务主题</strong><code>rerag.ingestion.v1</code><br />选定分区 2</div>
+          <i aria-hidden="true">→</i>
+          <div class="box">
+            <strong>② 一份分区目录</strong><code>rerag.ingestion.v1-2/</code><br />三台各自保存一份
+          </div>
+          <i aria-hidden="true">→</i>
+          <div class="box selected">
+            <strong>③ 一个日志段</strong>假设从位置 0 开始
+            <div class="row"><code>39</code><code>40</code><code class="msg">41·A</code></div>
+          </div>
+        </div>
+        <div class="diagram flow">
+          <div>
+            <strong>00000000000000000000.timeindex</strong>按时间查找时，先将时间范围缩小到附近的位点。已知
+            41 时可跳过这步。
+          </div>
+          <i aria-hidden="true">↓</i>
+          <div>
+            <strong>00000000000000000000.index</strong
+            >稀疏索引。比如已知附近记录所在的字节位置，就从那里开始找，不必从文件头读起。
+          </div>
+          <i aria-hidden="true">↓</i>
+          <div class="selected">
+            <strong>00000000000000000000.log</strong>真正的消息批次。Broker 定位包含 41
+            的批次，客户端解析出记录 A。
+            <div class="row">
+              <code>offset = 41</code><code class="msg">key = A</code><code class="msg">value = A</code>
+            </div>
+          </div>
+        </div>
+        <p class="caption">
+          文件名前面的数字表示这一段的起始位点，达到滚动条件后会生成新段。41
+          是分区日志中的逻辑位置，和文件里的第 41 个字节没有对应关系。图中仅展示相关文件。
+        </p>
+        <div class="callout">
+          <strong>一个常见误会</strong>　Kafka 有三份 A，并不意味着每台机器都存了文档正文。A 是
+          UUID。原始手册和任务状态保存在 PostgreSQL 的 ingestion_job 表，这里的三份副本只保护 Kafka 通知。
+        </div>
+      </section>
+      <section class="full" id="consumer">
+        <span class="chapter">02　 /　 ROUTING</span>
+        <h2>消费者没收到消息地址，怎么找到它？</h2>
+        <p>
+          先记住一个区别。生产者用 Key
+          选择分区，消费者按自己分到的分区和读取位置拉取。乙在收到消息之前甚至不需要知道 A 这个任务号。
+        </p>
+        <div class="duo">
+          <div class="diagram flow">
+            <h3>生产者 · 我要写到哪儿？</h3>
+            <div>
+              <strong>从可达的 Broker 取元数据</strong>引导地址可以是 B1。客户端得到主题的分区列表和各自的
+              Leader。
+            </div>
+            <i aria-hidden="true">↓</i>
+            <div>
+              <strong>选择分区 P2</strong>默认有键算法对 A 的 UTF-8 字节做散列。清掉符号位后得到
+              1009234271，对 3 取余为 2。
+            </div>
+            <i aria-hidden="true">↓</i>
+            <div class="selected">
+              <strong>直接写给 B3</strong>P2 的 Leader 追加记录。返回的元数据中包含主题、分区和位点 41。
+            </div>
+          </div>
+          <div class="diagram flow">
+            <h3>消费者 · 我该从哪儿读？</h3>
+            <div><strong>加入入库消费组</strong>组协调器协调成员分工。假设甲拿到 P0、P1，乙拿到 P2。</div>
+            <i aria-hidden="true">↓</i>
+            <div>
+              <strong>恢复进度 41</strong>乙获取本组在 P2 的已提交位置。有效进度优先，没有有效进度时项目按
+              earliest 恢复。
+            </div>
+            <i aria-hidden="true">↓</i>
+            <div class="selected">
+              <strong>向 B3 拉取</strong>客户端根据元数据找到 P2 的 Leader。Fetch 从 41 开始，poll 将 A
+              交给程序。
+            </div>
+          </div>
+        </div>
+        <p>
+          示例 A 的完整取值为 <code>823a7b14-9c40-46ad-b712-000000000001</code>。第 73 章示例使用部署名
+          blue。分区 2 可以由给定规则算出，位点 41
+          来自假设的历史写入，成员乙来自某一次分配。后两者不能靠任务号推导。
+        </p>
+        <h3>哪一个 42 才能让接班人继续读？</h3>
+        <div class="diagram flow">
+          <div>
+            <strong>业务日志　rerag.ingestion.v1 / P2</strong>高水位 HW =
+            42。这里按普通非事务消息说明，可读到 41。
+            <div class="row">
+              <code>39</code><code>40</code><code class="msg">41·A</code><code>42 尚未写入</code>
+            </div>
+          </div>
+          <i aria-hidden="true">↓　poll</i>
+          <div>
+            <strong>Worker 乙的内存　position = 42</strong>这次只交出一条，乙下次将取
+            42。若此刻重启，内存里的位置就丢了。
+          </div>
+          <i aria-hidden="true">↓　commitSync</i>
+          <div class="selected">
+            <strong>组协调器　__consumer_offsets</strong
+            ><code>(rerag-blue-ingestion-v1, rerag.ingestion.v1, 2) → 42</code
+            ><br />只有成功保存的进度能让这个组恢复到 42。这个内部主题另有自己的分区和副本。
+          </div>
+        </div>
+        <p class="caption">
+          经典订阅模式下，每个分区同时最多分给同组的一名成员。假如这个组有四名成员，只订阅这一个三分区主题，至少有一名成员分不到分区。增加副本无法增加消费分工。
+        </p>
+        <p class="caption">
+          组协调器和 P2 Leader 可以在不同的
+          Broker。前者管理组和进度，后者在默认配置下提供业务记录。另一个观察组若停在
+          41，仍可读取保留范围内的 A。
+        </p>
+        <div class="callout">
+          <strong>回到 ReRAG</strong>　正常情况下先按 A
+          领取任务并处理，再提交位点。即使处理失败，程序也可能先把重试时间持久化，再提交
+          42。因此还要查数据库里的 state、attempts 和 available。
+        </div>
+      </section>
+      <section class="full" id="ha">
+        <span class="chapter">03　 /　 REPLICATION</span>
+        <h2>三台里有一台慢了，写入还能成功吗？</h2>
+        <p>
+          生产者要求 acks=all，表示希望所有同步副本确认写入。主题参数
+          min.insync.replicas=2，表示至少要有两份同步副本，才能按这个条件确认成功。
+        </p>
+        <p>
+          AR 是为 P2 分配的所有副本。ISR 是当下仍保持同步资格的副本集合，包含
+          Leader。跟随者刚开始拉取一批数据时可能短暂落后，仍在 ISR 中。若长时间追不上，可能被移出
+          ISR。副本数、当前同步集合和最小门槛回答三个不同问题。
+        </p>
+        <div class="diagram flow">
+          <div>
+            <strong>三台都在 ISR　·　B1、B2、B3</strong>acks=all 要等待当前同步集合满足复制要求。最低门槛是
+            2，不能因此忽略第三个仍在 ISR 的副本。
+          </div>
+          <i aria-hidden="true">↓　B3 故障并完成选主</i>
+          <div class="selected">
+            <strong>两台在 ISR　·　B1、B2</strong>B1 已当选且两台同步正常，仍可确认新写入。P2
+            的业务位点保持不变，生产者和消费者需要刷新 Leader 地址。
+          </div>
+          <i aria-hidden="true">↓　再失去一个同步副本</i>
+          <div>
+            <strong>仅 B1 在 ISR　·　低于门槛</strong>假设控制器等仍可用，要求 acks=all
+            的新写入无法得到成功确认。三副本不代表任意故障下都可以继续写。
+          </div>
+        </div>
+        <p class="caption">
+          这张图假设控制器多数派和消费组服务仍可用。若三台同时承担 KRaft
+          控制器，失去其中两台还会失去控制器多数派。写入确认也不等同于每份数据都已强制刷入物理盘。
+        </p>
+        <h3>故障切换与消费组再均衡有什么区别？</h3>
+        <p>
+          B3 宕机要决定哪一份 P2 接管读写。乙退出要决定组里哪位成员接手
+          P2。两者可能单独发生，也可能先后发生。只要仍是同一消费组且已提交位置有效，接班人从保存的位置恢复。它不会因分区换了机器就从零读起。
+        </p>
+      </section>
+      <section class="full" id="rocket">
+        <span class="chapter">04　 /　 ROCKETMQ</span>
+        <h2>用熟悉的 RocketMQ 读懂两种存储路径</h2>
+        <p>
+          这里用传统 RocketMQ 4.x
+          主从部署和文件存储来做比较。相同的目标是按一条有序队列中的位置找到消息，区别在于复制单元和消息正文放在哪儿。
+        </p>
+        <div class="duo">
+          <div class="diagram flow">
+            <h3>RocketMQ · Broker 组主从</h3>
+            <div>
+              <strong>NameServer 提供路由</strong>比如选中 Broker-A 的 Queue 2。完整队列身份要带上
+              Topic、Broker 名和队列编号。
+            </div>
+            <i aria-hidden="true">↓</i>
+            <div>
+              <strong>Broker-A Master</strong>同一 Broker 上的多条队列共享 CommitLog。
+              <div class="row">
+                <code>Q0·X</code><code>Q1·Y</code><code class="msg">Q2·A</code><code>Q0·Z</code>
+              </div>
+            </div>
+            <i aria-hidden="true">↓　主从复制</i>
+            <div><strong>Broker-A Slave</strong>复制这一组的消息数据，包括多个队列的消息。</div>
+          </div>
+          <div class="diagram flow">
+            <h3>Kafka · 分区各有主副本</h3>
+            <div><strong>Broker 提供集群元数据</strong>Topic 和 P2 确定分区。客户端再找当前 Leader。</div>
+            <i aria-hidden="true">↓</i>
+            <div>
+              <strong>B3 上的 P2 Leader</strong>每个分区有自己的日志。
+              <div class="row"><code>P2·39</code><code>P2·40</code><code class="msg">P2·41·A</code></div>
+            </div>
+            <i aria-hidden="true">↓　分区复制</i>
+            <div class="selected">
+              <strong>B1 和 B2 各自的 P2</strong>跟随者拉取 P2 的日志。两台机器仍能分别负责 P0 和 P1
+              的写入。
+            </div>
+          </div>
+        </div>
+        <h3>同样要找第 41 号记录，磁盘怎么走？</h3>
+        <div class="route">
+          <div class="box"><strong>RocketMQ</strong>QueueOffset 41</div>
+          <i aria-hidden="true">→</i>
+          <div class="box"><strong>ConsumeQueue</strong>查物理偏移量和长度</div>
+          <i aria-hidden="true">→</i>
+          <div class="box"><strong>CommitLog</strong>读取共享日志中的正文</div>
+        </div>
+        <div class="route">
+          <div class="box"><strong>Kafka</strong>P2 的 Offset 41</div>
+          <i aria-hidden="true">→</i>
+          <div class="box"><strong>Segment 与 .index</strong>定位日志段和附近位置</div>
+          <i aria-hidden="true">→</i>
+          <div class="box selected"><strong>该分区的 .log</strong>取出包含 A 的批次</div>
+        </div>
+        <p>
+          上面两条路径借用了相同编号，实际系统各自编号。RocketMQ 的 ConsumeQueue 是查消息用的逻辑索引。Kafka
+          的 __consumer_offsets 记录消费组进度，不能把这两个名字直接对应。
+        </p>
+        <div class="callout">
+          <strong>再记一个版本区别</strong>　RocketMQ 4.x 常见队列级分配和 Kafka
+          经典组订阅都可以从“把队列分给成员”理解。RocketMQ 5.x 新 SDK 的 PushConsumer 与 SimpleConsumer
+          支持消息粒度分配，不能直接用分区数量推断它们的消费并行度。
+        </div>
+      </section>
+      <footer class="full">
+        <strong>阅读依据</strong>　图中为教学推演。项目源码可查 IngestionBridge.publish、consume 和
+        IngestionQueue.claim。以下链接为联网选读，图片与正文可离线使用。<br />
+        <a href="https://kafka.apache.org/39/design/design/">Kafka 副本设计</a>
+        <a href="https://kafka.apache.org/39/implementation/log/">日志文件</a>
+        <a href="https://kafka.apache.org/39/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+          >消费位置</a
+        >
+        <a href="https://kafka.apache.org/39/implementation/distribution/">消费进度</a>
+        <a href="https://rocketmq.apache.org/zh/docs/4.x/introduction/02whatis/">RocketMQ 架构</a>
+        <a
+          href="https://github.com/apache/rocketmq/blob/release-4.9.8/store/src/main/java/org/apache/rocketmq/store/DefaultMessageStore.java#L555-L604"
+          >存储源码</a
+        >
+        <a href="https://rocketmq.apache.org/zh/docs/featureBehavior/08consumerloadbalance/">消费者分配</a>
+      </footer>
+    </main>
+  </body>
+</html>
