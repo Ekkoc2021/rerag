@@ -71,6 +71,7 @@ public final class TenantDirectory implements UserGrantResolver {
     private void initialize(DirectoryPolicy seed) {
         // Serialize first boot of multiple replicas, including CREATE TABLE.
         db.execute("select pg_advisory_xact_lock(73011001)");
+        LoginSchema.install(db);
         db.execute("""
                 create table if not exists iam_policy (
                   singleton boolean primary key default true check(singleton),
@@ -177,7 +178,10 @@ public final class TenantDirectory implements UserGrantResolver {
             edit.accept(draft);
             var next = draft.finish(databaseTime());
             for (String id : before.users().keySet()) {
-                if (before.access(id).active() && !next.access(id).active()) removeToken(id);
+                if (before.access(id).active() && !next.access(id).active()) {
+                    removeToken(id);
+                    LoginSchema.disable(db, id);
+                }
             }
             return commit(actor, revision, operation, target, next);
         });

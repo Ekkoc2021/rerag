@@ -35,6 +35,22 @@ public final class EnterpriseIdentity {
         this.tenant=tenant;
     }
 
+    public record Principal(String actor, java.time.Instant expires) {}
+
+    /** IdP must map its subject to an existing tenant member. Browser logins accept ID tokens only. */
+    public Principal browser(String idToken, String client, String nonce) {
+        Jwt jwt = decoder.decode(idToken);
+        String actor = jwt.getSubject();
+        String azp = jwt.getClaimAsString("azp");
+        if (actor == null || !actor.matches("[a-zA-Z0-9_-]{1,64}") || jwt.getExpiresAt() == null
+                || jwt.getIssuedAt() == null || jwt.getIssuedAt().isAfter(java.time.Instant.now().plusSeconds(60))
+                || jwt.getAudience() == null || !jwt.getAudience().contains(client)
+                || ((jwt.getAudience().size() > 1 || azp != null) && !client.equals(azp))
+                || !nonce.equals(jwt.getClaimAsString("nonce")) || !tenant.equals(jwt.getClaimAsString("tenant")))
+            throw new JwtException("Invalid identity");
+        return new Principal(actor, jwt.getExpiresAt());
+    }
+
     boolean matches(String actor, String header) {
         if (actor==null || header==null || !header.startsWith("Bearer ")) return false;
         try {

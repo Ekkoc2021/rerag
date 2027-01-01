@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>账号安全 · ReRAG</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./account.css" />
+    <script type="module" src="./account.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"
+        ><img src="./mark.svg" width="32" alt="" />ReRAG</a
+      >
+      <a class="back" href="./">返回工作台</a>
+    </header>
+    <main>
+      <div id="error" role="alert" hidden></div>
+      <section id="setup" hidden>
+        <div class="eyebrow">账号安全</div>
+        <h1 id="heading">首次设置密码</h1>
+        <p id="hint">
+          请向管理员领取一次性设置码。已有预置账号的用户首次可用自己的初始化令牌。
+        </p>
+        <form id="form">
+          <label
+            >账号<input
+              id="actor"
+              maxlength="64"
+              autocomplete="username"
+              required
+              pattern="[a-zA-Z0-9_\-]+"
+          /></label>
+          <label
+            ><span id="proof">一次性设置码或初始化令牌</span>
+            <input
+              id="code"
+              type="password"
+              required
+              autocomplete="one-time-code"
+              maxlength="256"
+          /></label>
+          <label
+            >新密码<input
+              id="password"
+              required
+              type="password"
+              minlength="12"
+              maxlength="128"
+              autocomplete="new-password"
+              placeholder="12 至 128 个字符，建议使用长口令"
+          /></label>
+          <label
+            >确认新密码<input
+              id="confirm"
+              required
+              type="password"
+              minlength="12"
+              maxlength="128"
+              autocomplete="new-password"
+          /></label>
+          <button class="primary" id="submit">保存密码</button>
+        </form>
+      </section>
+      <section id="receipt" hidden>
+        <div class="eyebrow">密码已更新</div>
+        <h1>请保存你的恢复码</h1>
+        <p>
+          忘记密码时可用它找回账号。仅显示一次，每次修改密码都会更换恢复码。请保存到个人密码管理器，勿转发给他人。
+        </p>
+        <input id="recovery" readonly aria-label="恢复码" autocomplete="off" />
+        <label class="check"
+          ><input type="checkbox" id="saved" />我已安全保存恢复码</label
+        >
+        <button class="primary" id="done" disabled>返回登录</button>
+      </section>
+      <div id="security" hidden>
+        <div class="spread">
+          <div>
+            <div class="eyebrow" id="owner"></div>
+            <h1>账号安全</h1>
+          </div>
+          <div class="actions">
+            <button id="change">修改密码</button
+            ><button id="exit">退出登录</button>
+          </div>
+        </div>
+        <p>
+          前后台共享同一个浏览器会话。连续 30 分钟未操作或登录满 8
+          小时后需要重新验证。企业身份会话还受身份平台有效期限制。
+        </p>
+        <label id="admin" class="check" hidden
+          ><input
+            type="checkbox"
+            id="all"
+          />查看全组织的在线会话和登录记录</label
+        >
+        <section>
+          <div class="spread">
+            <h2>在线会话</h2>
+            <button id="refresh">刷新</button>
+          </div>
+          <div id="sessions"></div>
+        </section>
+        <section id="apps" hidden>
+          <h2>应用访问令牌</h2>
+          <p>
+            供外部应用查询文档目录和问答，每个账号最多五个，最长 30
+            天。不能用于管理、发布或查询历史记录。重置或修改密码时一并撤销。
+          </p>
+          <div id="keys"></div>
+          <details>
+            <summary>签发应用令牌</summary>
+            <form id="keyform">
+              <label
+                >应用名称<input
+                  id="label"
+                  required
+                  maxlength="48"
+                  placeholder="例如 工单助手"
+              /></label>
+              <label
+                >有效天数<input
+                  id="days"
+                  type="number"
+                  required
+                  min="1"
+                  max="30"
+                  value="7"
+              /></label>
+              <label
+                >验证当前密码<input
+                  id="current"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+              /></label>
+              <button class="primary">确认签发</button>
+            </form>
+          </details>
+          <div id="once" hidden>
+            <label
+              >仅显示一次，请妥善保管<input readonly id="keyvalue"
+            /></label>
+            <button id="hide">已保存，关闭</button>
+          </div>
+        </section>
+        <section>
+          <h2>最近的安全记录</h2>
+          <div id="events"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

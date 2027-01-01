@@ -115,7 +115,47 @@ const engines={ELASTICSEARCH:'Elasticsearch',MILVUS:'Milvus'};
 const reasons={NO_EVIDENCE:'没有找到足够的相关资料。试试补充具体章节或术语。',VERIFICATION_FAILED:'回答未通过引用或数值核验。可在检索测试中核对原文。',CONFLICT:'资料之间存在冲突，暂时无法给出确定答案。',GENERATION_REFUSED:'现有资料不足以可靠回答这个问题。',GENERATION_UNAVAILABLE:'生成服务暂时不可用，请稍后重试。'};
 let token='',docs=[],online=false,busy=false,current='',expansion='NONE',engine='ELASTICSEARCH';
 let actor='learner';
-let signedIn=false;
+let signedIn=false,browserSession=false,loginMode='password';
+const loginChannel=!local && window.BroadcastChannel ? new BroadcastChannel('rerag-auth') : null;
+if(loginChannel)loginChannel.onmessage=()=>{if(!token)endSession()};
+async function browserAuth(path,data) {
+ const response=await fetch('./api/v1/auth/'+path,{
+   method:data?'POST':'GET',headers:{'X-Rerag-Browser':'1','Content-Type':'application/json'},
+   body:data?JSON.stringify(data):undefined,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)
+ });
+ if(!response.ok) throw Error(({401:'账号或密码错误，或账号未启用。首次使用请先设置密码。',429:'尝试次数过多，请稍后重试。'})[response.status]||'登录服务暂时不可用，请稍后重试。');
+ return response;
+}
+async function restoreAccount(){
+ const state=await browserAuth('status').then(r=>r.json()).catch(()=>null);
+ if(!state||online||token)return;
+ loginMode=state.sso?'sso':state.local?'password':'token';
+ if(state.actor){
+   actor=state.actor;browserSession=true;
+   await connect().catch(e=>{
+     $('account').textContent=actor;
+     $('role').textContent='账号与权限';
+     notify(e.message);
+   });
+ }
+}
+// Polling never extends the idle deadline. A revocation clears even a page left open.
+async function verifyBrowserSession(){
+ if(!browserSession||document.hidden)return;
+ const state=await browserAuth('status').then(r=>r.json()).catch(()=>null);
+ if(state&&state.actor!==actor)endSession();
+}
+if(!local){
+ window.setInterval(verifyBrowserSession,30000);
+ document.addEventListener('visibilitychange',verifyBrowserSession);
+}
+async function signOut(){
+ if(browserSession){
+   try{await browserAuth('logout',{});loginChannel?.postMessage('changed')}
+   catch{notify('未能退出，请检查网络后重试');return}
+ }
+ endSession();
+}
 // Manual accounts may change only after a fresh page has discarded all in-memory chat state.
 function endSession(){
  token='';
@@ -177,7 +217,11 @@ $('depth').onchange=()=>{
 };
 async function api(path,body,options=false,signal=null,live=null) {
  const headers={'Content-Type':'application/json','X-Rerag-UI':'course'};
- if(!local){headers.Authorization='Bearer '+token;headers['X-User-Id']=actor}
+ if(!local){
+   headers['X-User-Id']=actor;
+   if(browserSession)headers['X-Rerag-Browser']='1';
+   else headers.Authorization='Bearer '+token;
+ }
  if(options && $('strategy').value==='FEEDBACK')headers['X-Rerag-Rollout']='feedback';
  else if(options){
    headers['X-Rerag-Strategy']=$('strategy').value;
@@ -219,7 +263,7 @@ async function api(path,body,options=false,signal=null,live=null) {
  return response.json();
 }
 async function connect() {
- if(!local&&!token){status('','请登录');return false}
+ if(!local&&!token&&!browserSession){status('','请登录');return false}
  status('','连接中');
  try{
    const r=await api('knowledge-bases/course/documents');
@@ -237,34 +281,63 @@ async function connect() {
    if(initial)restoreTitles();
    return true;
  }catch(e){
-   if(signedIn&&!local)endSession();
+   if(e.status===401&&signedIn&&!local)endSession();
    online=false;
    status('failed',local?'连接失败':'请登录');
    throw e;
  }
 }
 function profile(){
- if(local||online){
-   const hint=node('p','text',local?'工作台已使用课程学习者身份登录。关闭启动终端会断开连接。知识运营和运行控制台需要各自的角色令牌。':'课程令牌只在当前页面内存中使用，刷新或退出后需要重新登录。');
-   const action=local?btn('重新连接',refresh,'secondary','rotate'):btn('退出登录',endSession,'secondary');
-   openPanel('当前身份',info('账号',actor),info('当前工作台','课程知识库'),info('连接方式',local?'本机工作台':'课程访问令牌'),hint,action);
+ if(local||online||browserSession){
+   const hint=node('p','text',local?'工作台已使用课程学习者身份登录。关闭启动终端会断开连接。':
+     browserSession?(online?'本浏览器的问答与管理平台共享登录状态。':'请检查账号是否有课程知识库的读取权限。'):'令牌仅保留在当前标签页。');
+   const action=local?btn('重新连接',refresh,'secondary','rotate'):btn('退出登录',signOut,'secondary');
+   const controls=browserSession?[btn('账号安全与在线会话',()=>location.assign('./account.html'),'primary','shield')]:[];
+   openPanel('当前身份',info('账号',actor),info('当前工作台','课程知识库'),hint,...controls,action);
    return;
  }
- const username=node('input');username.value=actor;username.required=true;username.maxLength=64;username.autocomplete='off';
- const pwd=node('input');pwd.type='password';pwd.autocomplete='off';pwd.required=true;
- const form=node('form'),msg=node('p','warning');msg.hidden=true;
- const login=node('button','primary','登录');login.type='submit';
- form.append(node('p','text','请使用有 course 查阅权限的账号。不要填写模型 API Key 或小主机密码。'),field('账号',username),field('访问令牌',pwd),msg,login);
+ loginPanel(loginMode==='token');
+}
+function loginPanel(useToken){
+ const sso=loginMode==='sso'&&!useToken;
+ const form=node('form','signin-form'),msg=node('p','warning');msg.hidden=true;msg.role='alert';
+ const username=node('input');username.value=actor;username.required=true;username.maxLength=64;username.autocomplete='username';
+ const pwd=node('input');pwd.type='password';pwd.autocomplete=useToken?'off':'current-password';pwd.required=true;
+ pwd.placeholder=useToken?'输入访问令牌':'输入密码';
+ const login=node('button','primary',sso?'企业单点登录':'登录');login.type='submit';
+ form.append(node('p','text',useToken?'令牌仅在当前标签页使用。':'请使用有课程知识库权限的组织账号。'));
+ if(!sso)form.append(field('账号',username),field(useToken?'访问令牌':'密码',pwd));
+ if(!useToken&&!sso){
+   const links=node('div','auth-links');
+   for(const [label,view] of [['首次设置密码','activate'],['忘记密码？','recover']]){
+     const link=node('a','',label);link.href='./account.html?view='+view;links.append(link);
+   }
+   form.append(links);
+ }
+ form.append(msg,login);
+ if(loginMode!=='token')form.append(btn(useToken?'返回常规登录':'使用访问令牌',()=>loginPanel(!useToken),'secondary'));
  form.onsubmit=async e=>{
-   e.preventDefault();login.disabled=true;actor=username.value.trim();token=pwd.value.trim();pwd.value='';
-   try{if(await connect()){box.close();$('q').focus()}}
-   catch(err){token='';msg.hidden=false;msg.textContent=err.message}
-   finally{login.disabled=false}
+   e.preventDefault();login.disabled=true;msg.hidden=true;
+   const secret=pwd.value;pwd.value='';
+   try{
+     if(sso){location.assign((await (await browserAuth('sso',{})).json()).url);return}
+     actor=username.value.trim();
+     if(useToken)token=secret.trim();
+     else{
+       await browserAuth('login',{actor,password:secret});
+       browserSession=true;loginChannel?.postMessage('changed');
+     }
+     if(await connect()){box.close();$('q').focus()}
+   }catch(err){
+     token='';msg.hidden=false;msg.textContent=err.message;
+     if(browserSession){form.replaceChildren(msg,btn('退出登录',signOut,'secondary'));msg.hidden=false}
+   }finally{login.disabled=false}
  };
- openPanel('登录课程知识库',form);pwd.focus();
+ openPanel('登录课程知识库',form);
+ if(!sso)pwd.focus();
 }
 async function refresh(){
- if(!local&&!token)return profile();
+ if(!local&&!token&&!browserSession)return profile();
  box.close();
  try{await connect();notify('已重新连接课程知识库')}catch(e){notify(e.message)}
 }
@@ -710,7 +783,10 @@ async function ask(question,requestId=crypto.randomUUID(),retryNode=null){
 $('composer').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
 cards();renderHistory();
 if(local)connect().catch(e=>notify(e.message));
-else {status('signin','登录');$('account').textContent='登录工作台';$('role').textContent='课程用户';$('health').title='登录课程知识库'}
+else {
+ status('signin','登录');$('account').textContent='登录工作台';$('role').textContent='课程用户';$('health').title='登录课程知识库';
+ void restoreAccount();
+}
 // The telecom demo shares this page's authenticated session. Never expose its token to a second origin.
 $('telecom').onclick=()=>{
  if(!online)return profile();

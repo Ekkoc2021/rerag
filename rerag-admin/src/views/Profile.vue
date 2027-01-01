@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { user } from '../api'
+import { user, browserSession } from '../api'
 import { permissions, spaceName, time } from '../domain'
 const session = user.value!
 </script>
 <template>
   <section class="panel">
-    <h2>身份与权限</h2>
+    <div class="spread">
+      <h2>身份与权限</h2>
+      <a v-if="browserSession" class="link" href="../account.html?from=admin">账号安全与在线会话 →</a>
+    </div>
     <dl>
       <dt>当前账号</dt>
       <dd>{{ session.actor }}</dd>

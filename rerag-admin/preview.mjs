@@ -9,6 +9,9 @@ const tools = new Map([
   ['/iam.html', 'text/html'],
   ['/iam.css', 'text/css'],
   ['/iam.js', 'text/javascript'],
+  ['/account.html', 'text/html'],
+  ['/account.js', 'text/javascript'],
+  ['/account.css', 'text/css'],
 ])
 
 // This origin serves the built admin UI. It never gets the workspace's learner identity.
@@ -27,14 +30,14 @@ export function previewAdmin({ assets, workspace, upstream }) {
       strictPort: true,
       open: false,
       cors: false,
-      proxy: { '^/api/v1/': { target: upstream, changeOrigin: true } },
+      proxy: { '^/api/v1/': { target: upstream, changeOrigin: false } },
     },
     plugins: [
       {
         name: 'rerag-desktop',
         configurePreviewServer(server) {
           server.middlewares.use((req, res, next) => {
-            const path = req.url
+            const path = req.url.split('?')[0]
             const { origin, 'sec-fetch-site': site } = req.headers
             if (
               req.headers.host !== authority ||

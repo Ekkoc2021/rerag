@@ -1,5 +1,7 @@
 # ReRAG 教学文档：从零理解检索增强生成
 
+想先用起来？打开[入门操作手册](../quickstart/README.md)，用[一份宽带样例](../quickstart/practice-aurora-701.md)走完登录、发布、查证、反馈和更新。再读[运营商三通来电](../telecom/01-从资费咨询到机房协同.md)，了解客服、装维和网运的分工。
+
 ## 第 79 至 90 阶段 · Java 应用工程
 
 使用 `.\start.cmd --offline` 打开[课程资料](http://127.0.0.1:18180/learn/#books)，顶部有十二讲入口和交互式容量推演。只读学习无需 Key。管理资源时在 lab 环境进入「模型与智能体」，按第 79 讲配置。查看[本机验收记录和失败案例](../../evaluation/application90/README.md)。

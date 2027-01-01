@@ -34,7 +34,7 @@ import {
   CalendarDays,
 } from '@lucide/vue'
 import { pages, visiblePages, type Page } from './domain'
-import { telecomEnabled, user, notice, logout, offline, verifySession } from './api'
+import { telecomEnabled, user, notice, signOut, checking, restore, offline, verifySession } from './api'
 import Login from './views/Login.vue'
 import Overview from './views/Overview.vue'
 import Modal from './components/Modal.vue'
@@ -161,10 +161,11 @@ function verify() {
   if (!document.hidden) void verifySession()
 }
 function restorePage(event: PageTransitionEvent) {
-  if (event.persisted) logout('请重新验证身份')
+  if (event.persisted) location.reload()
 }
 let timer: number
 onMounted(() => {
+  void restore()
   window.addEventListener('hashchange', navigate)
   document.addEventListener('keydown', keys)
   document.addEventListener('visibilitychange', verify)
@@ -193,7 +194,8 @@ watch(
 )
 </script>
 <template>
-  <Login v-if="!user" />
+  <div v-if="checking" class="session-wait" role="status">正在确认登录状态…</div>
+  <Login v-else-if="!user" />
   <div v-else class="shell" :class="{ expanded: sidebar, compact }">
     <button v-if="sidebar" aria-label="关闭导航" class="shade" @click="sidebar = false"></button>
     <aside id="primary-menu" aria-label="平台导航">
@@ -224,7 +226,7 @@ watch(
             ><small>{{ user.administrator ? '目录管理员' : '我的权限' }}</small>
           </div></a
         >
-        <button class="icon" title="退出登录" aria-label="退出登录" @click="logout()"><LogOut /></button>
+        <button class="icon" title="退出登录" aria-label="退出登录" @click="signOut()"><LogOut /></button>
       </div>
     </aside>
     <main>

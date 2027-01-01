@@ -6,7 +6,12 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     host: '127.0.0.1',
-    proxy: { '/api': 'http://127.0.0.1:18080', '/mark.svg': 'http://127.0.0.1:18080' },
+    proxy: {
+      '^/(api/|mark\\.svg$|account\\.(html|js|css)(\\?|$))': {
+        target: 'http://127.0.0.1:18080',
+        changeOrigin: false,
+      },
+    },
   },
   build: {
     target: 'es2022',

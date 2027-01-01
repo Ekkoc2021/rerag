@@ -1,6 +1,8 @@
 package com.rerag.boot.api;
 
 import com.rerag.boot.iam.AccessRoutes;
+import com.rerag.boot.iam.BrowserSessions;
+import com.rerag.boot.iam.AccountService;
 import com.rerag.boot.iam.TenantDirectory;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -24,6 +26,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public final class LabAccess extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Autowired(required=false)
     private EnterpriseIdentity oidc;
+    @org.springframework.beans.factory.annotation.Autowired
+    private BrowserSessions browsers;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AccountService accounts;
     @org.springframework.beans.factory.annotation.Value("${rerag.live.enabled:false}")
     private boolean live;
     @org.springframework.beans.factory.annotation.Value("${rerag.identity.bootstrap-file:/run/secrets/lab.users}")
@@ -69,7 +75,12 @@ public final class LabAccess extends OncePerRequestFilter {
 
     private static final Set<String> PUBLIC_ASSETS = Set.of(
             "/", "/index.html", "/mark.svg", "/workspace.js", "/live.js", "/workspace.css",
+            "/account.html", "/account.js", "/account.css",
             "/lab.html", "/console.html", "/iam.html", "/iam.js", "/iam.css");
+
+    private static final Set<String> SIGN_IN = Set.of(
+            "GET /api/v1/auth/status", "POST /api/v1/auth/login", "POST /api/v1/auth/activate",
+            "POST /api/v1/auth/logout", "POST /api/v1/auth/sso");
 
     // Vite fingerprints the public application bundle. Do not expose arbitrary paths or source maps.
     static boolean adminAsset(String path) {
@@ -126,6 +137,9 @@ public final class LabAccess extends OncePerRequestFilter {
     private void dispatch(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws IOException, ServletException {
         String path = req.getRequestURI();
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Referrer-Policy", "no-referrer");
+        res.setHeader("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
         if (path.equals("/actuator/health") || ((PUBLIC_ASSETS.contains(path) || adminAsset(path))
                 && ("GET".equals(req.getMethod()) || "HEAD".equals(req.getMethod())))) {
             chain.doFilter(req,res);
@@ -135,16 +149,42 @@ public final class LabAccess extends OncePerRequestFilter {
             res.setStatus(400);
             return;
         }
+        res.setHeader("Cache-Control", "no-store");
+        String route = req.getMethod() + " " + path;
+        if (SIGN_IN.contains(route) || route.equals("GET /api/v1/auth/callback")) {
+            boolean callback = route.equals("GET /api/v1/auth/callback");
+            if (!(callback ? BrowserSessions.transport(req) : BrowserSessions.sameOrigin(req))) {
+                res.setStatus(403);
+                return;
+            }
+            chain.doFilter(req, res);
+            return;
+        }
         String actor = req.getHeader("X-User-Id");
         String header = req.getHeader("Authorization");
-        if (actor == null || !actor.matches("[a-zA-Z0-9_-]{1,64}") || header == null
-                || Collections.list(req.getHeaders("Authorization")).size() != 1
+        if (actor == null || !actor.matches("[a-zA-Z0-9_-]{1,64}")
+                || Collections.list(req.getHeaders("Authorization")).size() > 1
                 || Collections.list(req.getHeaders("X-User-Id")).size() != 1) {
             res.setStatus(401);
             return;
         }
         var session = directory.session(actor);
-        if (!session.access().active() || !authenticate(session, header)) {
+        // Only the administrator's setup-code endpoint also supports a directory API credential.
+        if (header != null && path.startsWith("/api/v1/auth/") && !path.startsWith("/api/v1/auth/invite/")) {
+            res.setStatus(403);
+            return;
+        }
+        // Explicit API credentials never fall back to a browser cookie on failure.
+        boolean valid;
+        if (header == null) {
+            valid = browsers != null && browsers.find(req, !path.equals("/api/v1/iam/me"))
+                    .filter(id -> id.actor().equals(actor) && (oidc != null) == id.mode().equals("SSO")).isPresent();
+        } else if (header.startsWith("Bearer ra_") && header.length() == 53) {
+            valid = accounts.apiAccess(actor, header, route);
+        } else {
+            valid = authenticate(session, header);
+        }
+        if (!session.access().active() || !valid) {
             res.setStatus(401);
             return;
         }

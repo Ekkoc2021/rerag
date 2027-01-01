@@ -1,5 +1,9 @@
 # ReRAG 源码阅读入口
 
+**本机登录**　IDEA 运行 Java 后，[首次设置管理员密码](http://127.0.0.1:18080/account.html?from=admin&view=activate)。用 `curator` 登录即可在同一浏览器发布文档并体验问答。[给新用户发账号、找回密码、管理会话和应用令牌](docs/quickstart/登录与账号管理.md) · [登录回归记录](docs/quickstart/登录回归记录.md)
+
+**第一次操作请从这里开始**　[发布一份宽带手册，验证问答、引用和调价](docs/quickstart/README.md) · [可直接上传的练习资料](docs/quickstart/practice-aurora-701.md) · [运营商三条业务线](docs/telecom/01-从资费咨询到机房协同.md)
+
 [Kafka 三台 Broker 交互图](docs/field78/kafka-cluster.html) · [从 RocketMQ 到 Kafka，图解一条消息](docs/field78/73.md) · [后端模型与学习路线](docs/field78/README.md) · [启动学习中心后进入实战](http://127.0.0.1:18180/learn/#field)
 
 **第 70 阶段 · 后端与中间件实战**　[18 讲目录](docs/stack70/README.md) · [从 RocketMQ 到 Kafka](docs/stack70/08.md) · [消费者组与位点](docs/stack70/09.md) · [可靠交接与重试](docs/stack70/10.md)。已安装前端依赖时运行 `.\start.cmd --offline`，打开[分区实验](http://127.0.0.1:18180/learn/#books/stack08)。零基础先做[第一道报价](docs/learn/54-新手从第一道报价开始.md)。
@@ -10,7 +14,7 @@
 
 首次接触 RAG 请读[第一小时入门](docs/learn/54-新手从第一道报价开始.md)。[学习门户](http://127.0.0.1:18180/learn/)提供 60 天路线和专线实训，启动及最新课程见[学习目录](docs/learn/README.md)。第 51、52 阶段的普通和流式手册路径及计时边界见[实测](evaluation/quality52/README.md)。
 
-**本机开发**　当前电脑在 IDEA 用 JDK 21 直接运行 [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java)，工作目录选仓库根目录。打开[问答前台](http://127.0.0.1:18080/)或[管理后台](http://127.0.0.1:18080/admin/index.html)。Java 直接连接小主机 192.168.1.8，无需隧道。[登录令牌和本机配置](deploy/local/README.md)。
+**本机开发**　这台电脑先双击 [start-parser.cmd](start-parser.cmd) 启动 Python，再在 IDEA 用 JDK 21 运行 [ReragApplication](rerag-app/rerag-boot/src/main/java/com/rerag/boot/ReragApplication.java)，工作目录选仓库根目录。打开[问答前台](http://127.0.0.1:18080/)或[管理后台](http://127.0.0.1:18080/admin/index.html)。Java 直接连接小主机 192.168.1.8 的数据库、缓存和检索服务，无需隧道。[账号登录和本机配置](deploy/local/README.md)。
 
 **第 46 至 50 阶段**　从首页直接问“海棠宽带城区报修多久回电，当前工单 F100 进度如何？”。默认 RERAG 和 ES 可联查已登记的教学手册、业务库和调度服务。管理端从“反馈 → 评测与灰度”进入反馈排序器。参阅[五阶段学习目录](docs/learn/README.md)、[双入口评测与失败清单](evaluation/mainline/README.md)和[独立开发库准备](deploy/local/README.md)。
 

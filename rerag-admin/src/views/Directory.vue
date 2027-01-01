@@ -42,6 +42,15 @@ const directory = ref<Directory>()
 const draft = ref<Draft>()
 const creating = ref(false)
 const issued = ref<Issued>()
+const invitation = ref('')
+function resetPassword(id: string) {
+  if (!confirm('为 ' + id + ' 生成一次性设置码？原密码、恢复码、临时 API 令牌及全部网页登录将立即失效。'))
+    return
+  run(async () => {
+    const data = await request<{ code: string }>('auth/invite/' + id, { method: 'POST' })
+    invitation.value = data.code
+  })
+}
 const department = ref('')
 const noun = { users: '用户', roles: '角色', departments: '部门' }[kind]
 const resource = computed(() => directory.value!.policy)
@@ -245,6 +254,14 @@ async function copy() {
           <template v-else
             ><button class="link" :disabled="busy" @click="edit(row.id)">编辑</button>
             <button
+              v-if="kind === 'users' && directory.localTokens && row.enabled && !row.blocked"
+              class="link"
+              :disabled="busy"
+              @click="resetPassword(row.id)"
+            >
+              设置 / 重置密码
+            </button>
+            <button
               v-if="kind !== 'users'"
               class="link danger"
               :disabled="busy"
@@ -333,6 +350,16 @@ async function copy() {
         ><button class="primary" :disabled="busy">保存{{ noun }}</button>
       </footer>
     </form>
+  </Modal>
+  <Modal v-if="invitation" title="一次性密码设置码" @close="invitation = ''">
+    <p>请通过安全渠道交给本人，在登录页选择「首次设置密码」或「忘记密码」。30 分钟内有效，仅显示一次。</p>
+    <input
+      aria-label="一次性密码设置码"
+      readonly
+      :value="invitation"
+      @focus="($event.target as HTMLInputElement).select()"
+    />
+    <footer><button class="primary" @click="invitation = ''">已保存，关闭</button></footer>
   </Modal>
   <Modal v-if="issued" title="临时访问令牌" @close="issued = undefined">
     <h3><KeyRound />仅显示一次</h3>

@@ -16,7 +16,8 @@ public final class AccessRoutes {
         boolean canRead = access.has(READ) && !access.spaces().isEmpty();
 
         return switch (route) {
-            case "GET iam/me" -> true;
+            case "GET iam/me", "GET auth/sessions", "GET auth/events", "POST auth/change" -> true;
+            case "GET auth/keys", "POST auth/keys" -> canRead;
             case "POST telecom/search" -> canRead && access.spaces().contains("course");
             case "POST telecom/stats", "POST telecom/check", "POST telecom/compare" -> canRead && access.spaces().contains("course") && access.has(OPERATE);
             case "GET meeting/assets" -> canRead && access.spaces().contains("staff");
@@ -58,6 +59,8 @@ public final class AccessRoutes {
             case "GET answers/receipts", "GET answers/metrics", "GET platform/status", "POST platform/vectors" -> access.has(OPERATE);
             case "GET platform/jobs", "POST platform/jobs" -> access.has(PUBLISH);
             default -> {
+                if (route.matches("DELETE auth/(sessions|keys)/[a-f0-9-]{36}")) yield true;
+                if (route.matches("POST auth/invite/[a-zA-Z0-9_-]{1,64}")) yield session.administrator();
                 if (route.matches("POST meeting/trials/(A|B|C|D|VERIFIED|RANK_ONLY|RETRY|GLOBAL|ROUTED)")) {
                     yield canRead && access.spaces().stream().anyMatch(java.util.Set.of("retail","care","staff")::contains);
                 }

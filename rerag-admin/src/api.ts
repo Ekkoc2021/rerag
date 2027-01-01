@@ -48,7 +48,76 @@ let auth: Record<string, string> | undefined
 let sessionScope = new AbortController()
 const base = new URL('../api/v1/', location.href)
 
+export const method = ref<'password' | 'sso' | 'token'>('password')
+export const checking = ref(true)
+export const browserSession = ref(false)
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('rerag-auth') : null
+if (channel)
+  channel.onmessage = () => {
+    if (browserSession.value || !user.value) location.reload()
+  }
+
+async function browserRequest(path: string, data?: object) {
+  const res = await fetch(new URL('auth/' + path, base), {
+    method: data ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    redirect: 'error',
+    headers: { 'X-Rerag-Browser': '1', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+    body: data ? JSON.stringify(data) : undefined,
+    signal: AbortSignal.timeout(12000),
+  })
+  if (!res.ok) throw new ApiError(res.status)
+  return res
+}
+
+export async function restore() {
+  try {
+    const state = await (await browserRequest('status')).json()
+    method.value = state.sso ? 'sso' : state.local ? 'password' : 'token'
+    if (state.actor) await login(state.actor)
+  } catch {
+    // Historical preview gateways only accept explicitly supplied API credentials.
+    method.value = 'token'
+  } finally {
+    checking.value = false
+  }
+}
+
+export async function signIn(actor: string, password: string) {
+  loginMessage.value = ''
+  try {
+    if (method.value === 'sso') {
+      const response = await browserRequest('sso?admin=true', {})
+      location.assign((await response.json()).url)
+      return
+    }
+    await browserRequest('login', { actor, password })
+    channel?.postMessage('changed')
+    await login(actor)
+  } catch (error) {
+    loginMessage.value =
+      error instanceof ApiError && error.status === 401
+        ? '账号或密码错误，或账号未启用。首次使用请先设置密码。'
+        : message(error)
+  }
+}
+
+export async function signOut() {
+  if (browserSession.value) {
+    try {
+      await browserRequest('logout', {})
+      channel?.postMessage('changed')
+    } catch {
+      notify('退出失败，请检查连接后重试', true)
+      return
+    }
+  }
+  logout()
+}
+
 export function logout(message = '') {
+  browserSession.value = false
   sessionScope.abort()
   sessionScope = new AbortController()
   auth = undefined
@@ -75,7 +144,7 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
       headers,
       cache: 'no-store',
       redirect: 'error',
-      credentials: 'omit',
+      credentials: browserSession.value ? 'same-origin' : 'omit',
       signal: AbortSignal.any(signals),
     })
   } catch (e) {
@@ -103,13 +172,18 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export async function login(actor: string, token: string) {
+export async function login(actor: string, token?: string) {
   loginMessage.value = ''
-  auth = { 'X-User-Id': actor, Authorization: 'Bearer ' + token }
+  browserSession.value = token === undefined
+  auth =
+    token === undefined
+      ? { 'X-User-Id': actor, 'X-Rerag-Browser': '1' }
+      : { 'X-User-Id': actor, Authorization: 'Bearer ' + token }
   try {
     user.value = await api<Session>('iam/me')
   } catch (e) {
     auth = undefined
+    browserSession.value = false
     loginMessage.value = message(e)
   }
 }

@@ -13,6 +13,9 @@ try {
   const errors = []
   page.on('pageerror', e=>errors.push(e.name))
   await page.goto(base+'/admin/index.html')
+  await page.locator('input[autocomplete=username]').waitFor()
+  const tokenMode = page.getByRole('button', { name: '使用访问令牌', exact: true })
+  if (await tokenMode.isVisible()) await tokenMode.click()
   await page.locator('input[autocomplete="username"]').fill('curator')
   await page.locator('input[type=password]').fill(token)
   await page.getByRole('button',{name:'登录',exact:true}).click()

@@ -4,7 +4,9 @@ Vue 3、TypeScript、Vite。管理端与 Java 后端一起发布，使用独立�
 
 ## 从工作台打开管理平台
 
-双击仓库根目录的 [start-rerag.cmd](../start-rerag.cmd)，从工作台左侧打开[管理平台](http://127.0.0.1:18180/admin/index.html)。用当前租户的账号和访问令牌登录，令牌仅在页面内存中使用。按 Ctrl / ⌘ + K 查找可用功能，用方向键选择，按 Enter 跳转。
+本机用 IDEA 运行 Java，直接打开[管理平台](http://127.0.0.1:18080/admin/index.html)。请先按[账号管理手册](../docs/quickstart/登录与账号管理.md)设置个人密码。同一浏览器的 18080 问答前台和后台共享登录，权限由账号决定。按 Ctrl / ⌘ + K 查找可用功能，用方向键选择，按 Enter 跳转。
+
+历史试点可以双击仓库根目录的 [start-rerag.cmd](../start-rerag.cmd)，从工作台左侧打开[管理平台](http://127.0.0.1:18180/admin/index.html)。仅提供访问令牌的旧部署使用兼容登录，令牌仅在页面内存中使用。
 
 - **本机构建**　首次使用请在仓库根目录运行 `npm.cmd --prefix rerag-admin ci` 和 `npm.cmd --prefix rerag-admin run build`，再启动工作台。启动器在 18181 提供 [dist 预览](http://127.0.0.1:18181/admin/index.html)，源码更新后重新构建并刷新。首次构建前已经打开工作台时，需要先重启启动器。
 - **小主机发布版**　缺少构建产物、Vite 不可用或 18181 被占用时，工作台会打开 [18080 上的版本](http://127.0.0.1:18080/admin/index.html)。已有手工转发时可以直接使用该地址，请避免重复占用端口。
@@ -26,9 +28,9 @@ mvn.cmd -B -ntp -f rerag-app/pom.xml clean package
 node rerag-admin/tests/bundle.mjs
 ```
 
-构建顺序很重要。Vite 将资源写到本目录的 dist，Maven 复制到 JAR 的 static/admin。只运行 Maven 无法从 Vue 源码生成前端。CI 额外验证 JAR 中的文件列表和后端静态资源白名单。
+构建顺序很重要。Vite 将资源写到本目录的 dist，Maven 会先清理 target 下旧的 static/admin，再复制新构建。只运行 Maven 无法从 Vue 源码生成前端。CI 额外验证 JAR 中的文件列表和后端静态资源白名单。
 
-开发时先建立到试点的 SSH 隧道，再执行 `npm.cmd --prefix rerag-admin run dev`，访问终端打印的 127.0.0.1 地址。Vite 开发代理会把 /api 转发到本机 18080，写入的目标是真实试点。验证正式打包效果请用 18080 的 /admin/index.html。
+修改 Vue 源码时，先在 IDEA 启动 Java，再执行 `npm.cmd --prefix rerag-admin run dev`，访问终端打印的 127.0.0.1 地址。Vite 将登录、账号页和业务接口转发到本机 18080，写入当前开发环境。单独启动的 Vite 端口有自己的登录会话。要验证前后台共享登录，请从 18080 的 `/` 和 `/admin/index.html` 进入。浏览器测试依赖和写入范围见[登录回归记录](../docs/quickstart/登录回归记录.md)。
 
 ## 模型与智能体
 
