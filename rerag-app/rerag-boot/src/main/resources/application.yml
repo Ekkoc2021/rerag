@@ -1,4 +1,6 @@
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 45s
   application:
     name: rerag-app
   ai:
@@ -14,6 +16,7 @@ spring:
           model: ${RERAG_LLM_EMBEDDING_MODEL}
 
 server:
+  shutdown: graceful
   port: 8080
 
 # Process-local retrieval adapters are opt-in. Set RERAG_RETRIEVAL_MODE=memory for development;

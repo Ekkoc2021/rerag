@@ -28,6 +28,10 @@ public class IngestionQueue {
     @org.springframework.beans.factory.annotation.Value("${rerag.ingestion.kafka.bootstrap:}")
     private String broker = "";
     private final JdbcTemplate db;
+    private volatile boolean closing;
+
+    @org.springframework.context.event.EventListener(org.springframework.context.event.ContextClosedEvent.class)
+    void beginShutdown() { closing = true; }
     private final DocumentCatalogService catalog;
     private final EmbeddingProvider embedding;
     private final TenantDirectory grants;
@@ -115,6 +119,7 @@ public class IngestionQueue {
     }
 
     boolean claim(UUID signal) {
+        if (closing) return false;
         UUID lease = UUID.randomUUID();
         // Only the initial delivery waits for Kafka. Expired claims and retries use the DB clock.
         String filter = signal != null ? " and id=? " : broker.isBlank() ? ""

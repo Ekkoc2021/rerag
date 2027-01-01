@@ -27,6 +27,16 @@ final class NodeMembership extends OncePerRequestFilter {
     private final ScheduledExecutorService ticker = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("node-heartbeat").factory());
     private final String role;
+    private final DrainPolicy drain = new DrainPolicy();
+
+    @org.springframework.context.event.EventListener
+    void readiness(org.springframework.boot.availability.AvailabilityChangeEvent<?> event) {
+        if (event.getState() instanceof org.springframework.boot.availability.ReadinessState state)
+            drain.ready(state == org.springframework.boot.availability.ReadinessState.ACCEPTING_TRAFFIC);
+    }
+
+    @org.springframework.context.event.EventListener(org.springframework.context.event.ContextClosedEvent.class)
+    void beginShutdown() { drain.close(); }
     private final String node;
     private final JdbcTemplate db;
     private final MeterRegistry registry;
@@ -72,6 +82,12 @@ final class NodeMembership extends OncePerRequestFilter {
             return;
         }
         res.setHeader("X-Rerag-Node", node);
+        if (drain.rejects(req.getMethod(),req.getRequestURI())) {
+            res.setStatus(503);
+            res.setHeader("Retry-After","2");
+            registry.counter("rerag.drain.rejected").increment();
+            return;
+        }
         chain.doFilter(req, res);
     }
 }
