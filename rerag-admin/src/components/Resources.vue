@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { Server, RefreshCw, Plus } from '@lucide/vue'
+import { useTask, notify } from '../api'
+
+interface Resource {
+  id: string
+  group: string
+  model: string
+  weight: number
+  enabled: boolean
+  slots: number
+  rpm: number
+  tpm: number
+}
+interface Snapshot {
+  revision: number
+  resources: Resource[]
+}
+const state = ref<Snapshot>()
+const { busy, request, run, error } = useTask()
+const draft = ref<Resource>()
+const fields = { weight: '调度权重', slots: '组并发上限', rpm: '组每分钟调用', tpm: '组每分钟 Token' }
+const empty: Resource = {
+  id: '',
+  group: '',
+  model: '',
+  weight: 1,
+  enabled: false,
+  slots: 1,
+  rpm: 30,
+  tpm: 100000,
+}
+function refresh() {
+  run(async () => {
+    state.value = await request<Snapshot>('governance/resources')
+    draft.value = undefined
+  })
+}
+function save(item: Resource, remove = false) {
+  if (!state.value || !confirm(remove ? '移除已停用的资源？' : '将同步更新整个配额组的上限，确认保存？'))
+    return
+  const { id, weight, slots, rpm, tpm, enabled } = item
+  const revision = state.value.revision
+  run(async () => {
+    state.value = await request<Snapshot>('governance/resources', {
+      body: { id, weight, slots, rpm, tpm, enabled, remove, revision },
+    })
+    draft.value = undefined
+    notify('已更新模型资源')
+  })
+}
+onMounted(refresh)
+</script>
+<template>
+  <section class="panel resources">
+    <div class="panel-title">
+      <div>
+        <h2><Server /> 模型资源池</h2>
+        <small v-if="state && state.revision >= 0"
+          >配置版本 {{ state.revision }} · 同组凭证共享调用额度，停用后在途请求可完成。</small
+        >
+        <small v-else-if="state">当前沿用固定主备。启用资源池前，请配置密钥目录和共享预算。</small>
+      </div>
+      <div class="actions">
+        <button :disabled="busy" @click="refresh"><RefreshCw />刷新资源</button>
+        <button
+          v-if="state && state.revision >= 0"
+          class="primary"
+          :disabled="busy"
+          @click="draft = { ...empty }"
+        >
+          <Plus />登记资源
+        </button>
+      </div>
+    </div>
+    <p v-if="error" role="alert">{{ error }}，请检查凭证别名或刷新版本。</p>
+    <article v-for="r in state?.resources" :key="r.id">
+      <div>
+        <strong>{{ r.id }} · {{ r.model }}</strong
+        ><small>{{ r.group }} 组 · 权重 {{ r.weight }}</small>
+      </div>
+      <span>{{ r.slots }} 并发 · {{ r.rpm }} RPM · {{ r.tpm.toLocaleString() }} TPM</span>
+      <div class="actions">
+        <b :class="{ on: r.enabled }">{{ r.enabled ? '已启用' : '已停用' }}</b>
+        <button :disabled="busy" @click="draft = { ...r }">编辑</button
+        ><button v-if="!r.enabled" :disabled="busy" @click="save(r, true)">移除</button>
+      </div>
+    </article>
+    <form v-if="draft" @submit.prevent="save(draft)">
+      <label
+        >服务端凭证别名<input
+          v-model.trim="draft.id"
+          required
+          :readonly="!!draft.group"
+          pattern="[a-z][a-z0-9_\-]{0,31}"
+          placeholder="如 care-a"
+      /></label>
+      <label v-for="(label, key) in fields" :key="key"
+        >{{ label }}<input v-model.number="draft[key]" required type="number" min="1"
+      /></label>
+      <label><input type="checkbox" v-model="draft.enabled" /> 接收新调用</label>
+      <div class="actions">
+        <button type="button" @click="draft = undefined">取消</button
+        ><button class="primary" :disabled="busy">保存资源</button>
+      </div>
+    </form>
+  </section>
+</template>
+<style scoped>
+.resources {
+  margin-bottom: 18px;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+small {
+  display: block;
+  margin-top: 6px;
+}
+article,
+form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-top: 1px solid #8792aa32;
+  padding: 16px 0;
+  font-size: 13px;
+}
+article {
+  overflow-wrap: anywhere;
+}
+b {
+  font-weight: 500;
+  color: #80899b;
+}
+.on {
+  color: #098266;
+}
+label {
+  display: grid;
+  gap: 7px;
+}
+label:has([type='checkbox']) {
+  display: flex;
+  align-items: center;
+}
+input:not([type='checkbox']) {
+  width: 146px;
+}
+</style>

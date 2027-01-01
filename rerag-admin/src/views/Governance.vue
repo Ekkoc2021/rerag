@@ -5,6 +5,7 @@ import { notify, useTask } from '../api'
 import { time } from '../domain'
 import { publicationLabel, tabs, versions, preview, type Governance, type Kind } from '../agents'
 import Grid from '../components/Grid.vue'
+import Resources from '../components/Resources.vue'
 import Progress from '../components/Progress.vue'
 import AgentEditor from '../components/AgentEditor.vue'
 
@@ -85,6 +86,7 @@ function release(ref: string) {
 }
 </script>
 <template>
+  <Resources />
   <section class="panel">
     <div class="panel-title">
       <div>

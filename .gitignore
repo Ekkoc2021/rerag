@@ -12,3 +12,4 @@ dist/
 /.m2/
 /config/application.properties
 /.playwright-mcp/
+/config/model-secrets/
