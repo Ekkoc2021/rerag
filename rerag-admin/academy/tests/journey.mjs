@@ -74,7 +74,11 @@ async function check(width) {
       .waitFor()
     assert.ok((await page.locator('body').evaluate((el) => el.scrollWidth)) <= width + 1, id)
   }
-  await open('field/72', '从 RocketMQ 到 Kafka 的 15 个真机实验')
+  await open('field/72', '从 RocketMQ 到 Kafka 的 15 个关键问题')
+  await page.locator('a[href="#field/73"]').first().click()
+  await page.getByRole('heading', {name:'发一条，收一条，Kafka 里到底长什么样'}).waitFor()
+  await page.locator('figure').getByText('rerag.ingestion.v1',{exact:true}).waitFor()
+  await page.locator('a[href="#field/72"]').first().click()
   assert.equal(await page.locator('.lab-links a').count(), 15)
   await page.locator('.lab-links a').nth(9).click()
   await page.getByText('先预测，再核对历史真机结果').click()
