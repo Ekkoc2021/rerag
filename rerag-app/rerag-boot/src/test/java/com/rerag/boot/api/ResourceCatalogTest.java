@@ -55,6 +55,29 @@ class ResourceCatalogTest {
         assertThrows(ModelAdmission.Denied.class, () -> budget.reserve(primary,2,ModelAdmission.Lane.ONLINE,1));
     }
 
+    @Test void limitPausesGroupButBadKeyOnlyIsolatesOneAlias() throws Exception {
+        var c = catalog();
+        for (String id : java.util.List.of("a","b","c")) {
+            mount(id,"test-secret",id.equals("c") ? "ops" : "sales");
+            c.save(item(id,c.snapshot().revision(),true),"admin");
+        }
+        var calls = new java.util.ArrayList<String>();
+        var headers = java.net.http.HttpHeaders.of(java.util.Map.of(),(k,v)->true);
+        var first = router(c);
+        first.execute("m1",ModelAdmission.Lane.ONLINE,100,(target,slot)->{
+            calls.add(target.id());
+            if (calls.size()==1) throw new ResourceHealth.Rejection(429,headers);
+            return new org.springframework.ai.chat.model.ChatResponse(java.util.List.of());
+        });
+        assertEquals(java.util.List.of("a","c"),calls);
+        assertEquals(429,router(c).health.paused().get("g:sales"));
+        db.update("delete from model_cooldown");
+        var health = first.health;
+        health.reject(c.snapshot().resources().getFirst(),new ResourceHealth.Rejection(401,headers));
+        assertEquals(java.util.Map.of("k:a",401),router(c).health.paused());
+        assertFalse(new ResourceHealth.Rejection(400,headers).retryable());
+    }
+
     @Test void versionedReloadAndDrain() throws Exception {
         var first = catalog();
         var second = catalog();

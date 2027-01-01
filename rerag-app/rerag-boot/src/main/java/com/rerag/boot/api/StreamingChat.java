@@ -196,8 +196,14 @@ final class StreamingChat {
                 }
                 var attempt = new Reading();
                 try {
-                    return send(json.writeValueAsString(request), turn, effort, attempt, auditing(prompt),
+                    var reply = send(json.writeValueAsString(request), turn, effort, attempt, auditing(prompt),
                             target.endpoint(), target.key());
+                    if (!target.model().equals(reply.getMetadata().getModel()))
+                        throw new IllegalStateException("Unexpected stream model");
+                    return reply;
+                } catch (ResourceHealth.Rejection rejection) {
+                    if (rejection.retryable()) turn.fallback();
+                    throw rejection;
                 } finally {
                     slot.receipt(attempt.input, attempt.output);
                 }
@@ -231,6 +237,8 @@ final class StreamingChat {
                 if (response.statusCode() != 200 || !response.headers().firstValue("Content-Type")
                         .orElse("").startsWith("text/event-stream")) {
                     reading.result = "HTTP_" + response.statusCode();
+                    if (router != null && response.statusCode() != 200)
+                        throw new ResourceHealth.Rejection(response.statusCode(), response.headers());
                     throw new IOException("Chat protocol");
                 }
                 Runnable abort = () -> {
@@ -263,6 +271,7 @@ final class StreamingChat {
             else if (failure.getCause() instanceof HttpTimeoutException) reading.result = "HEADERS_TIMEOUT";
             turn.check();
             if ("LENGTH".equals(reading.result) || "DEADLINE".equals(reading.result)) throw new BudgetExceeded();
+            if (failure instanceof ResourceHealth.Rejection rejection) throw rejection;
             throw new IllegalStateException("Incomplete generation stream");
         } finally {
             turn.detach();

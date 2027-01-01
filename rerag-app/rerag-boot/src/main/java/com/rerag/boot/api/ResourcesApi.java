@@ -10,16 +10,30 @@ import java.util.Optional;
 final class ResourcesApi {
     private final Optional<ResourceCatalog> catalog;
 
-    ResourcesApi(Optional<ResourceCatalog> catalog) { this.catalog = catalog; }
+    private final Optional<ResourceRouter> router;
+    ResourcesApi(Optional<ResourceCatalog> catalog, Optional<ResourceRouter> router) {
+        this.catalog = catalog;
+        this.router = router;
+    }
+
+    record View(long revision, java.util.List<ResourceCatalog.Resource> resources,
+                java.util.Map<String,String> health, java.util.Map<String,ResourceRouter.Load> loads) {}
 
     @GetMapping
-    ResourceCatalog.Snapshot list() {
-        return catalog.map(ResourceCatalog::snapshot)
+    View list() {
+        var snapshot = catalog.map(ResourceCatalog::snapshot)
                 .orElseGet(() -> new ResourceCatalog.Snapshot(-1, java.util.List.of()));
+        var states = new java.util.HashMap<String,String>();
+        router.ifPresent(pool -> {
+            var paused = pool.health.paused();
+            snapshot.resources().forEach(r -> states.put(r.id(),pool.health.state(r,paused)));
+        });
+        return new View(snapshot.revision(),snapshot.resources(),states,
+                router.map(ResourceRouter::loads).orElse(java.util.Map.of()));
     }
 
     @PostMapping
-    ResourceCatalog.Snapshot update(@RequestHeader("X-User-Id") String actor,
+    View update(@RequestHeader("X-User-Id") String actor,
                                     @RequestBody ResourceCatalog.Change change) {
         catalog.orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.CONFLICT)).save(change, actor);

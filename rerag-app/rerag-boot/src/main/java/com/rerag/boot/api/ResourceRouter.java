@@ -35,6 +35,7 @@ final class ResourceRouter {
     private final ObjectMapper json;
     private final String defaultModel;
     private final Policy policy;
+    final ResourceHealth health;
     private final AtomicLong sequence = new AtomicLong();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
@@ -47,6 +48,7 @@ final class ResourceRouter {
         this.json = json;
         this.defaultModel = defaultModel;
         this.policy = policy;
+        health = new ResourceHealth(db);
     }
 
     record Load(long active, long requests, long tokens) {
@@ -91,29 +93,51 @@ final class ResourceRouter {
     ChatResponse execute(String model, ModelAdmission.Lane lane, long tokens, Call call) {
         var snapshot = catalog.snapshot();
         var exhausted = new HashSet<String>();
+        var pauses = health.paused();
+        int calls = 0;
+        ResourceHealth.Rejection last = null;
         for (var row : order(snapshot.resources(),model)) {
-            if (exhausted.contains(row.group())) continue;
+            if (exhausted.contains(row.group()) || pauses.containsKey("g:"+row.group())
+                    || pauses.containsKey("k:"+row.id())) continue;
             ResourceVault.Target target;
             try {
                 target = catalog.target(row);
             } catch (ResponseStatusException missing) {
                 continue;
             }
+            var breaker = health.circuit(row.id());
+            long ticket = breaker.acquire();
+            if (ticket < 0) continue;
             ModelAdmission.Reservation slot;
             try {
                 slot = admission.reserve(row,snapshot.revision(),lane,tokens);
             } catch (ModelAdmission.Denied limited) {
+                breaker.abandon(ticket);
                 if (Set.of("Model admission: store","Model admission: changed").contains(limited.getReason())) throw limited;
                 exhausted.add(row.group());
                 continue;
             }
             try (slot) {
+                calls++;
                 var result = call.invoke(target,slot);
                 var usage = result.getMetadata().getUsage();
                 if (usage != null) slot.receipt(usage.getPromptTokens(), usage.getCompletionTokens());
+                breaker.finish(ticket,true);
                 return result;
+            } catch (ResourceHealth.Rejection failure) {
+                breaker.finish(ticket,failure.status < 500);
+                health.reject(row,failure);
+                if (failure.status == 429) exhausted.add(row.group());
+                if (!failure.retryable() || calls >= 2) throw failure;
+                last = failure;
+            } catch (RuntimeException ambiguous) {
+                if (ambiguous instanceof java.util.concurrent.CancellationException ||
+                        ambiguous instanceof StreamingChat.BudgetExceeded) breaker.abandon(ticket);
+                else breaker.finish(ticket,false);
+                throw ambiguous;
             }
         }
+        if (last != null) throw last;
         throw new ModelAdmission.Denied("pool");
     }
 
@@ -137,7 +161,7 @@ final class ResourceRouter {
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             try {
                 var response = http.send(req,HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() != 200) throw new IllegalStateException("Chat HTTP "+response.statusCode());
+                if (response.statusCode() != 200) throw new ResourceHealth.Rejection(response.statusCode(),response.headers());
                 var root = json.readTree(response.body());
                 var choice = root.path("choices").path(0);
                 String text = choice.path("message").path("content").asString("");

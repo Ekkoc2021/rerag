@@ -16,6 +16,16 @@ interface Resource {
 interface Snapshot {
   revision: number
   resources: Resource[]
+  health: Record<string, string>
+  loads: Record<string, { active: number; requests: number; tokens: number }>
+}
+const status: Record<string, string> = {
+  OFF: '已停用',
+  CLOSED: '可调度',
+  OPEN: '熔断',
+  HALF_OPEN: '探测中',
+  COOLING: '组冷却',
+  AUTH: '凭证受限',
 }
 const state = ref<Snapshot>()
 const { busy, request, run, error } = useTask()
@@ -78,11 +88,15 @@ onMounted(refresh)
     <article v-for="r in state?.resources" :key="r.id">
       <div>
         <strong>{{ r.id }} · {{ r.model }}</strong
-        ><small>{{ r.group }} 组 · 权重 {{ r.weight }}</small>
+        ><small
+          >{{ r.group }} 组 · 权重 {{ r.weight }} · 组内在途 {{ state?.loads[r.group]?.active ?? 0 }} ·
+          近一分钟 {{ state?.loads[r.group]?.requests ?? 0 }} 次 /
+          {{ state?.loads[r.group]?.tokens ?? 0 }} Token</small
+        >
       </div>
       <span>{{ r.slots }} 并发 · {{ r.rpm }} RPM · {{ r.tpm.toLocaleString() }} TPM</span>
       <div class="actions">
-        <b :class="{ on: r.enabled }">{{ r.enabled ? '已启用' : '已停用' }}</b>
+        <b :class="{ on: r.enabled }">{{ status[state?.health[r.id] ?? ''] ?? '状态未知' }}</b>
         <button :disabled="busy" @click="draft = { ...r }">编辑</button
         ><button v-if="!r.enabled" :disabled="busy" @click="save(r, true)">移除</button>
       </div>
