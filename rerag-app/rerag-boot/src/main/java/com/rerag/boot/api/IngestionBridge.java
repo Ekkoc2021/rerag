@@ -50,6 +50,12 @@ final class IngestionBridge {
         this.meters = meters;
         group = "rerag-" + deployment + "-ingestion-v1";
         if (brokers.isBlank()) return;
+        db.execute("""
+            create table if not exists ingestion_rejected (
+                topic varchar(249), part int, position_id bigint,
+                rejected_at timestamp with time zone default current_timestamp,
+                primary key(topic,part,position_id))
+            """);
         if (!clientFile.isBlank()) {
             try (var input = Files.newInputStream(Path.of(clientFile))) {
                 connection.load(input);
@@ -114,7 +120,13 @@ final class IngestionBridge {
                 if (records.isEmpty()) continue;
                 for (var record : records) {
                     UUID id = parse(record.value());
-                    if (id == null) mark("invalid");
+                    if (id == null) {
+                        db.update("""
+                            insert into ingestion_rejected(topic,part,position_id) values (?,?,?)
+                            on conflict do nothing
+                            """,record.topic(),record.partition(),record.offset());
+                        mark("invalid");
+                    }
                     else mark(queue.claim(id) ? "claimed" : "ignored");
                 }
                 reader.commitSync(Duration.ofSeconds(5));

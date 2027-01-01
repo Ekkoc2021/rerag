@@ -97,7 +97,7 @@ public class IngestionQueue {
     @PostMapping("/{id}/retry")
     public Map<String,Boolean> retry(@RequestHeader("X-User-Id") String actor, @PathVariable UUID id) {
         int n = db.update("""
-            update ingestion_job set state='QUEUED', attempts=0, available=now(), updated=now(), error=null, publish_after=now()
+            update ingestion_job set state='QUEUED', attempts=0, lease=null, available=now(), updated=now(), error=null, publish_after=now()
             where id=? and state='FAILED' and space=any(?)
             """, id, grants.current(actor).access().publicationSpaces().toArray(String[]::new));
         if (n!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -108,7 +108,7 @@ public class IngestionQueue {
     public void poll() {
         if ("api".equals(role)) return;
         db.update("""
-            update ingestion_job set state='FAILED',error='LEASE_EXPIRED',updated=now()
+            update ingestion_job set state='FAILED',lease=null,error='LEASE_EXPIRED',updated=now()
              where state='RUNNING' and available < now() and attempts>=3
             """);
         claim(null);
@@ -133,9 +133,8 @@ public class IngestionQueue {
         if (tasks.isEmpty()) return false;
         var job = tasks.getFirst();
         if (!canPublish((String) job.get("actor"), (String) job.get("space"))) {
-            db.update("""
+            JobFence.finish(db, """
                     update ingestion_job set state='FAILED',error='ACCESS_REVOKED',lease=null,updated=now()
-                    where id=? and lease=?
                     """, job.get("id"), lease);
             return true;
         }
@@ -143,15 +142,13 @@ public class IngestionQueue {
             var doc = mapper.readValue((String)job.get("body"),DocumentUploadRequest.class);
             var result = catalog.upload((String)job.get("actor"),(String)job.get("space"),doc,
                     ChunkStrategy.valueOf((String)job.get("strategy")),embedding);
-            db.update("""
+            JobFence.finish(db, """
                 update ingestion_job set state='DONE',chunks=?,error=null,lease=null,updated=now()
-                where id=? and lease=?
                 """,result.chunkCount(),job.get("id"),lease);
         } catch (RuntimeException error) {
-            db.update("""
+            JobFence.finish(db, """
                 update ingestion_job set state=case when attempts>=3 then 'FAILED' else 'QUEUED' end,
                   available=now()+(interval '3 seconds' * attempts * attempts),error=?,lease=null,updated=now()
-                where id=? and lease=?
                 """,error.getClass().getSimpleName(),job.get("id"),lease);
         }
         return true;
