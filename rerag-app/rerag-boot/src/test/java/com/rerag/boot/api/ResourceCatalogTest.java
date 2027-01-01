@@ -29,6 +29,32 @@ class ResourceCatalogTest {
         return new ResourceCatalog.Change(rev,id,1,1,40,200000,enabled,false);
     }
 
+    ResourceRouter router(ResourceCatalog catalog) {
+        return new ResourceRouter(catalog,budget,db,new tools.jackson.databind.ObjectMapper(),"m1",ResourceRouter.Policy.ADAPTIVE);
+    }
+
+    @Test void oneGroupOneSlotAcrossNodesAndIndependentOverflow() throws Exception {
+        var a = catalog();
+        var b = catalog();
+        for (String name : java.util.List.of("alice","bob","carol")) {
+            mount(name,"test-secret",name.equals("carol") ? "ops" : "care");
+            a.save(item(name,a.snapshot().revision(),true),"admin");
+        }
+        var primary = a.snapshot().resources().getFirst();
+        try (var held = budget.reserve(primary,3,ModelAdmission.Lane.ONLINE,500)) {
+            var node = router(b);
+            assertEquals(1,node.loads().get("care").active());
+            node.execute("m1", ModelAdmission.Lane.ONLINE,500,(target,slot) -> {
+                assertEquals("carol",target.id());
+                assertThrows(ModelAdmission.Denied.class, () -> router(a).execute("m1",
+                        ModelAdmission.Lane.ONLINE,1,(t,s) -> fail("overbooked")));
+                return new org.springframework.ai.chat.model.ChatResponse(java.util.List.of());
+            });
+        }
+        assertEquals(0,router(a).loads().get("care").active());
+        assertThrows(ModelAdmission.Denied.class, () -> budget.reserve(primary,2,ModelAdmission.Lane.ONLINE,1));
+    }
+
     @Test void versionedReloadAndDrain() throws Exception {
         var first = catalog();
         var second = catalog();

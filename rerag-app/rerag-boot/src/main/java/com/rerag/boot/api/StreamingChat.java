@@ -38,6 +38,8 @@ final class StreamingChat {
     private final ObjectMapper json;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ModelAdmission admission;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    ResourceRouter router;
     @Value("${rerag.live.primary-ms:14000}")
     private int primaryMs = 14000;
     @Value("${rerag.live.idle-ms:5500}")
@@ -185,16 +187,32 @@ final class StreamingChat {
         var reading = new Reading();
         var lane = turn.mode == LiveTurn.Mode.FAST ? ModelAdmission.Lane.ONLINE : ModelAdmission.Lane.DEEP;
         long tokens = ModelAdmission.text(encoded) + (int) body.get("max_tokens");
+        if (router != null) {
+            return router.execute((String) body.get("model"), lane, tokens, (target, slot) -> {
+                var request = new HashMap<>(body);
+                if (!target.thinking()) {
+                    request.remove("thinking");
+                    request.remove("reasoning_effort");
+                }
+                var attempt = new Reading();
+                try {
+                    return send(json.writeValueAsString(request), turn, effort, attempt, auditing(prompt),
+                            target.endpoint(), target.key());
+                } finally {
+                    slot.receipt(attempt.input, attempt.output);
+                }
+            });
+        }
         try (var slot = admission == null ? null : admission.reserve(ModelAdmission.Provider.PRIMARY, lane, tokens)) {
             try {
-                return send(encoded, turn, effort, reading, auditing(prompt));
+                return send(encoded, turn, effort, reading, auditing(prompt), endpoint, key);
             } finally {
                 if (slot != null) slot.receipt(reading.input, reading.output);
             }
         }
     }
 
-    private ChatResponse send(String encoded, LiveTurn turn, LiveTurn.Mode effort, Reading reading, boolean review) {
+    private ChatResponse send(String encoded, LiveTurn turn, LiveTurn.Mode effort, Reading reading, boolean review, URI endpoint, String key) {
         turn.check();
         long start = turn.millis();
         long budget = Math.min(turn.available(), Math.min(Math.max(500, primaryMs),

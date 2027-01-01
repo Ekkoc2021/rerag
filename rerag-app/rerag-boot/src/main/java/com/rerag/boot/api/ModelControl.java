@@ -44,6 +44,9 @@ public class ModelControl {
         default LiveTurn generation() { return null; }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private ResourceRouter router;
+
     @Bean
     @Primary
     public ChatClient controlledClient(Clients clients) {
@@ -60,10 +63,13 @@ public class ModelControl {
              id bigserial primary key, created timestamptz default now(), model text not null,
              fallback boolean not null, ok boolean not null, ms bigint not null, input int, output int)
             """);
-        return new Clients(new Controlled(model,db,meters,fallback,secondary,admission.getIfAvailable(),local));
+        var controlled = new Controlled(model,db,meters,fallback,secondary,admission.getIfAvailable(),local);
+        controlled.router = router;
+        return new Clients(controlled);
     }
 
     static final class Controlled implements ChatModel {
+        ResourceRouter router;
         private final ChatModel delegate;
         private final String fallback;
         private final JdbcTemplate db;
@@ -111,6 +117,7 @@ public class ModelControl {
                 throw new IllegalStateException("Chat concurrency limit");
             }
             try {
+                if (router != null) return invoke(prompt,false,false,observer,background);
                 boolean external = observer != null && secondary != null && secondary.enabled();
                 long ticket = circuit.acquire();
                 if (ticket >= 0) {
@@ -182,6 +189,7 @@ public class ModelControl {
             var request = prompt.mutate().chatOptions(bounded).build();
             // Allow for the secondary's extra citation instruction.
             long tokens = ModelAdmission.input(request) + output + (external ? 1024 : 0);
+            if (router != null) return dispatch(request, backup, external, observer, lane, tokens);
             try (var slot = admission.reserve(provider, lane, tokens)) {
                 var reply = dispatch(request, backup, external, observer);
                 var usage = reply.getMetadata() == null ? null : reply.getMetadata().getUsage();
@@ -191,6 +199,11 @@ public class ModelControl {
         }
 
         private ChatResponse dispatch(Prompt prompt, boolean backup, boolean external, Observer observer) {
+            return dispatch(prompt, backup, external, observer, null, 0);
+        }
+
+        private ChatResponse dispatch(Prompt prompt, boolean backup, boolean external, Observer observer,
+                                      ModelAdmission.Lane lane, long tokens) {
             long start=System.nanoTime();
             ChatResponse result=null;
             LiveTurn live = observer == null ? null : observer.generation();
@@ -202,6 +215,7 @@ public class ModelControl {
                 if (live != null && backup) result = backup(prompt, live, external);
                 else if (external) result = secondary.answer(prompt);
                 else if (!backup && live != null) result = live.provider.call(prompt, live);
+                else if (router != null) result = router.chat(prompt, lane, tokens, auxiliary);
                 else result = delegate.call(prompt);
                 if (result == null) throw new IllegalStateException("Missing model response");
                 return result;

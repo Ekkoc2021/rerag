@@ -106,8 +106,31 @@ final class ModelAdmission {
         return new Reservation(id, provider, tokens);
     }
 
+    Reservation reserve(ResourceCatalog.Resource resource, long revision, Lane lane, long tokens) {
+        var id = UUID.randomUUID();
+        String account = "dyn:" + resource.group();
+        try {
+            tx.executeWithoutResult(status -> {
+                db.queryForObject("select account from model_pool where account=? for update", String.class, account);
+                if (db.queryForObject("select revision from model_revision where singleton=1", Long.class) != revision)
+                    throw new Denied("changed");
+                checkAndInsert(account, lane, tokens, id, resource.slots(), resource.rpm(), resource.tpm());
+            });
+            return new Reservation(id, Provider.PRIMARY, tokens);
+        } catch (Denied d) {
+            throw d;
+        } catch (RuntimeException failed) {
+            throw new Denied("store");
+        }
+    }
+
     private void admit(String account, Lane lane, long tokens, UUID id) {
         db.queryForObject("select account from model_pool where account=? for update", String.class, account);
+        checkAndInsert(account, lane, tokens, id, concurrent, rpm, tpm);
+    }
+
+    private void checkAndInsert(String account, Lane lane, long tokens, UUID id,
+                                int concurrent, int rpm, long tpm) {
         Instant now = db.queryForObject("select current_timestamp", Timestamp.class).toInstant();
         Timestamp window = Timestamp.from(now.minusSeconds(60));
         // A node that disappears cannot leak a permit forever. Provider deadlines must be below 120s.

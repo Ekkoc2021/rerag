@@ -1,0 +1,159 @@
+package com.rerag.boot.api;
+
+import java.io.IOException;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
+
+/** Route text-only managed calls. Only explicitly compatible model names can share traffic. */
+@Component
+@Profile("lab")
+@ConditionalOnProperty(name="rerag.resources.enabled", havingValue="true")
+final class ResourceRouter {
+    enum Policy { ROUND_ROBIN, WEIGHTED, LEAST_BUSY, ADAPTIVE }
+    interface Call {
+        ChatResponse invoke(ResourceVault.Target target, ModelAdmission.Reservation slot);
+    }
+
+    private final ResourceCatalog catalog;
+    private final ModelAdmission admission;
+    private final JdbcTemplate db;
+    private final ObjectMapper json;
+    private final String defaultModel;
+    private final Policy policy;
+    private final AtomicLong sequence = new AtomicLong();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+
+    ResourceRouter(ResourceCatalog catalog, ModelAdmission admission, JdbcTemplate db, ObjectMapper json,
+                   @Value("${spring.ai.openai.chat.options.model}") String defaultModel,
+                   @Value("${rerag.resources.policy:ADAPTIVE}") Policy policy) {
+        this.catalog = catalog;
+        this.admission = admission;
+        this.db = db;
+        this.json = json;
+        this.defaultModel = defaultModel;
+        this.policy = policy;
+    }
+
+    record Load(long active, long requests, long tokens) {
+        double score(ResourceCatalog.Resource r, Policy policy) {
+            double busy = (double)active / r.slots();
+            if (policy == Policy.LEAST_BUSY) return busy;
+            return Math.max(busy, Math.max((double)requests / r.rpm(), (double)tokens / r.tpm()));
+        }
+    }
+
+    Map<String,Load> loads() {
+        var since = db.queryForObject("select current_timestamp", java.sql.Timestamp.class).toInstant().minusSeconds(60);
+        var cutoff = java.sql.Timestamp.from(since);
+        var result = new HashMap<String,Load>();
+        db.query("""
+            select account, count(case when active then 1 end),
+            count(case when started>=? then 1 end),
+            sum(case when started>=? then coalesce(actual,reserved) else 0 end)
+            from model_reservation where account like 'dyn:%' and started>=? group by account
+            """, rs -> {
+            result.put(rs.getString(1).substring(4), new Load(rs.getLong(2),rs.getLong(3),rs.getLong(4)));
+        }, cutoff, cutoff, java.sql.Timestamp.from(since.minusSeconds(60)));
+        return result;
+    }
+
+    List<ResourceCatalog.Resource> order(List<ResourceCatalog.Resource> rows, String model) {
+        var ready = new ArrayList<>(rows.stream().filter(r -> r.enabled() && r.model().equals(model)).toList());
+        if (ready.isEmpty()) return ready;
+        long next = sequence.getAndIncrement();
+        long sum = ready.stream().mapToLong(ResourceCatalog.Resource::weight).sum();
+        long step = Math.floorMod(next, sum);
+        int index = 0;
+        while (step >= ready.get(index).weight()) step -= ready.get(index++).weight();
+        Collections.rotate(ready, policy == Policy.ROUND_ROBIN ? -Math.floorMod(next, ready.size()) : -index);
+        if (policy == Policy.ADAPTIVE || policy == Policy.LEAST_BUSY) {
+            var usage = loads();
+            ready.sort(Comparator.comparingDouble(r -> usage.getOrDefault(r.group(),new Load(0,0,0)).score(r,policy)));
+        }
+        return ready;
+    }
+
+    ChatResponse execute(String model, ModelAdmission.Lane lane, long tokens, Call call) {
+        var snapshot = catalog.snapshot();
+        var exhausted = new HashSet<String>();
+        for (var row : order(snapshot.resources(),model)) {
+            if (exhausted.contains(row.group())) continue;
+            ResourceVault.Target target;
+            try {
+                target = catalog.target(row);
+            } catch (ResponseStatusException missing) {
+                continue;
+            }
+            ModelAdmission.Reservation slot;
+            try {
+                slot = admission.reserve(row,snapshot.revision(),lane,tokens);
+            } catch (ModelAdmission.Denied limited) {
+                if (Set.of("Model admission: store","Model admission: changed").contains(limited.getReason())) throw limited;
+                exhausted.add(row.group());
+                continue;
+            }
+            try (slot) {
+                var result = call.invoke(target,slot);
+                var usage = result.getMetadata().getUsage();
+                if (usage != null) slot.receipt(usage.getPromptTokens(), usage.getCompletionTokens());
+                return result;
+            }
+        }
+        throw new ModelAdmission.Denied("pool");
+    }
+
+    ChatResponse chat(Prompt prompt, ModelAdmission.Lane lane, long tokens, LiveTurn turn) {
+        var opts = prompt.getOptions();
+        String model = opts.getModel() == null ? defaultModel : opts.getModel();
+        var body = new HashMap<String,Object>();
+        body.put("model",model);
+        body.put("max_tokens",opts.getMaxTokens());
+        if (opts.getTemperature() != null) body.put("temperature",opts.getTemperature());
+        body.put("messages",prompt.getInstructions().stream().map(m -> {
+            var role = m.getMessageType().name().toLowerCase(Locale.ROOT);
+            if (!Set.of("user","system","assistant").contains(role)) throw new IllegalArgumentException("Text only");
+            return Map.of("role",role,"content",m.getText());
+        }).toList());
+        return execute(model,lane,tokens,(target,slot) -> {
+            if (turn != null) turn.check();
+            long timeout = turn == null ? 15000 : Math.clamp(turn.available(),1,15000);
+            var req = HttpRequest.newBuilder(target.endpoint()).timeout(Duration.ofMillis(timeout))
+                    .header("Authorization","Bearer "+target.key()).header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+            try {
+                var response = http.send(req,HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200) throw new IllegalStateException("Chat HTTP "+response.statusCode());
+                var root = json.readTree(response.body());
+                var choice = root.path("choices").path(0);
+                String text = choice.path("message").path("content").asString("");
+                String reported = root.path("model").asString("");
+                if (text.isBlank() || !model.equals(reported) || !"stop".equals(choice.path("finish_reason").asString("")))
+                    throw new IllegalStateException("Invalid chat result");
+                var usage = root.path("usage");
+                var metadata = ChatResponseMetadata.builder().id(root.path("id").asString("")).model(reported)
+                        .usage(new DefaultUsage(usage.path("prompt_tokens").asInt(0),usage.path("completion_tokens").asInt(0)));
+                return new ChatResponse(List.of(new Generation(new AssistantMessage(text))),metadata.build());
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted");
+            } catch (IOException failed) {
+                throw new IllegalStateException("Chat transport unavailable");
+            }
+        });
+    }
+}
