@@ -6,6 +6,10 @@ import { root } from "../academy/runtime.mjs";
 
 export const home = join(root, ".m2", "local");
 export const host = "192.168.1.8";
+// Preserve this workstation's parser choice when regenerating the lab profile.
+export const parserUrl = existsSync(join(home, "use-local-parser"))
+  ? "http://127.0.0.1:18081"
+  : "http://" + host + ":15442";
 export const target = "ekko@" + host;
 export const remoteOptions = [
   "-o",
@@ -86,7 +90,7 @@ export function configure() {
       "username: rerag_desktop\n    password: ${lab.es.password}",
     ],
     ["rerag-demo-evidence-v1", "rerag-local-evidence-v1"],
-    ["http://parser:8081", "http://" + host + ":15442"],
+    ["http://parser:8081", parserUrl],
     [
       "  milvus-url: http://vector:19530",
       "  live:\n    enabled: true\n    node: desktop",
