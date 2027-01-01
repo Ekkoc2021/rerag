@@ -6,9 +6,9 @@ import { plain } from './reader'
 const x = computed(
   () => library.value!.exercises.find((e) => e.id === param.value) || library.value!.exercises[0],
 )
-const book = computed(() => library.value!.books.find((b) => b.id === 'source' + x.value.id))
+const book = computed(() => library.value!.books.find((b) => b.id === (x.value.task ? 'stack' + String(Number(x.value.id)-20).padStart(2,'0') : 'source' + x.value.id)))
 const task = computed(() =>
-  x.value.id==="20" ? "先过滤越权、旧版、空白资料，再检查每个问题是否有唯一且直接的依据。尝试加入自己的反例。" : plain(
+  x.value.task ? x.value.task : x.value.id==="20" ? "先过滤越权、旧版、空白资料，再检查每个问题是否有唯一且直接的依据。尝试加入自己的反例。" : plain(
     book.value?.body.split('## 自己写一遍')[1]?.split('## ')[0]?.trim().split('完成后')[0] ||
       '从五个空函数开始，写出能按渠道和日期过滤、按标题查找、生成和核验引用的最小问答。先让切换日通过，再分别处理歧义、错单位和无权限。',
   ),
@@ -30,7 +30,7 @@ async function copy(cmd: string) {
     <button class="text" @click="refresh"><RefreshCw />刷新进度</button>
   </div>
   <p>
-    18 个核心方法 + 2 个综合练习 · 本机通过 {{ passed }} / {{ library!.exercises.length }} 题 ·
+    18 个核心方法、2 个综合练习与 18 个后端练习 · 本机通过 {{ passed }} / {{ library!.exercises.length }} 题 ·
     {{ status?.java ? 'JDK 21 已就绪' : '请先配置 JDK 21' }}
   </p>
   <div class="actions filters">

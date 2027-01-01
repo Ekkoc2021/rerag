@@ -31,6 +31,8 @@ test('course diagrams and aligned source anchors point at non-empty lines', () =
   assert.equal(l.books.filter(b => b.kind === 'source').flatMap(b => b.anchors).length, 86)
   const stack = l.books.filter(b => b.kind === 'stack')
   assert.equal(stack.length, 18)
+  assert.equal(stack.flatMap(b => b.anchors).length, 60)
+  assert.equal(l.exercises.filter(e => e.task).length,18)
   for (const b of stack) {
     assert(b.anchors.length >= 2, b.title)
     assert(b.body.includes('独立编码') && b.body.includes('追问'), b.title)

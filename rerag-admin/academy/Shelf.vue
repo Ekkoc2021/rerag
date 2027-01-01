@@ -95,6 +95,10 @@ function toggle(id: string) {
     <article :key="selected.id">
       <small>{{ labels[selected.kind] }}　/　{{ selected.file }}</small>
       <h1>{{ selected.title }}</h1>
+      <div v-if="selected.kind === 'stack'" class="actions">
+        <a class="primary" :href="'#code/' + (20 + Number(selected.num))">动手写 Java · 第 {{20 + Number(selected.num)}} 题<ArrowRight /></a>
+        <a class="text" href="#field">实战工作台<ArrowRight /></a>
+      </div>
       <KafkaLab v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" />
       <div v-if="selected.anchors.length" class="anchors">
         <div class="row">
@@ -140,6 +144,13 @@ function toggle(id: string) {
         </div>
         <component v-else :is="b.kind">{{ b.value }}</component>
       </template>
+      <div v-if="selected.resources?.length" class="anchors">
+        <h3>随课资料 · 点击查看</h3>
+        <template v-for="r in selected.resources" :key="r.label">
+          <a v-if="r.href" class="text" :href="r.href" target="_blank" rel="noopener noreferrer">{{ r.label }} ↗</a>
+          <details v-else><summary>{{ r.label }} · {{ r.file }}</summary><pre>{{ r.text }}</pre></details>
+        </template>
+      </div>
       <div v-if="selected.kind === 'stack'" class="actions">
         <a class="text" href="#books/stack">18 讲目录</a>
         <a

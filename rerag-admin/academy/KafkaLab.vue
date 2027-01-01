@@ -1,7 +1,13 @@
+<script lang="ts">
+// A chapter change must not behave like a fresh consumer group.
+import { ref } from 'vue'
+import { newLab } from './kafka'
+const sharedLab = ref(newLab())
+</script>
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { newLab, log, groups, position, poll, handle, commit, restart, advance } from './kafka'
-const lab = ref(newLab())
+import { computed } from 'vue'
+import { log, groups, position, poll, handle, commit, restart, advance } from './kafka'
+const lab = sharedLab
 const saved = computed(() => lab.value.saved[lab.value.group])
 const lag = computed(() => log.map((partition, i) => partition.length - saved.value[i]))
 const canFail = computed(
@@ -38,7 +44,7 @@ const canFail = computed(
       </label>
       <span>空闲 {{ Math.max(0, lab.members - log.length) }} 人</span>
     </div>
-    <small>同一主题有三个分区。方格左侧是 offset，字母是任务号。分配按轮转示意。</small>
+    <small>同一主题有三个分区。方格左侧是 offset，字母是任务号。分配按轮转示意。三讲共享本页进度，刷新网页或点重置会清空模拟数据。</small>
     <button
       class="part"
       v-for="(partition, i) in log"

@@ -18,6 +18,7 @@ export type Book = {
   kind: string
   num: string
   file: string
+  resources?: {label:string; href?:string; file?:string; text?:string}[]
   anchors: {
     label: string
     at: number
@@ -52,11 +53,12 @@ export type Case = {
   rank?: { lexical: string[]; dense: string[]; fused: string[]; ranked: string[]; ms: number }
 }
 export interface Library {
+  field: {id:string; title:string; body:string}[]
   walk: (Book["anchors"][number] & {ask:string})[]
   books: Book[]
   questions: Question[]
   cases: Case[]
-  exercises: { id: string; name: string; starter: string; solution: string }[]
+  exercises: { task?: string; id: string; name: string; starter: string; solution: string }[]
 }
 
 export const library = ref<Library>()

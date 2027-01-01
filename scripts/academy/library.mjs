@@ -1,6 +1,6 @@
 // Build the course from reviewed repository inputs. URLs never become filesystem paths.
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { walk } from "./walk.mjs";
 import { root } from "./runtime.mjs";
 import { exercise, ids } from "./worksheets.mjs";
@@ -100,6 +100,27 @@ function telecom() {
   });
 }
 
+// Only course-owned examples are served. Browser-supplied paths are never read.
+const allowed = new Set([
+  'docs/rag-lab/TinyRag.java', 'deploy/local/README.md', 'deploy/scale/kafka-lab.sh',
+  'rerag-app/rerag-boot/src/main/resources/static/live.js','rerag-admin/src/components/Upload.vue',
+  'rerag-app/rerag-boot/pom.xml','scripts/academy/KafkaLab.java','scripts/scale/gateway.mjs',
+  'evaluation/scale/62/functional.json','evaluation/scale/65/functional.json',
+  'evaluation/scale/69/failover.json','docs/learn/66-Kafka与文档任务可靠交接.md',
+  'docs/learn/70-本机集群与故障复验.md','rerag-app/rerag-boot/src/main/java/com/rerag/boot/api/HotAnswerWindow.java'
+])
+function resources(body) {
+  const items = []
+  for (const [,label,href] of body.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)) {
+    if (/^https:\/\/(kafka|rocketmq)\.apache\.org\//.test(href)) items.push({label,href})
+    else {
+      const file=posix.join('docs/stack70',href.split('#')[0])
+      if (allowed.has(file)) items.push({label,file,text:read(file)})
+    }
+  }
+  return items
+}
+
 export function library() {
   const books = [];
   function add(kind, id, file) {
@@ -113,6 +134,7 @@ export function library() {
       title,
       body,
       file: "docs/" + file,
+      resources: kind === "stack" ? resources(body) : [],
       anchors,
     });
   }
@@ -128,6 +150,12 @@ export function library() {
   }
   return {
     books,
+    field: readdirSync(join(root, "docs/field78")).sort()
+      .filter(name => /^7[1-8](-[0-9]{2})?\.md$/.test(name))
+      .map(name => {
+        const body=read("docs/field78/"+name)
+        return {id:name.slice(0,-3), title:body.split("\n")[0].replace(/^# /,""),body}
+      }),
     walk: walk(read),
     questions: questions(),
     cases: telecom(),

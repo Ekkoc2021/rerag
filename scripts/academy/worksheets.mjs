@@ -1,12 +1,14 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { backendDrill } from "./backend-drills.mjs";
 import { root } from "./runtime.mjs";
 
 export const dir = join(root, ".m2", "academy");
 const text = (path) => readFileSync(path, "utf8").replaceAll("\r", "");
 export function exercise(id) {
-  if (!/^(0[1-9]|1[0-9]|20)$/.test(id)) throw Error("请指定 01 至 20");
+  if (/^(2[1-9]|3[0-8])$/.test(id)) return backendDrill(id);
+  if (!/^(0[1-9]|1[0-9]|20)$/.test(id)) throw Error("请指定 01 至 38");
   if (id === "19" || id === "20") {
     const name = id === "20" ? "CircuitPolicy.java" : "Capstone.java";
     const solution = text(join(root, "scripts/academy", name));
@@ -53,7 +55,7 @@ export function exercise(id) {
     solution: header + src.slice(start, test) + footer,
   };
 }
-export const ids = Array.from({ length: 20 }, (_, i) =>
+export const ids = Array.from({ length: 38 }, (_, i) =>
   String(i + 1).padStart(2, "0"),
 );
 export function fingerprint(id) {

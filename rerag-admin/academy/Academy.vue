@@ -46,11 +46,13 @@ import Training from './Training.vue'
 import Interview from './Interview.vue'
 import { workshops } from './workshops'
 import Workshop from './Workshop.vue'
+import Field from './Field.vue'
 import './workshops.css'
 const nav = [
   { id: 'home', name: '学习门户', icon: Compass },
   ...workshops,
   { id: 'route', name: '60 天路线', icon: Map },
+  { id: 'field', name: '实战工作台', icon: FlaskConical },
   { id: 'books', name: '课程资料', icon: BookOpen },
   { id: 'lab', name: '调试实验室', icon: FlaskConical },
   { id: 'code', name: '编码训练营', icon: CodeXml },
@@ -170,6 +172,7 @@ onMounted(init)
             <a href="#books/stack" class="text">课程目录<ArrowRight /></a>
           </div>
           <div class="paths">
+            <a href="#field"><FlaskConical /><b>实战工作台</b><small>从一次消费开始，动手验证后端设计。</small></a>
             <a href="#books/stack01"><Compass /><b>01　后端全景</b><small>跟着一次报价，分清在线和后台任务。</small></a>
             <a href="#books/stack05"><CodeXml /><b>05　Redis</b><small>同一个问题，换个渠道能用原答案吗？</small></a>
             <a href="#books/stack08"><Map /><b>08　从 RocketMQ 到 Kafka</b><small>动手取消息、提交位点，模拟断电重读。</small></a>
@@ -230,6 +233,7 @@ onMounted(init)
         </template>
         <Workshop v-else-if="workshops.some(w => w.id === tab)" />
         <Route v-else-if="tab === 'route'" />
+        <Field v-else-if="tab === 'field'" />
         <Shelf v-else-if="tab === 'books'" />
         <div v-show="tab === 'lab'"><Experiment /></div>
         <Training v-if="tab === 'code'" />
