@@ -19,13 +19,20 @@ record LivePublication(int first, int last, byte[] bytes) {
         var out = new ByteArrayOutputStream();
         int seq = first;
         for (int pos = 0; pos < text.length();) {
-            int end = Math.min(pos + 6, text.length());
-            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end++;
+            int end = boundary(text,pos);
             append(out, seq++, "delta", json.writeValueAsString(Map.of("text", text.substring(pos, end))));
             pos = end;
         }
         append(out, seq, "final", json.writeValueAsString(metadata));
         return new LivePublication(first, seq, out.toByteArray());
+    }
+
+    static int boundary(String text, int pos) {
+        int end = Math.min(pos + (pos == 0 ? 6 : 48), text.length());
+        for (int i=pos; i<end; i++) {
+            if ("。！？；\n".indexOf(text.charAt(i)) >= 0) return i+1;
+        }
+        return end < text.length() && Character.isHighSurrogate(text.charAt(end-1)) ? end+1 : end;
     }
 
     private static void append(ByteArrayOutputStream out, int id, String kind, String data) {

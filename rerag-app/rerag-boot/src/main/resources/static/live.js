@@ -1,7 +1,7 @@
 // Both interfaces use this POST/SSE protocol. Only the server-verified "delta" is displayable.
 export const stageLabel = {
   audit:'加强思考 · 复核证据', audit_rejected:'证据复核未通过', audit_invalid:'复核回执无法确认',
-  queued:'等待空闲席位', backup:'切换备用模型', reduce:'预算保护 · 快速收尾', recovering:'连接中断，正在恢复',
+  queued:'等待空闲席位', backup:'主路受限 · 检查可用模型资源', reduce:'预算保护 · 快速收尾', recovering:'连接中断，正在恢复',
   context:'整理对话上下文', analyze:'分析问题', plan:'规划检索', retrieve:'检索授权资料',
   reflect:'核对证据范围', generate:'准备生成', thinking:'深度思考中', draft:'组织回答',
   repair:'按原证据修正表述', verify:'逐条校验引用', finalize:'完成核验', publish:'呈现已核验答案'
@@ -40,7 +40,18 @@ export async function recoverLive(body, signal, issue, onEvent) {
     const broken = e?.transport || [502,503,504].includes(e?.status)
     if (!broken || (visible && !e.cursor) || signal?.aborted || !body?.conversationId || !body?.requestId) throw e
     onEvent('stage',{stage:'recovering',ms:0})
-    await new Promise(resolve => setTimeout(resolve, 350))
+    await new Promise((resolve, reject) => {
+      const cancel = () => {
+        clearTimeout(timer)
+        reject(signal.reason)
+      }
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', cancel)
+        resolve()
+      }, 220 + Math.floor(Math.random() * 480))
+      signal?.addEventListener('abort', cancel, { once:true })
+      if (signal?.aborted) cancel()
+    })
     signal?.throwIfAborted()
     const result = await issue(event, e.cursor)
     return {...result, stats:{...result.stats, recovered:true}}
@@ -99,7 +110,10 @@ export async function readLive(response, onEvent, cursor) {
           verified = data.stage === 'publish'
           resumable = verified && data.resume === true
         }
-        else if (name === 'delta' && verified && typeof data.text === 'string') text += data.text
+        else if (name === 'delta' && verified && typeof data.text === 'string') {
+          if (text.length + data.text.length > 524288) throw invalid()
+          text += data.text
+        }
         else if (name === 'final') {
           if (!data.answer || !data.stats || text !== (data.answer.answer ?? '') ||
               (text && (data.answer.outcome !== 'ANSWER_READY' || !data.answer.citations?.length))) throw invalid()

@@ -41,6 +41,12 @@ class LiveDeliveryTest {
         }
     }
 
+    @Test void sentenceBoundariesProtectSupplementaryCharacters() {
+        assertThat(LivePublication.boundary("问题已确认。等待处理",0)).isEqualTo(6);
+        assertThat(LivePublication.boundary("光猫待检查🌊网络",0)).isEqualTo(7);
+        assertThat(LivePublication.boundary("一二三四五六。光纤",6)).isEqualTo(7);
+    }
+
     @Test void noUnboundedOrUnverifiedOutput() {
         assertThatThrownBy(() -> LivePublication.verified(json, 1, answer(""), Map.of()))
                 .isInstanceOf(IllegalStateException.class);
