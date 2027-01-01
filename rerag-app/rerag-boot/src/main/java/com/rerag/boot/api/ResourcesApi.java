@@ -16,7 +16,10 @@ final class ResourcesApi {
         this.router = router;
     }
 
-    record View(JvmSample jvm, long revision, java.util.List<ResourceCatalog.Resource> resources,
+    @org.springframework.beans.factory.annotation.Value("${rerag.live.node:local}")
+    private String node;
+
+    record View(String node, java.util.Map<String,ModelWindow.Report> reports, JvmSample jvm, long revision, java.util.List<ResourceCatalog.Resource> resources,
                 java.util.Map<String,String> health, java.util.Map<String,ResourceRouter.Load> loads) {}
 
     @GetMapping
@@ -28,7 +31,7 @@ final class ResourcesApi {
             var paused = pool.health.paused();
             snapshot.resources().forEach(r -> states.put(r.id(),pool.health.state(r,paused)));
         });
-        return new View(JvmSample.now(),snapshot.revision(),snapshot.resources(),states,
+        return new View(node,router.map(pool -> pool.window.reports()).orElse(java.util.Map.of()),JvmSample.now(),snapshot.revision(),snapshot.resources(),states,
                 router.map(ResourceRouter::loads).orElse(java.util.Map.of()));
     }
 

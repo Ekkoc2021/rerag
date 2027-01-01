@@ -13,8 +13,20 @@ interface Resource {
   rpm: number
   tpm: number
 }
+interface Report {
+  calls: number
+  errors: number
+  missing: number
+  input: number
+  output: number
+  p50: number
+  p95: number
+  p99: number
+}
 interface Snapshot {
-  jvm:{usedMiB:number;maxMiB:number;platformThreads:number;gcMillis:number}
+  node: string
+  reports: Record<string, Report>
+  jvm: { usedMiB: number; maxMiB: number; platformThreads: number; gcMillis: number }
   revision: number
   resources: Resource[]
   health: Record<string, string>
@@ -29,6 +41,13 @@ const status: Record<string, string> = {
   AUTH: '凭证受限',
 }
 const state = ref<Snapshot>()
+const price = ref<Record<string, number>>({})
+function estimate(id: string, r: Report) {
+  const a = price.value[id + ':in'],
+    b = price.value[id + ':out']
+  if (typeof a !== 'number' || typeof b !== 'number' || a < 0 || b < 0) return '请填入两项单价'
+  return '完整回执约 ¥' + ((r.input * a + r.output * b) / 1000000).toFixed(5)
+}
 const { busy, request, run, error } = useTask()
 const draft = ref<Resource>()
 const fields = { weight: '调度权重', slots: '组并发上限', rpm: '组每分钟调用', tpm: '组每分钟 Token' }
@@ -85,7 +104,10 @@ onMounted(refresh)
         </button>
       </div>
     </div>
-    <small v-if="state?.jvm">本节点堆内存 {{state.jvm.usedMiB}} / {{state.jvm.maxMiB}} MiB　·　平台线程 {{state.jvm.platformThreads}}　·　累计 GC {{state.jvm.gcMillis}} ms</small>
+    <small v-if="state?.jvm"
+      >本节点堆内存 {{ state.jvm.usedMiB }} / {{ state.jvm.maxMiB }} MiB　·　平台线程
+      {{ state.jvm.platformThreads }}　·　累计 GC {{ state.jvm.gcMillis }} ms</small
+    >
     <p v-if="error" role="alert">{{ error }}，请检查凭证别名或刷新版本。</p>
     <article v-for="r in state?.resources" :key="r.id">
       <div>
@@ -103,6 +125,23 @@ onMounted(refresh)
         ><button v-if="!r.enabled" :disabled="busy" @click="save(r, true)">移除</button>
       </div>
     </article>
+    <details v-if="state && Object.keys(state.reports).length">
+      <summary>{{ state.node }} · 模型外呼与费用估算 · 近 15 分钟最多 2,048 次</summary>
+      <article v-for="(r, id) in state.reports" :key="id">
+        <div>
+          <strong>{{ id }} · {{ r.calls }} 次 · 失败 {{ r.errors }} · 缺回执 {{ r.missing }}</strong>
+          <small>P50 / P95 / P99　{{ r.p50 }} / {{ r.p95 }} / {{ r.p99 }} ms</small>
+          <small>完整回执输入 {{ r.input }} · 输出 {{ r.output }} Token</small>
+        </div>
+        <label
+          >输入元 / 百万<input v-model.number="price[id + ':in']" type="number" min="0" step="any"
+        /></label>
+        <label
+          >输出元 / 百万<input v-model.number="price[id + ':out']" type="number" min="0" step="any"
+        /></label>
+        <strong>{{ estimate(id, r) }}</strong>
+      </article>
+    </details>
     <form v-if="draft" @submit.prevent="save(draft)">
       <label
         >服务端凭证别名<input
@@ -124,6 +163,12 @@ onMounted(refresh)
   </section>
 </template>
 <style scoped>
+summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-size: 13px;
+  color: #087668;
+}
 .resources {
   margin-bottom: 18px;
 }

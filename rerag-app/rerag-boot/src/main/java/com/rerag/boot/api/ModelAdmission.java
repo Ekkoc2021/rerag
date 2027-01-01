@@ -163,6 +163,9 @@ final class ModelAdmission {
         private final Provider provider;
         private final long estimate;
         private Long actual;
+        private Integer inputTokens, outputTokens;
+        Integer input() { return inputTokens; }
+        Integer output() { return outputTokens; }
 
         Reservation(UUID id, Provider provider, long estimate) {
             this.id = id;
@@ -171,7 +174,11 @@ final class ModelAdmission {
         }
 
         void receipt(Integer input, Integer output) {
-            if (input != null && input > 0 && output != null && output > 0) actual = (long) input + output;
+            if (input != null && input > 0 && output != null && output > 0) {
+                inputTokens = input;
+                outputTokens = output;
+                actual = (long) input + output;
+            }
         }
 
         @Override public void close() {

@@ -36,6 +36,7 @@ final class ResourceRouter {
     private final String defaultModel;
     private final Policy policy;
     final ResourceHealth health;
+    final ModelWindow window = new ModelWindow(System::currentTimeMillis);
     private final AtomicLong sequence = new AtomicLong();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
@@ -117,11 +118,16 @@ final class ResourceRouter {
                 exhausted.add(row.group());
                 continue;
             }
+            long started = System.nanoTime();
+            boolean success = false;
+            long elapsed = -1;
             try (slot) {
                 calls++;
                 var result = call.invoke(target,slot);
+                elapsed = (System.nanoTime()-started)/1_000_000;
                 var usage = result.getMetadata().getUsage();
                 if (usage != null) slot.receipt(usage.getPromptTokens(), usage.getCompletionTokens());
+                success = true;
                 breaker.finish(ticket,true);
                 return result;
             } catch (ResourceHealth.Rejection failure) {
@@ -135,6 +141,9 @@ final class ResourceRouter {
                         ambiguous instanceof StreamingChat.BudgetExceeded) breaker.abandon(ticket);
                 else breaker.finish(ticket,false);
                 throw ambiguous;
+            } finally {
+                window.record(row.id(),elapsed < 0 ? (System.nanoTime()-started)/1_000_000 : elapsed,
+                        success,slot.input(),slot.output());
             }
         }
         if (last != null) throw last;
