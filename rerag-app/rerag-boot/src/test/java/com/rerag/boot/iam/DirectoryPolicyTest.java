@@ -148,6 +148,13 @@ class DirectoryPolicyTest {
         var owner = new TenantDirectory.Session("blue", 1, "owner", true, true, example().access("owner"));
         var editor = new TenantDirectory.Session("blue", 1, "lee", false, false, example().access("lee"));
         String run = "/api/v1/quality/runs/095de521-b3a2-4615-b939-901ceb6ba3fe";
+        String resources = "/api/v1/governance/resources";
+        assertFalse(AccessRoutes.allowed(reader,"GET",resources));
+        assertFalse(AccessRoutes.allowed(editor,"POST",resources));
+        assertFalse(AccessRoutes.allowed(reader,"POST",resources+"/probe"));
+        assertTrue(AccessRoutes.allowed(owner,"GET",resources));
+        assertTrue(AccessRoutes.allowed(owner,"POST",resources));
+        assertTrue(AccessRoutes.allowed(owner,"POST",resources+"/probe"));
         assertFalse(AccessRoutes.allowed(reader,"GET",run));
         assertFalse(AccessRoutes.allowed(reader,"PUT","/api/v1/quality/gates"));
         assertFalse(AccessRoutes.allowed(reader,"PUT","/api/v1/quality/monitor"));

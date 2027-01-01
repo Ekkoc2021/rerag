@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Search, Bookmark, ArrowLeft, ArrowRight, ChevronRight, CodeXml } from '@lucide/vue'
 import { library, param, labels, bookmarked, lastDay } from './model'
+import CapacityPlanner from '../src/components/CapacityPlanner.vue'
 import Flow from './Flow.vue'
 import KafkaLab from './KafkaLab.vue'
 import { workshops } from './workshops'
@@ -11,6 +12,9 @@ const workshop = computed(() =>
   selected.value?.kind === 'story' ? workshops[Number(selected.value.num) - 55] : undefined,
 )
 const blocks = computed(() => parse(selected.value?.body || ''))
+const application = computed(() =>
+  library.value!.books.filter((b) => b.kind === 'story' && Number(b.num) >= 79 && Number(b.num) <= 90),
+)
 const stack = computed(() => library.value!.books.filter((b) => b.kind === 'stack'))
 const query = ref('')
 const kind = ref('theory')
@@ -50,11 +54,19 @@ function toggle(id: string) {
     <h1>课程资料</h1>
     <p>
       18 讲原理、18 讲源码、{{ stack.length }} 讲后端与中间件和
-      {{
-        library!.books.filter((b) => b.kind === 'story').length
-      }}
+      {{ library!.books.filter((b) => b.kind === 'story').length }}
       篇工程记录。工程课保留历史版本与失败样本，运行环境以启动页为准。
     </p>
+    <section class="engineering">
+      <h2>Java 应用工程 · 12 讲</h2>
+      <p>从两把 Key 能否扩容出发，一路走到召回、流式交付与排障答辩。</p>
+      <div class="grid2">
+        <a class="text" v-for="b in application" :key="b.id" :href="'#books/' + b.id"
+          >{{ b.num }}　{{ b.title }}</a
+        >
+      </div>
+      <CapacityPlanner />
+    </section>
     <label class="search"
       ><Search /><input
         ref="search"
@@ -85,6 +97,7 @@ function toggle(id: string) {
     <p v-if="!books.length">本栏未找到课程。可切换到全部或修改检索词。</p>
   </template>
   <template v-else>
+    <CapacityPlanner v-if="selected.id === 'story90'" />
     <div class="row">
       <a href="#books" class="text"><ArrowLeft />课程目录</a
       ><a :href="'#route/' + lastDay" class="text">回到第 {{ lastDay }} 天</a>
@@ -96,7 +109,9 @@ function toggle(id: string) {
       <small>{{ labels[selected.kind] }}　/　{{ selected.file }}</small>
       <h1>{{ selected.title }}</h1>
       <div v-if="selected.kind === 'stack'" class="actions">
-        <a class="primary" :href="'#code/' + (20 + Number(selected.num))">动手写 Java · 第 {{20 + Number(selected.num)}} 题<ArrowRight /></a>
+        <a class="primary" :href="'#code/' + (20 + Number(selected.num))"
+          >动手写 Java · 第 {{ 20 + Number(selected.num) }} 题<ArrowRight
+        /></a>
         <a class="text" href="#field">实战工作台<ArrowRight /></a>
       </div>
       <div v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" class="actions">
@@ -107,6 +122,7 @@ function toggle(id: string) {
       </div>
       <KafkaLab v-if="selected.kind === 'stack' && ['08', '09', '10'].includes(selected.num)" />
       <div v-if="selected.anchors.length" class="anchors">
+        <CapacityPlanner v-if="selected.id === 'story90'" />
         <div class="row">
           <h3>项目源码 · {{ selected.anchors.length }} 个断点</h3>
           <a v-if="selected.kind === 'source'" class="text" :href="'#code/' + selected.num"
@@ -153,8 +169,13 @@ function toggle(id: string) {
       <div v-if="selected.resources?.length" class="anchors">
         <h3>随课资料 · 点击查看</h3>
         <template v-for="r in selected.resources" :key="r.label">
-          <a v-if="r.href" class="text" :href="r.href" target="_blank" rel="noopener noreferrer">{{ r.label }} ↗</a>
-          <details v-else><summary>{{ r.label }} · {{ r.file }}</summary><pre>{{ r.text }}</pre></details>
+          <a v-if="r.href" class="text" :href="r.href" target="_blank" rel="noopener noreferrer"
+            >{{ r.label }} ↗</a
+          >
+          <details v-else>
+            <summary>{{ r.label }} · {{ r.file }}</summary>
+            <pre>{{ r.text }}</pre>
+          </details>
         </template>
       </div>
       <div v-if="selected.kind === 'stack'" class="actions">
@@ -172,6 +193,12 @@ function toggle(id: string) {
           >下一讲 · {{ stack[Number(selected.num)].title }}<ArrowRight
         /></a>
       </div>
+      <a
+        v-else-if="application.includes(selected) && Number(selected.num) < 90"
+        class="text"
+        :href="'#books/story' + (Number(selected.num) + 1)"
+        >下一讲 · Java 应用工程<ChevronRight
+      /></a>
       <a v-else class="text" href="#books">回到课程目录<ChevronRight /></a>
     </article>
   </template>

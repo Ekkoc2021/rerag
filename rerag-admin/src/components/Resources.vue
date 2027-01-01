@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import CapacityPlanner from './CapacityPlanner.vue'
 import { Server, RefreshCw, Plus } from '@lucide/vue'
 import { useTask, notify } from '../api'
 
@@ -80,6 +81,14 @@ function save(item: Resource, remove = false) {
     notify('已更新模型资源')
   })
 }
+function probe(id: string) {
+  if (!confirm('仅向该端点发送一条固定的连通性测试，可能产生少量费用。继续吗？')) return
+  run(async () => {
+    state.value = await request<Snapshot>('governance/resources/probe', { body: { id } })
+    draft.value = undefined
+    notify(id + ' · 已通过文本接口与模型标识检查')
+  })
+}
 onMounted(refresh)
 </script>
 <template>
@@ -120,7 +129,10 @@ onMounted(refresh)
       </div>
       <span>{{ r.slots }} 并发 · {{ r.rpm }} RPM · {{ r.tpm.toLocaleString() }} TPM</span>
       <div class="actions">
-        <b :class="{ on: r.enabled }">{{ status[state?.health[r.id] ?? ''] ?? '状态未知' }}</b>
+        <b :class="{ on: state?.health[r.id] === 'CLOSED' }">{{
+          status[state?.health[r.id] ?? ''] ?? '状态未知'
+        }}</b>
+        <button :disabled="busy" @click="probe(r.id)">测试连接</button>
         <button :disabled="busy" @click="draft = { ...r }">编辑</button
         ><button v-if="!r.enabled" :disabled="busy" @click="save(r, true)">移除</button>
       </div>
@@ -160,6 +172,7 @@ onMounted(refresh)
         ><button class="primary" :disabled="busy">保存资源</button>
       </div>
     </form>
+    <CapacityPlanner />
   </section>
 </template>
 <style scoped>

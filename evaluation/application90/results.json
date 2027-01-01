@@ -1,0 +1,96 @@
+{
+  "environment": {
+    "java": "21.0.8",
+    "node": "24.14.1",
+    "storage": "H2 in PostgreSQL mode",
+    "model": "loopback HTTPS fixture",
+    "browser": "Chrome, synthetic admin API",
+    "loadTest": false
+  },
+  "maven": {
+    "common": {
+      "total": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "service": {
+      "total": 1300,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 74
+    },
+    "boot": {
+      "total": 388,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3
+    }
+  },
+  "skippedByClass": {
+    "JdbcConversationStorePostgresTest": 17,
+    "JdbcDocumentCatalogPostgresTest": 11,
+    "JdbcDocumentVersionStorePostgresTest": 10,
+    "JdbcTraceStorePostgresTest": 11,
+    "ElasticsearchEvidenceIndexContractTest": 25,
+    "HotAnswerRedisTest": 1,
+    "StorageTopologyTest": 2
+  },
+  "selectedPassedTests": {
+    "ParallelRecallTest": 2,
+    "BoundedChatBodyTest": 1,
+    "DrainPolicyTest": 1,
+    "FaqAliasesTest": 1,
+    "HotAnswerTest": 3,
+    "IngestionBridgeTest": 1,
+    "IngestionQueueTest": 1,
+    "JobFenceTest": 1,
+    "LiveDeliveryTest": 5,
+    "LiveReliabilityTest": 7,
+    "LiveSocketTest": 1,
+    "ModelAdmissionTest": 9,
+    "ModelCircuitTest": 2,
+    "ModelGateTest": 2,
+    "ModelWindowTest": 1,
+    "ResourceCatalogTest": 3,
+    "ResourceWireTest": 1,
+    "DirectoryPolicyTest": 13
+  },
+  "node": {
+    "admin": {
+      "tests": 38,
+      "pass": 38,
+      "fail": 0,
+      "skipped": 0
+    },
+    "academy": {
+      "tests": 25,
+      "pass": 25,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "browserChecks": [
+    "1366 12 lessons, sizing, add, probe, enable, viewport OK",
+    "390 12 lessons, sizing, add, probe, enable, viewport OK"
+  ],
+  "packagedApplication": [
+    "/actuator/health OK",
+    "/index.html OK",
+    "/admin/index.html OK",
+    "/live.js OK"
+  ],
+  "failedFirstRuns": [
+    {
+      "test": "ModelGateTest.fullQueueRejectsAndInterruptDoesNotLeak",
+      "expected": 0,
+      "observed": 1,
+      "rerun": "passed"
+    },
+    {
+      "test": "course diagrams and aligned source anchors point at non-empty lines",
+      "anchor": "ElasticsearchEvidenceIndex.compare 169",
+      "rerun": "passed"
+    }
+  ]
+}

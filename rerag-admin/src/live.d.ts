@@ -4,6 +4,7 @@ declare module '*/static/live.js' {
     mode: Mode
     thought: boolean
     fallback: boolean
+    routed?: boolean
     reduced?: boolean
     queueMs?: number
     recovered?: boolean

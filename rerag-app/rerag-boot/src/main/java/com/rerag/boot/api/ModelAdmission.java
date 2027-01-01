@@ -86,9 +86,11 @@ final class ModelAdmission {
     }
 
     static final class Denied extends ResponseStatusException {
+        final String reason;
         Denied(String reason) {
             super("store".equals(reason) ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.TOO_MANY_REQUESTS,
                     "Model admission: " + reason);
+            this.reason = reason;
         }
     }
 

@@ -93,11 +93,16 @@ final class ResourceRouter {
 
     ChatResponse execute(String model, ModelAdmission.Lane lane, long tokens, Call call) {
         var snapshot = catalog.snapshot();
+        return runCandidates(snapshot,order(snapshot.resources(),model),lane,tokens,call);
+    }
+
+    private ChatResponse runCandidates(ResourceCatalog.Snapshot snapshot, List<ResourceCatalog.Resource> ordered,
+                                       ModelAdmission.Lane lane, long tokens, Call call) {
         var exhausted = new HashSet<String>();
         var pauses = health.paused();
         int calls = 0;
         ResourceHealth.Rejection last = null;
-        for (var row : order(snapshot.resources(),model)) {
+        for (var row : ordered) {
             if (exhausted.contains(row.group()) || pauses.containsKey("g:"+row.group())
                     || pauses.containsKey("k:"+row.id())) continue;
             ResourceVault.Target target;
@@ -114,7 +119,7 @@ final class ResourceRouter {
                 slot = admission.reserve(row,snapshot.revision(),lane,tokens);
             } catch (ModelAdmission.Denied limited) {
                 breaker.abandon(ticket);
-                if (Set.of("Model admission: store","Model admission: changed").contains(limited.getReason())) throw limited;
+                if (Set.of("store","changed").contains(limited.reason)) throw limited;
                 exhausted.add(row.group());
                 continue;
             }
@@ -123,8 +128,12 @@ final class ResourceRouter {
             long elapsed = -1;
             try (slot) {
                 calls++;
-                var result = call.invoke(target,slot);
-                elapsed = (System.nanoTime()-started)/1_000_000;
+                ChatResponse result;
+                try {
+                    result = call.invoke(target,slot);
+                } finally {
+                    elapsed = (System.nanoTime()-started)/1_000_000;
+                }
                 var usage = result.getMetadata().getUsage();
                 if (usage != null) slot.receipt(usage.getPromptTokens(), usage.getCompletionTokens());
                 success = true;
@@ -151,6 +160,24 @@ final class ResourceRouter {
     }
 
     ChatResponse chat(Prompt prompt, ModelAdmission.Lane lane, long tokens, LiveTurn turn) {
+        return text(prompt,lane,tokens,turn,null);
+    }
+
+    /** Explicit admin probe of exactly one registered endpoint, even before enabling business traffic. */
+    void probe(String id) {
+        var snapshot = catalog.snapshot();
+        var row = snapshot.resources().stream().filter(r -> r.id().equals(id)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST));
+        int output = admission.cap(32);
+        var opts = org.springframework.ai.chat.prompt.ChatOptions.builder().model(row.model()).maxTokens(output).build();
+        var prompt = new Prompt("Reply with OK.",opts);
+        text(prompt,ModelAdmission.Lane.BACKGROUND,ModelAdmission.input(prompt)+output,null,
+                new Probe(snapshot,row));
+    }
+
+    private record Probe(ResourceCatalog.Snapshot snapshot, ResourceCatalog.Resource row) {}
+
+    private ChatResponse text(Prompt prompt, ModelAdmission.Lane lane, long tokens, LiveTurn turn, Probe probe) {
         var opts = prompt.getOptions();
         String model = opts.getModel() == null ? defaultModel : opts.getModel();
         var body = new HashMap<String,Object>();
@@ -162,9 +189,12 @@ final class ResourceRouter {
             if (!Set.of("user","system","assistant").contains(role)) throw new IllegalArgumentException("Text only");
             return Map.of("role",role,"content",m.getText());
         }).toList());
-        return execute(model,lane,tokens,(target,slot) -> {
+        long deadline = System.nanoTime()+Duration.ofSeconds(15).toNanos();
+        Call send = (target,slot) -> {
             if (turn != null) turn.check();
-            long timeout = turn == null ? 15000 : Math.clamp(turn.available(),1,15000);
+            long timeout = (deadline-System.nanoTime())/1_000_000;
+            if (turn != null) timeout = Math.min(timeout,turn.available());
+            if (timeout < 100) throw new StreamingChat.BudgetExceeded();
             var req = HttpRequest.newBuilder(target.endpoint()).timeout(Duration.ofMillis(timeout))
                     .header("Authorization","Bearer "+target.key()).header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
@@ -187,6 +217,8 @@ final class ResourceRouter {
             } catch (IOException failed) {
                 throw new IllegalStateException("Chat transport unavailable");
             }
-        });
+        };
+        return probe == null ? execute(model,lane,tokens,send)
+                : runCandidates(probe.snapshot(),List.of(probe.row()),lane,tokens,send);
     }
 }

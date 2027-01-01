@@ -11,8 +11,9 @@ export const modes = { FAST:'快速回答', DEEP:'深度思考', MAX:'加强思�
 
 export function summary(stats) {
   const parts = [modes[stats.mode]]
+  if (stats.routed) parts.push('资源池调度')
   if (stats.recovered) parts.push('已恢复连接')
-  if (stats.fallback) parts.push('备用模型')
+  if (stats.fallback) parts.push(stats.routed ? '已切换资源' : '备用模型')
   else if (stats.thought) parts.push('已思考')
   else if (!stats.providerChunks) parts.push('未调用流式生成')
   else if (stats.mode !== 'FAST') parts.push('本次无推理用量')

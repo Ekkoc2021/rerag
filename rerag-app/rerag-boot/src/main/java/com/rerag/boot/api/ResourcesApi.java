@@ -35,6 +35,22 @@ final class ResourcesApi {
                 router.map(ResourceRouter::loads).orElse(java.util.Map.of()));
     }
 
+    record ProbeRequest(String id) {}
+
+    @PostMapping("/probe")
+    View probe(@RequestBody ProbeRequest request) {
+        var pool = router.orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT));
+        try {
+            pool.probe(request.id());
+        } catch (org.springframework.web.server.ResponseStatusException denied) {
+            throw denied;
+        } catch (RuntimeException failed) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_GATEWAY);
+        }
+        return list();
+    }
+
     @PostMapping
     View update(@RequestHeader("X-User-Id") String actor,
                                     @RequestBody ResourceCatalog.Change change) {

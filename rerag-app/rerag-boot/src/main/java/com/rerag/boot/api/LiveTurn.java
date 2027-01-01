@@ -34,6 +34,7 @@ final class LiveTurn implements AutoCloseable {
     private String tenant;
     private long queueMs;
     private boolean reduced;
+    private boolean routed;
     private final List<LiveReceipts.Entry> attempts = new ArrayList<>();
     private String stage = "";
     private java.util.List<String> decisions = java.util.List.of();
@@ -189,6 +190,11 @@ final class LiveTurn implements AutoCloseable {
         stage("backup");
     }
 
+    synchronized void routed() {
+        check();
+        routed = true;
+    }
+
     synchronized void reduce() {
         reduced = true;
         stage("reduce");
@@ -255,13 +261,13 @@ final class LiveTurn implements AutoCloseable {
     record Stats(Mode mode, boolean thought, boolean fallback, long modelFirstMs, long firstDeltaMs,
                  long elapsedMs, int inputTokens, int outputTokens, int reasoningTokens,
                  int providerChunks, double tokensPerSecond, String verification, boolean repair, boolean missingReceipt,
-                 long queueMs, boolean reduced, List<LiveReceipts.Entry> attempts) {}
+                 long queueMs, boolean reduced, boolean routed, List<LiveReceipts.Entry> attempts) {}
 
     synchronized Stats stats() {
         double speed = generationMs == 0 ? 0 : Math.round(10000.0 * generationOutput / generationMs) / 10.0;
         return new Stats(mode, thought, fallback, modelFirst, firstDelta, millis(), input, output,
                 reasoning, pieces, speed, verification, repair, missingReceipt,
-                queueMs, reduced, List.copyOf(attempts));
+                queueMs, reduced, routed, List.copyOf(attempts));
     }
 
     void release(AnswerResponse response) {

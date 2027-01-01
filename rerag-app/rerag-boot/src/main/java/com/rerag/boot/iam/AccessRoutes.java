@@ -40,7 +40,7 @@ public final class AccessRoutes {
             case "POST graph/build", "POST graph/remove", "GET graph/documents" ->
                     canRead && access.has(PUBLISH);
             case "POST graph/preview" -> access.has(PUBLISH);
-            case "GET governance/resources", "POST governance/resources" -> session.administrator();
+            case "GET governance/resources", "POST governance/resources", "POST governance/resources/probe" -> session.administrator();
             case "GET governance", "POST governance/models", "POST governance/prompts", "POST governance/agents",
                  "POST governance/probe", "POST governance/publish", "POST governance/withdraw" -> session.administrator();
             case "GET admin/activity" -> access.has(OPERATE);

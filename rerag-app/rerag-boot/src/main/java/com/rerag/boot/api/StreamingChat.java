@@ -188,9 +188,13 @@ final class StreamingChat {
         var lane = turn.mode == LiveTurn.Mode.FAST ? ModelAdmission.Lane.ONLINE : ModelAdmission.Lane.DEEP;
         long tokens = ModelAdmission.text(encoded) + (int) body.get("max_tokens");
         if (router != null) {
+            var attempts = new java.util.concurrent.atomic.AtomicInteger();
             return router.execute((String) body.get("model"), lane, tokens, (target, slot) -> {
+                if (attempts.getAndIncrement() > 0) turn.fallback();
+                turn.routed();
                 var request = new HashMap<>(body);
                 if (!target.thinking()) {
+                    if (effort != LiveTurn.Mode.FAST) turn.reduce();
                     request.remove("thinking");
                     request.remove("reasoning_effort");
                 }
@@ -201,9 +205,6 @@ final class StreamingChat {
                     if (!target.model().equals(reply.getMetadata().getModel()))
                         throw new IllegalStateException("Unexpected stream model");
                     return reply;
-                } catch (ResourceHealth.Rejection rejection) {
-                    if (rejection.retryable()) turn.fallback();
-                    throw rejection;
                 } finally {
                     slot.receipt(attempt.input, attempt.output);
                 }

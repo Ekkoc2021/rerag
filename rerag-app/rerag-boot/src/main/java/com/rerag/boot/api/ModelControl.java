@@ -139,36 +139,36 @@ public class ModelControl {
         }
 
         private ChatResponse admitted(Prompt prompt, Observer observer, boolean background) {
-                if (router != null) return invoke(prompt,false,false,observer,background);
-                boolean external = observer != null && secondary != null && secondary.enabled();
-                long ticket = circuit.acquire();
-                if (ticket >= 0) {
-                    try {
-                        var response=invoke(prompt,false,false,observer,background);
+            if (router != null) return invoke(prompt,false,false,observer,background);
+            boolean external = observer != null && secondary != null && secondary.enabled();
+            long ticket = circuit.acquire();
+            if (ticket >= 0) {
+                try {
+                    var response=invoke(prompt,false,false,observer,background);
+                    circuit.finish(ticket,true);
+                    return response;
+                } catch (ModelAdmission.Denied limited) {
+                    circuit.abandon(ticket);
+                    throw limited;
+                } catch (RuntimeException primaryFailure) {
+                    LiveTurn live = observer == null ? null : observer.generation();
+                    if (live != null && live.stopped()) {
                         circuit.finish(ticket,true);
-                        return response;
-                    } catch (ModelAdmission.Denied limited) {
-                        circuit.abandon(ticket);
-                        throw limited;
-                    } catch (RuntimeException primaryFailure) {
-                        LiveTurn live = observer == null ? null : observer.generation();
-                        if (live != null && live.stopped()) {
-                            circuit.finish(ticket,true);
-                            live.check();
-                        }
-                        // A local output/time budget must not trip the shared provider circuit.
-                        circuit.finish(ticket,primaryFailure instanceof StreamingChat.BudgetExceeded);
-                        if (live != null && live.available() < 750) throw primaryFailure;
-                        if ((!external && fallback.isBlank()) || Thread.currentThread().isInterrupted()) throw primaryFailure;
+                        live.check();
                     }
-                } else {
-                    meters.counter("rerag.chat.circuit.rejected").increment();
-                    if (!external && fallback.isBlank()) throw new IllegalStateException("Chat circuit open");
+                    // A local output/time budget must not trip the shared provider circuit.
+                    circuit.finish(ticket,primaryFailure instanceof StreamingChat.BudgetExceeded);
+                    if (live != null && live.available() < 750) throw primaryFailure;
+                    if ((!external && fallback.isBlank()) || Thread.currentThread().isInterrupted()) throw primaryFailure;
                 }
-                if (observer != null) observer.fallback();
-                if (external) return invoke(prompt,true,true,observer,background);
-                var options = prompt.getOptions()==null ? delegate.getOptions().mutate() : prompt.getOptions().mutate();
-                return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer,background);
+            } else {
+                meters.counter("rerag.chat.circuit.rejected").increment();
+                if (!external && fallback.isBlank()) throw new IllegalStateException("Chat circuit open");
+            }
+            if (observer != null) observer.fallback();
+            if (external) return invoke(prompt,true,true,observer,background);
+            var options = prompt.getOptions()==null ? delegate.getOptions().mutate() : prompt.getOptions().mutate();
+            return invoke(prompt.mutate().chatOptions(options.model(fallback).build()).build(),true,false,observer,background);
         }
 
         private ChatResponse backup(Prompt prompt, LiveTurn turn, boolean external) {
