@@ -102,6 +102,13 @@ public final class ManagedPipeline {
         return index.compare(query).ranked();
     }
     private final ElasticsearchEvidenceIndex index;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configureRecall(@org.springframework.beans.factory.annotation.Value("${rerag.recall.parallel:8}") int max,
+                         @org.springframework.beans.factory.annotation.Value("${rerag.recall.vector-ms:1800}") long millis,
+                         @org.springframework.beans.factory.annotation.Value("${rerag.recall.adaptive-rerank:false}") boolean adaptive) {
+        index.configureRecall(max,millis,adaptive);
+    }
     private final ObjectProvider<MilvusStore> milvus;
     private final GraphRetrieval graph;
     private final JdbcTemplate db;

@@ -70,6 +70,14 @@ public final class ElasticsearchEvidenceIndex
     private final ElasticsearchProperties properties;
     private final EmbeddingProvider embeddingProvider;
     private final Reranker reranker;
+    private ParallelRecall parallel = new ParallelRecall(0,1800);
+    private boolean adaptiveRerank;
+
+    /** Configure once during pipeline construction, before exposing this index. */
+    public void configureRecall(int max, long timeout, boolean adaptive) {
+        parallel = new ParallelRecall(max,timeout);
+        adaptiveRerank = adaptive;
+    }
 
     public ElasticsearchEvidenceIndex(ElasticsearchProperties properties) {
         this(properties, null, null);
@@ -166,11 +174,13 @@ public final class ElasticsearchEvidenceIndex
             return new Rankings(List.of(), List.of(), List.of(), List.of(), false, "EMPTY");
         }
         int k = query.request().limit();
-        List<EvidenceHit> lexical = parseSearchHits(query,executeSearch(
+        var runner = sheet == null ? parallel : new ParallelRecall(0,1800);
+        var legs = runner.run(() -> parseSearchHits(query,executeSearch(
                 ElasticsearchQueryBuilder.bm25SearchRequest(query, properties.candidateLimit())),
-                sheet == null ? null : sheet.lexical);
-        List<EvidenceHit> dense = vectors && properties.hybridEnabled()
-                ? vectorHits(query, sheet == null ? null : sheet.dense) : null;
+                sheet == null ? null : sheet.lexical), vectors && properties.hybridEnabled() && embeddingProvider != null
+                ? () -> vectorHits(query, sheet == null ? null : sheet.dense) : null);
+        List<EvidenceHit> lexical = legs.lexical();
+        List<EvidenceHit> dense = legs.dense();
         List<EvidenceHit> fused = dense == null ? lexical
                 : RrfFusion.fuse(List.of(lexical, dense), constant);
         if (dynamic && dense != null) {
@@ -302,10 +312,12 @@ public final class ElasticsearchEvidenceIndex
         EvidenceQuery.Request request = query.request();
         int candidates = properties.candidateLimit();
         ObjectNode bm25Request = ElasticsearchQueryBuilder.bm25SearchRequest(query, candidates);
-        List<EvidenceHit> bm25Hits = parseSearchHits(query,executeSearch(bm25Request));
+        var pair = parallel.run(() -> parseSearchHits(query,executeSearch(bm25Request)),
+                embeddingProvider == null ? null : () -> vectorHits(query));
+        List<EvidenceHit> bm25Hits = pair.lexical();
         List<List<EvidenceHit>> legs = new ArrayList<>();
         legs.add(bm25Hits);
-        List<EvidenceHit> vectorHits = vectorHits(query);
+        List<EvidenceHit> vectorHits = pair.dense();
         if (vectorHits != null) {
             legs.add(vectorHits);
         }
@@ -380,6 +392,7 @@ public final class ElasticsearchEvidenceIndex
         }
         int rerankLimit = properties.rerankLimit() == null
                 ? fused.size() : Math.min(properties.rerankLimit(), fused.size());
+        if (adaptiveRerank) rerankLimit = (int)Math.min(rerankLimit, 2L * request.limit());
         List<EvidenceHit> candidates = List.copyOf(fused.subList(0, rerankLimit));
         try {
             List<EvidenceHit> reranked = current.rerank(query, candidates);

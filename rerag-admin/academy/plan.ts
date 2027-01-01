@@ -682,7 +682,7 @@ const rows: Lesson[] = [
 const further: Record<number, number[]> = {
   60: [60, 70],
   43: [64],
-  45: [59, 62],
+  45: [59, 62, 84],
   46: [63],
   49: [68, 82],
   51: [65],
