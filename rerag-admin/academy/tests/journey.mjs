@@ -79,6 +79,7 @@ async function check(width) {
   await page.getByRole('heading', {name:'发一条，收一条，Kafka 里到底长什么样'}).waitFor()
   await page.locator('figure').getByText('rerag.ingestion.v1',{exact:true}).waitFor()
   await page.locator('a[href="#field/72"]').first().click()
+  await page.locator('.lab-links a').first().waitFor()
   assert.equal(await page.locator('.lab-links a').count(), 15)
   await page.locator('.lab-links a').nth(9).click()
   await page.getByText('先预测，再核对历史真机结果').click()

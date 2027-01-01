@@ -172,7 +172,7 @@ onMounted(init)
             <a href="#books/stack" class="text">课程目录<ArrowRight /></a>
           </div>
           <div class="paths">
-            <a href="#field"><FlaskConical /><b>实战工作台</b><small>从一次消费开始，动手验证后端设计。</small></a>
+            <a href="#field"><FlaskConical /><b>实战工作台</b><small>从一条 Kafka 消息读懂后端数据流。</small></a>
             <a href="#books/stack01"><Compass /><b>01　后端全景</b><small>跟着一次报价，分清在线和后台任务。</small></a>
             <a href="#books/stack05"><CodeXml /><b>05　Redis</b><small>同一个问题，换个渠道能用原答案吗？</small></a>
             <a href="#books/stack08"><Map /><b>08　从 RocketMQ 到 Kafka</b><small>动手取消息、提交位点，模拟断电重读。</small></a>
