@@ -129,7 +129,7 @@ final class AnswerVerifier {
             "小时", "工作日", "分钟", "元", "天", "月", "年", "次", "个", "条", "份", "日", "周",
             "秒");
     private static final List<String> COURSE_UNITS = List.of(
-            "字符", "轮", "种", "道", "类", "行", "维", "段", "字节");
+            "字符", "轮", "种", "道", "类", "行", "维", "段", "字节", "号");
     // Currency words are exact-match units: 30 美元 passes only against evidence 30 美元, while a
     // bare 30 or 30 元 cannot borrow it. Currency symbols remain unsupported.
     private static final Set<String> SUPPORTED_UNITS = Set.of(

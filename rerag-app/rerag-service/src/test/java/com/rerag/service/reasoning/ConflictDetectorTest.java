@@ -13,6 +13,26 @@ import org.junit.jupiter.api.Test;
 class ConflictDetectorTest {
 
     private static final Instant TODAY = Instant.parse("2026-06-01T00:00:00Z");
+
+    @Test
+    void siblingSectionsAreNotAutomaticallyContradictoryWithinAnUnscopedCourseManual() {
+        var course = new RequestScope(Map.of(), TODAY, Set.of("course"));
+        var fee = section("guide:a", "Handbook/Subscription#L5-L5", "Subscription 89");
+        var setup = section("guide:b", "Handbook/Installation#L9-L9", "Installation 150");
+        assertThat(ConflictDetector.findConflict(List.of(fee,setup), course)).isEmpty();
+        assertThat(ConflictDetector.isConflictPair(fee,setup)).isTrue();
+        for (var other : List.of(section("guide:c","Handbook/Subscription#L11-L11","Subscription 99"),
+                section("other:d","Handbook/Installation#L9-L9","Subscription 99"),
+                section("guide:e","L13-L13","Subscription 99"))) {
+            assertThat(ConflictDetector.findConflict(List.of(fee,other),course)).isPresent();
+        }
+        assertThat(ConflictDetector.findConflict(List.of(fee,setup),
+                new RequestScope(Map.of(), TODAY, Set.of("retail")))).isPresent();
+    }
+
+    private static EvidenceHit section(String id, String anchor, String text) {
+        return new EvidenceHit(id, 1, anchor, text, Map.of(), null, null, TrustLevel.OFFICIAL);
+    }
     private static final Instant YESTERDAY = TODAY.minusSeconds(86_400);
     private static final Instant TOMORROW = TODAY.plusSeconds(86_400);
     private static final RequestScope SCOPE = new RequestScope(

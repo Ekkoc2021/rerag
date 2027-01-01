@@ -41,7 +41,12 @@ class ElasticsearchEvidenceIndexContractTest extends EvidenceBackendContract {
     @BeforeEach
     void setUp() {
         baseUrl = trimTrailingSlashes(System.getenv("RERAG_ES_URL"));
-        indexName = IT_PREFIX + UUID.randomUUID().toString().toLowerCase(Locale.ROOT);
+        // An expiring test credential can be restricted to this run's index prefix.
+        String run = envOrNull("RERAG_ES_TEST_RUN");
+        if (run != null && !run.matches("[a-f0-9]{32}")) {
+            throw new IllegalArgumentException("Invalid test run identifier");
+        }
+        indexName = IT_PREFIX + (run == null ? "" : run + "-") + UUID.randomUUID().toString().toLowerCase(Locale.ROOT);
         String username = envOrNull("RERAG_ES_USERNAME");
         String password = envOrNull("RERAG_ES_PASSWORD");
         String apiKey = envOrNull("RERAG_ES_API_KEY");

@@ -30,12 +30,33 @@ final class ConflictDetector {
                 // A handbook or catalog covers many facts. Text inequality alone cannot
                 // prove a conflict there. The assessor's explicit conflicts still apply.
                 if (!multiTopic(first, scope) && !multiTopic(second, scope)
-                        && isConflictPair(first, second)) {
+                        && isConflictPair(first, second) && !separateCourseSections(first, second, scope)) {
                     return Optional.of(List.of(first, second));
                 }
             }
         }
         return Optional.empty();
+    }
+
+    // Only the implicit text-inequality heuristic is narrowed. A declared assessor conflict
+    // is still checked by ReflectNode, including contradictory statements in different sections.
+    private static boolean separateCourseSections(EvidenceHit a, EvidenceHit b, RequestScope scope) {
+        if (!scope.courseOnly() || !a.dimensions().isEmpty() || a.documentVersion() != b.documentVersion()) {
+            return false;
+        }
+        int colon = a.chunkId().indexOf(':');
+        if (colon <= 0 || !b.chunkId().startsWith(a.chunkId().substring(0, colon + 1))) return false;
+        String left = heading(a.sourceAnchor());
+        String right = heading(b.sourceAnchor());
+        int split = left.lastIndexOf('/');
+        return split > 0 && split == right.lastIndexOf('/') && !left.equals(right)
+                && left.substring(0, split).equals(right.substring(0, split));
+    }
+
+    private static String heading(String anchor) {
+        int hash = anchor.lastIndexOf("#L");
+        if (hash < 1 || !anchor.substring(hash).matches("#L[0-9]+(?:-L?[0-9]+)?")) return "";
+        return anchor.substring(0, hash).strip();
     }
 
     private static boolean multiTopic(EvidenceHit hit, RequestScope scope) {

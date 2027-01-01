@@ -20,6 +20,18 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class AnswerVerifierTest {
     @Test
+    void aCourseIdentifierNeedsItsOwnEvidenceAndCannotBeUsedAsAPrice() {
+        var evidence = List.of(ReasoningFixtures.hit("guide", "宽带 701 号套餐每月收费 89 元。"));
+        String claim = "701 号套餐月费 89 元[e1]。";
+        assertThat(AnswerVerifier.verify(claim, evidence, evidence, true).verified()).isTrue();
+        assertThat(AnswerVerifier.verify(claim, evidence, evidence, false).verified()).isFalse();
+        for (String wrong : List.of("702 号套餐月费 89 元", "月费 701 元", "89 号套餐", "701 号套餐月费 99 元")) {
+            assertThat(AnswerVerifier.verify(wrong+"[e1]。", evidence, evidence, true).verified())
+                    .as(wrong).isFalse();
+        }
+    }
+
+    @Test
     void aHeadCountCannotBeBorrowedFromMoneyOrAttendanceTotals() {
         var evidence = List.of(ReasoningFixtures.hit("room", "松影厅可容纳 8 人，费用 60 元。"));
         assertThat(AnswerVerifier.verify("容量为 8 人[e1]。", evidence, evidence).verified()).isTrue();
