@@ -113,7 +113,7 @@ public final class SecondaryChat {
             var request = HttpRequest.newBuilder(ENDPOINT).timeout(Duration.ofMillis(timeoutMs))
                     .header("Content-Type","application/json").header("Authorization","Bearer " + key)
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-            var response = http.send(request,HttpResponse.BodyHandlers.ofString());
+            var response = http.send(request,BoundedChatBody.handler());
             if (response.statusCode() != 200) throw new IllegalStateException("Secondary HTTP " + response.statusCode());
             var root = json.readTree(response.body());
             var choice = root.path("choices").path(0);

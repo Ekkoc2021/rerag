@@ -160,7 +160,7 @@ final class ResourceRouter {
                     .header("Authorization","Bearer "+target.key()).header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             try {
-                var response = http.send(req,HttpResponse.BodyHandlers.ofString());
+                var response = http.send(req,BoundedChatBody.handler());
                 if (response.statusCode() != 200) throw new ResourceHealth.Rejection(response.statusCode(),response.headers());
                 var root = json.readTree(response.body());
                 var choice = root.path("choices").path(0);

@@ -14,6 +14,7 @@ interface Resource {
   tpm: number
 }
 interface Snapshot {
+  jvm:{usedMiB:number;maxMiB:number;platformThreads:number;gcMillis:number}
   revision: number
   resources: Resource[]
   health: Record<string, string>
@@ -84,6 +85,7 @@ onMounted(refresh)
         </button>
       </div>
     </div>
+    <small v-if="state?.jvm">本节点堆内存 {{state.jvm.usedMiB}} / {{state.jvm.maxMiB}} MiB　·　平台线程 {{state.jvm.platformThreads}}　·　累计 GC {{state.jvm.gcMillis}} ms</small>
     <p v-if="error" role="alert">{{ error }}，请检查凭证别名或刷新版本。</p>
     <article v-for="r in state?.resources" :key="r.id">
       <div>
