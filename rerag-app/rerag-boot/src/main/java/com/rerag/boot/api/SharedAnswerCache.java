@@ -100,9 +100,14 @@ public final class SharedAnswerCache implements AnswerCache, KnowledgeEpoch {
         return revision;
     }
 
+    private FaqAliases aliases = new FaqAliases("");
+
+    @Value("${rerag.answer-cache.public-faq:}")
+    void faq(String rules) { aliases = new FaqAliases(rules); }
+
     private String id(CacheKey key) {
         try {
-            var normalized = new CacheKey(key.question(),key.grantedSpaces(),new TreeMap<>(key.dimensions()),
+            var normalized = new CacheKey(aliases.identity(key),key.grantedSpaces(),new TreeMap<>(key.dimensions()),
                     key.asOf(),key.knowledgeEpoch(),key.pipelineVersion(),key.conversationId(),key.contextFingerprint());
             var digest = MessageDigest.getInstance("SHA-256")
                     .digest(json.writeValueAsString(normalized).getBytes(StandardCharsets.UTF_8));

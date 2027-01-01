@@ -7,7 +7,7 @@ import java.util.function.LongSupplier;
 
 /** A bounded near cache. No JDBC or Redis work is performed inside the monitor. */
 final class HotAnswerWindow {
-    private record Entry(CachedAnswer answer, long expiresAt) {}
+    private record Entry(CachedAnswer answer, long expiresAt, boolean hot) {}
 
     private final LinkedHashMap<String, Entry> entries = new LinkedHashMap<>(16, 0.75f, true);
     private final int capacity;
@@ -25,7 +25,10 @@ final class HotAnswerWindow {
     synchronized CachedAnswer get(String id) {
         Entry entry = entries.get(id);
         if (entry == null) return null;
-        if (clock.getAsLong() - entry.expiresAt < 0) return entry.answer;
+        if (clock.getAsLong() - entry.expiresAt < 0) {
+            if (!entry.hot) entries.put(id,new Entry(entry.answer,entry.expiresAt,true));
+            return entry.answer;
+        }
         entries.remove(id);
         return null;
     }
@@ -35,8 +38,17 @@ final class HotAnswerWindow {
         if (capacity == 0 || remainingMillis < 1) return;
         long lifetime = Math.min(ttlNanos, java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(remainingMillis));
         if (clock.getAsLong() - started >= lifetime) return;
-        entries.put(id, new Entry(answer, started + lifetime));
-        if (entries.size() > capacity) entries.pollFirstEntry();
+        if (!entries.containsKey(id) && entries.size() >= capacity) {
+            // Give recently reused keys a second chance, without scanning the entire cache.
+            for (int i = 0; i < Math.min(capacity - 1, 8); i++) {
+                var oldest = entries.firstEntry();
+                var value = oldest.getValue();
+                if (!value.hot || clock.getAsLong() >= value.expiresAt) break;
+                entries.putLast(oldest.getKey(),new Entry(value.answer,value.expiresAt,false));
+            }
+            entries.pollFirstEntry();
+        }
+        entries.put(id, new Entry(answer, started + lifetime,false));
     }
 
     synchronized void clear() { entries.clear(); }
